@@ -88,7 +88,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
     const from: Who = event.source === 'bounty' ? (event.enemy ?? 0) : 'player';
     return from === who ? [{ text: `🪙+${event.amount}g`, kind: 'gold' }] : [];
   }
-  if (event.type === 'healed' && who === 'player') return [{ text: `+${event.amount}`, kind: 'heal' }];
+  if (event.type === 'healed' && aimsAt(event, who)) return [{ text: `+${event.amount}`, kind: 'heal' }];
   if (event.type === 'cleansed' && who === 'player') {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
@@ -124,7 +124,7 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
     case 'statusApplied':
       return aimsAt(event, who) ? event.status : null;
     case 'healed':
-      return who === 'player' ? 'heal' : null;
+      return aimsAt(event, who) ? 'heal' : null;
     case 'cleansed':
       return who === 'player' ? 'cleanse' : null;
     case 'goldGained':
@@ -132,8 +132,8 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
     case 'enemySkipped':
       return event.enemy === who ? 'silence' : null;
     case 'enemyIntent':
-      // Attackers lunge; poisoners and burners lunge too, since they reach the player.
-      return event.enemy === who && event.intent.type !== 'block' ? 'lunge' : null;
+      // Attackers lunge; poisoners and burners lunge too, since they reach the player. Block and Heal stay put.
+      return event.enemy === who && event.intent.type !== 'block' && event.intent.type !== 'heal' ? 'lunge' : null;
     case 'triggered':
       return who === 'player' ? 'cast' : null;
     default:

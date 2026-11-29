@@ -1,45 +1,17 @@
-import type { EnemyDefinition, RunConfig, StageDefinition } from '../engine/types';
+import type { AttackDefinition, BaseColor, Color, DieDefinition, EncounterSlot, MixRecipe, RunConfig } from '../engine/types';
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
-import { MIX_RECIPES } from './colors';
+import { BASE_COLORS, MIX_RECIPES } from './colors';
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
-import { ENEMIES, toughened } from './enemies';
+import { FLOOR_ENCOUNTERS } from './encounters';
+import { toughened } from './enemies';
+import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
 
 export const STARTING_GOLD = 0;
 export const STARTING_DICE_CAP = 3;
 export const MAX_DICE_CAP = 6;
-
-/** Act 3 enemies: the same faces, tougher. */
-const ACT3_HP = 1.35;
-const ACT3_POWER = 1.25;
-const late = (enemy: EnemyDefinition) => toughened(enemy, ACT3_HP, ACT3_POWER);
-
-/**
- * 15 fights in 3 acts of 5. Fights 1-3 are one enemy; from fight 4 on there
- * are always 2-3. Every fight but the last is followed by a reward pick, then a shop.
- */
-export const RUN_STAGES: readonly StageDefinition[] = [
-  // Act 1
-  { enemies: [ENEMIES.puddleSlime], kind: 'normal', act: 1 },
-  { enemies: [ENEMIES.thornSprite], kind: 'normal', act: 1 },
-  { enemies: [ENEMIES.inkBlob], kind: 'elite', act: 1 },
-  { enemies: [ENEMIES.puddleSlime, ENEMIES.drip], kind: 'normal', act: 1 },
-  { enemies: [ENEMIES.drip, ENEMIES.rustGolem, ENEMIES.drip], kind: 'boss', act: 1 },
-  // Act 2
-  { enemies: [ENEMIES.moldPuff, ENEMIES.cinderImp], kind: 'normal', act: 2 },
-  { enemies: [ENEMIES.gnatSwarm, ENEMIES.varnishShell], kind: 'normal', act: 2 },
-  { enemies: [ENEMIES.smearKnight, ENEMIES.drip], kind: 'elite', act: 2 },
-  { enemies: [ENEMIES.moldPuff, ENEMIES.gnatSwarm, ENEMIES.cinderImp], kind: 'normal', act: 2 },
-  { enemies: [ENEMIES.drip, ENEMIES.grandSmudge, ENEMIES.drip], kind: 'boss', act: 2 },
-  // Act 3
-  { enemies: [late(ENEMIES.cinderImp), late(ENEMIES.varnishShell), late(ENEMIES.gnatSwarm)], kind: 'normal', act: 3 },
-  { enemies: [late(ENEMIES.inkBlob), late(ENEMIES.moldPuff)], kind: 'normal', act: 3 },
-  { enemies: [late(ENEMIES.smearKnight), late(ENEMIES.thornSprite)], kind: 'elite', act: 3 },
-  { enemies: [late(ENEMIES.gnatSwarm), late(ENEMIES.rustGolem), late(ENEMIES.moldPuff)], kind: 'normal', act: 3 },
-  { enemies: [late(ENEMIES.drip), ENEMIES.theBlot, late(ENEMIES.drip)], kind: 'boss', act: 3 },
-];
 
 export function defaultRunConfig(): RunConfig {
   return {
@@ -50,23 +22,75 @@ export function defaultRunConfig(): RunConfig {
       attacks: STARTING_ATTACKS,
       status: STATUS_CONFIG,
     },
-    stages: RUN_STAGES,
+    encounters: FLOOR_ENCOUNTERS[DEFAULT_FLOOR],
     startingDice: STARTING_DICE,
     startingGold: STARTING_GOLD,
     startingDiceCap: STARTING_DICE_CAP,
     maxDiceCap: MAX_DICE_CAP,
     shopDice: SHOP_DICE,
     economy: ECONOMY,
+    floor: DEFAULT_FLOOR,
+    essenceMultiplier: FLOORS[DEFAULT_FLOOR].essenceMultiplier,
+    repaintColors: BASE_COLORS,
   };
 }
 
-/** The run config for a character: its starting dice and max HP; everything else is shared. */
-export function runConfigFor(characterId: CharacterId): RunConfig {
+/** A Floor's encounter table with its enemy scaling applied to every group (Floor 1 is unchanged). */
+export function floorEncounters(floor: FloorId): readonly EncounterSlot[] {
+  const table = FLOOR_ENCOUNTERS[floor];
+  const { enemyHpScale: hp, enemyPowerScale: power } = FLOORS[floor];
+  if (hp === 1 && power === 1) return table;
+  return table.map((slot) => ({ ...slot, groups: slot.groups.map((g) => g.map((e) => toughened(e, hp, power))) }));
+}
+
+/** Whether `recipe` can be mixed with only `colors` in the dice. */
+function recipeAvailable(recipe: MixRecipe, colors: readonly Color[]): boolean {
+  return recipe.inputs.every((c) => colors.includes(c));
+}
+
+/** Whether a die rolls only `colors`. */
+export function dieAvailable(die: DieDefinition, colors: readonly BaseColor[]): boolean {
+  return die.faces.every((f) => colors.includes(f));
+}
+
+/** Whether every color a spell costs can be rolled, or mixed from colors that can, with only `colors` unlocked. */
+export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRecipe[], colors: readonly Color[]): boolean {
+  return (Object.keys(attack.cost) as Color[]).every(
+    (c) => colors.includes(c) || recipes.some((r) => r.output === c && recipeAvailable(r, colors)),
+  );
+}
+
+/**
+ * The run config for a character on a Floor with the given paints unlocked
+ * (RULES.md §4): the character's starting dice and max HP, the Floor's enemy
+ * scaling and Essence multiplier, and only the shop dice, repaint colors, mixes,
+ * and spells those paints allow. The character's own dice count as unlocked, so
+ * its spells are always there. The defaults (Floor 1, every color) are the full game.
+ */
+export function runConfigFor(
+  characterId: CharacterId,
+  floor: FloorId = DEFAULT_FLOOR,
+  unlockedColors: readonly BaseColor[] = BASE_COLORS,
+): RunConfig {
   const character = CHARACTERS[characterId];
   const config = defaultRunConfig();
+  const own = new Set<BaseColor>([...unlockedColors, ...character.dice.flatMap((d) => d.faces)]);
+  const colors = BASE_COLORS.filter((c) => own.has(c));
+  const repaintColors = BASE_COLORS.filter((c) => unlockedColors.includes(c));
+  const recipes = config.battle.recipes.filter((r) => recipeAvailable(r, colors));
   return {
     ...config,
-    battle: { ...config.battle, playerMaxHp: character.maxHp },
+    battle: {
+      ...config.battle,
+      playerMaxHp: character.maxHp,
+      recipes,
+      attacks: config.battle.attacks.filter((a) => spellAvailable(a, recipes, colors)),
+    },
     startingDice: character.dice,
+    encounters: floorEncounters(floor),
+    shopDice: config.shopDice.filter((offer) => dieAvailable(offer.die, repaintColors)),
+    floor,
+    essenceMultiplier: FLOORS[floor].essenceMultiplier,
+    repaintColors,
   };
 }

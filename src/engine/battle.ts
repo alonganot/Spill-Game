@@ -15,6 +15,47 @@ import type {
   Rng,
 } from './types';
 
+type HealIntent = Extract<EnemyIntent, { type: 'heal' }>;
+
+/**
+ * The enemies enemy `index`'s heal would restore right now: only living ones missing HP. `self` is
+ * itself; `all` is every one; `lowest` is the one with the lowest HP (ties go to the leftmost).
+ */
+export function healTargets(state: BattleState, index: number, intent: HealIntent): number[] {
+  const hurt = state.enemies
+    .map((e, j) => ({ e, j }))
+    .filter(({ e }) => !isDefeated(e) && e.hp < e.maxHp);
+  switch (intent.target ?? 'self') {
+    case 'self':
+      return hurt.filter(({ j }) => j === index).map(({ j }) => j);
+    case 'all':
+      return hurt.map(({ j }) => j);
+    case 'lowest': {
+      const lowest = hurt.reduce<{ e: EnemyState; j: number } | null>((best, c) => (!best || c.e.hp < best.e.hp ? c : best), null);
+      return lowest ? [lowest.j] : [];
+    }
+  }
+}
+
+/**
+ * At the start of a player turn, each living enemy moves past heal intents that would heal no one,
+ * so the intent shown is a real action (RULES.md §3). An enemy whose every intent is such a heal keeps it.
+ */
+function settleIntents(state: BattleState, config: BattleConfig): BattleState {
+  const enemies = state.enemies.map((enemy, i) => {
+    const intents = config.enemies[i]?.intents ?? [];
+    if (isDefeated(enemy) || intents.length === 0) return enemy;
+    for (let step = 0; step < intents.length; step++) {
+      const intent = intents[(enemy.intentIndex + step) % intents.length]!;
+      if (intent.type !== 'heal' || healTargets(state, i, intent).length > 0) {
+        return step === 0 ? enemy : { ...enemy, intentIndex: enemy.intentIndex + step };
+      }
+    }
+    return enemy;
+  });
+  return { ...state, enemies };
+}
+
 /** Starts a battle and rolls the first turn's dice. */
 export function createBattle(config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
   const initial: BattleState = {
@@ -196,6 +237,17 @@ function performIntent(
     case 'burn':
       events.push({ type: 'statusApplied', target: 'player', status: 'burn', stacks: 1 });
       return { ...state, player: { ...state.player, statuses: { ...state.player.statuses, burn: state.player.statuses.burn + 1 } } };
+    case 'heal': {
+      // Only enemies missing HP are healed (and get an event), in order.
+      let next = state;
+      for (const j of healTargets(state, index, intent)) {
+        const enemy = next.enemies[j]!;
+        const amount = Math.min(intent.amount, enemy.maxHp - enemy.hp);
+        events.push({ type: 'healed', target: 'enemy', enemy: j, amount });
+        next = withEnemy(next, j, { ...enemy, hp: enemy.hp + amount });
+      }
+      return next;
+    }
   }
 }
 
@@ -216,8 +268,9 @@ function startPlayerTurn(
 ): { state: BattleState; events: BattleEvent[] } {
   const rolled = rollDice(config.dice, rng);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
+  const settled = settleIntents(state, config);
   return {
-    state: { ...state, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } },
+    state: { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } },
     events: [{ type: 'rolled', colors: rolled, discarded }],
   };
 }

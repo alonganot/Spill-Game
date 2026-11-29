@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
+import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../data/characters';
+import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
@@ -27,10 +28,27 @@ function playRun(seed: number, cfg: RunConfig): Outcome {
   return { won: run.phase === 'victory', fight: run.stageIndex + 1 };
 }
 
-// Every character is held to the same band, so none is a trap or a free win.
+/**
+ * The config a player really gets on `floor`: the paints unlocked by reaching
+ * it (Floors below cleared), and at least the ones the character needed to be
+ * bought (the Healer needs White, so Floor 2 cleared; the Demon Black, Floor 3).
+ */
+function realConfig(id: CharacterId, floor: FloorId): RunConfig {
+  const color = CHARACTERS[id].requiredColor;
+  const cleared = Math.max(floor - 1, color ? floorUnlocking(color) : 0);
+  return runConfigFor(id, floor, unlockedColorsFor(cleared));
+}
+
+function winRate(cfg: RunConfig): number {
+  let wins = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) if (playRun(seed, cfg).won) wins++;
+  return wins / SEEDS;
+}
+
+// Every character is held to the same band on Floor 1, so none is a trap or a free win.
 describe.each(CHARACTER_ORDER)('balance as the %s (greedy bot over many seeded runs)', (id) => {
   it('is hard: the bot wins only some runs, and losses spread over the later acts', () => {
-    const cfg = runConfigFor(id);
+    const cfg = realConfig(id, 1);
     const outcomes = Array.from({ length: SEEDS }, (_, i) => playRun(i + 1, cfg));
     const wins = outcomes.filter((o) => o.won).length;
     const lossesByFight = new Map<number, number>();
@@ -51,4 +69,15 @@ describe.each(CHARACTER_ORDER)('balance as the %s (greedy bot over many seeded r
     expect(pastFight3 / SEEDS).toBeGreaterThanOrEqual(0.8);
     expect(Math.max(...lossesByFight.values()) / SEEDS).toBeLessThanOrEqual(0.4);
   }, 60_000);
+});
+
+// Each Floor is harder than the one below it, and the top one can still be won.
+describe('Floors (greedy bot as the Apprentice)', () => {
+  it('win rates fall Floor by Floor', () => {
+    const rates = FLOOR_ORDER.map((floor) => winRate(realConfig('apprentice', floor)));
+    console.log(`Floors (Apprentice): ${rates.map((r, i) => `F${i + 1} ${(r * 100).toFixed(1)}%`).join(', ')}`);
+    // 200 seeds are noisy, so a Floor may match the one below within a few points.
+    for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.03);
+    expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);
+  }, 120_000);
 });

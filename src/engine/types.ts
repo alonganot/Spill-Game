@@ -73,7 +73,16 @@ export type EnemyIntent =
   /** Adds poison stacks to the player. */
   | { type: 'poison'; stacks: number }
   /** Sets the player on fire. */
-  | { type: 'burn' };
+  | { type: 'burn' }
+  /**
+   * Restores `amount` HP, capped at max HP, to: this enemy (`self`, the default), every living enemy
+   * (`all`, itself included), or the living enemy with the lowest HP that is missing some (`lowest`,
+   * itself included). Skipped at the start of a turn when no one it would heal is hurt (RULES.md §3).
+   */
+  | { type: 'heal'; amount: number; target?: HealTarget };
+
+/** Who an enemy's heal intent restores. */
+export type HealTarget = 'self' | 'all' | 'lowest';
 
 export interface EnemyDefinition {
   id: string;
@@ -174,8 +183,8 @@ export type BattleEvent =
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
   /** Gold for the run, mid-fight: from a Gold spell, or a Bounty paid by defeated enemy `enemy`. */
   | { type: 'goldGained'; amount: number; source: 'spell' | 'bounty'; enemy?: number }
-  /** HP actually restored (after the max HP cap). */
-  | { type: 'healed'; target: 'player'; amount: number }
+  /** HP actually restored (after the max HP cap): to the player by a spell, or to enemy `enemy` by a heal intent. */
+  | { type: 'healed'; target: Target; enemy?: number; amount: number }
   /** Poison and Burn stacks removed from the player. */
   | { type: 'cleansed'; target: 'player'; poison: number; burn: number }
   /** Silence aimed at an enemy with Silence Immunity: nothing happens. */
@@ -209,6 +218,16 @@ export interface StageDefinition {
   enemies: readonly EnemyDefinition[];
   kind: StageKind;
   act: number;
+}
+
+/**
+ * One fight slot of a run: its kind and act, and the enemy groups the run RNG
+ * picks from when the run starts (one group: no draw).
+ */
+export interface EncounterSlot {
+  kind: StageKind;
+  act: number;
+  groups: readonly (readonly EnemyDefinition[])[];
 }
 
 export interface DieForSale {
@@ -274,19 +293,29 @@ export interface EssenceReward {
   fights: number;
   /** The bonus for winning the run (0 on a loss). */
   victory: number;
+  /** The Floor's multiplier on the sum above. */
+  multiplier: number;
+  /** (gold + fights + victory) × multiplier, rounded down. */
   total: number;
 }
 
 export interface RunConfig {
   /** Battle settings shared by every fight; dice, enemies, and HP come from the run. */
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp'>;
-  stages: readonly StageDefinition[];
+  /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
+  encounters: readonly EncounterSlot[];
   startingDice: readonly DieDefinition[];
   startingGold: number;
   startingDiceCap: number;
   maxDiceCap: number;
   shopDice: readonly DieForSale[];
   economy: EconomyConfig;
+  /** The Floor (difficulty tier, 1-5) this run climbs (RULES.md §4, Floors). */
+  floor: number;
+  /** The run's Essence is multiplied by this, rounded down. */
+  essenceMultiplier: number;
+  /** Colors a repaint (reward or shop) may use. */
+  repaintColors: readonly BaseColor[];
 }
 
 export type RewardOption =
@@ -327,6 +356,8 @@ export interface VictoryGold {
 }
 
 export interface RunState {
+  /** This run's fights, drawn from `RunConfig.encounters` when it started. */
+  stages: readonly StageDefinition[];
   stageIndex: number;
   phase: RunPhase;
   hp: number;

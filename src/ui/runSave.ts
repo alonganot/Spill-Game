@@ -1,5 +1,9 @@
-import { DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
+import { isCharacterId, type CharacterId } from '../data/characters';
+import { BASE_COLORS } from '../data/colors';
+import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
+import { runConfigFor } from '../data/run';
 import {
+  type BaseColor,
   applyRunAction,
   type BattleEvent,
   createRun,
@@ -11,31 +15,72 @@ import {
 } from '../engine';
 
 /**
- * A run in progress, saved as its seed plus every action that succeeded.
- * The engine is deterministic, so replaying the actions rebuilds the run
- * exactly, random rolls included.
+ * What a run starts with besides its seed: the character, the Floor, and the
+ * paints unlocked when it started (RULES.md §4, Floors). A run keeps these even
+ * if another run unlocks more meanwhile, so its save always replays the same.
  */
-export interface RunSave {
-  version: 6;
+export interface RunSetup {
+  characterId: CharacterId;
+  floor: FloorId;
+  unlockedColors: readonly BaseColor[];
+}
+
+/**
+ * The setup of a run started from a typed seed: Floor 1 and the base paints,
+ * whatever the player has unlocked, so the same seed and character give
+ * everyone the same run.
+ */
+export function seededSetup(characterId: CharacterId): RunSetup {
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE };
+}
+
+/** The config a run plays with: its character, its Floor, and only the paints it had unlocked. */
+export function setupConfig(setup: RunSetup): RunConfig {
+  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors);
+}
+
+/**
+ * A run in progress, saved as its setup and seed plus every action that
+ * succeeded. The engine is deterministic, so replaying the actions rebuilds
+ * the run exactly, its drawn fights and random rolls included.
+ */
+export interface RunSave extends RunSetup {
+  version: 7;
   seed: number;
   seeded: boolean;
-  /** The character the run started as; a save without one plays as the Apprentice. */
-  characterId?: CharacterId;
   actions: RunAction[];
 }
 
-/** The character a saved run plays as. */
-export function saveCharacter(save: RunSave): CharacterId {
-  return save.characterId ?? DEFAULT_CHARACTER;
+/** The setup a saved run replays with. */
+export function saveSetup({ characterId, floor, unlockedColors }: RunSave): RunSetup {
+  return { characterId, floor, unlockedColors };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
 // so a v4 save could replay differently or fail partway; v4 saves are dropped.
 // v6 (Issue #12): the Gold spells joined the upgrade draws, so reward and shop draws changed.
+// v7 (Issue #13): a run draws its fights from the run RNG and has a Floor and unlocked paints.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v6';
+export const SAVE_KEY = 'spill.run.v7';
 /** Saves from earlier versions, which can't be replayed by this engine. */
-export const OLD_SAVE_KEYS = ['spill.run.v1', 'spill.run.v2', 'spill.run.v3', 'spill.run.v4', 'spill.run.v5'] as const;
+export const OLD_SAVE_KEYS = [
+  'spill.run.v1',
+  'spill.run.v2',
+  'spill.run.v3',
+  'spill.run.v4',
+  'spill.run.v5',
+  'spill.run.v6',
+] as const;
+
+/** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
+function isColorList(value: unknown): value is BaseColor[] {
+  return (
+    Array.isArray(value) &&
+    value.every((c) => (BASE_COLORS as readonly unknown[]).includes(c)) &&
+    new Set(value).size === value.length &&
+    BASE_PALETTE.every((c) => value.includes(c))
+  );
+}
 
 const ACTION_TYPES = new Set<RunAction['type']>([
   'battle',
@@ -70,14 +115,14 @@ export function parseSave(text: string | null): RunSave | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { version, seed, seeded, characterId, actions } = data as Record<string, unknown>;
-  if (version !== 6) return null;
+  const { version, seed, seeded, characterId, floor, unlockedColors, actions } = data as Record<string, unknown>;
+  if (version !== 7) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
-  // A character this version doesn't know would start with the wrong dice, so it can't replay.
-  if (characterId !== undefined && !isCharacterId(characterId)) return null;
+  // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
+  if (!isCharacterId(characterId) || !isFloorId(floor) || !isColorList(unlockedColors)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return characterId === undefined ? { version, seed, seeded, actions } : { version, seed, seeded, characterId, actions };
+  return { version, seed, seeded, characterId, floor, unlockedColors, actions };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;
@@ -96,8 +141,8 @@ export function findRoll(events: readonly BattleEvent[]): RolledEvent | null {
 
 /**
  * Rebuilds a saved run by replaying its actions on its seed, with the config
- * of the run's character (`runConfigFor(saveCharacter(save))`). Returns null
- * if any action no longer applies (for example after a balance change).
+ * of the run's setup (`setupConfig(saveSetup(save))`). Returns null if any
+ * action no longer applies (for example after a balance change).
  */
 export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null {
   try {

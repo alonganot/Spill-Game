@@ -87,6 +87,15 @@ export function describeIntent(intent: EnemyIntent): string {
       return `Poison ${intent.stacks}`;
     case 'burn':
       return 'Burn';
+    case 'heal':
+      switch (intent.target ?? 'self') {
+        case 'self':
+          return `Heal ${intent.amount}`;
+        case 'all':
+          return `Heal all ${intent.amount}`;
+        case 'lowest':
+          return `Heal weakest ${intent.amount}`;
+      }
   }
 }
 
@@ -163,7 +172,7 @@ export function formatEvent(
         ? `Bounty on ${name(event.enemy)} pays +${event.amount}g`
         : `You mint +${event.amount}g`;
     case 'healed':
-      return `You heal ${event.amount}`;
+      return event.target === 'player' ? `You heal ${event.amount}` : `${name(event.enemy)} heals ${event.amount}`;
     case 'cleansed': {
       const parts = [event.poison > 0 ? `${event.poison} Poison` : '', event.burn > 0 ? `${event.burn} Burn` : ''];
       return `You cleanse ${parts.filter(Boolean).join(' and ')}`;
@@ -173,8 +182,8 @@ export function formatEvent(
     case 'enemySkipped':
       return `${name(event.enemy)} is silenced and skips ${describeIntent(event.intent)}`;
     case 'enemyIntent':
-      // Block already names who gained it. Attacks only need the attacker named when there are several enemies.
-      if (event.intent.type === 'block') return null;
+      // Block and Heal already name who gained it. Attacks only need the attacker named when there are several enemies.
+      if (event.intent.type === 'block' || event.intent.type === 'heal') return null;
       return event.intent.type !== 'attack' || config.enemies.length > 1
         ? `${name(event.enemy)}: ${describeIntent(event.intent)}`
         : null;
@@ -266,6 +275,15 @@ function intentText(intent: EnemyIntent, enemyName: string, status: StatusConfig
       return `${when} poisons you for ${intent.stacks}: damage equal to the stacks at the end of each turn, falling by ${status.poisonDecay}. Ignores Block.`;
     case 'burn':
       return `${when} sets you on fire (+1 Burn): ${status.burnDamage} damage per stack at the end of your next turn. Ignores Block.`;
+    case 'heal':
+      switch (intent.target ?? 'self') {
+        case 'self':
+          return `${when} heals itself for ${intent.amount}, up to its max HP.`;
+        case 'all':
+          return `${when} heals every hurt enemy (itself included) for ${intent.amount}, up to their max HP.`;
+        case 'lowest':
+          return `${when} heals the hurt enemy with the lowest HP (maybe itself) for ${intent.amount}, up to its max HP.`;
+      }
   }
 }
 
@@ -362,4 +380,9 @@ export function describeUpdate(status: UpdateStatus): { text: string; action?: s
 /** An Essence amount with its glyph, e.g. "1,250 ✦". */
 export function formatEssence(amount: number): string {
   return `${amount.toLocaleString('en-US')} ✦`;
+}
+
+/** A Floor multiplier with two decimals at most: ×1, ×1.05, ×1.5. */
+export function formatMultiplier(value: number): string {
+  return `×${Number(value.toFixed(2))}`;
 }

@@ -150,7 +150,11 @@ export function SettingsScreen({
           <label className="subhead" htmlFor={seedInputId}>
             Start a seeded run
           </label>
-          <p className="muted settings-hint">The same seed gives the same dice, rewards, and shop, so you can replay or share a run.</p>
+          <p className="muted settings-hint">
+            The same seed gives the same fights, dice, rewards, and shop, so you can replay or share a run. Seeded runs are
+            played on Floor 1 with Red, Blue, and Green paint (as your selected character), and earn no Essence or Floor
+            progress.
+          </p>
           <div className="seed-entry">
             <input
               id={seedInputId}

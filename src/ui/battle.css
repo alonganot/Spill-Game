@@ -388,6 +388,7 @@
 .intent-block { color: #9cc0ff; }
 .intent-poison { color: #8fe39b; }
 .intent-burn { color: #ffb066; }
+.intent-heal { color: var(--heal); }
 /* Silenced: the intent is shown but won't happen. */
 .intent.intent-skipped {
   color: var(--muted);

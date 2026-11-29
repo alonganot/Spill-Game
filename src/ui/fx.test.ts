@@ -114,6 +114,26 @@ describe('White, Pink, and Black effects', () => {
   });
 });
 
+describe('enemy heals', () => {
+  const healed: BattleEvent = { type: 'healed', target: 'enemy', enemy: 1, amount: 6 };
+
+  it('rises off the healed enemy, not the player', () => {
+    expect(floatsFor(healed, 1)).toEqual([{ text: '+6', kind: 'heal' }]);
+    expect(floatsFor(healed, 0)).toEqual([]);
+    expect(floatsFor(healed, 'player')).toEqual([]);
+    expect(stageFxFor(healed, 1)).toBe('heal');
+    expect(stageFxFor(healed, 'player')).toBeNull();
+  });
+
+  it('a player heal still rises off the player', () => {
+    expect(floatsFor({ type: 'healed', target: 'player', amount: 4 }, 'player')).toEqual([{ text: '+4', kind: 'heal' }]);
+  });
+
+  it('a healer stays put instead of lunging', () => {
+    expect(stageFxFor({ type: 'enemyIntent', enemy: 0, intent: { type: 'heal', amount: 5 } }, 0)).toBeNull();
+  });
+});
+
 describe('glowHex', () => {
   it('shows Black paint as its light rim, so a Black bolt stays visible', () => {
     expect(glowHex('black')).toBe(BLACK_RIM);

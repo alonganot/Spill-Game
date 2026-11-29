@@ -223,6 +223,27 @@ describe('buildTimeline against the engine', () => {
   });
 });
 
+describe('buildTimeline: enemy heals', () => {
+  it("raises each healed enemy's HP on its own beat and lands on the real state", () => {
+    const config = defaultBattleConfig([
+      { id: 'medic', name: 'Medic', maxHp: 40, intents: [{ type: 'heal', amount: 6, target: 'all' }] },
+      { id: 'buddy', name: 'Buddy', maxHp: 40, intents: [{ type: 'block', amount: 2 }] },
+    ]);
+    const rng = createSeededRng(4);
+    const opened = createBattle(config, rng).state;
+    const state = { ...opened, enemies: opened.enemies.map((e, i) => ({ ...e, hp: i === 0 ? 30 : 20 })) };
+    const result = applyAction(state, { type: 'endTurn' }, config, rng);
+    if (!result.ok) throw new Error(result.error);
+    const steps = buildTimeline(state, result.events, result.state, config.status);
+    const beats = steps.filter((s) => s.event?.type === 'healed');
+    expect(beats.map((s) => s.enemies.map((e) => e.hp))).toEqual([
+      [36, 20],
+      [36, 26],
+    ]);
+    expect(steps.at(-1)!.enemies.map((e) => e.hp)).toEqual(result.state.enemies.map((e) => e.hp));
+  });
+});
+
 describe('buildTimeline: Gold and Bounty', () => {
   it('adds Bounty stacks, clears them on the payout beat, and counts the gold beat by beat', () => {
     const before = battle();

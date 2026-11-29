@@ -127,6 +127,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </div>
         <DiceEditor
           dice={run.dice}
+          colors={config.repaintColors}
           confirmLabel={`Repaint · ${repaint}g`}
           blockedReason={run.gold < repaint ? `Repainting costs ${repaint}g.` : undefined}
           onRepaint={(target) => onAction({ type: 'repaint', target })}

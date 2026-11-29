@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  canBuyCharacter,
+  clearFloor,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
   grantEssence,
+  isFloorUnlocked,
   loadMeta,
   META_KEY,
   parseMeta,
   saveMeta,
   selectCharacter,
+  selectFloor,
   unlockCharacter,
+  unlockedColors,
   type MetaSave,
 } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
@@ -17,7 +22,15 @@ const rich: MetaSave = { ...DEFAULT_META, essence: 2600 };
 
 describe('parseMeta', () => {
   it('reads back saved progress', () => {
-    const meta: MetaSave = { version: 1, essence: 120, unlocked: ['apprentice', 'tank'], selected: 'tank', grantedRuns: ['1:2:3'] };
+    const meta: MetaSave = {
+      version: 1,
+      essence: 120,
+      unlocked: ['apprentice', 'tank'],
+      selected: 'tank',
+      grantedRuns: ['1:2:3'],
+      highestFloorCleared: 2,
+      selectedFloor: 3,
+    };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
 
@@ -31,7 +44,7 @@ describe('parseMeta', () => {
     const parsed = parseMeta(
       JSON.stringify({ version: 1, essence: -5, unlocked: ['tank', 'wizard', 3], selected: 'healer', grantedRuns: ['a', 4] }),
     );
-    expect(parsed).toEqual({ version: 1, essence: 0, unlocked: ['apprentice', 'tank'], selected: 'apprentice', grantedRuns: ['a'] });
+    expect(parsed).toEqual({ ...DEFAULT_META, unlocked: ['apprentice', 'tank'], grantedRuns: ['a'] });
     expect(parseMeta(JSON.stringify({ version: 1, essence: 1.5, unlocked: 'all' })).essence).toBe(0);
     expect(parseMeta(JSON.stringify({ version: 1, essence: 40 }))).toEqual({ ...DEFAULT_META, essence: 40 });
   });
@@ -42,10 +55,90 @@ describe('parseMeta', () => {
   });
 });
 
+describe('Floors in the meta save', () => {
+  it('keeps the Essence and unlocks of a save from before Floors, starting at Floor 1', () => {
+    const old = { version: 1, essence: 1250, unlocked: ['apprentice', 'tank'], selected: 'tank', grantedRuns: ['k'] };
+    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1 });
+  });
+
+  it('counts a bought Healer as Floor 2 cleared and a bought Demon as Floor 3 cleared', () => {
+    const parse = (unlocked: string[], highestFloorCleared?: number) =>
+      parseMeta(JSON.stringify({ version: 1, essence: 10, unlocked, selected: 'apprentice', grantedRuns: [], highestFloorCleared }));
+    expect(parse(['apprentice', 'healer']).highestFloorCleared).toBe(2);
+    expect(parse(['apprentice', 'demon']).highestFloorCleared).toBe(3);
+    expect(parse(['apprentice', 'healer', 'demon']).highestFloorCleared).toBe(3);
+    expect(parse(['apprentice', 'warrior']).highestFloorCleared).toBe(0);
+    // A higher saved Floor is never lowered, and the paints follow.
+    expect(parse(['apprentice', 'healer'], 4).highestFloorCleared).toBe(4);
+    expect(unlockedColors(parse(['apprentice', 'demon']))).toEqual(['red', 'blue', 'green', 'white', 'black']);
+    // The characters stay unlocked and selectable.
+    const demon = parseMeta(JSON.stringify({ version: 1, essence: 0, unlocked: ['apprentice', 'demon'], selected: 'demon', grantedRuns: [] }));
+    expect(demon).toMatchObject({ unlocked: ['apprentice', 'demon'], selected: 'demon' });
+  });
+
+  it('repairs bad Floor fields: out-of-range or non-integer clears, and a locked or unknown selected Floor', () => {
+    const parse = (fields: object) => parseMeta(JSON.stringify({ version: 1, essence: 5, ...fields }));
+    expect(parse({ highestFloorCleared: -2 }).highestFloorCleared).toBe(0);
+    expect(parse({ highestFloorCleared: 9 }).highestFloorCleared).toBe(5);
+    expect(parse({ highestFloorCleared: 2.5 }).highestFloorCleared).toBe(0);
+    expect(parse({ highestFloorCleared: '3' }).highestFloorCleared).toBe(0);
+    expect(parse({ highestFloorCleared: 1, selectedFloor: 2 }).selectedFloor).toBe(2);
+    expect(parse({ highestFloorCleared: 1, selectedFloor: 3 }).selectedFloor).toBe(1);
+    expect(parse({ highestFloorCleared: 5, selectedFloor: 6 }).selectedFloor).toBe(1);
+    expect(parse({ selectedFloor: 'top' }).selectedFloor).toBe(1);
+    expect(parse({ highestFloorCleared: 'x' }).essence).toBe(5);
+  });
+
+  it('opens one Floor above the highest cleared', () => {
+    expect([1, 2, 3, 4, 5].map((f) => isFloorUnlocked(DEFAULT_META, f as 1))).toEqual([true, false, false, false, false]);
+    const two = { ...DEFAULT_META, highestFloorCleared: 2 };
+    expect([1, 2, 3, 4, 5].map((f) => isFloorUnlocked(two, f as 1))).toEqual([true, true, true, false, false]);
+  });
+
+  it('selects only open Floors', () => {
+    expect(selectFloor(DEFAULT_META, 2)).toBe(DEFAULT_META);
+    expect(selectFloor({ ...DEFAULT_META, highestFloorCleared: 1 }, 2).selectedFloor).toBe(2);
+  });
+
+  it('a first clear opens the next Floor, unlocks its paint, and selects the new Floor; a repeat changes nothing', () => {
+    let { meta, cleared } = clearFloor(DEFAULT_META, 1);
+    expect(cleared).toEqual({ floor: 1, openedFloor: 2 });
+    expect(meta).toMatchObject({ highestFloorCleared: 1, selectedFloor: 2 });
+    expect(unlockedColors(meta)).toEqual(['red', 'blue', 'green']);
+
+    ({ meta, cleared } = clearFloor(meta, 2));
+    expect(cleared).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
+    expect(unlockedColors(meta)).toContain('white');
+
+    const again = clearFloor(meta, 1);
+    expect(again.cleared).toBeNull();
+    expect(again.meta).toBe(meta);
+
+    const top = clearFloor({ ...DEFAULT_META, highestFloorCleared: 4, selectedFloor: 5 }, 5);
+    expect(top.cleared).toEqual({ floor: 5 });
+    expect(top.meta).toMatchObject({ highestFloorCleared: 5, selectedFloor: 5 });
+    expect(clearFloor({ ...DEFAULT_META, highestFloorCleared: 3 }, 4).cleared).toEqual({ floor: 4, openedFloor: 5, color: 'gold' });
+  });
+
+  it('the Healer and Demon can only be bought once White and Black are unlocked', () => {
+    const rich = { ...DEFAULT_META, essence: 5000 };
+    expect(canBuyCharacter(rich, 'healer')).toBe(false);
+    expect(unlockCharacter(rich, 'healer')).toBeNull();
+    expect(unlockCharacter(rich, 'demon')).toBeNull();
+    expect(canBuyCharacter(rich, 'warrior')).toBe(true);
+
+    const white = { ...rich, highestFloorCleared: 2 };
+    expect(unlockCharacter(white, 'healer')).toMatchObject({ essence: 3000, selected: 'healer' });
+    expect(unlockCharacter(white, 'demon')).toBeNull();
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'demon')).toMatchObject({ essence: 3000 });
+  });
+});
+
 describe('unlocking and selecting', () => {
   it('spends the cost, unlocks, and selects the character', () => {
     expect(unlockCharacter(rich, 'warrior')).toEqual({ ...rich, essence: 2100, unlocked: ['apprentice', 'warrior'], selected: 'warrior' });
-    expect(unlockCharacter(rich, 'demon')).toMatchObject({ essence: 600, selected: 'demon' });
+    // The Demon also needs Black unlocked (Floor 3 cleared).
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'demon')).toMatchObject({ essence: 600, selected: 'demon' });
   });
 
   it("can't unlock twice, or without enough Essence", () => {

@@ -48,7 +48,7 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
             ← Back
           </button>
         </div>
-        <DiceEditor dice={run.dice} confirmLabel="Repaint for free" onRepaint={(target) => onChoose(repainting, target)} />
+        <DiceEditor dice={run.dice} colors={config.repaintColors} confirmLabel="Repaint for free" onRepaint={(target) => onChoose(repainting, target)} />
       </section>
     );
   }

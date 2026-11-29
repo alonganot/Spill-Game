@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { desktopBridge } from '../desktop/bridge';
+import { FLOOR_ORDER } from '../data/floors';
 import { enemySprite, TITLE_SPRITE, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
@@ -13,6 +14,8 @@ interface MainMenuProps {
   canContinue: boolean;
   /** The Essence balance, kept between runs. */
   essence: number;
+  /** The highest Floor cleared (0: none). */
+  floorsCleared: number;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
   onNewRun: () => void;
@@ -23,7 +26,7 @@ interface MainMenuProps {
 const SLIME = enemySprite('puddleSlime');
 
 /** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
-export function MainMenu({ canContinue, essence, heroSprite, onNewRun, onContinue, onSettings }: MainMenuProps) {
+export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNewRun, onContinue, onSettings }: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
@@ -76,6 +79,9 @@ export function MainMenu({ canContinue, essence, heroSprite, onNewRun, onContinu
 
       <p className="menu-essence muted">
         Essence <strong>{formatEssence(essence)}</strong>
+        <span className="menu-floors">
+          {' · '}Floors cleared <strong>{floorsCleared}/{FLOOR_ORDER.length}</strong>
+        </span>
       </p>
 
       <p className="app-version muted">v{APP_VERSION}</p>

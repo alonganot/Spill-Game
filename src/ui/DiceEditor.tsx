@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { BASE_COLORS } from '../data/colors';
 import type { BaseColor, DieDefinition, RepaintTarget } from '../engine';
 import { COLOR_LABEL } from './format';
 import { PaintDrop } from './PaintDrop';
@@ -40,6 +39,8 @@ export function DieFaces({
 
 interface DiceEditorProps {
   dice: readonly DieDefinition[];
+  /** The colors on offer: the run's unlocked paints (`RunConfig.repaintColors`). */
+  colors: readonly BaseColor[];
   /** Label for the confirm button, e.g. "Repaint · 15g". */
   confirmLabel: string;
   /** Why repainting isn't possible right now (shown instead of enabling the button). */
@@ -48,7 +49,7 @@ interface DiceEditorProps {
 }
 
 /** Pick a face on one of your dice, pick a color, then confirm. */
-export function DiceEditor({ dice, confirmLabel, blockedReason, onRepaint }: DiceEditorProps) {
+export function DiceEditor({ dice, colors, confirmLabel, blockedReason, onRepaint }: DiceEditorProps) {
   const [face, setFace] = useState<{ dieIndex: number; faceIndex: number } | null>(null);
   const [color, setColor] = useState<BaseColor | null>(null);
 
@@ -83,7 +84,7 @@ export function DiceEditor({ dice, confirmLabel, blockedReason, onRepaint }: Dic
       </ul>
       <div className="editor-controls">
         <div className="color-picks" role="group" aria-label="New color">
-          {BASE_COLORS.map((c) => (
+          {colors.map((c) => (
             <button
               key={c}
               type="button"
