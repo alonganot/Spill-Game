@@ -116,7 +116,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 | Character | Tier | Cost | Starting dice | Max HP |
 |---|---|---|---|---|
 | Apprentice | Starter (free) | — | Standard ×2 (Red ×2, Blue ×2, Green ×2) | 40 |
-| Warrior | 1 | 500 Essence | Ember ×2 (Red ×4, Blue, Green) | 40 |
+| Warrior | 1 | 500 Essence | Ember ×2 (Red ×4, Blue, Green) | 44 |
 | Tank | 1 | 500 Essence | Lagoon (Blue ×3, Green ×3) + Standard | 42 |
 | Venom | 1 | 500 Essence | Moss (Green ×4, Red, Blue) + Tide (Blue ×4, Red, Green) | 40 |
 | Demon | 2 | 2,000 Essence | Standard + Shade (Black ×4, Red, Green) | 40 |

@@ -40,8 +40,8 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     tier: 1,
     unlockCost: TIER_COSTS[1],
     dice: [DICE.ember, DICE.ember],
-    maxHp: PLAYER_MAX_HP,
-    description: 'Mostly Red: hits hard and burns.',
+    maxHp: 44,
+    description: 'Mostly Red, with 4 more HP: hits hard and burns.',
   },
   tank: {
     id: 'tank',

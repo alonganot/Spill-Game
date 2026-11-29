@@ -156,19 +156,19 @@ const FLOOR_4: readonly EncounterSlot[] = [
 /** Floor 5: Shard Golem, Crackle Hound, Void Painter (elite), and The Erasure (heavy hits, Burn, and heals). Mixes in earlier Floors' enemies; fight 15 is the Floor boss. */
 const FLOOR_5: readonly EncounterSlot[] = [
   // Act 1
-  { kind: 'normal', act: 1, groups: [[E.crackleHound], [E.emberNewt], [E.lacquerBeetle]] },
-  { kind: 'normal', act: 1, groups: [[E.turpBat], [E.sporeMoth], [E.thinnerSlug]] },
-  { kind: 'elite', act: 1, groups: [[E.glazeGolem], [E.inkBlob]] },
-  { kind: 'normal', act: 1, groups: [[E.crackleHound, E.leechDrip], [E.turpBat, E.drip], [E.sporeMoth, E.crackleHound]] },
+  { kind: 'normal', act: 1, groups: [[E.turpBat], [E.emberNewt], [E.lacquerBeetle]] },
+  { kind: 'normal', act: 1, groups: [[E.sporeMoth], [E.thinnerSlug], [E.crackleHound]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
+  { kind: 'normal', act: 1, groups: [[E.turpBat, E.drip], [E.sporeMoth, E.leechDrip], [E.crackleHound, E.drip]] },
   { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem, E.drip], [E.turpBat, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[E.crackleHound, E.thinnerSlug], [E.shardGolem, E.sporeMoth], [E.emberNewt, E.turpBat]] },
   { kind: 'normal', act: 2, groups: [[E.shardGolem, E.crackleHound], [E.lacquerBeetle, E.emberNewt], [E.thinnerSlug, E.varnishShell]] },
-  { kind: 'elite', act: 2, groups: [[E.voidPainter, E.drip], [E.solventWraith, E.crackleHound]] },
-  { kind: 'normal', act: 2, groups: [[E.crackleHound, E.sporeMoth, E.leechDrip], [E.shardGolem, E.turpBat, E.emberNewt], [E.thinnerSlug, E.crackleHound, E.drip]] },
-  { kind: 'boss', act: 2, groups: [[E.leechDrip, E.grandSmudge, E.leechDrip], [E.shardGolem, E.grandSmudge]] },
+  { kind: 'elite', act: 2, groups: [[E.voidPainter, E.drip], [E.glazeGolem, E.crackleHound]] },
+  { kind: 'normal', act: 2, groups: [[E.crackleHound, E.sporeMoth], [E.shardGolem, E.turpBat, E.drip], [E.thinnerSlug, E.crackleHound, E.drip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, E.mildewKnight, E.drip], [E.shardGolem, E.glazeGolem]] },
   // Act 3
-  { kind: 'normal', act: 3, groups: [[late(E.crackleHound), late(E.shardGolem), late(E.sporeMoth)], [late(E.thinnerSlug), late(E.emberNewt), late(E.turpBat)]] },
+  { kind: 'normal', act: 3, groups: [[late(E.crackleHound), late(E.shardGolem)], [late(E.thinnerSlug), late(E.emberNewt), late(E.turpBat)]] },
   { kind: 'normal', act: 3, groups: [[late(E.inkBlob), late(E.crackleHound)], [late(E.shardGolem), late(E.leechDrip), late(E.sporeMoth)]] },
   { kind: 'elite', act: 3, groups: [[late(E.voidPainter), late(E.crackleHound)], [late(E.solventWraith), late(E.shardGolem)]] },
   { kind: 'normal', act: 3, groups: [[late(E.crackleHound), late(E.rustGolem), late(E.thinnerSlug)], [late(E.shardGolem), late(E.glazeGolem), late(E.leechDrip)]] },

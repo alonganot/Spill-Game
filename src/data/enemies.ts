@@ -290,22 +290,22 @@ export const ENEMIES = {
   shardGolem: {
     id: 'shardGolem',
     name: 'Shard Golem',
-    maxHp: 26,
+    maxHp: 24,
     intents: [
       { type: 'block', amount: 8 },
-      { type: 'attack', amount: 10 },
-      { type: 'attack', amount: 4 },
+      { type: 'attack', amount: 9 },
+      { type: 'attack', amount: 3 },
     ],
   },
   /** Burns and snaps. */
   crackleHound: {
     id: 'crackleHound',
     name: 'Crackle Hound',
-    maxHp: 18,
+    maxHp: 16,
     intents: [
-      { type: 'attack', amount: 6 },
+      { type: 'attack', amount: 5 },
       { type: 'burn' },
-      { type: 'attack', amount: 2, hits: 3 },
+      { type: 'attack', amount: 2, hits: 2 },
     ],
   },
   /** Elite: Poison, hits, and heals the weakest. */

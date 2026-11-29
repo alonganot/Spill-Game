@@ -166,7 +166,7 @@ describe('characters', () => {
       replayed = result.state;
     }
     expect(replayed).toEqual(first.run);
-    expect(replayed.maxHp).toBe(40);
+    expect(replayed.maxHp).toBe(44);
   });
 });
 

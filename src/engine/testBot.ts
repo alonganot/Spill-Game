@@ -49,6 +49,26 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
   return enemyThreat(state, config, i);
 }
 
+/**
+ * HP enemy `j` may get back from heal intents at the end of this turn: its own
+ * self heal, and any ally's `all` or `lowest` heal (a hurt enemy is likely the
+ * lowest one after being hit). Silenced healers heal nothing.
+ */
+function incomingHeal(state: BattleState, config: BattleConfig, j: number): number {
+  let total = 0;
+  state.enemies.forEach((healer, k) => {
+    if (isDefeated(healer) || healer.silenced) return;
+    const intent = getEnemyIntent(state, config, k);
+    if (intent?.type !== 'heal') return;
+    const target = intent.target ?? 'self';
+    if (target === 'all' || target === 'lowest' || k === j) total += intent.amount;
+  });
+  return total;
+}
+
+/** What damage that a heal will partly undo is worth, per point undone. */
+const HEALED_DAMAGE_WORTH = 0.5;
+
 /** What 1 gold is worth to the bot, in damage-equivalent points. */
 const GOLD_WORTH = 0.5;
 
@@ -64,7 +84,12 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
     const hit = isAreaEffect(effect) ? living : living.filter(({ i }) => i === target);
     switch (effect.type) {
       case 'damage':
-        for (const { e } of hit) value += effect.amount + (e.cursed ? status.curseBonus : 0);
+        for (const { e, i } of hit) {
+          const dealt = effect.amount + (e.cursed ? status.curseBonus : 0);
+          // A hit that doesn't kill may be healed back this turn, so it counts for less.
+          const undone = dealt >= e.hp + e.block ? 0 : Math.min(dealt, incomingHeal(state, config, i));
+          value += dealt - undone * (1 - HEALED_DAMAGE_WORTH);
+        }
         break;
       case 'poison':
         value += effect.stacks * 2 * hit.length;
