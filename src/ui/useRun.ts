@@ -1,9 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
-import { DEFAULT_CHARACTER, type CharacterId } from '../data/characters';
+import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
-import { runConfigFor } from '../data/run';
+import type { FloorId } from '../data/floors';
 import { grantEssence } from './metaSave';
-import { clearRun, findRoll, loadRun, replayRun, saveCharacter, saveRun, type RolledEvent } from './runSave';
+import {
+  clearRun,
+  findRoll,
+  loadRun,
+  replayRun,
+  saveRun,
+  saveSetup,
+  setupConfig,
+  type RolledEvent,
+  type RunSetup,
+} from './runSave';
 import { randomSeed } from './seed';
 import { changeMeta } from './useMeta';
 import {
@@ -14,6 +24,7 @@ import {
   type BattleEvent,
   type BattleState,
   type EssenceReward,
+  type BaseColor,
   type Rng,
   type RunAction,
   type RunConfig,
@@ -29,7 +40,11 @@ export interface RunView {
   seeded: boolean;
   /** The character the run started as. */
   characterId: CharacterId;
-  /** The run's config: shared rules, plus the character's starting dice and HP. */
+  /** The Floor the run climbs. */
+  floor: FloorId;
+  /** The paints unlocked when the run started; the run keeps them (RULES.md §4, Floors). */
+  unlockedColors: readonly BaseColor[];
+  /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
   startedAt: number;
@@ -52,16 +67,21 @@ export interface RunView {
 
 let nextRunId = 1;
 
-function startView(characterId: CharacterId, chosenSeed?: number): RunView {
+/** The setup a run was started with, to restart or replay it as it was. */
+export function viewSetup({ characterId, floor, unlockedColors }: RunView): RunSetup {
+  return { characterId, floor, unlockedColors };
+}
+
+function startView(setup: RunSetup, chosenSeed?: number): RunView {
   const seed = chosenSeed ?? randomSeed();
   const rng = createSeededRng(seed);
-  const config = runConfigFor(characterId);
+  const config = setupConfig(setup);
   const { state, events } = createRun(config, rng);
   return {
     runId: nextRunId++,
     seed,
     seeded: chosenSeed !== undefined,
-    characterId,
+    ...setup,
     config,
     startedAt: Date.now(),
     rng,
@@ -80,8 +100,8 @@ function startView(characterId: CharacterId, chosenSeed?: number): RunView {
 function restoreView(): RunView | null {
   const save = loadRun();
   if (save === null) return null;
-  const characterId = saveCharacter(save);
-  const config = runConfigFor(characterId);
+  const setup = saveSetup(save);
+  const config = setupConfig(setup);
   const replayed = replayRun(save, config);
   if (replayed === null || isOver(replayed.run)) {
     clearRun();
@@ -92,7 +112,7 @@ function restoreView(): RunView | null {
     runId: nextRunId++,
     seed: save.seed,
     seeded: save.seeded,
-    characterId,
+    ...setup,
     config,
     startedAt: Date.now(),
     rng: replayed.rng,
@@ -114,7 +134,7 @@ function isOver(run: RunState): boolean {
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
 function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
-  else saveRun({ version: 6, seed: view.seed, seeded: view.seeded, characterId: view.characterId, actions: view.actions });
+  else saveRun({ version: 7, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
 }
 
 /** Identifies one finished run, so its Essence is paid once. */
@@ -147,8 +167,8 @@ export interface RunControls {
   /** The run in progress, or null before the first run and after abandoning one. */
   view: RunView | null;
   dispatch: (action: RunAction) => void;
-  /** Starts a new run as `characterId`, on `seed` if given or a random seed otherwise. */
-  start: (characterId: CharacterId, seed?: number, seeded?: boolean) => void;
+  /** Starts a new run with `setup`, on `seed` if given or a random seed otherwise. */
+  start: (setup: RunSetup, seed?: number, seeded?: boolean) => void;
   abandon: () => void;
   clearError: () => void;
 }
@@ -201,9 +221,9 @@ export function useRun(): RunControls {
   }, [commit]);
 
   const start = useCallback(
-    (characterId: CharacterId = DEFAULT_CHARACTER, seed?: number, seeded?: boolean) => {
+    (setup: RunSetup, seed?: number, seeded?: boolean) => {
       payUnconfirmedEnd(viewRef.current);
-      const next = startView(characterId, seed);
+      const next = startView(setup, seed);
       // Restarting a random run on its own seed keeps it unmarked.
       commit(seeded === undefined ? next : { ...next, seeded });
     },

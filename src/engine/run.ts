@@ -12,6 +12,7 @@ import type {
   BattleConfig,
   BattleEvent,
   DieDefinition,
+  EncounterSlot,
   InterestRule,
   RepaintTarget,
   RewardOption,
@@ -29,9 +30,22 @@ import type {
 
 type Started = { state: RunState; events: BattleEvent[] };
 
-/** Starts a new run at the first fight. */
+/**
+ * Picks the run's fights: one enemy group from each slot, drawn from the run RNG
+ * in slot order. A slot with a single group draws nothing.
+ */
+export function drawStages(encounters: readonly EncounterSlot[], rng: Rng): StageDefinition[] {
+  return encounters.map(({ kind, act, groups }) => {
+    const enemies = groups.length === 1 ? groups[0] : groups[Math.floor(rng() * groups.length)];
+    if (!enemies) throw new Error(`No enemy group for a ${kind} fight in act ${act}`);
+    return { enemies, kind, act };
+  });
+}
+
+/** Starts a new run: draws its fights, then starts the first one. */
 export function createRun(config: RunConfig, rng: Rng): Started {
   const initial: RunState = {
+    stages: drawStages(config.encounters, rng),
     stageIndex: 0,
     phase: 'battle',
     hp: config.battle.playerMaxHp,
@@ -49,13 +63,13 @@ export function createRun(config: RunConfig, rng: Rng): Started {
   return startStage(initial, 0, config, rng);
 }
 
-export function currentStage(run: RunState, config: RunConfig): StageDefinition | undefined {
-  return config.stages[run.stageIndex];
+export function currentStage(run: Pick<RunState, 'stages' | 'stageIndex'>): StageDefinition | undefined {
+  return run.stages[run.stageIndex];
 }
 
 /** Battle config for the current stage: the run's dice, HP, enemies, and spells (`+` forms included). */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
-  const stage = currentStage(run, config);
+  const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
   return {
     ...config.battle,
@@ -88,7 +102,7 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
  * and interest on the gold held before this fight's gold is added.
  */
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
-  const stage = currentStage(run, config);
+  const stage = currentStage(run);
   const base = stage ? config.economy.goldPerWin[stage.kind] : 0;
   const leftover = run.battle?.pool.length ?? 0;
   const perColor = config.economy.leftoverColorGold;
@@ -128,14 +142,14 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
       if (battle.phase === 'player') return fail('battle_not_over');
       if (battle.phase === 'defeat') return done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
-      const stage = currentStage(run, config)!;
+      const stage = currentStage(run)!;
       const won: RunState = {
         ...run,
         hp: battle.player.hp,
         gold: run.gold + victoryGold(run, config).total,
         battle: null,
       };
-      if (run.stageIndex >= config.stages.length - 1) return done({ ...won, phase: 'victory' });
+      if (run.stageIndex >= run.stages.length - 1) return done({ ...won, phase: 'victory' });
       return done({ ...won, phase: 'reward', rewardOffers: rewardOffersFor(won, stage, config, rng) });
     }
 
@@ -151,7 +165,7 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
         next = upgrade(run, offer.attackId);
       } else {
         if (!action.repaint) return fail('invalid_target');
-        const dice = repaintDice(run.dice, action.repaint);
+        const dice = repaintDice(run.dice, action.repaint, config);
         if (!dice) return fail('invalid_target');
         next = { ...run, dice };
       }
@@ -163,7 +177,7 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
       if (run.phase !== 'shop') return fail('wrong_phase');
       const price = repaintPrice(run, config);
       if (run.gold < price) return fail('not_enough_gold');
-      const dice = repaintDice(run.dice, action.target);
+      const dice = repaintDice(run.dice, action.target, config);
       if (!dice) return fail('invalid_target');
       return done({
         ...run,
@@ -277,7 +291,7 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
 /** Moves to a stage and starts its fight; past the last stage, the run is won. */
 function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: Rng): Started {
   const next: RunState = { ...run, stageIndex };
-  if (!currentStage(next, config)) return { state: { ...next, phase: 'victory', battle: null }, events: [] };
+  if (!currentStage(next)) return { state: { ...next, phase: 'victory', battle: null }, events: [] };
   const { state: battle, events } = createBattle(battleConfigFor(next, config), rng);
   return { state: { ...next, phase: 'battle', battle }, events };
 }
@@ -307,9 +321,17 @@ function heal(run: RunState, amount: number): RunState {
   return { ...run, hp: Math.min(run.maxHp, run.hp + amount) };
 }
 
-/** Returns new dice with one face repainted, or null if the target is invalid or wouldn't change anything. */
-function repaintDice(dice: readonly DieDefinition[], { dieIndex, faceIndex, color }: RepaintTarget): DieDefinition[] | null {
+/**
+ * Returns new dice with one face repainted, or null if the target is invalid, the color
+ * is still locked (not in `repaintColors`), or it wouldn't change anything.
+ */
+function repaintDice(
+  dice: readonly DieDefinition[],
+  { dieIndex, faceIndex, color }: RepaintTarget,
+  config: RunConfig,
+): DieDefinition[] | null {
   const die = dice[dieIndex];
+  if (!config.repaintColors.includes(color)) return null;
   if (!die || faceIndex < 0 || faceIndex >= die.faces.length || die.faces[faceIndex] === color) return null;
   const faces = die.faces.map((f, i) => (i === faceIndex ? color : f));
   return dice.map((d, i) => (i === dieIndex ? { ...d, faces } : d));

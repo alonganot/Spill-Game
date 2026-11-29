@@ -211,6 +211,16 @@ export interface StageDefinition {
   act: number;
 }
 
+/**
+ * One fight slot of a run: its kind and act, and the enemy groups the run RNG
+ * picks from when the run starts (one group: no draw).
+ */
+export interface EncounterSlot {
+  kind: StageKind;
+  act: number;
+  groups: readonly (readonly EnemyDefinition[])[];
+}
+
 export interface DieForSale {
   die: DieDefinition;
   price: number;
@@ -274,19 +284,29 @@ export interface EssenceReward {
   fights: number;
   /** The bonus for winning the run (0 on a loss). */
   victory: number;
+  /** The Floor's multiplier on the sum above. */
+  multiplier: number;
+  /** (gold + fights + victory) × multiplier, rounded down. */
   total: number;
 }
 
 export interface RunConfig {
   /** Battle settings shared by every fight; dice, enemies, and HP come from the run. */
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp'>;
-  stages: readonly StageDefinition[];
+  /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
+  encounters: readonly EncounterSlot[];
   startingDice: readonly DieDefinition[];
   startingGold: number;
   startingDiceCap: number;
   maxDiceCap: number;
   shopDice: readonly DieForSale[];
   economy: EconomyConfig;
+  /** The Floor (difficulty tier, 1-5) this run climbs (RULES.md §4, Floors). */
+  floor: number;
+  /** The run's Essence is multiplied by this, rounded down. */
+  essenceMultiplier: number;
+  /** Colors a repaint (reward or shop) may use. */
+  repaintColors: readonly BaseColor[];
 }
 
 export type RewardOption =
@@ -327,6 +347,8 @@ export interface VictoryGold {
 }
 
 export interface RunState {
+  /** This run's fights, drawn from `RunConfig.encounters` when it started. */
+  stages: readonly StageDefinition[];
   stageIndex: number;
   phase: RunPhase;
   hp: number;

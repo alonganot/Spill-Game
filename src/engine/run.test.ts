@@ -23,10 +23,10 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
   const { dice: _dice, enemies: _enemies, ...battle } = testConfig();
   return {
     battle,
-    stages: [
-      { enemies: [enemy('n1')], kind: 'normal', act: 1 },
-      { enemies: [enemy('elite'), enemy('minion', 4)], kind: 'elite', act: 1 },
-      { enemies: [enemy('boss')], kind: 'boss', act: 2 },
+    encounters: [
+      { kind: 'normal', act: 1, groups: [[enemy('n1')]] },
+      { kind: 'elite', act: 1, groups: [[enemy('elite'), enemy('minion', 4)]] },
+      { kind: 'boss', act: 2, groups: [[enemy('boss')]] },
     ],
     startingDice: [fixedDie('red'), fixedDie('blue')],
     startingGold: 0,
@@ -59,6 +59,9 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
         targetedPriceStep: 3,
       },
     },
+    floor: 1,
+    essenceMultiplier: 1,
+    repaintColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
     ...overrides,
   };
 }
@@ -405,6 +408,23 @@ describe('shop', () => {
     ).toMatchObject({ error: 'invalid_target' });
   });
 
+  it('repaint refuses a color that is still locked (not in repaintColors)', () => {
+    const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
+    const shop = withGold(toFirstShop(), 99);
+    const reward = act(winFight(start(), 10), { type: 'continue' });
+    for (const color of ['white', 'black', 'gold'] as const) {
+      const target = { dieIndex: 0, faceIndex: 0, color };
+      expect(applyRunAction(shop, { type: 'repaint', target }, basePalette, noopRng)).toMatchObject({
+        ok: false,
+        error: 'invalid_target',
+      });
+      expect(
+        applyRunAction(reward, { type: 'chooseReward', index: 2, repaint: target }, basePalette, noopRng),
+      ).toMatchObject({ ok: false, error: 'invalid_target' });
+    }
+    expect(applyRunAction(shop, { type: 'repaint', target: { dieIndex: 0, faceIndex: 0, color: 'green' } }, basePalette, noopRng).ok).toBe(true);
+  });
+
   it('heal costs gold, caps at max HP, and is refused at full HP', () => {
     const shop: RunState = { ...withGold(toFirstShop(), 20), hp: 17 };
     const healed = act(shop, { type: 'buyHeal' });
@@ -526,7 +546,7 @@ describe('determinism and simulation', () => {
     }
     // Catches broken stage order or degenerate data, not exact balance.
     expect(furthestStage.every((s) => s >= 1), 'every run should get past the first fight').toBe(true);
-    expect(furthestStage).toContain(cfg.stages.length - 1);
+    expect(furthestStage).toContain(cfg.encounters.length - 1);
     expect(outcomes).toContain('victory');
   });
 });

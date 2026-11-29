@@ -85,6 +85,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 ## 4. Run Loop
 - A run is **15 fights in 3 acts of 5**. Fights 1–3 have one enemy; from fight 4 on, every fight has 2–3. Elites are fights 3, 8, and 13; act bosses (with minions) are fights 5, 10, and 15. Act 3 reuses earlier enemies, tougher.
+- **The seed picks the fights.** Each fight has a few possible enemy groups (`src/data/encounters.ts`, one table per Floor), and a new run draws one group per fight from the run RNG before fight 1. The same seed always meets the same fights; a different seed usually meets different ones. Fight 15 is always the Floor's own boss.
 - **After every fight but the last:** a free **Reward** pick, then a **Shop**, then the next fight. Beating the final boss wins the run; losing any fight ends it.
 - **HP carries over** between fights (including HP healed during a fight). Block, all statuses (player and enemy), and the Color Pool reset at the start of each fight.
 - Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won. Unspent gold carries over.
@@ -125,6 +126,25 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
   - Example: a win with 60 gold left pays 12 + 45 + 30 = 87 Essence. A loss in fight 8 with 20 gold left pays 4 + 21 = 25 Essence.
 - **Seeded runs** (started from a seed typed in Settings) pay no Essence, so a shared seed can't be farmed for it. Replaying or restarting a random run's own seed still pays.
 - The run saves its character, so a saved run replays with the same starting dice and HP. A run saved before this milestone is treated as the Apprentice.
+
+### Floors (Milestone 10.7)
+- The tower has **5 Floors** (difficulty tiers). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.
+- Higher Floors scale every enemy (on top of Act 3's own toughening, using the same rule: Block and Poison scale like damage, Burn doesn't), and multiply the run's Essence (rounded down). Values in `src/data/floors.ts`:
+
+| Floor | Enemy HP | Enemy attack/Block/Poison | Essence | First clear unlocks |
+|---|---|---|---|---|
+| 1 | ×1.00 | ×1.00 | ×1.00 | Floor 2 |
+| 2 | ×1.10 | ×1.10 | ×1.25 | Floor 3 and **White** paint |
+| 3 | ×1.20 | ×1.15 | ×1.50 | Floor 4 and **Black** paint |
+| 4 | ×1.30 | ×1.25 | ×1.75 | Floor 5 and **Gold** paint |
+| 5 | ×1.45 | ×1.35 | ×2.00 | — |
+
+- **Paint unlocks** are permanent and apply on every Floor. Until a paint is unlocked it never appears in Repaint (Reward or Shop), in shop dice (a die is sold only if every face is unlocked: Cleric needs White, Occult Black, Monochrome both), or in the run's spells and mixes (a spell is in the run only if every color it costs can be rolled, or mixed from colors that can). So spell upgrades never offer a spell the run can't cast.
+- A character's own starting dice count as unlocked for its spells and mixes (not for Repaint or the shop).
+- **Characters:** the Healer can be bought (2,000 Essence) only once White is unlocked (Floor 2 cleared); the Demon only once Black is (Floor 3 cleared).
+- A run keeps the Floor and the unlocked paints it started with, even if another run unlocks more meanwhile.
+- **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence.
+- Example: a Floor 3 win with 60 gold left pays (12 + 45 + 30) × 1.5 = 130 Essence.
 
 ## 5. Balancing & Configuration Rule
 - Numerical values (damage, block, heal, status values, pool limits, dice faces) live in `src/data/` configs rather than hardcoded inside `src/engine/`.

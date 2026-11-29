@@ -1,6 +1,7 @@
 import type { DieDefinition } from '../engine/types';
 import { PLAYER_MAX_HP } from './balance';
 import { DICE } from './dice';
+import type { LockedColor } from './floors';
 
 /** Playable starting characters (RULES.md §4, Characters & Essence). */
 export type CharacterId = 'apprentice' | 'warrior' | 'tank' | 'venom' | 'demon' | 'healer';
@@ -17,6 +18,8 @@ export interface CharacterDef {
   dice: readonly DieDefinition[];
   maxHp: number;
   description: string;
+  /** Can't be unlocked until this paint is (RULES.md §4, Floors): its Floor must be cleared first. */
+  requiredColor?: LockedColor;
 }
 
 export const TIER_COSTS: Readonly<Record<CharacterTier, number>> = { 0: 0, 1: 500, 2: 2000 };
@@ -66,6 +69,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     dice: [DICE.standard, DICE.shade],
     maxHp: PLAYER_MAX_HP,
     description: 'Starts with Black paint: Curse and Silence.',
+    requiredColor: 'black',
   },
   healer: {
     id: 'healer',
@@ -75,6 +79,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     dice: [DICE.standard, DICE.halo],
     maxHp: 28,
     description: 'Starts with White paint (Block, Cleanse, Heal), but only 28 HP.',
+    requiredColor: 'white',
   },
 };
 

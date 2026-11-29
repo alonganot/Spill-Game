@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { createSeededRng } from '../engine/rng';
+import { applyRunAction, createRun } from '../engine/run';
+import { botAction } from '../engine/testBot';
+import { upgradableSpells } from '../engine/upgrades';
+import type { BaseColor, RunConfig, RunState } from '../engine/types';
+import { CHARACTERS } from './characters';
+import { BASE_COLORS } from './colors';
+import { BASE_PALETTE, DEFAULT_FLOOR, FLOOR_ORDER, FLOORS, floorUnlocking, isFloorId, unlockedColorsFor } from './floors';
+import { FLOOR_ENCOUNTERS } from './encounters';
+import { defaultRunConfig, floorEncounters, runConfigFor } from './run';
+
+const LOCKED = ['white', 'black', 'gold'] as const;
+
+/** Every color a config's spells, mixes, shop dice, or repaint could put in play. */
+function colorsInPlay(cfg: RunConfig): Set<string> {
+  const colors = new Set<string>(cfg.repaintColors);
+  for (const a of cfg.battle.attacks) for (const c of Object.keys(a.cost)) colors.add(c);
+  for (const r of cfg.battle.recipes) for (const c of r.inputs) colors.add(c);
+  for (const o of cfg.shopDice) for (const f of o.die.faces) colors.add(f);
+  return colors;
+}
+
+/** Plays the run to its first shop with the test bot, so its stock is drawn. */
+function firstShop(cfg: RunConfig, seed: number): RunState {
+  const rng = createSeededRng(seed);
+  let { state: run } = createRun(cfg, rng);
+  for (let guard = 0; guard < 2000 && run.phase !== 'shop' && run.phase !== 'defeat'; guard++) {
+    const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+    if (!result.ok) throw new Error(result.error);
+    run = result.state;
+  }
+  return run;
+}
+
+describe('floors', () => {
+  it('lists Floors 1-5 in order, Floor 1 first', () => {
+    expect(FLOOR_ORDER).toEqual([1, 2, 3, 4, 5]);
+    expect(DEFAULT_FLOOR).toBe(1);
+    for (const id of FLOOR_ORDER) expect(FLOORS[id].id).toBe(id);
+    expect(isFloorId(3)).toBe(true);
+    for (const bad of [0, 6, 2.5, '2', null]) expect(isFloorId(bad)).toBe(false);
+  });
+
+  it('gets harder and pays more Essence on every Floor', () => {
+    const f = FLOOR_ORDER.map((id) => FLOORS[id]);
+    expect(f[0]).toMatchObject({ enemyHpScale: 1, enemyPowerScale: 1, essenceMultiplier: 1 });
+    for (let i = 1; i < f.length; i++) {
+      expect(f[i]!.enemyHpScale).toBeGreaterThan(f[i - 1]!.enemyHpScale);
+      expect(f[i]!.enemyPowerScale).toBeGreaterThan(f[i - 1]!.enemyPowerScale);
+      expect(f[i]!.essenceMultiplier).toBeGreaterThan(f[i - 1]!.essenceMultiplier);
+    }
+  });
+
+  it('Floors 2, 3, and 4 unlock White, Black, and Gold (RULES.md §4)', () => {
+    expect(FLOOR_ORDER.map((id) => FLOORS[id].unlocksColor)).toEqual([undefined, 'white', 'black', 'gold', undefined]);
+    expect(LOCKED.map(floorUnlocking)).toEqual([2, 3, 4]);
+  });
+
+  it('unlocks colors as Floors are cleared', () => {
+    expect(BASE_PALETTE).toEqual(['red', 'blue', 'green']);
+    expect(unlockedColorsFor(0)).toEqual(['red', 'blue', 'green']);
+    expect(unlockedColorsFor(1)).toEqual(['red', 'blue', 'green']);
+    expect(unlockedColorsFor(2)).toEqual(['red', 'blue', 'green', 'white']);
+    expect(unlockedColorsFor(3)).toEqual(['red', 'blue', 'green', 'white', 'black']);
+    expect(unlockedColorsFor(4)).toEqual([...BASE_COLORS]);
+    expect(unlockedColorsFor(5)).toEqual([...BASE_COLORS]);
+  });
+
+  it('the Healer needs White and the Demon needs Black; everyone else needs nothing', () => {
+    expect(CHARACTERS.healer.requiredColor).toBe('white');
+    expect(CHARACTERS.demon.requiredColor).toBe('black');
+    for (const id of ['apprentice', 'warrior', 'tank', 'venom'] as const) expect(CHARACTERS[id].requiredColor).toBeUndefined();
+  });
+});
+
+describe('floorEncounters', () => {
+  it('leaves Floor 1 as it is', () => {
+    expect(floorEncounters(1)).toBe(FLOOR_ENCOUNTERS[1]);
+  });
+
+  it('scales every enemy up, Floor by Floor, keeping kinds, acts, and ids', () => {
+    for (let i = 1; i < FLOOR_ORDER.length; i++) {
+      const lowerId = FLOOR_ORDER[i - 1]!;
+      const higherId = FLOOR_ORDER[i]!;
+      // Compare like with like: only Floors that share a table (each Floor's own enemies arrive later).
+      if (FLOOR_ENCOUNTERS[lowerId] !== FLOOR_ENCOUNTERS[higherId]) continue;
+      const lower = floorEncounters(lowerId);
+      floorEncounters(higherId).forEach((slot, s) => {
+        expect(slot.kind).toBe(lower[s]!.kind);
+        expect(slot.act).toBe(lower[s]!.act);
+        slot.groups.forEach((group, g) =>
+          group.forEach((enemy, e) => {
+            const before = lower[s]!.groups[g]![e]!;
+            expect(enemy.id).toBe(before.id);
+            expect(enemy.maxHp).toBeGreaterThan(before.maxHp);
+            enemy.intents.forEach((intent, n) => {
+              const was = before.intents[n]!;
+              if (intent.type === 'attack' && was.type === 'attack') expect(intent.amount).toBeGreaterThanOrEqual(was.amount);
+            });
+          }),
+        );
+      });
+    }
+  });
+
+  it("applies the Floor's HP scale to the final boss", () => {
+    const blot = (id: 1 | 5) => floorEncounters(id).at(-1)!.groups[0]!.find((e) => e.id === 'theBlot')!;
+    expect(blot(5).maxHp).toBe(Math.round(blot(1).maxHp * FLOORS[5].enemyHpScale));
+  });
+});
+
+describe('runConfigFor with Floors and unlocked colors', () => {
+  it('defaults to Floor 1 with every color: the full game', () => {
+    expect(runConfigFor('apprentice')).toEqual(defaultRunConfig());
+    expect(defaultRunConfig()).toMatchObject({ floor: 1, essenceMultiplier: 1, repaintColors: BASE_COLORS });
+  });
+
+  it('carries the Floor, its scaling, and its Essence multiplier', () => {
+    const cfg = runConfigFor('apprentice', 4, BASE_PALETTE);
+    expect(cfg).toMatchObject({ floor: 4, essenceMultiplier: FLOORS[4].essenceMultiplier });
+    expect(cfg.encounters).toEqual(floorEncounters(4));
+  });
+
+  it('with only the base palette: no White, Black, or Gold anywhere', () => {
+    const cfg = runConfigFor('apprentice', 1, BASE_PALETTE);
+    expect(cfg.repaintColors).toEqual(['red', 'blue', 'green']);
+    for (const c of LOCKED) expect(colorsInPlay(cfg).has(c)).toBe(false);
+    expect(cfg.shopDice.map((o) => o.die.id)).not.toEqual(expect.arrayContaining(['cleric']));
+    expect(cfg.shopDice.map((o) => o.die.id).sort()).toEqual(['ash', 'dusk', 'ember', 'lagoon', 'moss', 'standard', 'tide']);
+    expect(cfg.battle.recipes.map((r) => r.output)).toEqual(['purple', 'cyan', 'orange']);
+    // Every Red/Blue/Green spell is still there.
+    const names = cfg.battle.attacks.map((a) => a.id);
+    for (const id of ['ember', 'splash', 'prism', 'sporeCloud']) expect(names).toContain(id);
+  });
+
+  it('each unlock adds its paint, its shop dice, and its spells', () => {
+    const white = runConfigFor('apprentice', 3, unlockedColorsFor(2));
+    expect(white.repaintColors).toContain('white');
+    expect(white.shopDice.map((o) => o.die.id)).toContain('cleric');
+    expect(white.shopDice.map((o) => o.die.id)).not.toContain('monochrome');
+    expect(white.battle.attacks.map((a) => a.id)).toEqual(expect.arrayContaining(['purify', 'mend', 'frostbite']));
+    expect(colorsInPlay(white).has('black')).toBe(false);
+
+    const black = runConfigFor('apprentice', 4, unlockedColorsFor(3));
+    expect(black.shopDice.map((o) => o.die.id)).toEqual(expect.arrayContaining(['cleric', 'occult', 'monochrome']));
+    expect(black.battle.attacks.map((a) => a.id)).toEqual(expect.arrayContaining(['hex', 'eclipse', 'soulSiphon']));
+    expect(colorsInPlay(black).has('gold')).toBe(false);
+
+    const all = runConfigFor('apprentice', 5, unlockedColorsFor(4));
+    expect(all.battle.attacks).toEqual(defaultRunConfig().battle.attacks);
+    expect(all.repaintColors).toEqual(BASE_COLORS);
+  });
+
+  it("a character's own dice colors count as unlocked for its spells, but not for the shop or repaint", () => {
+    const healer = runConfigFor('healer', 1, BASE_PALETTE);
+    expect(healer.battle.attacks.map((a) => a.id)).toEqual(expect.arrayContaining(['purify', 'aegis', 'mend']));
+    expect(healer.repaintColors).toEqual(['red', 'blue', 'green']);
+    expect(healer.shopDice.some((o) => o.die.faces.includes('white'))).toBe(false);
+    expect(healer.battle.attacks.some((a) => 'black' in a.cost)).toBe(false);
+  });
+
+  it('a run never draws a shop die, spell upgrade, or reward with a locked color', () => {
+    const cfg = runConfigFor('apprentice', 1, BASE_PALETTE);
+    const locked = (colors: readonly string[]) => colors.some((c) => (LOCKED as readonly string[]).includes(c));
+    for (let seed = 1; seed <= 20; seed++) {
+      const shop = firstShop(cfg, seed);
+      if (shop.phase !== 'shop') continue;
+      for (const offer of shop.shopStock) expect(locked(offer.die.faces)).toBe(false);
+      for (const spell of upgradableSpells(shop, cfg)) expect(locked(Object.keys(spell.cost))).toBe(false);
+      const spotlight = cfg.battle.attacks.find((a) => a.id === shop.shopUpgrades.spotlight);
+      if (spotlight) expect(locked(Object.keys(spotlight.cost))).toBe(false);
+    }
+  });
+
+  it('keeps unlocked colors in BASE_COLORS order whatever order they come in', () => {
+    const cfg = runConfigFor('apprentice', 1, ['gold', 'green', 'red', 'blue'] as BaseColor[]);
+    expect(cfg.repaintColors).toEqual(['red', 'blue', 'green', 'gold']);
+  });
+});

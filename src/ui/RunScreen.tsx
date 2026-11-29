@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunConfig, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
 import { CHARACTERS } from '../data/characters';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
@@ -32,12 +32,12 @@ function errorMessage(error: RunError | null): string | null {
   return ERROR_TEXT[error] ?? ERROR_FALLBACK;
 }
 
-function stageLabel(run: RunState, config: RunConfig): string {
-  const total = config.stages.length;
+function stageLabel(run: RunState): string {
+  const total = run.stages.length;
   if (run.phase === 'shop') return 'Shop';
   if (run.phase === 'reward') return 'Reward';
   if (run.phase === 'victory' || run.phase === 'defeat') return 'Run end';
-  const stage = currentStage(run, config);
+  const stage = currentStage(run);
   const kind = stage?.kind === 'boss' ? ' · Boss' : stage?.kind === 'elite' ? ' · Elite' : '';
   const act = stage ? ` · Act ${stage.act}` : '';
   return `Fight ${run.stageIndex + 1}/${total}${act}${kind}`;
@@ -97,7 +97,7 @@ export function RunScreen({
           </button>
           <span className="brand">Spill</span>
         </span>
-        <span className="stage">{stageLabel(run, config)}</span>
+        <span className="stage">{stageLabel(run)}</span>
         <span className="stats">
           {outsideBattle && run.phase !== 'defeat' && (
             <span aria-label="HP">
@@ -128,7 +128,7 @@ export function RunScreen({
           events={view.events}
           lastRoll={view.lastRoll}
           actionCount={view.actionCount}
-          isFinalFight={run.stageIndex === config.stages.length - 1}
+          isFinalFight={run.stageIndex === run.stages.length - 1}
           gold={run.gold}
           interest={config.economy.interest}
           paused={paused}
@@ -145,7 +145,6 @@ export function RunScreen({
       {(run.phase === 'victory' || run.phase === 'defeat') && (
         <RunEndScreen
           run={run}
-          config={config}
           seed={view.seed}
           seeded={view.seeded}
           characterName={CHARACTERS[view.characterId].name}

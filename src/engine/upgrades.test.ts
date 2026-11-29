@@ -13,10 +13,10 @@ const weak = (id: string): EnemyDefinition => ({ id, name: id, maxHp: 5, intents
 /** The real spells and economy, with three short fights. */
 const config: RunConfig = {
   ...defaultRunConfig(),
-  stages: [
-    { enemies: [weak('a')], kind: 'normal', act: 1 },
-    { enemies: [weak('b')], kind: 'normal', act: 1 },
-    { enemies: [weak('c')], kind: 'boss', act: 1 },
+  encounters: [
+    { kind: 'normal', act: 1, groups: [[weak('a')]] },
+    { kind: 'normal', act: 1, groups: [[weak('b')]] },
+    { kind: 'boss', act: 1, groups: [[weak('c')]] },
   ],
 };
 const ALL = STARTING_ATTACKS.length;

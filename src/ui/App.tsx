@@ -1,4 +1,5 @@
-import type { CharacterId } from '../data/characters';
+import { BASE_COLORS } from '../data/colors';
+import { DEFAULT_FLOOR } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { MainMenu } from './MainMenu';
@@ -7,7 +8,8 @@ import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
 import { changeMeta, useMeta } from './useMeta';
-import { useRun } from './useRun';
+import type { RunSetup } from './runSave';
+import { useRun, viewSetup } from './useRun';
 import './battle.css';
 import './run.css';
 import './menu.css';
@@ -26,11 +28,14 @@ export function App() {
   const runVisible = flow.top === 'run' || (flow.top === 'settings' && flow.below === 'run');
   const menuVisible = flow.top === 'menu' || (flow.top === 'settings' && flow.below === 'menu');
 
-  /** Starts a run as `characterId` (random seed unless given) and shows it. */
-  const newRun = (characterId: CharacterId, seed?: number, seeded?: boolean) => {
-    start(characterId, seed, seeded);
+  /** Starts a run with `setup` (random seed unless given) and shows it. */
+  const newRun = (setup: RunSetup, seed?: number, seeded?: boolean) => {
+    start(setup, seed, seeded);
     flow.reset(['menu', 'run']);
   };
+  // A new run: the selected character on Floor 1 with every paint, until the
+  // Floor picker and saved Floor progress arrive (Milestone 10.7, Task 5).
+  const nextSetup: RunSetup = { characterId: meta.selected, floor: DEFAULT_FLOOR, unlockedColors: BASE_COLORS };
 
   return (
     <>
@@ -52,8 +57,8 @@ export function App() {
           dispatch={dispatch}
           clearError={clearError}
           onNewRun={() => flow.push('characters')}
-          // Replaying a seed keeps the run's own character and its Seeded/Random mark.
-          onReplaySeed={() => newRun(view.characterId, view.seed, view.seeded)}
+          // Replaying a seed keeps the run's own character, Floor, paints, and Seeded/Random mark.
+          onReplaySeed={() => newRun(viewSetup(view), view.seed, view.seeded)}
           onMainMenu={() => flow.reset(['menu'])}
           onMenu={() => flow.push('settings')}
           hidden={!runVisible}
@@ -65,7 +70,7 @@ export function App() {
           meta={meta}
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
           onUnlock={(id) => changeMeta((m) => unlockCharacter(m, id) ?? m)}
-          onStart={() => newRun(meta.selected)}
+          onStart={() => newRun(nextSetup)}
           onBack={flow.back}
         />
       )}
@@ -75,13 +80,13 @@ export function App() {
           run={view !== null && !runOver ? { seed: view.seed, seeded: view.seeded } : null}
           onBack={flow.back}
           onMainMenu={() => flow.reset(['menu'])}
-          onRestart={() => view && newRun(view.characterId, view.seed, view.seeded)}
+          onRestart={() => view && newRun(viewSetup(view), view.seed, view.seeded)}
           onAbandon={() => {
             abandon();
             flow.reset(['menu']);
           }}
-          // A typed seed starts as the character picked for the next run.
-          onStartSeeded={(seed) => newRun(meta.selected, seed)}
+          // A typed seed starts with the setup picked for the next run.
+          onStartSeeded={(seed) => newRun(nextSetup, seed)}
         />
       )}
     </>

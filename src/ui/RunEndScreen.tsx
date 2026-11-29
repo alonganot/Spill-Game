@@ -1,4 +1,4 @@
-import type { EssenceReward, RunConfig, RunState } from '../engine';
+import type { EssenceReward, RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import { DieFaces } from './DiceEditor';
 import { formatEssence } from './format';
@@ -6,7 +6,6 @@ import { SeedLine } from './SeedLine';
 
 interface RunEndScreenProps {
   run: RunState;
-  config: RunConfig;
   seed: number;
   seeded: boolean;
   characterName: string;
@@ -21,7 +20,6 @@ interface RunEndScreenProps {
 
 export function RunEndScreen({
   run,
-  config,
   seed,
   seeded,
   characterName,
@@ -32,15 +30,15 @@ export function RunEndScreen({
   onMainMenu,
 }: RunEndScreenProps) {
   const won = run.phase === 'victory';
-  const names = [...new Set(config.stages[run.stageIndex]?.enemies.map((e) => e.name) ?? [])];
+  const names = [...new Set(run.stages[run.stageIndex]?.enemies.map((e) => e.name) ?? [])];
   const foes = names.length === 0 ? 'an enemy' : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return (
     <section className="panel run-end">
       <h2 className={won ? 'victory' : 'defeat'}>{won ? 'Run complete!' : 'Run over'}</h2>
       <p className="muted">
         {won
-          ? `As the ${characterName}, you beat all ${config.stages.length} fights with ${run.hp} HP left.`
-          : `As the ${characterName}, defeated by ${foes} in fight ${run.stageIndex + 1} of ${config.stages.length}.`}
+          ? `As the ${characterName}, you beat all ${run.stages.length} fights with ${run.hp} HP left.`
+          : `As the ${characterName}, defeated by ${foes} in fight ${run.stageIndex + 1} of ${run.stages.length}.`}
       </p>
       <EssenceEarned essence={essence} seeded={seeded} gold={run.gold} total={essenceTotal} />
       <div>

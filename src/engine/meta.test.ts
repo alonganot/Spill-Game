@@ -9,8 +9,11 @@ import type { RunConfig, RunPhase, RunState } from './types';
 
 const config = defaultRunConfig();
 
+/** A 15-fight run's stages (only their count matters here). */
+const STAGES = Array.from({ length: 15 }, () => ({ enemies: [], kind: 'normal' as const, act: 1 }));
+
 function ended(phase: RunPhase, stageIndex: number, gold: number) {
-  return { phase, stageIndex, gold };
+  return { phase, stageIndex, gold, stages: STAGES };
 }
 
 /** Plays a whole run with the test bot. */
@@ -32,6 +35,7 @@ describe('runEssence', () => {
       gold: 12,
       fights: 45,
       victory: 30,
+      multiplier: 1,
       total: 87,
     });
   });
@@ -42,6 +46,7 @@ describe('runEssence', () => {
       gold: 4,
       fights: 21,
       victory: 0,
+      multiplier: 1,
       total: 25,
     });
   });
@@ -49,6 +54,15 @@ describe('runEssence', () => {
   it('rounds the gold share down, and a loss in fight 1 with no gold pays nothing', () => {
     expect(runEssence(ended('defeat', 2, 14), config, ESSENCE, false)?.gold).toBe(2);
     expect(runEssence(ended('defeat', 0, 0), config, ESSENCE, false)).toMatchObject({ fightsWon: 0, total: 0 });
+  });
+
+  it("multiplies the total by the Floor's multiplier, rounded down", () => {
+    const floor3 = runConfigFor('apprentice', 3);
+    expect(floor3.essenceMultiplier).toBe(1.5);
+    // 87 × 1.5 = 130.5
+    expect(runEssence(ended('victory', 14, 60), floor3, ESSENCE, false)).toMatchObject({ multiplier: 1.5, total: 130 });
+    // 25 × 2 = 50
+    expect(runEssence(ended('defeat', 7, 20), runConfigFor('apprentice', 5), ESSENCE, false)?.total).toBe(50);
   });
 
   it('pays nothing for a seeded run', () => {
@@ -68,7 +82,7 @@ describe('runEssence', () => {
       const run = playOut(3, cfg);
       const reward = runEssence(run, cfg, ESSENCE, false)!;
       expect(reward, id).not.toBeNull();
-      const fightsWon = run.phase === 'victory' ? cfg.stages.length : run.stageIndex;
+      const fightsWon = run.phase === 'victory' ? run.stages.length : run.stageIndex;
       expect(reward.fights, id).toBe(fightsWon * ESSENCE.perFightWon);
       expect(reward.total, id).toBe(reward.gold + reward.fights + reward.victory);
     }
