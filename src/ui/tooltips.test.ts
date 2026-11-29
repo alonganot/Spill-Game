@@ -8,8 +8,10 @@ import {
   burnTip,
   chillTip,
   curseTip,
+  describeIntent,
   dieTip,
   effectSentence,
+  formatEvent,
   intentTip,
   interestTip,
   poisonTip,
@@ -152,6 +154,31 @@ describe('interestTip', () => {
   it('says when interest is at the cap', () => {
     expect(interestTip(25, rule)).toBe('Earning the max +5g interest after your next win (+1g per 5g held, max +5g).');
     expect(interestTip(80, rule)).toBe(interestTip(25, rule));
+  });
+});
+
+describe('enemy heal texts', () => {
+  it('names each kind of heal', () => {
+    expect(describeIntent({ type: 'heal', amount: 6 })).toBe('Heal 6');
+    expect(describeIntent({ type: 'heal', amount: 6, target: 'self' })).toBe('Heal 6');
+    expect(describeIntent({ type: 'heal', amount: 4, target: 'all' })).toBe('Heal all 4');
+    expect(describeIntent({ type: 'heal', amount: 9, target: 'lowest' })).toBe('Heal weakest 9');
+    expect(intentTip({ type: 'heal', amount: 6 }, 'Leech', status)).toBe(
+      'When you end your turn, Leech heals itself for 6, up to its max HP.',
+    );
+    expect(intentTip({ type: 'heal', amount: 4, target: 'all' }, 'Leech', status)).toBe(
+      'When you end your turn, Leech heals every hurt enemy (itself included) for 4, up to their max HP.',
+    );
+    expect(intentTip({ type: 'heal', amount: 9, target: 'lowest' }, 'Leech', status)).toBe(
+      'When you end your turn, Leech heals the hurt enemy with the lowest HP (maybe itself) for 9, up to its max HP.',
+    );
+  });
+
+  it('logs who healed', () => {
+    const config = defaultBattleConfig([{ id: 'leech', name: 'Leech', maxHp: 20, intents: [{ type: 'heal', amount: 6 }] }]);
+    expect(formatEvent({ type: 'healed', target: 'enemy', enemy: 0, amount: 6 }, config)).toBe('Leech heals 6');
+    expect(formatEvent({ type: 'healed', target: 'player', amount: 3 }, config)).toBe('You heal 3');
+    expect(formatEvent({ type: 'enemyIntent', enemy: 0, intent: { type: 'heal', amount: 6 } }, config)).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
-import { grantEssence } from './metaSave';
+import { clearFloor, grantEssence, type FloorClear } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -63,6 +63,8 @@ export interface RunView {
   actions: RunAction[];
   /** The Essence the run paid when it ended; null before then, and for seeded runs. */
   essence: EssenceReward | null;
+  /** What winning this run opened the first time its Floor was cleared; null otherwise (and for seeded runs). */
+  floorClear: FloorClear | null;
 }
 
 let nextRunId = 1;
@@ -93,6 +95,7 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
     actionCount: 0,
     actions: [],
     essence: null,
+    floorClear: null,
   };
 }
 
@@ -124,6 +127,7 @@ function restoreView(): RunView | null {
     actionCount: save.actions.length,
     actions: save.actions,
     essence: null,
+    floorClear: null,
   };
 }
 
@@ -154,6 +158,26 @@ export function unconfirmedEssence(run: RunState, config: RunConfig, seeded: boo
   return result.ok ? runEssence(result.state, config, ESSENCE, seeded) : null;
 }
 
+/**
+ * Records a won (not seeded) run's Floor as cleared; the first clear opens the
+ * next Floor and maybe a paint (RULES.md §4, Floors). Returns what it opened.
+ */
+export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded'>): FloorClear | null {
+  if (view.seeded) return null;
+  let opened: FloorClear | null = null;
+  changeMeta((meta) => {
+    const result = clearFloor(meta, view.floor);
+    opened = result.cleared;
+    return result.meta;
+  });
+  return opened;
+}
+
+/** Whether the run's final fight is won but its `continue` (Finish run) hasn't been pressed yet. */
+export function unconfirmedVictory(run: RunState): boolean {
+  return !isOver(run) && run.battle?.phase === 'victory' && run.stageIndex >= run.stages.length - 1;
+}
+
 /** Pays a run that is being left (abandoned, restarted, replaced) after it was already lost or won. */
 function payUnconfirmedEnd(view: RunView | null): void {
   if (view === null) return;
@@ -161,6 +185,8 @@ function payUnconfirmedEnd(view: RunView | null): void {
   // Same key the confirming `continue` would use, so the run can never pay twice.
   const key = essenceGrantKey({ ...view, actionCount: view.actionCount + 1 });
   if (reward) changeMeta((meta) => grantEssence(meta, key, reward.total));
+  // A won final fight still clears its Floor (clearing twice changes nothing).
+  if (unconfirmedVictory(view.run)) recordFloorClear(view);
 }
 
 export interface RunControls {
@@ -216,6 +242,8 @@ export function useRun(): RunControls {
       next.essence = runEssence(next.run, next.config, ESSENCE, next.seeded);
       const reward = next.essence;
       if (reward) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), reward.total));
+      // Winning the run clears its Floor (none for a seeded run).
+      if (next.run.phase === 'victory') next.floorClear = recordFloorClear(next);
     }
     commit(next);
   }, [commit]);

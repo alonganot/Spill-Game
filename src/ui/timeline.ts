@@ -88,7 +88,7 @@ export function buildTimeline(
         break;
       }
       case 'healed':
-        update('player', undefined, (v) => ({ ...v, hp: v.hp + event.amount }));
+        update(event.target, event.enemy, (v) => ({ ...v, hp: v.hp + event.amount }));
         break;
       case 'cleansed':
         update('player', undefined, (v) => ({

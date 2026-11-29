@@ -104,9 +104,20 @@ describe('floorEncounters', () => {
     }
   });
 
-  it("applies the Floor's HP scale to the final boss", () => {
-    const blot = (id: 1 | 5) => floorEncounters(id).at(-1)!.groups[0]!.find((e) => e.id === 'theBlot')!;
-    expect(blot(5).maxHp).toBe(Math.round(blot(1).maxHp * FLOORS[5].enemyHpScale));
+  it("applies the Floor's scaling to every enemy, the final boss included", () => {
+    for (const id of FLOOR_ORDER) {
+      const raw = FLOOR_ENCOUNTERS[id];
+      const scaled = floorEncounters(id);
+      raw.forEach((slot, s) =>
+        slot.groups.forEach((group, g) =>
+          group.forEach((enemy, e) => {
+            const after = scaled[s]!.groups[g]![e]!;
+            expect(after.id).toBe(enemy.id);
+            expect(after.maxHp, `Floor ${id} ${enemy.id}`).toBe(Math.round(enemy.maxHp * FLOORS[id].enemyHpScale));
+          }),
+        ),
+      );
+    }
   });
 });
 

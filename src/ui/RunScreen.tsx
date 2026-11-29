@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
 import { CHARACTERS } from '../data/characters';
+import { FLOORS, type FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
@@ -32,15 +33,16 @@ function errorMessage(error: RunError | null): string | null {
   return ERROR_TEXT[error] ?? ERROR_FALLBACK;
 }
 
-function stageLabel(run: RunState): string {
+function stageLabel(run: RunState, floor: FloorId): string {
   const total = run.stages.length;
-  if (run.phase === 'shop') return 'Shop';
-  if (run.phase === 'reward') return 'Reward';
-  if (run.phase === 'victory' || run.phase === 'defeat') return 'Run end';
+  const where = FLOORS[floor].name;
+  if (run.phase === 'shop') return `${where} · Shop`;
+  if (run.phase === 'reward') return `${where} · Reward`;
+  if (run.phase === 'victory' || run.phase === 'defeat') return `${where} · Run end`;
   const stage = currentStage(run);
   const kind = stage?.kind === 'boss' ? ' · Boss' : stage?.kind === 'elite' ? ' · Elite' : '';
   const act = stage ? ` · Act ${stage.act}` : '';
-  return `Fight ${run.stageIndex + 1}/${total}${act}${kind}`;
+  return `${where} · Fight ${run.stageIndex + 1}/${total}${act}${kind}`;
 }
 
 interface RunScreenProps {
@@ -97,7 +99,7 @@ export function RunScreen({
           </button>
           <span className="brand">Spill</span>
         </span>
-        <span className="stage">{stageLabel(run)}</span>
+        <span className="stage">{stageLabel(run, view.floor)}</span>
         <span className="stats">
           {outsideBattle && run.phase !== 'defeat' && (
             <span aria-label="HP">
@@ -148,6 +150,8 @@ export function RunScreen({
           seed={view.seed}
           seeded={view.seeded}
           characterName={CHARACTERS[view.characterId].name}
+          floor={view.floor}
+          floorClear={view.floorClear}
           essence={view.essence}
           essenceTotal={essenceTotal}
           onNewRun={onNewRun}

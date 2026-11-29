@@ -73,7 +73,16 @@ export type EnemyIntent =
   /** Adds poison stacks to the player. */
   | { type: 'poison'; stacks: number }
   /** Sets the player on fire. */
-  | { type: 'burn' };
+  | { type: 'burn' }
+  /**
+   * Restores `amount` HP, capped at max HP, to: this enemy (`self`, the default), every living enemy
+   * (`all`, itself included), or the living enemy with the lowest HP that is missing some (`lowest`,
+   * itself included). Skipped at the start of a turn when no one it would heal is hurt (RULES.md §3).
+   */
+  | { type: 'heal'; amount: number; target?: HealTarget };
+
+/** Who an enemy's heal intent restores. */
+export type HealTarget = 'self' | 'all' | 'lowest';
 
 export interface EnemyDefinition {
   id: string;
@@ -174,8 +183,8 @@ export type BattleEvent =
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
   /** Gold for the run, mid-fight: from a Gold spell, or a Bounty paid by defeated enemy `enemy`. */
   | { type: 'goldGained'; amount: number; source: 'spell' | 'bounty'; enemy?: number }
-  /** HP actually restored (after the max HP cap). */
-  | { type: 'healed'; target: 'player'; amount: number }
+  /** HP actually restored (after the max HP cap): to the player by a spell, or to enemy `enemy` by a heal intent. */
+  | { type: 'healed'; target: Target; enemy?: number; amount: number }
   /** Poison and Burn stacks removed from the player. */
   | { type: 'cleansed'; target: 'player'; poison: number; burn: number }
   /** Silence aimed at an enemy with Silence Immunity: nothing happens. */

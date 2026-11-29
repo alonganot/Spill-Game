@@ -436,6 +436,156 @@
   width: 100%;
 }
 
+/* Floor picker (Milestone 10.7): Floors 1-5 as a row of buttons, then the picked Floor's details. */
+.floor-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.floor-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.floor-btn {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.floor-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.floor-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.floor-btn.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.floor-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.floor-num {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.floor-mark {
+  min-height: 1em;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.floor-btn.cleared .floor-mark {
+  color: var(--hp);
+}
+
+.floor-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.floor-detail p {
+  margin: 0;
+}
+
+.floor-detail-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.floor-cleared-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--hp);
+}
+
+.floor-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.8rem;
+}
+
+.floor-essence {
+  color: var(--accent);
+}
+
+.floor-unlock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.floor-unlock.done {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Run End: the first clear of a Floor opens the next one (and maybe a paint). */
+.floor-clear-banner {
+  width: min(100%, 360px);
+  align-self: center;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.floor-clear-title {
+  margin: 0 0 4px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.floor-clear-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.floor-clear-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* The Essence balance on the main menu, under the buttons. */
 .menu-essence {
   margin: 0;
@@ -480,5 +630,9 @@
   .character-footer {
     width: min(100%, 360px);
     align-self: center;
+  }
+
+  .floor-btn {
+    min-height: 56px;
   }
 }

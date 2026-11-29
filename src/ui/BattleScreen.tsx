@@ -716,7 +716,7 @@ function samePool(a: readonly Color[], b: readonly Color[]): boolean {
 
 const PLAYER_EFFECTS = new Set<Effect['type']>(['block', 'heal', 'cleanse', 'gold']);
 
-const INTENT_ICON: Record<EnemyIntent['type'], string> = { attack: '⚔', block: '🛡', poison: '☠', burn: '🔥' };
+const INTENT_ICON: Record<EnemyIntent['type'], string> = { attack: '⚔', block: '🛡', poison: '☠', burn: '🔥', heal: '✚' };
 
 /**
  * What an enemy will really do: a Silenced enemy skips its intent, and a Chilled

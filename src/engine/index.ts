@@ -3,7 +3,7 @@ export { createSeededRng } from './rng';
 export { rollDie, rollDice } from './dice';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
-export { applyAction, attackHitDamage, createBattle, firstLivingEnemy, getEnemyIntent } from './battle';
+export { applyAction, attackHitDamage, createBattle, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
 export { isDefeated } from './combat';
 export { isAreaEffect, isAreaSpell, silenceResisted, silenceWasted } from './attacks';
 export { runEssence } from './meta';

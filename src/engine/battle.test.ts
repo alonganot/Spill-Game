@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
-import { applyAction, createBattle, getEnemyIntent } from './battle';
+import { toughened } from '../data/enemies';
+import { applyAction, createBattle, getEnemyIntent, healTargets } from './battle';
 import { createSeededRng } from './rng';
 import { DUMMY, noopRng, patchEnemy, testConfig, withState } from './testUtils';
-import type { BattleAction, BattleConfig, BattleState, EnemyIntent } from './types';
+import type { BattleAction, BattleConfig, BattleEvent, BattleState, EnemyIntent, HealTarget } from './types';
 
 function start(config: BattleConfig = testConfig()): BattleState {
   return createBattle(config, noopRng).state;
@@ -385,6 +386,135 @@ describe('enemy intents', () => {
 
     ({ state } = act(state, { type: 'endTurn' }, config));
     expect(state.player.hp).toBe(17 - 2 - 4);
+  });
+});
+
+describe('enemy heal intent', () => {
+  const heal = (amount: number, target?: HealTarget): EnemyIntent =>
+    target ? { type: 'heal', amount, target } : { type: 'heal', amount };
+  const ATTACK: EnemyIntent = { type: 'attack', amount: 5 };
+  const BLOCK: EnemyIntent = { type: 'block', amount: 1 };
+  const team = (...intents: EnemyIntent[][]) =>
+    testConfig({ enemies: intents.map((list, i) => ({ id: `e${i}`, name: `E${i}`, maxHp: 30, intents: list })) });
+  const intentOf = (state: BattleState, config: BattleConfig, i = 0) => getEnemyIntent(state, config, i);
+
+  it('heals itself, capped at max HP, and does nothing to the player', () => {
+    const config = team([heal(8)], [BLOCK]);
+    const hurt = patchEnemy(patchEnemy(start(config), { hp: 25 }), { hp: 5 }, 1);
+    const { state, events } = act(hurt, { type: 'endTurn' }, config);
+    expect(events).toContainEqual({ type: 'enemyIntent', enemy: 0, intent: { type: 'heal', amount: 8 } });
+    expect(events.filter((e) => e.type === 'healed')).toEqual([{ type: 'healed', target: 'enemy', enemy: 0, amount: 5 }]);
+    expect(state.enemies.map((e) => e.hp)).toEqual([30, 5]);
+    expect(state.player.hp).toBe(20);
+  });
+
+  it("'all' heals every hurt living enemy, skipping full and defeated ones", () => {
+    const config = team([BLOCK], [heal(6, 'all')], [BLOCK], [BLOCK]);
+    let s = start(config);
+    s = patchEnemy(patchEnemy(patchEnemy(s, { hp: 10 }), { hp: 27 }, 1), { hp: 0 }, 2);
+    const { state, events } = act(s, { type: 'endTurn' }, config);
+    expect(events.filter((e) => e.type === 'healed')).toEqual([
+      { type: 'healed', target: 'enemy', enemy: 0, amount: 6 },
+      { type: 'healed', target: 'enemy', enemy: 1, amount: 3 },
+    ]);
+    expect(state.enemies.map((e) => e.hp)).toEqual([16, 30, 0, 30]);
+  });
+
+  it("'lowest' heals the hurt enemy with the lowest HP, itself included; ties go left", () => {
+    const config = team([BLOCK], [heal(6, 'lowest')], [BLOCK]);
+    const intent = heal(6, 'lowest') as Extract<EnemyIntent, { type: 'heal' }>;
+    const base = start(config);
+    // Enemy 2 is lowest.
+    let s = patchEnemy(patchEnemy(patchEnemy(base, { hp: 20 }), { hp: 25 }, 1), { hp: 8 }, 2);
+    expect(healTargets(s, 1, intent)).toEqual([2]);
+    let { state, events } = act(s, { type: 'endTurn' }, config);
+    expect(events.filter((e) => e.type === 'healed')).toEqual([{ type: 'healed', target: 'enemy', enemy: 2, amount: 6 }]);
+    expect(state.enemies.map((e) => e.hp)).toEqual([20, 25, 14]);
+    // The healer itself is lowest.
+    s = patchEnemy(patchEnemy(base, { hp: 20 }), { hp: 4 }, 1);
+    expect(healTargets(s, 1, intent)).toEqual([1]);
+    // A full-HP enemy is never picked, however low its max HP; a defeated one neither.
+    s = patchEnemy(patchEnemy(patchEnemy(base, { hp: 0 }), { hp: 29 }, 1), { hp: 30 }, 2);
+    expect(healTargets(s, 1, intent)).toEqual([1]);
+    // Ties go to the leftmost.
+    s = patchEnemy(patchEnemy(base, { hp: 12 }), { hp: 12 }, 2);
+    expect(healTargets(s, 1, intent)).toEqual([0]);
+    ({ events } = act(s, { type: 'endTurn' }, config));
+    expect(events.filter((e) => e.type === 'healed')).toEqual([{ type: 'healed', target: 'enemy', enemy: 0, amount: 6 }]);
+  });
+
+  it('a heal no one needs is skipped: at full HP the enemy shows its next intent instead', () => {
+    const config = team([heal(8), ATTACK]);
+    const s = start(config);
+    expect(intentOf(s, config)).toEqual(ATTACK);
+    expect(s.enemies[0]!.intentIndex).toBe(1);
+  });
+
+  it('the intent is settled at the start of the turn, then stays as shown', () => {
+    const config = team([heal(8), ATTACK]);
+    // Fight starts full: the heal is skipped, the attack is shown.
+    let state = start(config);
+    // Hurting it now doesn't bring the heal back this turn: the shown attack happens.
+    state = act(state, { type: 'trigger', attackId: 'hit' }, config).state;
+    expect(state.enemies[0]!.hp).toBe(25);
+    expect(intentOf(state, config)).toEqual(ATTACK);
+    let events: BattleEvent[];
+    ({ state, events } = act(state, { type: 'endTurn' }, config));
+    expect(events.filter((e) => e.type === 'damaged' && e.target === 'player')).toHaveLength(1);
+    // Next turn it is hurt, so the heal comes up and is shown, then really heals.
+    expect(intentOf(state, config)).toEqual(heal(8));
+    ({ state, events } = act(state, { type: 'endTurn' }, config));
+    expect(events).toContainEqual({ type: 'healed', target: 'enemy', enemy: 0, amount: 5 });
+    expect(state.enemies[0]!.hp).toBe(30);
+    // Full again: the heal is skipped once more.
+    ({ state } = act(state, { type: 'endTurn' }, config));
+    expect(intentOf(state, config)).toEqual(ATTACK);
+  });
+
+  it("an 'all' or 'lowest' heal shows up when an ally is hurt, even if the healer is full", () => {
+    for (const target of ['all', 'lowest'] as const) {
+      const config = team([heal(5, target), ATTACK], [BLOCK]);
+      let state = start(config);
+      expect(intentOf(state, config), target).toEqual(ATTACK);
+      state = act(state, { type: 'trigger', attackId: 'hit', target: 1 }, config).state;
+      ({ state } = act(state, { type: 'endTurn' }, config));
+      expect(intentOf(state, config), target).toEqual(heal(5, target));
+    }
+  });
+
+  it('a self heal ignores hurt allies', () => {
+    const config = team([heal(5), ATTACK], [BLOCK]);
+    let state = start(config);
+    state = act(state, { type: 'trigger', attackId: 'hit', target: 1 }, config).state;
+    ({ state } = act(state, { type: 'endTurn' }, config));
+    expect(intentOf(state, config)).toEqual(ATTACK);
+  });
+
+  it('an enemy that only heals keeps its heal when no one needs it, and does nothing', () => {
+    const config = team([heal(8)]);
+    const s = start(config);
+    expect(intentOf(s, config)).toEqual(heal(8));
+    const { events } = act(s, { type: 'endTurn' }, config);
+    expect(events.some((e) => e.type === 'healed')).toBe(false);
+  });
+
+  it('a Silenced healer skips its heal', () => {
+    const config = team([heal(8)]);
+    const s = patchEnemy(start(config), { hp: 10, silenced: true });
+    const { state, events } = act(s, { type: 'endTurn' }, config);
+    expect(events).toContainEqual({ type: 'enemySkipped', enemy: 0, intent: heal(8) });
+    expect(state.enemies[0]!.hp).toBe(10);
+  });
+
+  it('Chill does not weaken a heal, and clears after it', () => {
+    const config = team([heal(8)]);
+    const s = patchEnemy(start(config), { hp: 10, chilled: true });
+    expect(act(s, { type: 'endTurn' }, config).state.enemies[0]!).toMatchObject({ hp: 18, chilled: false });
+  });
+
+  it('a tougher enemy heals for more, like its Block, and keeps its target', () => {
+    const tough = toughened({ id: 'm', name: 'M', maxHp: 20, intents: [heal(8, 'lowest'), { type: 'block', amount: 8 }] }, 1, 1.5);
+    expect(tough.intents).toEqual([{ type: 'heal', amount: 12, target: 'lowest' }, { type: 'block', amount: 12 }]);
   });
 });
 

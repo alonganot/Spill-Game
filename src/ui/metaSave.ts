@@ -1,10 +1,21 @@
 import { CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
+import {
+  DEFAULT_FLOOR,
+  FLOOR_ORDER,
+  FLOORS,
+  floorUnlocking,
+  isFloorId,
+  unlockedColorsFor,
+  type FloorId,
+  type LockedColor,
+} from '../data/floors';
+import type { BaseColor } from '../engine';
 
 /**
- * Progress kept between runs (RULES.md §4, Characters & Essence): the Essence
- * balance, unlocked characters, the one picked for the next run, and the runs
- * that already paid out. Separate from the run save, so dropping one never
- * touches the other.
+ * Progress kept between runs (RULES.md §4, Characters & Essence, and Floors):
+ * the Essence balance, unlocked characters, the one picked for the next run,
+ * the runs that already paid out, and how far up the tower the player has
+ * cleared. Separate from the run save, so dropping one never touches the other.
  */
 export interface MetaSave {
   version: 1;
@@ -15,7 +26,13 @@ export interface MetaSave {
   selected: CharacterId;
   /** Keys of the finished runs that already paid Essence, newest last. */
   grantedRuns: string[];
+  /** The highest Floor won (0: none). Floors up to one above it are open; it also sets the unlocked paints. */
+  highestFloorCleared: number;
+  /** The Floor picked for the next run; always open. */
+  selectedFloor: FloorId;
 }
+
+const TOP_FLOOR: number = FLOOR_ORDER[FLOOR_ORDER.length - 1]!;
 
 export const META_KEY = 'spill.meta.v1';
 /** How many paid-out run keys to remember; a key only has to outlive its own run end. */
@@ -27,7 +44,23 @@ export const DEFAULT_META: MetaSave = {
   unlocked: [DEFAULT_CHARACTER],
   selected: DEFAULT_CHARACTER,
   grantedRuns: [],
+  highestFloorCleared: 0,
+  selectedFloor: DEFAULT_FLOOR,
 };
+
+/**
+ * The Floor a saved unlock proves was cleared. Players bought the Healer and
+ * Demon before Floors gated them, so owning one counts as having cleared the
+ * Floor that unlocks its paint (Floor 2 for White, Floor 3 for Black).
+ */
+function clearedByUnlocks(unlocked: readonly CharacterId[]): number {
+  let floor = 0;
+  for (const id of unlocked) {
+    const color = CHARACTERS[id].requiredColor;
+    if (color) floor = Math.max(floor, floorUnlocking(color));
+  }
+  return floor;
+}
 
 /**
  * Meta progress read back from storage. Anything unreadable falls back to the
@@ -43,9 +76,14 @@ export function parseMeta(text: string | null): MetaSave {
     return DEFAULT_META;
   }
   if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 1) return DEFAULT_META;
-  const { essence, unlocked, selected, grantedRuns } = data as Record<string, unknown>;
+  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
+  const saved =
+    typeof highestFloorCleared === 'number' && Number.isInteger(highestFloorCleared)
+      ? Math.min(TOP_FLOOR, Math.max(0, highestFloorCleared))
+      : 0;
+  const cleared = Math.max(saved, clearedByUnlocks([...ids]));
   return {
     version: 1,
     essence: typeof essence === 'number' && Number.isSafeInteger(essence) && essence >= 0 ? essence : 0,
@@ -54,6 +92,8 @@ export function parseMeta(text: string | null): MetaSave {
     grantedRuns: Array.isArray(grantedRuns)
       ? grantedRuns.filter((k): k is string => typeof k === 'string').slice(-GRANTED_RUNS_KEPT)
       : [],
+    highestFloorCleared: cleared,
+    selectedFloor: isFloorId(selectedFloor) && selectedFloor <= cleared + 1 ? selectedFloor : DEFAULT_FLOOR,
   };
 }
 
@@ -61,11 +101,64 @@ export function isUnlocked(meta: MetaSave, id: CharacterId): boolean {
   return meta.unlocked.includes(id);
 }
 
-/** Spends Essence to unlock a character and selects it; null if it's already unlocked or too expensive. */
+/** The paints unlocked so far: Red, Blue, and Green, plus one for each of Floors 2-4 cleared. */
+export function unlockedColors(meta: Pick<MetaSave, 'highestFloorCleared'>): BaseColor[] {
+  return unlockedColorsFor(meta.highestFloorCleared);
+}
+
+export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: LockedColor): boolean {
+  return unlockedColors(meta).includes(color);
+}
+
+/** Whether a character can be bought yet: its paint (if it needs one) is unlocked. */
+export function canBuyCharacter(meta: MetaSave, id: CharacterId): boolean {
+  const color = CHARACTERS[id].requiredColor;
+  return color === undefined || isColorUnlocked(meta, color);
+}
+
+/**
+ * Spends Essence to unlock a character and selects it; null if it's already
+ * unlocked, too expensive, or still needs its Floor cleared.
+ */
 export function unlockCharacter(meta: MetaSave, id: CharacterId): MetaSave | null {
   const cost = CHARACTERS[id].unlockCost;
-  if (isUnlocked(meta, id) || meta.essence < cost) return null;
+  if (isUnlocked(meta, id) || meta.essence < cost || !canBuyCharacter(meta, id)) return null;
   return { ...meta, essence: meta.essence - cost, unlocked: [...meta.unlocked, id], selected: id };
+}
+
+/** A Floor is open once the one below it is cleared (Floor 1 always). */
+export function isFloorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, floor: FloorId): boolean {
+  return floor <= meta.highestFloorCleared + 1;
+}
+
+/** Picks the Floor for the next run; unchanged if it's still locked. */
+export function selectFloor(meta: MetaSave, floor: FloorId): MetaSave {
+  return isFloorUnlocked(meta, floor) ? { ...meta, selectedFloor: floor } : meta;
+}
+
+/** What winning a Floor for the first time opened: the next Floor (if any) and its paint (Floors 2-4). */
+export interface FloorClear {
+  floor: FloorId;
+  /** The Floor this clear opened; undefined after the top Floor. */
+  openedFloor?: FloorId;
+  /** The paint this clear unlocked. */
+  color?: LockedColor;
+}
+
+/**
+ * Records a won run on `floor`. The first win there raises the highest Floor
+ * cleared (opening the next Floor and maybe a paint), and selects the newly
+ * opened Floor for the next run; a repeat win changes nothing. Returns the new
+ * progress and what it opened (null when nothing new).
+ */
+export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cleared: FloorClear | null } {
+  if (floor <= meta.highestFloorCleared) return { meta, cleared: null };
+  const opened = FLOOR_ORDER.find((f) => f === floor + 1);
+  const color = FLOORS[floor].unlocksColor;
+  return {
+    meta: { ...meta, highestFloorCleared: floor, selectedFloor: opened ?? meta.selectedFloor },
+    cleared: { floor, ...(opened !== undefined && { openedFloor: opened }), ...(color && { color }) },
+  };
 }
 
 /** Picks the character for the next run; unchanged if it's locked. */

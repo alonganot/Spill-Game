@@ -1,5 +1,6 @@
+import { FLOOR_ORDER } from '../data/floors';
 import { formatEssence } from './format';
-import { DEFAULT_META } from './metaSave';
+import { clearFloor, DEFAULT_META } from './metaSave';
 import { changeMeta, useMeta } from './useMeta';
 
 /** Essence added per click. */
@@ -16,7 +17,8 @@ export function DevTools() {
     <div className="settings-group dev-tools">
       <h3 className="subhead">Developer</h3>
       <p className="muted settings-hint">
-        Local builds only. Essence: <strong>{formatEssence(meta.essence)}</strong>
+        Local builds only. Essence: <strong>{formatEssence(meta.essence)}</strong> · Floors cleared:{' '}
+        <strong>{meta.highestFloorCleared}</strong>
       </p>
       <div className="settings-row">
         <button
@@ -25,6 +27,14 @@ export function DevTools() {
           onClick={() => changeMeta((m) => ({ ...m, essence: m.essence + DEV_ESSENCE_STEP }))}
         >
           +{formatEssence(DEV_ESSENCE_STEP)}
+        </button>
+        <button
+          type="button"
+          className="btn btn-menu"
+          disabled={meta.highestFloorCleared >= FLOOR_ORDER.length}
+          onClick={() => changeMeta((m) => clearFloor(m, FLOOR_ORDER[m.highestFloorCleared]!).meta)}
+        >
+          Clear next Floor
         </button>
         <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => changeMeta(() => DEFAULT_META)}>
           Reset progress

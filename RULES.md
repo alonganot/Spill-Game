@@ -79,6 +79,12 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
      - **Block:** the enemy gains Block.
      - **Poison:** adds Poison stacks to the player.
      - **Burn:** adds 1 Burn stack to the player.
+     - **Heal:** the enemy restores HP, each heal capped at max HP, to one of:
+       - **itself** (`self`, the default);
+       - **every hurt enemy** (`all`), itself included;
+       - **the hurt enemy with the lowest HP** (`lowest`), itself included; ties go to the leftmost. Bosses use this to keep their weakest ally (or themselves) up.
+       Only living enemies missing HP are healed; defeated enemies stay down. Chill doesn't weaken a heal (it only softens attacks), but a Silenced enemy skips it like any action. Tougher enemies (Act 3, higher Floors) heal for more, the way their Block grows.
+   - **Heals only when needed:** at the start of each player turn (fight 1's included), an enemy whose next intent is a Heal that would heal no one (everyone it could heal is at full HP) skips it and moves on to its next intent, so the intent shown is always a real action. The intent is then fixed for the turn: hurting an enemy during your turn doesn't swap a shown Attack for a Heal, and a shown Heal still happens (healing whoever is hurt by then). An enemy whose only intents are such Heals keeps showing its Heal.
      - After an enemy really acts (not Silenced), its **Chill** and **Silence Immunity** clear.
      - Each enemy's intents run in their listed order and loop. Every enemy's next intent is shown to the player, marked when it will be skipped (Silenced) or weakened (Chilled).
    - Check victory/defeat conditions after each resolution step. The battle is won the moment **every** enemy is defeated. If the player is defeated, no new turn starts.
@@ -131,19 +137,23 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - The tower has **5 Floors** (difficulty tiers). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.
 - Higher Floors scale every enemy (on top of Act 3's own toughening, using the same rule: Block and Poison scale like damage, Burn doesn't), and multiply the run's Essence (rounded down). Values in `src/data/floors.ts`:
 
-| Floor | Enemy HP | Enemy attack/Block/Poison | Essence | First clear unlocks |
-|---|---|---|---|---|
-| 1 | ×1.00 | ×1.00 | ×1.00 | Floor 2 |
-| 2 | ×1.10 | ×1.10 | ×1.25 | Floor 3 and **White** paint |
-| 3 | ×1.20 | ×1.15 | ×1.50 | Floor 4 and **Black** paint |
-| 4 | ×1.30 | ×1.25 | ×1.75 | Floor 5 and **Gold** paint |
-| 5 | ×1.45 | ×1.35 | ×2.00 | — |
+| Floor | New enemies (elite) | Final boss | Enemy HP | Enemy attack/Block/Poison/Heal | Essence | First clear unlocks |
+|---|---|---|---|---|---|---|
+| 1 | the original 11 | The Blot (all-rounder) | ×1.00 | ×1.00 | ×1.00 | Floor 2 |
+| 2 | Turp Bat, Lacquer Beetle (Glaze Golem) | Varnish Colossus (tanky: huge HP and Block) | ×1.05 | ×1.05 | ×1.25 | Floor 3 and **White** paint |
+| 3 | Spore Moth, Ember Newt (Mildew Knight) | Mildew Queen (heavy Poison) | ×1.06 | ×1.06 | ×1.50 | Floor 4 and **Black** paint |
+| 4 | Leech Drip, Thinner Slug (Solvent Wraith) | Solvent Leech (heals its weakest) | ×1.16 | ×1.14 | ×1.75 | Floor 5 and **Gold** paint |
+| 5 | Shard Golem, Crackle Hound (Void Painter) | The Erasure (heavy hits, Burn, Poison, heals its weakest) | ×1.18 | ×1.15 | ×2.00 | — |
+
+- Each Floor's fights mix its new enemies with earlier Floors' ones (never later ones). Its final boss appears only on that Floor, at fight 15. Fights 1–5 keep to lighter enemies; a Floor's new elite shows up from fight 8. Most of a higher Floor's difficulty comes from its enemies; the scaling adds a little on top.
 
 - **Paint unlocks** are permanent and apply on every Floor. Until a paint is unlocked it never appears in Repaint (Reward or Shop), in shop dice (a die is sold only if every face is unlocked: Cleric needs White, Occult Black, Monochrome both), or in the run's spells and mixes (a spell is in the run only if every color it costs can be rolled, or mixed from colors that can). So spell upgrades never offer a spell the run can't cast.
 - A character's own starting dice count as unlocked for its spells and mixes (not for Repaint or the shop).
 - **Characters:** the Healer can be bought (2,000 Essence) only once White is unlocked (Floor 2 cleared); the Demon only once Black is (Floor 3 cleared).
 - A run keeps the Floor and the unlocked paints it started with, even if another run unlocks more meanwhile.
-- **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence.
+- **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence. Replay seed and Restart keep the run's own Floor and paints; a typed seed starts on the selected Floor.
+- **Picking a Floor:** New run opens one screen with the Floor picker above the characters. A Floor is open once the one below it is cleared. After a first clear, the newly opened Floor is selected for the next run. A run that ends in the won final fight counts even if it's left before Finish run is pressed (like its Essence).
+- **Players from before Floors** keep their Essence. Anyone who had already bought the Healer counts as having cleared Floor 2 (White unlocked), and the Demon as Floor 3 (White and Black unlocked).
 - Example: a Floor 3 win with 60 gold left pays (12 + 45 + 30) × 1.5 = 130 Essence.
 
 ## 5. Balancing & Configuration Rule

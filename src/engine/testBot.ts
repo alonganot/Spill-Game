@@ -1,6 +1,6 @@
 // A simple greedy bot for simulation tests. Not part of the game.
 import { isAreaEffect } from './attacks';
-import { attackHitDamage, firstLivingEnemy, getEnemyIntent } from './battle';
+import { attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { canAfford } from './pool';
@@ -32,13 +32,20 @@ function incomingDamage(state: BattleState, config: BattleConfig): number {
   return state.enemies.reduce((total, _, i) => total + enemyThreat(state, config, i), 0);
 }
 
-/** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn). */
+/** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn), or undo (a heal). */
 function intentHarm(state: BattleState, config: BattleConfig, i: number): number {
   const enemy = state.enemies[i]!;
   if (isDefeated(enemy)) return 0;
   const intent = getEnemyIntent(state, config, i);
   if (intent?.type === 'poison') return intent.stacks * 2;
   if (intent?.type === 'burn') return config.status.burnDamage;
+  if (intent?.type === 'heal') {
+    // The damage it would undo: the HP its targets are missing, up to the amount each.
+    return healTargets(state, i, intent).reduce((sum, j) => {
+      const e = state.enemies[j]!;
+      return sum + Math.min(intent.amount, e.maxHp - e.hp);
+    }, 0);
+  }
   return enemyThreat(state, config, i);
 }
 

@@ -3,7 +3,7 @@ import { createSeededRng } from '../engine/rng';
 import { createRun, drawStages } from '../engine/run';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { ENEMIES } from './enemies';
-import { FLOOR_ORDER } from './floors';
+import { FLOOR_ORDER, type FloorId } from './floors';
 import { floorEncounters, runConfigFor } from './run';
 import { enemySprite } from './sprites';
 
@@ -44,15 +44,79 @@ describe.each(FLOOR_ORDER)('Floor %i encounter table', (floor) => {
   });
 });
 
-describe('Floor 1 fights', () => {
-  it('uses only the original enemies and ends with The Blot', () => {
-    const ids = new Set(Object.keys(ENEMIES));
-    for (const slot of FLOOR_ENCOUNTERS[1]) for (const g of slot.groups) for (const e of g) expect(ids.has(e.id)).toBe(true);
-    expect(FLOOR_ENCOUNTERS[1].at(-1)!.groups[0]!.map((e) => e.id)).toContain('theBlot');
+/** Every enemy id in a Floor's table. */
+const idsOn = (floor: FloorId) =>
+  new Set(FLOOR_ENCOUNTERS[floor].flatMap((slot) => slot.groups.flatMap((g) => g.map((e) => e.id))));
+
+/** The Floor's final boss: the one enemy in fight 15 that isn't a minion seen elsewhere on the Floor. */
+const bossOf = (floor: FloorId) => {
+  const group = FLOOR_ENCOUNTERS[floor].at(-1)!.groups[0]!;
+  return group.reduce((big, e) => (e.maxHp > big.maxHp ? e : big));
+};
+
+/** The enemies each Floor brings (RULES.md §4, PLAN.md Milestone 10.7). */
+const NEW_ON: Record<FloorId, readonly string[]> = {
+  1: [
+    'puddleSlime',
+    'thornSprite',
+    'drip',
+    'inkBlob',
+    'rustGolem',
+    'moldPuff',
+    'cinderImp',
+    'gnatSwarm',
+    'varnishShell',
+    'smearKnight',
+    'grandSmudge',
+    'theBlot',
+  ],
+  2: ['turpBat', 'lacquerBeetle', 'glazeGolem', 'varnishColossus'],
+  3: ['sporeMoth', 'emberNewt', 'mildewKnight', 'mildewQueen'],
+  4: ['leechDrip', 'thinnerSlug', 'solventWraith', 'solventLeech'],
+  5: ['shardGolem', 'crackleHound', 'voidPainter', 'theErasure'],
+};
+
+describe('Floor rosters', () => {
+  it('lists every enemy exactly once', () => {
+    const all = FLOOR_ORDER.flatMap((f) => NEW_ON[f]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(Object.keys(ENEMIES).sort());
   });
 
-  it('has a choice in every slot but the last', () => {
-    for (const slot of FLOOR_ENCOUNTERS[1].slice(0, -1)) expect(slot.groups.length).toBeGreaterThanOrEqual(2);
+  it.each(FLOOR_ORDER)('Floor %i uses its own new enemies plus earlier Floors’ only', (floor) => {
+    const allowed = new Set(FLOOR_ORDER.filter((f) => f <= floor).flatMap((f) => NEW_ON[f]));
+    for (const id of idsOn(floor)) expect(allowed.has(id), `${id} on Floor ${floor}`).toBe(true);
+    // Every enemy the Floor brings shows up on it.
+    for (const id of NEW_ON[floor]) expect(idsOn(floor).has(id), `${id} on Floor ${floor}`).toBe(true);
+  });
+
+  it('every Floor has its own final boss, which appears on no other Floor', () => {
+    const bosses = FLOOR_ORDER.map((f) => bossOf(f).id);
+    expect(bosses).toEqual(['theBlot', 'varnishColossus', 'mildewQueen', 'solventLeech', 'theErasure']);
+    for (const floor of FLOOR_ORDER) {
+      for (const other of FLOOR_ORDER) if (other !== floor) expect(idsOn(other).has(bossOf(floor).id)).toBe(false);
+    }
+  });
+
+  it('has a choice in every slot but the last, on every Floor', () => {
+    for (const floor of FLOOR_ORDER) {
+      for (const slot of FLOOR_ENCOUNTERS[floor].slice(0, -1)) expect(slot.groups.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('gives every Floor boss a distinct strength', () => {
+    const intents = (id: string) => ENEMIES[id as keyof typeof ENEMIES].intents;
+    const hp = (id: string) => ENEMIES[id as keyof typeof ENEMIES].maxHp;
+    // Floor 2: the tankiest, with the biggest Block.
+    expect(hp('varnishColossus')).toBeGreaterThan(hp('theBlot'));
+    expect(Math.max(...intents('varnishColossus').map((i) => (i.type === 'block' ? i.amount : 0)))).toBeGreaterThanOrEqual(16);
+    // Floor 3: heavy Poison.
+    const poison = intents('mildewQueen').reduce((n, i) => n + (i.type === 'poison' ? i.stacks : 0), 0);
+    expect(poison).toBeGreaterThanOrEqual(9);
+    // Floors 4 and 5: heal their weakest.
+    for (const id of ['solventLeech', 'theErasure']) {
+      expect(intents(id)).toContainEqual(expect.objectContaining({ type: 'heal', target: 'lowest' }));
+    }
   });
 });
 

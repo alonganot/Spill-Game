@@ -1,9 +1,7 @@
-import { BASE_COLORS } from '../data/colors';
-import { DEFAULT_FLOOR } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { MainMenu } from './MainMenu';
-import { selectCharacter, unlockCharacter } from './metaSave';
+import { selectCharacter, selectFloor, unlockCharacter, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
@@ -33,9 +31,8 @@ export function App() {
     start(setup, seed, seeded);
     flow.reset(['menu', 'run']);
   };
-  // A new run: the selected character on Floor 1 with every paint, until the
-  // Floor picker and saved Floor progress arrive (Milestone 10.7, Task 5).
-  const nextSetup: RunSetup = { characterId: meta.selected, floor: DEFAULT_FLOOR, unlockedColors: BASE_COLORS };
+  // A new run: the selected character and Floor, with the paints unlocked so far.
+  const nextSetup: RunSetup = { characterId: meta.selected, floor: meta.selectedFloor, unlockedColors: unlockedColors(meta) };
 
   return (
     <>
@@ -43,6 +40,7 @@ export function App() {
         <MainMenu
           canContinue={view !== null && !runOver}
           essence={meta.essence}
+          floorsCleared={meta.highestFloorCleared}
           heroSprite={HERO_SPRITES[meta.selected]}
           onNewRun={() => flow.push('characters')}
           onContinue={() => flow.push('run')}
@@ -70,6 +68,7 @@ export function App() {
           meta={meta}
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
           onUnlock={(id) => changeMeta((m) => unlockCharacter(m, id) ?? m)}
+          onSelectFloor={(floor) => changeMeta((m) => selectFloor(m, floor))}
           onStart={() => newRun(nextSetup)}
           onBack={flow.back}
         />
