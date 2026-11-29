@@ -6,7 +6,7 @@ import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
 import { changeMeta, useMeta } from './useMeta';
-import type { RunSetup } from './runSave';
+import { seededSetup, type RunSetup } from './runSave';
 import { useRun, viewSetup } from './useRun';
 import './battle.css';
 import './run.css';
@@ -84,8 +84,9 @@ export function App() {
             abandon();
             flow.reset(['menu']);
           }}
-          // A typed seed starts with the setup picked for the next run.
-          onStartSeeded={(seed) => newRun(nextSetup, seed)}
+          // A typed seed is played on Floor 1 with the base paints, whatever is unlocked,
+          // so a shared seed gives everyone the same fights and shops (RULES.md §4, Floors).
+          onStartSeeded={(seed) => newRun(seededSetup(meta.selected), seed)}
         />
       )}
     </>

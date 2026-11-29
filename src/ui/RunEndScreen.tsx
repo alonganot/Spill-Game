@@ -42,13 +42,15 @@ export function RunEndScreen({
   const foes = names.length === 0 ? 'an enemy' : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return (
     <section className="panel run-end">
-      <h2 className={won ? 'victory' : 'defeat'}>{won ? `${FLOORS[floor].name} cleared!` : 'Run over'}</h2>
+      {/* A seeded run never counts as a Floor clear, so it doesn't say so. */}
+      <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? 'Run complete!' : `${FLOORS[floor].name} cleared!`) : 'Run over'}</h2>
       <p className="muted">
         {won
           ? `As the ${characterName}, you beat all ${run.stages.length} fights of ${FLOORS[floor].name} with ${run.hp} HP left.`
           : `As the ${characterName}, defeated by ${foes} in fight ${run.stageIndex + 1} of ${run.stages.length} on ${FLOORS[floor].name}.`}
       </p>
       {floorClear && <FloorClearBanner clear={floorClear} />}
+      {won && seeded && <p className="muted small">Seeded run: no Floor progress.</p>}
       <EssenceEarned essence={essence} seeded={seeded} gold={run.gold} total={essenceTotal} floor={floor} />
       <div>
         <h3 className="subhead">Your dice</h3>

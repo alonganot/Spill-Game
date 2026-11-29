@@ -139,7 +139,8 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
         <p className="muted small">{floor.description}</p>
         <ul className="floor-stats">
           <li>
-            Enemies: HP {formatMultiplier(floor.enemyHpScale)}, damage {formatMultiplier(floor.enemyPowerScale)}
+            Enemies: HP {formatMultiplier(floor.enemyHpScale)}, attacks, Block, Poison, and heals{' '}
+            {formatMultiplier(floor.enemyPowerScale)}
           </li>
           <li>
             Essence <strong className="floor-essence">{formatMultiplier(floor.essenceMultiplier)}</strong>

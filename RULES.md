@@ -98,16 +98,16 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - **Gold interest:** every won fight (the final boss included) also pays **+1 gold for every 5 gold held**, rounded down, up to **+5** (reached at 25 gold). It is counted on the gold held when the fight is won, before that fight's own gold is added (e.g. winning with 18 gold held pays +3). Gold earned during that fight (Gold spells, Bounty) is already held, so it counts. `INTEREST_GOLD_STEP` and `MAX_INTEREST_GOLD` in `src/data/economy.ts`.
 - The Victory popup shows the base gold, the leftover paint bonus, the interest (when there is any), and the total. Hovering or tapping the gold counter (top bar, or the player card in a fight) tells you the interest your next win would pay.
 - **Dice:** a run starts with the dice and max HP of the character it was started with (see Characters below). Every character starts with a **dice cap** of 3. Dice faces are base colors only (Red, Blue, Green, White, Black, Gold).
-- **Reward stops:** pick 1 of 3 offers: Gold, Heal (can't go above max HP), and one more that the run RNG picks between Free repaint (to any base color, White, Black, and Gold included) and **Free Spell Upgrade**, at even odds (`upgradeRewardChance`). Free Spell Upgrade is left out once no spell can be upgraded. A Free Spell Upgrade offer names its spell up front (e.g. `Upgrade Inferno -> Inferno+`) with a preview of the `+` form (its new numbers highlighted). Elite and boss rewards are bigger.
+- **Reward stops:** pick 1 of 3 offers: Gold, Heal (can't go above max HP), and one more that the run RNG picks between Free repaint (to any unlocked base color: Red, Blue, and Green, plus White, Black, and Gold once their Floors are cleared, see Floors below) and **Free Spell Upgrade**, at even odds (`upgradeRewardChance`). Free Spell Upgrade is left out once no spell can be upgraded. A Free Spell Upgrade offer names its spell up front (e.g. `Upgrade Inferno -> Inferno+`) with a preview of the `+` form (its new numbers highlighted). Elite and boss rewards are bigger.
 - **Shop stops** (leave whenever you like):
-  - **Repaint a face:** set any face of any owned die to Red, Blue, Green, White, Black, or Gold. Repeatable; the price rises after each purchase.
+  - **Repaint a face:** set any face of any owned die to an unlocked base color (Red, Blue, and Green; White, Black, and Gold once unlocked, see Floors below). Repeatable; the price rises after each purchase.
   - **Heal:** restore a fixed amount of HP for gold (not allowed at full HP).
   - **+1 dice cap:** price rises after each purchase; the cap can't go above 6.
   - **Spell upgrades:** three options while an upgradable spell is left, each with its own price (see §2). Each can be bought **once per visit**:
     1. **Spotlight Upgrade** (cheapest, 25g): one spell, picked by the run RNG on arrival at the shop (after the reward, so never the spell just upgraded), at a discount.
     2. **Draft Upgrade** (35g): you pay first, then the RNG draws up to 3 upgradable spells, and you **must** pick one: the pick can't be cancelled, comes back after a reload, and you can't leave the shop until you pick.
     3. **Targeted Upgrade** (60g, +10g for each spell upgrade bought in a shop earlier in the run; a free reward upgrade doesn't count): pick any upgradable spell.
-- **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. The pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black).
+- **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. Once White and Black are unlocked (Floors below), the pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black).
 - Prices, rewards, and gold amounts live in `src/data/economy.ts`.
 
 ### Characters & Essence (Milestone 10)
@@ -124,7 +124,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 - Shade and Halo are starting dice only; the shop doesn't sell them.
 
-- **Choosing and unlocking:** New run opens the Character Select screen (after the abandon confirmation, if a run is in progress). There you pick a character to start with, or spend Essence to unlock one. Continue skips it and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order.
+- **Choosing and unlocking:** New run opens the Character Select screen (after the abandon confirmation, if a run is in progress). There you pick a character to start with, or spend Essence to unlock one. Continue skips it and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that the Healer and Demon also need their Floor cleared first (Floors below).
 - **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
@@ -151,7 +151,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - A character's own starting dice count as unlocked for its spells and mixes (not for Repaint or the shop).
 - **Characters:** the Healer can be bought (2,000 Essence) only once White is unlocked (Floor 2 cleared); the Demon only once Black is (Floor 3 cleared).
 - A run keeps the Floor and the unlocked paints it started with, even if another run unlocks more meanwhile.
-- **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence. Replay seed and Restart keep the run's own Floor and paints; a typed seed starts on the selected Floor.
+- **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence. A typed seed is always played on **Floor 1 with Red, Blue, and Green** (as the selected character), whatever is unlocked, so the same seed gives everyone the same run. Replay seed and Restart keep the run's own Floor and paints.
 - **Picking a Floor:** New run opens one screen with the Floor picker above the characters. A Floor is open once the one below it is cleared. After a first clear, the newly opened Floor is selected for the next run. A run that ends in the won final fight counts even if it's left before Finish run is pressed (like its Essence).
 - **Players from before Floors** keep their Essence. Anyone who had already bought the Healer counts as having cleared Floor 2 (White unlocked), and the Demon as Floor 3 (White and Black unlocked).
 - Example: a Floor 3 win with 60 gold left pays (12 + 45 + 30) × 1.5 = 130 Essence.

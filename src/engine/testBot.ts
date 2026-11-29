@@ -50,20 +50,33 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
 }
 
 /**
- * HP enemy `j` may get back from heal intents at the end of this turn: its own
- * self heal, and any ally's `all` or `lowest` heal (a hurt enemy is likely the
- * lowest one after being hit). Silenced healers heal nothing.
+ * HP enemy `j` may get back from heal intents at the end of this turn if a hit
+ * leaves it at `hpAfter`: its own self heal, any ally's `all` heal, and a
+ * `lowest` heal if it would then be the hurt enemy with the lowest HP (ties go
+ * left). Silenced healers heal nothing. Each heal is capped at what it's missing.
  */
-function incomingHeal(state: BattleState, config: BattleConfig, j: number): number {
+function incomingHeal(state: BattleState, config: BattleConfig, j: number, hpAfter: number): number {
+  const target = state.enemies[j]!;
+  const missing = target.maxHp - hpAfter;
+  if (missing <= 0) return 0;
+  // The hurt enemy a `lowest` heal would pick after the hit: lowest HP, leftmost on a tie.
+  let lowest = -1;
+  let lowestHp = Infinity;
+  state.enemies.forEach((e, i) => {
+    const hp = i === j ? hpAfter : e.hp;
+    if (isDefeated(e) || hp >= e.maxHp || hp >= lowestHp) return;
+    lowest = i;
+    lowestHp = hp;
+  });
   let total = 0;
   state.enemies.forEach((healer, k) => {
     if (isDefeated(healer) || healer.silenced) return;
     const intent = getEnemyIntent(state, config, k);
     if (intent?.type !== 'heal') return;
-    const target = intent.target ?? 'self';
-    if (target === 'all' || target === 'lowest' || k === j) total += intent.amount;
+    const reach = intent.target ?? 'self';
+    if (reach === 'all' || (reach === 'self' && k === j) || (reach === 'lowest' && lowest === j)) total += intent.amount;
   });
-  return total;
+  return Math.min(total, missing);
 }
 
 /** What damage that a heal will partly undo is worth, per point undone. */
@@ -87,7 +100,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         for (const { e, i } of hit) {
           const dealt = effect.amount + (e.cursed ? status.curseBonus : 0);
           // A hit that doesn't kill may be healed back this turn, so it counts for less.
-          const undone = dealt >= e.hp + e.block ? 0 : Math.min(dealt, incomingHeal(state, config, i));
+          const hpAfter = e.hp - Math.max(0, dealt - e.block);
+          const undone = hpAfter <= 0 ? 0 : Math.min(dealt, incomingHeal(state, config, i, hpAfter));
           value += dealt - undone * (1 - HEALED_DAMAGE_WORTH);
         }
         break;

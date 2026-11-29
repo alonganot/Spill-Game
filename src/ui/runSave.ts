@@ -1,6 +1,6 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
 import { BASE_COLORS } from '../data/colors';
-import { isFloorId, type FloorId } from '../data/floors';
+import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
 import {
   type BaseColor,
@@ -23,6 +23,15 @@ export interface RunSetup {
   characterId: CharacterId;
   floor: FloorId;
   unlockedColors: readonly BaseColor[];
+}
+
+/**
+ * The setup of a run started from a typed seed: Floor 1 and the base paints,
+ * whatever the player has unlocked, so the same seed and character give
+ * everyone the same run.
+ */
+export function seededSetup(characterId: CharacterId): RunSetup {
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE };
 }
 
 /** The config a run plays with: its character, its Floor, and only the paints it had unlocked. */
@@ -63,11 +72,13 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v6',
 ] as const;
 
+/** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
 function isColorList(value: unknown): value is BaseColor[] {
   return (
     Array.isArray(value) &&
     value.every((c) => (BASE_COLORS as readonly unknown[]).includes(c)) &&
-    new Set(value).size === value.length
+    new Set(value).size === value.length &&
+    BASE_PALETTE.every((c) => value.includes(c))
   );
 }
 

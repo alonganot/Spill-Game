@@ -23,6 +23,7 @@ import {
   SAVE_KEY,
   saveRun,
   saveSetup,
+  seededSetup,
   setupConfig,
   type RunSave,
   type RunSetup,
@@ -191,6 +192,15 @@ describe('replayRun', () => {
   });
 });
 
+describe('seededSetup', () => {
+  it('plays a typed seed on Floor 1 with the base paints, so everyone sharing it gets the same run', () => {
+    expect(seededSetup('tank')).toEqual({ characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'] });
+    const a = createRun(setupConfig(seededSetup('apprentice')), createSeededRng(12)).state;
+    const b = createRun(setupConfig(seededSetup('apprentice')), createSeededRng(12)).state;
+    expect(a).toEqual(b);
+  });
+});
+
 describe('parseSave', () => {
   const good: RunSave = { version: 7, ...SETUP, seed: 42, seeded: true, actions: [{ type: 'battle', action: { type: 'endTurn' } }] };
 
@@ -238,6 +248,9 @@ describe('parseSave', () => {
       JSON.stringify({ ...good, unlockedColors: 'red' }),
       JSON.stringify({ ...good, unlockedColors: ['red', 'purple'] }),
       JSON.stringify({ ...good, unlockedColors: ['red', 'red'] }),
+      // Red, Blue, and Green are always unlocked; a list without them is corrupt.
+      JSON.stringify({ ...good, unlockedColors: [] }),
+      JSON.stringify({ ...good, unlockedColors: ['red', 'blue', 'white'] }),
     ];
     for (const text of bad) expect(parseSave(text), String(text)).toBeNull();
   });
