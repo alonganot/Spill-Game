@@ -1,9 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
+import type { FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DiceEditor';
+import { CharacterFloorMedals } from './FloorMedals';
 import { dieTip, formatEssence } from './format';
 import { canBuyCharacter, canBuyDie, isDieUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PixelSprite } from './PixelSprite';
@@ -69,6 +71,7 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
                   <CharacterCard
                     character={CHARACTERS[id]}
                     unlocked={isUnlocked(meta, id)}
+                    clearedFloors={meta.characterFloorClears[id] ?? []}
                     buyable={canBuyCharacter(meta, id)}
                     affordable={meta.essence >= CHARACTERS[id].unlockCost}
                     onUnlock={() =>
@@ -205,13 +208,15 @@ function UnlockAction(props: {
 interface CharacterCardProps {
   character: CharacterDef;
   unlocked: boolean;
+  /** The Floors won with it, shown as medals. */
+  clearedFloors: readonly FloorId[];
   /** Its paint is unlocked, so it can be bought (always true for characters that need none). */
   buyable: boolean;
   affordable: boolean;
   onUnlock: () => void;
 }
 
-function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: CharacterCardProps) {
+function CharacterCard({ character, unlocked, clearedFloors, buyable, affordable, onUnlock }: CharacterCardProps) {
   return (
     <article
       className={`character-card${unlocked ? '' : ' locked'}`}
@@ -227,6 +232,7 @@ function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: C
             ❤ {character.maxHp}
           </span>
         </div>
+        <CharacterFloorMedals clearedFloors={clearedFloors} characterName={character.name} />
         <p className="character-desc muted">{character.description}</p>
         <ul className="character-dice" aria-label="Starting dice">
           {character.dice.map((die, i) => (

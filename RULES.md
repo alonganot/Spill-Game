@@ -181,6 +181,13 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - Unlocking a vault die never gives it for free: it joins the shop's **Dice for sale** pool in every later run (bought, or swapped in for one of your dice, like any shop die), as long as every paint it needs is unlocked for that run. The only vault dice a run starts with are a character's own (Pyro: Magma, Support: Rose, Plaguemancer: Void); owning that character doesn't unlock its die for the shop.
 - A run keeps the vault dice that were unlocked when it started (like its paints), so its save replays the same. Runs from a typed seed have none.
 
+### Progression (Issue #26)
+- **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 5), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), and each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today). That's 64 items today, and the total grows on its own when characters, dice, or Floors are added.
+  - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals included. Example: 3 Floors, 2 characters, 1 die, and 8 medals = 14/64 = **21%**.
+  - Its tooltip breaks it down: Floors cleared X/5 · Heroes unlocked Y/8 · Dice unlocked Z/6 · Medals earned W/45.
+- **Floor medals:** every character has five medals, one per Floor (I Bronze, II Silver, III Gold, IV Cosmic Emerald, V Prismatic). Winning a run on Floor N as a character earns that character's Floor N medal for good; winning there again changes nothing. Like Floor clears, only random (not seeded) runs count, and a run whose final fight is won counts even if it's left before Finish run is pressed. Medals show on the New run carousel and the Vault's character cards; Floors not yet won with that character are empty rings. The final fight's Victory popup shows the medal the win earns (marked **New** the first time, "already earned" after that); seeded runs show none.
+- Medals are kept in `spill.meta.v1` (`characterFloorClears`). Saves from before medals keep everything else and start with **no medals**: the game can't tell which character cleared those Floors.
+
 ## 5. Balancing & Configuration Rule
 - Numerical values (damage, block, heal, status values, pool limits, dice faces) live in `src/data/` configs rather than hardcoded inside `src/engine/`.
 - When gameplay rules change, update `RULES.md` alongside `src/data/` and `src/engine/` unit tests.

@@ -4,6 +4,7 @@ import { floorBoss } from '../data/encounters';
 import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { DieFaces } from './DiceEditor';
+import { CharacterFloorMedals } from './FloorMedals';
 import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
 import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PaintDrop } from './PaintDrop';
@@ -51,7 +52,7 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
 
       <FloorPicker meta={meta} onSelectFloor={onSelectFloor} />
 
-      <HeroCarousel owned={owned} selected={meta.selected} onSelect={onSelect} />
+      <HeroCarousel owned={owned} selected={meta.selected} clears={meta.characterFloorClears} onSelect={onSelect} />
 
       {locked > 0 && (
         <p className="carousel-vault muted small">
@@ -74,7 +75,7 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
 
 /**
  * The unlocked characters in `CHARACTER_ORDER`, the selected one big in the
- * middle (sprite, name, max HP, description, starting dice) with the previous
+ * middle (sprite, name, max HP, Floor medals, description, starting dice) with the previous
  * and next ones small and dimmed at the sides (with two characters, the other
  * one on both sides, so the middle hero stays centered). ◀ ▶ step through them
  * and wrap; with only one character there's nothing to step to, so they're left out.
@@ -82,10 +83,13 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
 function HeroCarousel({
   owned,
   selected,
+  clears,
   onSelect,
 }: {
   owned: readonly CharacterId[];
   selected: CharacterId;
+  /** The Floors won with each character, for its medals. */
+  clears: MetaSave['characterFloorClears'];
   onSelect: (id: CharacterId) => void;
 }) {
   const big = useDesktop();
@@ -114,6 +118,7 @@ function HeroCarousel({
               ❤ {hero.maxHp}
             </span>
           </div>
+          <CharacterFloorMedals clearedFloors={clears[hero.id] ?? []} characterName={hero.name} size={big ? 30 : 20} />
           {many && (
             <p className="carousel-count muted small" aria-hidden="true">
               {index + 1} / {owned.length}

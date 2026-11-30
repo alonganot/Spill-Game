@@ -4,7 +4,7 @@ import { applyRunAction, createRun, createSeededRng, type RunConfig, type RunSta
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, META_KEY } from './metaSave';
 import { getMeta, resetMetaStore } from './useMeta';
-import { recordFloorClear, unconfirmedEssence, unconfirmedVictory } from './useRun';
+import { payUnconfirmedEnd, pendingMedal, recordFloorClear, settleFinishedRun, unconfirmedEssence, unconfirmedVictory, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -65,22 +65,32 @@ describe('Floor clears', () => {
 
   it('a won run clears its Floor once, opening the next one', () => {
     stubStorage();
-    expect(recordFloorClear({ floor: 1, seeded: false })).toEqual({ floor: 1, openedFloor: 2 });
+    expect(recordFloorClear({ floor: 1, seeded: false, characterId: 'apprentice' })).toEqual({ floor: 1, openedFloor: 2 });
     expect(getMeta()).toMatchObject({ highestFloorCleared: 1, selectedFloor: 2 });
-    expect(recordFloorClear({ floor: 1, seeded: false })).toBeNull();
-    expect(recordFloorClear({ floor: 2, seeded: false })).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
+    expect(recordFloorClear({ floor: 1, seeded: false, characterId: 'apprentice' })).toBeNull();
+    expect(recordFloorClear({ floor: 2, seeded: false, characterId: 'apprentice' })).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
     expect(getMeta().highestFloorCleared).toBe(2);
+  });
+
+  it('every won run gives its character that Floor medal, once', () => {
+    stubStorage({ ...DEFAULT_META, highestFloorCleared: 2 });
+    recordFloorClear({ floor: 1, seeded: false, characterId: 'warrior' });
+    recordFloorClear({ floor: 1, seeded: false, characterId: 'warrior' });
+    recordFloorClear({ floor: 2, seeded: false, characterId: 'tank' });
+    expect(getMeta().characterFloorClears).toEqual({ warrior: [1], tank: [2] });
+    recordFloorClear({ floor: 3, seeded: true, characterId: 'warrior' });
+    expect(getMeta().characterFloorClears).toEqual({ warrior: [1], tank: [2] });
   });
 
   it('a seeded run clears nothing', () => {
     stubStorage();
-    expect(recordFloorClear({ floor: 1, seeded: true })).toBeNull();
+    expect(recordFloorClear({ floor: 1, seeded: true, characterId: 'apprentice' })).toBeNull();
     expect(getMeta().highestFloorCleared).toBe(0);
   });
 
   it('keeps Essence and unlocks when clearing', () => {
     stubStorage({ ...DEFAULT_META, essence: 777, unlocked: ['apprentice', 'tank'] });
-    recordFloorClear({ floor: 1, seeded: false });
+    recordFloorClear({ floor: 1, seeded: false, characterId: 'apprentice' });
     expect(getMeta()).toMatchObject({ essence: 777, unlocked: ['apprentice', 'tank'], highestFloorCleared: 1 });
   });
 
@@ -101,5 +111,59 @@ describe('Floor clears', () => {
     const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
     expect(unconfirmedVictory(wonFight1)).toBe(false);
     expect(unconfirmedVictory(createRun(config, createSeededRng(1)).state)).toBe(false);
+  });
+
+  it('names the medal a won final fight earns, new or already held; none for seeded runs or other fights', () => {
+    const one: RunConfig = {
+      ...config,
+      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', name: 'Slime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
+    };
+    const won = playUntil(3, one, (r) => r.battle?.phase === 'victory');
+    const view = { run: won, floor: 3 as const, seeded: false, characterId: 'warrior' as const };
+    expect(pendingMedal(view, {})).toEqual({ floor: 3, characterId: 'warrior', isNew: true });
+    expect(pendingMedal(view, { tank: [3], warrior: [1] })?.isNew).toBe(true);
+    expect(pendingMedal(view, { warrior: [1, 3] })).toEqual({ floor: 3, characterId: 'warrior', isNew: false });
+    expect(pendingMedal({ ...view, seeded: true }, {})).toBeNull();
+    const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
+    expect(pendingMedal({ ...view, run: wonFight1 }, {})).toBeNull();
+  });
+
+  describe('medals on the real run-end paths', () => {
+    const one: RunConfig = {
+      ...config,
+      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', name: 'Slime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
+    };
+    /** A view of a one-fight run whose final fight is won but not finished. */
+    function wonView(seeded = false): RunView {
+      const run = playUntil(3, one, (r) => r.battle?.phase === 'victory');
+      return { run, config: one, seed: 3, seeded, startedAt: 1, actionCount: 9, floor: 2, characterId: 'tank', floorClear: null, essence: null } as unknown as RunView;
+    }
+
+    it('leaving a won final fight before Finish run still gives the medal', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView());
+      expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
+    });
+
+    it('the action that ends the run gives the medal and reports the clear', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      const view = wonView();
+      const finished = applyRunAction(view.run, { type: 'continue' }, one, () => 0);
+      if (!finished.ok) throw new Error(finished.error);
+      const settled = settleFinishedRun({ ...view, run: finished.state });
+      expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
+      expect(settled.floorClear).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
+      expect(settled.essence?.total).toBeGreaterThan(0);
+    });
+
+    it('a seeded run gives no medal either way', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView(true));
+      const view = wonView(true);
+      const finished = applyRunAction(view.run, { type: 'continue' }, one, () => 0);
+      if (!finished.ok) throw new Error(finished.error);
+      settleFinishedRun({ ...view, run: finished.state });
+      expect(getMeta().characterFloorClears).toEqual({});
+    });
   });
 });

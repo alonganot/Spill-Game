@@ -1,7 +1,7 @@
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { MainMenu } from './MainMenu';
-import { selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
+import { progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
@@ -46,7 +46,7 @@ export function App() {
         <MainMenu
           canContinue={view !== null && !runOver}
           essence={meta.essence}
-          floorsCleared={meta.highestFloorCleared}
+          progress={progressionSummary(meta)}
           heroSprite={HERO_SPRITES[meta.selected]}
           onNewRun={() => flow.push('characters')}
           onContinue={() => flow.push('run')}

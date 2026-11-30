@@ -300,6 +300,21 @@ export interface EssenceReward {
   total: number;
 }
 
+/** Progress in one part of the game: how many of its items are done. */
+export interface ProgressCount {
+  done: number;
+  total: number;
+}
+
+/** Overall completion (RULES.md §4, Progression): every Floor, purchasable character, vault die, and Floor medal counts once. */
+export interface ProgressionSummary {
+  completedCount: number;
+  totalCount: number;
+  /** completed ÷ total as a whole percent, rounded down, so 100 means everything is done. */
+  percentage: number;
+  breakdown: { floors: ProgressCount; characters: ProgressCount; dice: ProgressCount; medals: ProgressCount };
+}
+
 export interface RunConfig {
   /** Battle settings shared by every fight; dice, enemies, and HP come from the run. */
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp'>;

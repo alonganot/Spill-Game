@@ -1,4 +1,4 @@
-import { characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
+import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
   floorUnlocking,
@@ -9,8 +9,8 @@ import {
   type FloorId,
   type LockedColor,
 } from '../data/floors';
-import { isVaultDieId, VAULT_DICE, vaultDieFloor, type VaultDieId } from '../data/vault';
-import type { BaseColor } from '../engine';
+import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
+import { calculateProgressionSummary, recordCharacterFloorClear, type BaseColor, type FloorClears, type ProgressionSummary } from '../engine';
 
 /**
  * Progress kept between runs (RULES.md §4, Characters & Essence, and Floors):
@@ -33,6 +33,8 @@ export interface MetaSave {
   selectedFloor: FloorId;
   /** Vault dice bought with Essence (RULES.md §4, Vault), in the order bought. */
   unlockedDice: VaultDieId[];
+  /** The Floors won with each character (RULES.md §4, Progression): its medals, unique and sorted. */
+  characterFloorClears: FloorClears<CharacterId, FloorId>;
 }
 
 const TOP_FLOOR: number = FLOOR_ORDER[FLOOR_ORDER.length - 1]!;
@@ -50,7 +52,23 @@ export const DEFAULT_META: MetaSave = {
   highestFloorCleared: 0,
   selectedFloor: DEFAULT_FLOOR,
   unlockedDice: [],
+  characterFloorClears: {},
 };
+
+/**
+ * Saved medals read back defensively: unknown characters and Floors are dropped,
+ * each list deduplicated and sorted. Saves from before medals have none.
+ */
+function parseFloorClears(value: unknown): FloorClears<CharacterId, FloorId> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const clears: Partial<Record<CharacterId, FloorId[]>> = {};
+  for (const [id, floors] of Object.entries(value)) {
+    if (!isCharacterId(id) || !Array.isArray(floors)) continue;
+    const valid = [...new Set(floors.filter(isFloorId))].sort((a, b) => a - b);
+    if (valid.length > 0) clears[id] = valid;
+  }
+  return clears;
+}
 
 /**
  * The Floor a saved unlock proves was cleared. Players bought the Healer and
@@ -81,10 +99,8 @@ export function parseMeta(text: string | null): MetaSave {
     return DEFAULT_META;
   }
   if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 1) return DEFAULT_META;
-  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor, unlockedDice } = data as Record<
-    string,
-    unknown
-  >;
+  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor, unlockedDice, characterFloorClears } =
+    data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
   const saved =
@@ -103,6 +119,7 @@ export function parseMeta(text: string | null): MetaSave {
     highestFloorCleared: cleared,
     selectedFloor: isFloorId(selectedFloor) && selectedFloor <= cleared + 1 ? selectedFloor : DEFAULT_FLOOR,
     unlockedDice: Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [],
+    characterFloorClears: parseFloorClears(characterFloorClears),
   };
 }
 
@@ -184,6 +201,30 @@ export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cl
     meta: { ...meta, highestFloorCleared: floor, selectedFloor: opened ?? meta.selectedFloor },
     cleared: { floor, ...(opened !== undefined && { openedFloor: opened }), ...(color && { color }) },
   };
+}
+
+/** Records a won (not seeded) run's Floor as a medal for the character it was won with; a repeat changes nothing. */
+export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor: FloorId): MetaSave {
+  const clears = recordCharacterFloorClear(meta.characterFloorClears, characterId, floor);
+  return clears === meta.characterFloorClears ? meta : { ...meta, characterFloorClears: clears };
+}
+
+/** The characters bought with Essence: everything the Vault sells besides the free starter. */
+const PURCHASABLE_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((id) => CHARACTERS[id].unlockCost > 0);
+
+/** Overall completion (RULES.md §4, Progression): Floors cleared, characters and vault dice unlocked, and Floor medals earned. */
+export function progressionSummary(
+  meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears'>,
+): ProgressionSummary {
+  return calculateProgressionSummary(
+    {
+      floorsCleared: meta.highestFloorCleared,
+      unlocked: meta.unlocked,
+      unlockedDice: meta.unlockedDice,
+      characterFloorClears: meta.characterFloorClears,
+    },
+    { floors: FLOOR_ORDER.length, characters: PURCHASABLE_CHARACTERS, dice: VAULT_DIE_ORDER, medalCharacters: CHARACTER_ORDER },
+  );
 }
 
 /** Picks the character for the next run; unchanged if it's locked. */

@@ -3,7 +3,7 @@ import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import type { VaultDieId } from '../data/vault';
-import { clearFloor, grantEssence, type FloorClear } from './metaSave';
+import { clearFloor, grantEssence, recordHeroClear, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -163,15 +163,16 @@ export function unconfirmedEssence(run: RunState, config: RunConfig, seeded: boo
 
 /**
  * Records a won (not seeded) run's Floor as cleared; the first clear opens the
- * next Floor and maybe a paint (RULES.md §4, Floors). Returns what it opened.
+ * next Floor and maybe a paint (RULES.md §4, Floors). Every win also gives the
+ * run's character that Floor's medal (§4, Progression). Returns what it opened.
  */
-export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded'>): FloorClear | null {
+export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded' | 'characterId'>): FloorClear | null {
   if (view.seeded) return null;
   let opened: FloorClear | null = null;
   changeMeta((meta) => {
     const result = clearFloor(meta, view.floor);
     opened = result.cleared;
-    return result.meta;
+    return recordHeroClear(result.meta, view.characterId, view.floor);
   });
   return opened;
 }
@@ -181,8 +182,41 @@ export function unconfirmedVictory(run: RunState): boolean {
   return !isOver(run) && run.battle?.phase === 'victory' && run.stageIndex >= run.stages.length - 1;
 }
 
+/** The Floor medal a won final fight earns, shown on its Victory popup (RULES.md §4, Progression). */
+export interface PendingMedal {
+  floor: FloorId;
+  characterId: CharacterId;
+  /** The character didn't have this medal yet. */
+  isNew: boolean;
+}
+
+/**
+ * The medal the run's won final fight earns, before Finish run records it:
+ * null until that fight is won, and for seeded runs, which earn none.
+ */
+export function pendingMedal(
+  view: Pick<RunView, 'run' | 'floor' | 'seeded' | 'characterId'>,
+  clears: MetaSave['characterFloorClears'],
+): PendingMedal | null {
+  if (view.seeded || !unconfirmedVictory(view.run)) return null;
+  const isNew = !(clears[view.characterId] ?? []).includes(view.floor);
+  return { floor: view.floor, characterId: view.characterId, isNew };
+}
+
+/**
+ * What the action that ends a run does: pays its Essence (none for a seeded
+ * run) and, on a win, clears its Floor and gives the character its medal.
+ * Returns the view with the Essence and what the clear opened.
+ */
+export function settleFinishedRun(next: RunView): RunView {
+  const essence = runEssence(next.run, next.config, ESSENCE, next.seeded);
+  if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
+  const floorClear = next.run.phase === 'victory' ? recordFloorClear(next) : next.floorClear;
+  return { ...next, essence, floorClear };
+}
+
 /** Pays a run that is being left (abandoned, restarted, replaced) after it was already lost or won. */
-function payUnconfirmedEnd(view: RunView | null): void {
+export function payUnconfirmedEnd(view: RunView | null): void {
   if (view === null) return;
   const reward = unconfirmedEssence(view.run, view.config, view.seeded);
   // Same key the confirming `continue` would use, so the run can never pay twice.
@@ -240,15 +274,8 @@ export function useRun(): RunControls {
       actionCount: current.actionCount + 1,
       actions: [...current.actions, action],
     };
-    // The action that ends the run pays its Essence (none for a seeded run).
-    if (!isOver(current.run) && isOver(next.run)) {
-      next.essence = runEssence(next.run, next.config, ESSENCE, next.seeded);
-      const reward = next.essence;
-      if (reward) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), reward.total));
-      // Winning the run clears its Floor (none for a seeded run).
-      if (next.run.phase === 'victory') next.floorClear = recordFloorClear(next);
-    }
-    commit(next);
+    // The action that ends the run pays its Essence and records its win.
+    commit(!isOver(current.run) && isOver(next.run) ? settleFinishedRun(next) : next);
   }, [commit]);
 
   const start = useCallback(
