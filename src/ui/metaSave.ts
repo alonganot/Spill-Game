@@ -1,6 +1,7 @@
 import { characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
+  floorUnlocking,
   FLOOR_ORDER,
   FLOORS,
   isFloorId,
@@ -59,7 +60,9 @@ export const DEFAULT_META: MetaSave = {
 function clearedByUnlocks(unlocked: readonly CharacterId[]): number {
   let floor = 0;
   for (const id of unlocked) {
-    floor = Math.max(floor, characterFloor(CHARACTERS[id]));
+    // Only the paint counts: a Floor-only gate (Pyro) was never bought before Floors.
+    const color = CHARACTERS[id].requiredColor;
+    if (color) floor = Math.max(floor, floorUnlocking(color));
   }
   return floor;
 }

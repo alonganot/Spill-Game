@@ -577,6 +577,51 @@
   margin: 0;
 }
 
+/* A Vault row: up to three cards (one on phones) between ◀ ▶, moving one card at a time and wrapping around. */
+.vault-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.vault-row.paged {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.vault-row .vault-row-cards {
+  grid-template-columns: repeat(var(--row-size, 3), minmax(0, 1fr));
+}
+
+/*
+ * A row that fits (the Starter) has no arrows: its cards keep the width of a
+ * paged row's cards (arrow space on both sides) and sit centered.
+ */
+.vault-row:not(.paged) .vault-row-cards {
+  display: flex;
+  justify-content: center;
+  padding: 0 calc(44px + 8px);
+}
+
+.vault-row:not(.paged) .vault-row-cards > li {
+  flex: 0 0 calc((100% - (var(--row-size, 3) - 1) * 8px) / var(--row-size, 3));
+  min-width: 0;
+}
+
+.vault-row .character-card {
+  flex-direction: column;
+}
+
+.vault-row .character-sprite {
+  align-self: center;
+}
+
+.vault-row-count {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+}
+
 .vault-die-card .character-info {
   gap: 8px;
 }

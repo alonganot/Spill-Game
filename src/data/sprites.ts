@@ -1079,18 +1079,40 @@ const PYRO_SPRITE = heroSheet(
   withRows(HERO_CAST, { ...PYRO_HEAD, 1: '....frfkkfrf..y.', 2: '.....khhhhk.k.z.' }),
 );
 
-// Support: a soft pink hood with white trim, a frost-blue robe, and a glowing pink brush.
-const SUPPORT_HEAD = {
-  1: '......hhhh......',
-  2: '.....hwwwwh.....',
-  3: '....hwwwwwwh....',
-  4: '....hkkkkkkh....',
+// Support: long pale hair, a pink masquerade mask with a ribbon, a frost-blue robe, and a glowing pink brush.
+// Rows 1–8 replace the head; the cast frame keeps its raised brush and arm at the right.
+const SUPPORT_HEAD: Readonly<Record<number, string>> = {
+  0: '................',
+  1: '.....kkkkkk.....',
+  2: '....khhhhhhk....',
+  3: '...khhhhhhhk....',
+  4: '..khhhhhhhhk....',
+  5: '..khkmssssmk....',
+  6: '..kmkmpmmmpk....',
+  7: '..khkssssssk....',
+  8: '..kk.kssssk...y.',
 };
-const SUPPORT_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#ff7eb6', w: '#f4f0e6', c: '#a6ecff', l: '#ffffff', t: '#a0703c', y: '#ff7eb6' },
-  withRows(HERO_IDLE, SUPPORT_HEAD),
-  withRows(HERO_CAST, { ...SUPPORT_HEAD, 2: '.....hwwwwh...y.', 3: '....hwwwwwwh..y.', 4: '....hkkkkkkh..t.' }),
-);
+// Row 8 keeps the cast frame's arm from column 12 on.
+const supportHead = (rows: readonly string[]) =>
+  withRows(
+    rows,
+    Object.fromEntries(
+      Object.entries(SUPPORT_HEAD).map(([i, row]) => {
+        const cut = i === '8' ? 12 : 13;
+        return [i, row.slice(0, cut) + rows[Number(i)]!.slice(cut)];
+      }),
+    ),
+  );
+const SUPPORT_IDLE = withRows(HERO_IDLE, SUPPORT_HEAD);
+const SUPPORT_SPRITE: SpriteSheet<HeroFrame> = {
+  palette: { ...HERO_BASE_PALETTE, h: '#f4f0e6', m: '#ff7eb6', c: '#a6ecff', l: '#ffffff', t: '#a0703c', y: '#ff7eb6' },
+  frames: {
+    idle: SUPPORT_IDLE,
+    cast: supportHead(HERO_CAST),
+    // The mask stays on when hit: the eyes squint behind it.
+    hit: withRows(SUPPORT_IDLE, { 6: '..kmkmkmmmkk....' }),
+  },
+};
 
 // Plaguemancer: a grey plague hood with a long beak, a blight-green robe with crimson trim, and a black brush.
 const PLAGUE_HEAD = {

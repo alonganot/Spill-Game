@@ -154,6 +154,11 @@ describe('new characters (Issue #17)', () => {
     expect(meta?.unlockedDice).toEqual([]);
   });
 
+  it("owning Pyro doesn't count as a Floor 1 clear on load (only the Healer and Demon carry over)", () => {
+    const text = JSON.stringify({ ...DEFAULT_META, highestFloorCleared: 0, unlocked: ['apprentice', 'pyro'] });
+    expect(parseMeta(text).highestFloorCleared).toBe(0);
+  });
+
   it('a saved Pyro, Support, or Plaguemancer survives a reload', () => {
     const text = JSON.stringify({ ...DEFAULT_META, highestFloorCleared: 3, unlocked: ['apprentice', 'pyro', 'support', 'plaguemancer'], selected: 'plaguemancer' });
     expect(parseMeta(text)).toMatchObject({ unlocked: ['apprentice', 'pyro', 'support', 'plaguemancer'], selected: 'plaguemancer' });
