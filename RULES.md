@@ -5,6 +5,7 @@
 - Unspent colors in the Color Pool **carry over** to subsequent turns (up to `MAX_POOL_SIZE` configured in `src/data/`).
 - Whenever a color is consumed—either to **mix** a new color or to **trigger** an attack/ability—it is immediately **removed** from the Color Pool.
 - If a roll would overflow the pool, colors are added in dice order until the pool is full; the rest are **discarded** (reported in the `rolled` event).
+- A die can roll a **secondary color** (a vault die, §4 Vault): it goes into the pool as it is, exactly like a mixed color, and pays for spells that cost it with no mixing.
 
 ## 2. Base Colors, Mixing & Triggering Attacks
 - **Base Dice Colors:**
@@ -14,7 +15,8 @@
   - `White` — Purity: cleansing, holy protection
   - `Black` — Shadow / Curse: silencing enemies, making them take more damage
   - `Gold` — Economy: gold for the run mid-fight, and Bounty on enemies
-- Starter dice stay Red/Blue/Green. White and Black arrive through themed shop dice and Repaint (§4). **Gold comes only from Repaint** (Reward free repaint or Shop repaint): no starter, character, or shop die has a Gold face.
+- Starter dice stay Red/Blue/Green. White and Black arrive through themed shop dice and Repaint (§4). **Gold comes from Repaint** (Reward free repaint or Shop repaint) **or the Golden Die** (all six faces Gold, a vault die, §4 Vault): no starter, character, or regular shop die has a Gold face.
+- Secondary colors come from **mixing**, or rolled straight from a **vault die** (§4 Vault). Either way they can't be mixed again.
 - **Mixing:** Consumes specified input colors from the Color Pool and adds one resulting secondary color to the Color Pool:
   - `Red + Blue -> Purple`
   - `Blue + Green -> Cyan`
@@ -97,7 +99,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won. Unspent gold carries over.
 - **Gold interest:** every won fight (the final boss included) also pays **+1 gold for every 5 gold held**, rounded down, up to **+5** (reached at 25 gold). It is counted on the gold held when the fight is won, before that fight's own gold is added (e.g. winning with 18 gold held pays +3). Gold earned during that fight (Gold spells, Bounty) is already held, so it counts. `INTEREST_GOLD_STEP` and `MAX_INTEREST_GOLD` in `src/data/economy.ts`.
 - The Victory popup shows the base gold, the leftover paint bonus, the interest (when there is any), and the total. Hovering or tapping the gold counter (top bar, or the player card in a fight) tells you the interest your next win would pay.
-- **Dice:** a run starts with the dice and max HP of the character it was started with (see Characters below). Every character starts with a **dice cap** of 3. Dice faces are base colors only (Red, Blue, Green, White, Black, Gold).
+- **Dice:** a run starts with the dice and max HP of the character it was started with (see Characters below). Every character starts with a **dice cap** of 3. Starting and regular shop dice have base-color faces only (Red, Blue, Green, White, Black, Gold); vault dice (Vault below) also have secondary-color faces.
 - **Reward stops:** pick 1 of 3 offers: Gold, Heal (can't go above max HP), and one more that the run RNG picks between Free repaint (to any unlocked base color: Red, Blue, and Green, plus White, Black, and Gold once their Floors are cleared, see Floors below) and **Free Spell Upgrade**, at even odds (`upgradeRewardChance`). Free Spell Upgrade is left out once no spell can be upgraded. A Free Spell Upgrade offer names its spell up front (e.g. `Upgrade Inferno -> Inferno+`) with a preview of the `+` form (its new numbers highlighted). Elite and boss rewards are bigger.
 - **Shop stops** (leave whenever you like):
   - **Repaint a face:** set any face of any owned die to an unlocked base color (Red, Blue, and Green; White, Black, and Gold once unlocked, see Floors below). Repeatable; the price rises after each purchase.
@@ -107,7 +109,8 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
     1. **Spotlight Upgrade** (cheapest, 25g): one spell, picked by the run RNG on arrival at the shop (after the reward, so never the spell just upgraded), at a discount.
     2. **Draft Upgrade** (35g): you pay first, then the RNG draws up to 3 upgradable spells, and you **must** pick one: the pick can't be cancelled, comes back after a reload, and you can't leave the shop until you pick.
     3. **Targeted Upgrade** (60g, +10g for each spell upgrade bought in a shop earlier in the run; a free reward upgrade doesn't count): pick any upgradable spell.
-- **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. Once White and Black are unlocked (Floors below), the pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black).
+- **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. Once White and Black are unlocked (Floors below), the pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black). Vault dice unlocked with Essence join the pool too (Vault below).
+- **Repaint** (Reward or Shop) only ever paints a face to an unlocked **base** color. Any face can be repainted, a vault die's secondary faces included.
 - Prices, rewards, and gold amounts live in `src/data/economy.ts`.
 
 ### Characters & Essence (Milestone 10)
@@ -124,7 +127,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 - Shade and Halo are starting dice only; the shop doesn't sell them.
 
-- **Choosing and unlocking:** New run opens the Character Select screen (after the abandon confirmation, if a run is in progress). There you pick a character to start with, or spend Essence to unlock one. Continue skips it and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that the Healer and Demon also need their Floor cleared first (Floors below).
+- **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that the Healer and Demon also need their Floor cleared first (Floors below).
 - **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
@@ -147,7 +150,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 - Each Floor's fights mix its new enemies with earlier Floors' ones (never later ones). Its final boss appears only on that Floor, at fight 15. Fights 1–5 keep to lighter enemies; a Floor's new elite shows up from fight 8. Most of a higher Floor's difficulty comes from its enemies; the scaling adds a little on top.
 
-- **Paint unlocks** are permanent and apply on every Floor. Until a paint is unlocked it never appears in Repaint (Reward or Shop), in shop dice (a die is sold only if every face is unlocked: Cleric needs White, Occult Black, Monochrome both), or in the run's spells and mixes (a spell is in the run only if every color it costs can be rolled, or mixed from colors that can). So spell upgrades never offer a spell the run can't cast.
+- **Paint unlocks** are permanent and apply on every Floor. Until a paint is unlocked it never appears in Repaint (Reward or Shop), in shop dice (a die is sold only if every paint it needs is unlocked: Cleric needs White, Occult Black, Monochrome both, and a vault die's mixed faces need their recipe's paints), or in the run's spells and mixes (a spell is in the run only if every color it costs can be rolled, or mixed from colors that can). So spell upgrades never offer a spell the run can't cast.
 - A character's own starting dice count as unlocked for its spells and mixes (not for Repaint or the shop).
 - **Characters:** the Healer can be bought (2,000 Essence) only once White is unlocked (Floor 2 cleared); the Demon only once Black is (Floor 3 cleared).
 - A run keeps the Floor and the unlocked paints it started with, even if another run unlocks more meanwhile.
@@ -155,6 +158,23 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - **Picking a Floor:** New run opens one screen with the Floor picker above the characters. A Floor is open once the one below it is cleared. After a first clear, the newly opened Floor is selected for the next run. A run that ends in the won final fight counts even if it's left before Finish run is pressed (like its Essence).
 - **Players from before Floors** keep their Essence. Anyone who had already bought the Healer counts as having cleared Floor 2 (White unlocked), and the Demon as Floor 3 (White and Black unlocked).
 - Example: a Floor 3 win with 60 gold left pays (12 + 45 + 30) × 1.5 = 130 Essence.
+
+### Vault (Issue #15)
+- The **Vault** (main menu) holds every Essence unlock: the characters (above) and the **vault dice**. It only unlocks; the character for a run is picked on the New run screen.
+- Vault dice have pre-mixed secondary colors on their faces (the Golden Die is all Gold). Each is unlocked once, for good, with Essence. Values in `src/data/vault.ts`:
+
+| Die | Faces | Essence | Shop price | Can be unlocked after |
+|---|---|---|---|---|
+| Alchemist | Purple, Cyan, Orange, Red, Blue, Green | 300 | 60g | Floor 1 cleared |
+| Storm | Cyan ×2, Purple, Blue ×2, Green | 300 | 60g | Floor 1 cleared |
+| Magma | Orange ×2, Purple, Red ×2, Green | 300 | 60g | Floor 1 cleared |
+| Rose | Pink ×2, Frost, White, Red, Blue | 750 | 70g | Floor 2 cleared (White) |
+| Void | Crimson, Blight, Grey, Black, Red, Green | 750 | 70g | Floor 3 cleared (Black) |
+| Golden | Gold ×6 | 1,000 | 70g | Floor 4 cleared (Gold) |
+
+- Every vault die needs **Floor 1 cleared**. A die whose faces need a locked paint (its own base faces, or the paints its mixed faces are made from: Pink needs White) also needs the Floor that unlocks that paint.
+- An unlocked vault die is never given for free: it joins the shop's **Dice for sale** pool in every later run (bought, or swapped in for one of your dice, like any shop die), as long as every paint it needs is unlocked for that run.
+- A run keeps the vault dice that were unlocked when it started (like its paints), so its save replays the same. Runs from a typed seed have none.
 
 ## 5. Balancing & Configuration Rule
 - Numerical values (damage, block, heal, status values, pool limits, dice faces) live in `src/data/` configs rather than hardcoded inside `src/engine/`.

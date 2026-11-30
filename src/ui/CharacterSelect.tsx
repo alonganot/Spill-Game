@@ -1,37 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-import { CHARACTER_ORDER, CHARACTERS, TIER_COSTS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
+import { useEffect, useRef } from 'react';
+import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
-import { FLOOR_ORDER, FLOORS, floorUnlocking, type FloorId } from '../data/floors';
+import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
-import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DiceEditor';
 import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
-import { canBuyCharacter, isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
+import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PaintDrop } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
+import { useDesktop } from './useMediaQuery';
 
 interface CharacterSelectProps {
   meta: MetaSave;
   onSelect: (id: CharacterId) => void;
-  /** Spends the character's cost; it becomes the selected one. */
-  onUnlock: (id: CharacterId) => void;
   onSelectFloor: (floor: FloorId) => void;
   /** Starts a run on the selected Floor as the selected character. */
   onStart: () => void;
+  /** Opens the Vault, where characters are unlocked. */
+  onOpenVault: () => void;
   onBack: () => void;
 }
 
-const TIERS: readonly CharacterTier[] = [0, 1, 2];
-
-function tierTitle(tier: CharacterTier): string {
-  return tier === 0 ? 'Starter' : `Tier ${tier} · ${formatEssence(TIER_COSTS[tier])}`;
-}
-
-/** Before a new run: pick a Floor and a character, or spend Essence to unlock one (RULES.md §4). */
-export function CharacterSelect({ meta, onSelect, onUnlock, onSelectFloor, onStart, onBack }: CharacterSelectProps) {
-  const [confirming, setConfirming] = useState<CharacterDef | null>(null);
+/**
+ * Before a new run (RULES.md §4): the Floor picker, then a carousel of the
+ * unlocked characters with the selected one big in the middle. Characters are
+ * unlocked in the Vault, not here.
+ */
+export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpenVault, onBack }: CharacterSelectProps) {
   const startRef = useRef<HTMLButtonElement>(null);
   const selected = CHARACTERS[meta.selected];
+  const owned = CHARACTER_ORDER.filter((id) => isUnlocked(meta, id));
+  const locked = CHARACTER_ORDER.length - owned.length;
 
   // Keyboard users land on Start run, the usual next step.
   useEffect(() => {
@@ -52,46 +51,104 @@ export function CharacterSelect({ meta, onSelect, onUnlock, onSelectFloor, onSta
 
       <FloorPicker meta={meta} onSelectFloor={onSelectFloor} />
 
-      {TIERS.map((tier) => (
-        <section key={tier} className="character-tier" aria-label={tierTitle(tier)}>
-          <h3 className="subhead tier-title">{tierTitle(tier)}</h3>
-          <ul className="character-cards">
-            {CHARACTER_ORDER.filter((id) => CHARACTERS[id].tier === tier).map((id) => (
-              <li key={id}>
-                <CharacterCard
-                  character={CHARACTERS[id]}
-                  unlocked={isUnlocked(meta, id)}
-                  buyable={canBuyCharacter(meta, id)}
-                  selected={meta.selected === id}
-                  affordable={meta.essence >= CHARACTERS[id].unlockCost}
-                  onSelect={() => onSelect(id)}
-                  onUnlock={() => setConfirming(CHARACTERS[id])}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <HeroCarousel owned={owned} selected={meta.selected} onSelect={onSelect} />
+
+      {locked > 0 && (
+        <p className="carousel-vault muted small">
+          {locked} more {locked === 1 ? 'character' : 'characters'} to unlock with Essence in the{' '}
+          <button type="button" className="link-btn" onClick={onOpenVault}>
+            Vault
+          </button>
+          .
+        </p>
+      )}
 
       <footer className="character-footer">
         <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
           Start {FLOORS[meta.selectedFloor].name} as {selected.name}
         </button>
       </footer>
-
-      {confirming && (
-        <ConfirmDialog
-          title={`Unlock ${confirming.name}?`}
-          body={`Spend ${formatEssence(confirming.unlockCost)} of your ${formatEssence(meta.essence)}. Unlocks are permanent.`}
-          confirmLabel={`Unlock · ${formatEssence(confirming.unlockCost)}`}
-          onConfirm={() => {
-            onUnlock(confirming.id);
-            setConfirming(null);
-          }}
-          onCancel={() => setConfirming(null)}
-        />
-      )}
     </main>
+  );
+}
+
+/**
+ * The unlocked characters in `CHARACTER_ORDER`, the selected one big in the
+ * middle (sprite, name, max HP, description, starting dice) with the previous
+ * and next ones small and dimmed at the sides (with two characters, the other
+ * one on both sides, so the middle hero stays centered). ◀ ▶ step through them
+ * and wrap; with only one character there's nothing to step to, so they're left out.
+ */
+function HeroCarousel({
+  owned,
+  selected,
+  onSelect,
+}: {
+  owned: readonly CharacterId[];
+  selected: CharacterId;
+  onSelect: (id: CharacterId) => void;
+}) {
+  const big = useDesktop();
+  const index = Math.max(0, owned.indexOf(selected));
+  const at = (step: number) => owned[(index + step + owned.length) % owned.length]!;
+  const prev = at(-1);
+  const next = at(1);
+  const many = owned.length > 1;
+  const hero = CHARACTERS[selected];
+  return (
+    <section className="hero-carousel" aria-label="Character" aria-roledescription="carousel">
+      <div className="carousel-stage">
+        {many && (
+          <button type="button" className="carousel-arrow" aria-label={`Previous character: ${CHARACTERS[prev].name}`} onClick={() => onSelect(prev)}>
+            ◀
+          </button>
+        )}
+        {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
+        <div className="carousel-hero" aria-live="polite">
+          <div className="carousel-sprite bob bob-slow" aria-hidden="true">
+            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 192 : 128} label="" />
+          </div>
+          <div className="character-name-row carousel-name-row">
+            <h3 className="carousel-name">{hero.name}</h3>
+            <span className="character-hp" aria-label={`Max HP ${hero.maxHp}`}>
+              ❤ {hero.maxHp}
+            </span>
+          </div>
+          {many && (
+            <p className="carousel-count muted small" aria-hidden="true">
+              {index + 1} / {owned.length}
+            </p>
+          )}
+        </div>
+        {many && <SideHero character={CHARACTERS[next]} side="next" onClick={() => onSelect(next)} />}
+        {many && (
+          <button type="button" className="carousel-arrow" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
+            ▶
+          </button>
+        )}
+      </div>
+      <div className="carousel-details">
+        <p className="character-desc muted">{hero.description}</p>
+        <ul className="character-dice carousel-dice" aria-label="Starting dice">
+          {hero.dice.map((die, i) => (
+            <li key={i} className="character-die">
+              <span className="die-name">{die.name}</span>
+              <DieFaces die={die} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** A neighbor in the carousel: small and dimmed; clicking it selects it (the arrows do the same, for keyboards). */
+function SideHero({ character, side, onClick }: { character: CharacterDef; side: 'prev' | 'next'; onClick: () => void }) {
+  return (
+    <button type="button" className={`carousel-side ${side}`} tabIndex={-1} aria-hidden="true" onClick={onClick}>
+      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={56} label="" />
+      <span className="carousel-side-name">{character.name}</span>
+    </button>
   );
 }
 
@@ -163,64 +220,4 @@ function firstClearText(id: FloorId, cleared: boolean): string {
   const parts = [next && `Floor ${next}`, color && `${COLOR_LABEL[color]} paint`].filter(Boolean).join(' and ');
   if (cleared) return parts ? `Cleared: ${parts} unlocked` : 'Cleared: you topped the tower';
   return parts ? `First clear unlocks ${parts}` : 'The top of the tower';
-}
-
-interface CharacterCardProps {
-  character: CharacterDef;
-  unlocked: boolean;
-  /** Its paint is unlocked, so it can be bought (always true for characters that need none). */
-  buyable: boolean;
-  selected: boolean;
-  affordable: boolean;
-  onSelect: () => void;
-  onUnlock: () => void;
-}
-
-function CharacterCard({ character, unlocked, buyable, selected, affordable, onSelect, onUnlock }: CharacterCardProps) {
-  const needs = character.requiredColor;
-  return (
-    <article
-      className={`character-card${selected ? ' selected' : ''}${unlocked ? '' : ' locked'}`}
-      aria-label={`${character.name}${unlocked ? '' : ', locked'}${selected ? ', selected' : ''}`}
-    >
-      <div className="character-sprite" aria-hidden="true">
-        <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={64} label="" />
-      </div>
-      <div className="character-info">
-        <div className="character-name-row">
-          <h4 className="character-name">{character.name}</h4>
-          <span className="character-hp" aria-label={`Max HP ${character.maxHp}`}>
-            ❤ {character.maxHp}
-          </span>
-        </div>
-        <p className="character-desc muted">{character.description}</p>
-        <ul className="character-dice" aria-label="Starting dice">
-          {character.dice.map((die, i) => (
-            <li key={i} className="character-die">
-              <span className="die-name">{die.name}</span>
-              <DieFaces die={die} />
-            </li>
-          ))}
-        </ul>
-        <div className="character-action">
-          {!unlocked ? (
-            <button type="button" className="btn btn-buy" disabled={!affordable || !buyable} onClick={onUnlock}>
-              Unlock · {formatEssence(character.unlockCost)}
-              {!buyable && needs ? (
-                <span className="buy-reason">Unlocks after clearing Floor {floorUnlocking(needs)}</span>
-              ) : (
-                !affordable && <span className="buy-reason">Not enough Essence</span>
-              )}
-            </button>
-          ) : selected ? (
-            <span className="character-selected-tag">Selected</span>
-          ) : (
-            <button type="button" className="btn btn-menu" onClick={onSelect}>
-              Select
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
-  );
 }

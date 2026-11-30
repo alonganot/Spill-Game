@@ -31,7 +31,7 @@ import {
 
 const config = defaultRunConfig();
 /** The setup `config` is built from: the Apprentice on Floor 1 with every paint. */
-const SETUP: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: [...BASE_COLORS] };
+const SETUP: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: [...BASE_COLORS], unlockedDice: [] };
 
 function pick<T>(items: readonly T[], rng: Rng): T {
   return items[Math.floor(rng() * items.length)]!;
@@ -166,7 +166,7 @@ describe('replayRun', () => {
   });
 
   it('replays a run with its own Floor, paints, and drawn fights', () => {
-    const setup: RunSetup = { characterId: 'warrior', floor: 3, unlockedColors: BASE_PALETTE };
+    const setup: RunSetup = { characterId: 'warrior', floor: 3, unlockedColors: BASE_PALETTE, unlockedDice: [] };
     const cfg = setupConfig(setup);
     expect(cfg).toEqual(runConfigFor('warrior', 3, BASE_PALETTE));
     const rng = createSeededRng(21);
@@ -194,10 +194,36 @@ describe('replayRun', () => {
 
 describe('seededSetup', () => {
   it('plays a typed seed on Floor 1 with the base paints, so everyone sharing it gets the same run', () => {
-    expect(seededSetup('tank')).toEqual({ characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'] });
+    expect(seededSetup('tank')).toEqual({ characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [] });
     const a = createRun(setupConfig(seededSetup('apprentice')), createSeededRng(12)).state;
     const b = createRun(setupConfig(seededSetup('apprentice')), createSeededRng(12)).state;
     expect(a).toEqual(b);
+  });
+});
+
+describe('vault dice in the run save', () => {
+  it('reads a save from before the Vault (no unlockedDice) as having none, so it replays the same', () => {
+    const { unlockedDice: _, ...old } = { version: 7, ...SETUP, seed: 5, seeded: false, actions: [] };
+    expect(parseSave(JSON.stringify(old))).toEqual({ ...old, unlockedDice: [] });
+  });
+
+  it("keeps a run's vault dice, and rejects unknown or repeated ids", () => {
+    const save = { version: 7, ...SETUP, unlockedDice: ['alchemist', 'rose'], seed: 5, seeded: false, actions: [] };
+    expect(parseSave(JSON.stringify(save))?.unlockedDice).toEqual(['alchemist', 'rose']);
+    expect(saveSetup(save as RunSave).unlockedDice).toEqual(['alchemist', 'rose']);
+    expect(parseSave(JSON.stringify({ ...save, unlockedDice: ['standard'] }))).toBeNull();
+    expect(parseSave(JSON.stringify({ ...save, unlockedDice: ['rose', 'rose'] }))).toBeNull();
+    expect(parseSave(JSON.stringify({ ...save, unlockedDice: 'rose' }))).toBeNull();
+  });
+
+  it("puts the run's vault dice in its shop pool (once their paints are unlocked)", () => {
+    const setup: RunSetup = { ...SETUP, unlockedColors: BASE_PALETTE, unlockedDice: ['alchemist', 'rose'] };
+    const cfg = setupConfig(setup);
+    const ids = cfg.shopDice.map((o) => o.die.id);
+    expect(ids).toContain('alchemist');
+    // Rose needs White, which this run doesn't have.
+    expect(ids).not.toContain('rose');
+    expect(setupConfig({ ...setup, unlockedDice: [] }).shopDice.map((o) => o.die.id)).not.toContain('alchemist');
   });
 });
 

@@ -436,6 +436,169 @@
   width: 100%;
 }
 
+/* New run carousel (Issue #15): the selected hero big in the middle, its neighbors small at the sides. */
+.hero-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.carousel-stage {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.carousel-stage > :only-child {
+  grid-column: 1 / -1;
+}
+
+.carousel-arrow {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2, var(--surface));
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.carousel-arrow:hover {
+  border-color: var(--accent);
+}
+
+.carousel-arrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A neighbor: dimmed and greyed so the middle hero stands out. */
+.carousel-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  line-height: 0;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  cursor: pointer;
+}
+
+.carousel-side:hover {
+  opacity: 0.75;
+}
+
+.carousel-side-name {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.carousel-hero {
+  grid-column: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.carousel-sprite {
+  line-height: 0;
+}
+
+.carousel-name-row {
+  justify-content: center;
+}
+
+.carousel-name {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.carousel-count {
+  margin: 0;
+}
+
+.carousel-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 360px);
+  align-self: center;
+  text-align: center;
+}
+
+.carousel-vault {
+  margin: 0;
+  text-align: center;
+}
+
+/* A text-styled button, e.g. "in the Vault". */
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Phones: the neighbors would crowd the middle hero, so only the arrows stay. */
+@media (max-width: 479px) {
+  .carousel-side {
+    display: none;
+  }
+}
+
+/* Vault (Issue #15): every Essence unlock, characters then dice. */
+.vault-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vault-title {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+}
+
+.vault-note {
+  margin: 0;
+}
+
+.vault-die-card .character-info {
+  gap: 8px;
+}
+
+.vault-die-faces {
+  display: inline-flex;
+}
+
+.vault-die-price {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.menu-btn-note {
+  margin-left: 6px;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* Floor picker (Milestone 10.7): Floors 1-5 as a row of buttons, then the picked Floor's details. */
 .floor-picker {
   display: flex;
@@ -634,5 +797,14 @@
 
   .floor-btn {
     min-height: 56px;
+  }
+
+  .hero-carousel {
+    width: min(100%, 720px);
+    align-self: center;
+  }
+
+  .carousel-stage {
+    gap: 16px;
   }
 }

@@ -20,13 +20,15 @@ interface MainMenuProps {
   heroSprite: SpriteSheet<HeroFrame>;
   onNewRun: () => void;
   onContinue: () => void;
+  /** Opens the Vault: characters and dice to unlock with Essence. */
+  onVault: () => void;
   onSettings: () => void;
 }
 
 const SLIME = enemySprite('puddleSlime');
 
 /** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
-export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNewRun, onContinue, onSettings }: MainMenuProps) {
+export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
@@ -66,6 +68,9 @@ export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNe
           onClick={() => (canContinue ? setConfirmingNewRun(true) : onNewRun())}
         >
           New run
+        </button>
+        <button type="button" className="btn btn-menu" onClick={onVault}>
+          Vault <span className="menu-btn-note">{formatEssence(essence)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
           Settings

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
+import type { VaultDieId } from '../data/vault';
 import { clearFloor, grantEssence, type FloorClear } from './metaSave';
 import {
   clearRun,
@@ -44,6 +45,8 @@ export interface RunView {
   floor: FloorId;
   /** The paints unlocked when the run started; the run keeps them (RULES.md §4, Floors). */
   unlockedColors: readonly BaseColor[];
+  /** The vault dice unlocked when the run started; they can show up in its shops. */
+  unlockedDice: readonly VaultDieId[];
   /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
@@ -70,8 +73,8 @@ export interface RunView {
 let nextRunId = 1;
 
 /** The setup a run was started with, to restart or replay it as it was. */
-export function viewSetup({ characterId, floor, unlockedColors }: RunView): RunSetup {
-  return { characterId, floor, unlockedColors };
+export function viewSetup({ characterId, floor, unlockedColors, unlockedDice }: RunView): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice };
 }
 
 function startView(setup: RunSetup, chosenSeed?: number): RunView {

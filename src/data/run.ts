@@ -7,6 +7,7 @@ import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { toughened } from './enemies';
+import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
 
 export const STARTING_GOLD = 0;
@@ -48,9 +49,9 @@ function recipeAvailable(recipe: MixRecipe, colors: readonly Color[]): boolean {
   return recipe.inputs.every((c) => colors.includes(c));
 }
 
-/** Whether a die rolls only `colors`. */
+/** Whether every paint a die needs (its base faces, and the inputs of its mixed faces) is in `colors`. */
 export function dieAvailable(die: DieDefinition, colors: readonly BaseColor[]): boolean {
-  return die.faces.every((f) => colors.includes(f));
+  return diePaints(die).every((c) => colors.includes(c));
 }
 
 /** Whether every color a spell costs can be rolled, or mixed from colors that can, with only `colors` unlocked. */
@@ -65,16 +66,19 @@ export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRe
  * (RULES.md §4): the character's starting dice and max HP, the Floor's enemy
  * scaling and Essence multiplier, and only the shop dice, repaint colors, mixes,
  * and spells those paints allow. The character's own dice count as unlocked, so
- * its spells are always there. The defaults (Floor 1, every color) are the full game.
+ * its spells are always there. Vault dice unlocked with Essence (`unlockedDice`)
+ * join the shop's dice once their paints are unlocked too. The defaults
+ * (Floor 1, every color, no vault dice) are the base game.
  */
 export function runConfigFor(
   characterId: CharacterId,
   floor: FloorId = DEFAULT_FLOOR,
   unlockedColors: readonly BaseColor[] = BASE_COLORS,
+  unlockedDice: readonly VaultDieId[] = [],
 ): RunConfig {
   const character = CHARACTERS[characterId];
   const config = defaultRunConfig();
-  const own = new Set<BaseColor>([...unlockedColors, ...character.dice.flatMap((d) => d.faces)]);
+  const own = new Set<BaseColor>([...unlockedColors, ...character.dice.flatMap((d) => diePaints(d))]);
   const colors = BASE_COLORS.filter((c) => own.has(c));
   const repaintColors = BASE_COLORS.filter((c) => unlockedColors.includes(c));
   const recipes = config.battle.recipes.filter((r) => recipeAvailable(r, colors));
@@ -88,7 +92,13 @@ export function runConfigFor(
     },
     startingDice: character.dice,
     encounters: floorEncounters(floor),
-    shopDice: config.shopDice.filter((offer) => dieAvailable(offer.die, repaintColors)),
+    shopDice: [
+      ...config.shopDice,
+      ...VAULT_DIE_ORDER.filter((id) => unlockedDice.includes(id)).map((id) => ({
+        die: VAULT_DICE[id].die,
+        price: VAULT_DICE[id].price,
+      })),
+    ].filter((offer) => dieAvailable(offer.die, repaintColors)),
     floor,
     essenceMultiplier: FLOORS[floor].essenceMultiplier,
     repaintColors,

@@ -9,11 +9,12 @@ import {
   type FloorId,
   type LockedColor,
 } from '../data/floors';
+import { isVaultDieId, VAULT_DICE, vaultDieFloor, type VaultDieId } from '../data/vault';
 import type { BaseColor } from '../engine';
 
 /**
  * Progress kept between runs (RULES.md §4, Characters & Essence, and Floors):
- * the Essence balance, unlocked characters, the one picked for the next run,
+ * the Essence balance, unlocked characters and vault dice, the character picked for the next run,
  * the runs that already paid out, and how far up the tower the player has
  * cleared. Separate from the run save, so dropping one never touches the other.
  */
@@ -30,6 +31,8 @@ export interface MetaSave {
   highestFloorCleared: number;
   /** The Floor picked for the next run; always open. */
   selectedFloor: FloorId;
+  /** Vault dice bought with Essence (RULES.md §4, Vault), in the order bought. */
+  unlockedDice: VaultDieId[];
 }
 
 const TOP_FLOOR: number = FLOOR_ORDER[FLOOR_ORDER.length - 1]!;
@@ -46,6 +49,7 @@ export const DEFAULT_META: MetaSave = {
   grantedRuns: [],
   highestFloorCleared: 0,
   selectedFloor: DEFAULT_FLOOR,
+  unlockedDice: [],
 };
 
 /**
@@ -76,7 +80,10 @@ export function parseMeta(text: string | null): MetaSave {
     return DEFAULT_META;
   }
   if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 1) return DEFAULT_META;
-  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor } = data as Record<string, unknown>;
+  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor, unlockedDice } = data as Record<
+    string,
+    unknown
+  >;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
   const saved =
@@ -94,6 +101,7 @@ export function parseMeta(text: string | null): MetaSave {
       : [],
     highestFloorCleared: cleared,
     selectedFloor: isFloorId(selectedFloor) && selectedFloor <= cleared + 1 ? selectedFloor : DEFAULT_FLOOR,
+    unlockedDice: Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [],
   };
 }
 
@@ -117,13 +125,30 @@ export function canBuyCharacter(meta: MetaSave, id: CharacterId): boolean {
 }
 
 /**
- * Spends Essence to unlock a character and selects it; null if it's already
- * unlocked, too expensive, or still needs its Floor cleared.
+ * Spends Essence to unlock a character; null if it's already unlocked, too
+ * expensive, or still needs its Floor cleared. The selected character doesn't
+ * change: the Vault only unlocks, and the New run screen picks.
  */
 export function unlockCharacter(meta: MetaSave, id: CharacterId): MetaSave | null {
   const cost = CHARACTERS[id].unlockCost;
   if (isUnlocked(meta, id) || meta.essence < cost || !canBuyCharacter(meta, id)) return null;
-  return { ...meta, essence: meta.essence - cost, unlocked: [...meta.unlocked, id], selected: id };
+  return { ...meta, essence: meta.essence - cost, unlocked: [...meta.unlocked, id] };
+}
+
+export function isDieUnlocked(meta: Pick<MetaSave, 'unlockedDice'>, id: VaultDieId): boolean {
+  return meta.unlockedDice.includes(id);
+}
+
+/** Whether a vault die can be bought yet: Floor 1 is cleared, and so is the Floor opening each paint it needs. */
+export function canBuyDie(meta: Pick<MetaSave, 'highestFloorCleared'>, id: VaultDieId): boolean {
+  return meta.highestFloorCleared >= vaultDieFloor(id);
+}
+
+/** Spends Essence to unlock a vault die; null if it's already unlocked, too expensive, or still gated. */
+export function unlockDie(meta: MetaSave, id: VaultDieId): MetaSave | null {
+  const cost = VAULT_DICE[id].unlockCost;
+  if (isDieUnlocked(meta, id) || meta.essence < cost || !canBuyDie(meta, id)) return null;
+  return { ...meta, essence: meta.essence - cost, unlockedDice: [...meta.unlockedDice, id] };
 }
 
 /** A Floor is open once the one below it is cleared (Floor 1 always). */
