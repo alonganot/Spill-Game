@@ -2,6 +2,7 @@ import { isCharacterId, type CharacterId } from '../data/characters';
 import { BASE_COLORS } from '../data/colors';
 import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
+import { isVaultDieId, type VaultDieId } from '../data/vault';
 import {
   type BaseColor,
   applyRunAction,
@@ -16,27 +17,29 @@ import {
 
 /**
  * What a run starts with besides its seed: the character, the Floor, and the
- * paints unlocked when it started (RULES.md §4, Floors). A run keeps these even
+ * paints and vault dice unlocked when it started (RULES.md §4, Floors and Vault). A run keeps these even
  * if another run unlocks more meanwhile, so its save always replays the same.
  */
 export interface RunSetup {
   characterId: CharacterId;
   floor: FloorId;
   unlockedColors: readonly BaseColor[];
+  /** Vault dice that may show up in the shop. */
+  unlockedDice: readonly VaultDieId[];
 }
 
 /**
- * The setup of a run started from a typed seed: Floor 1 and the base paints,
+ * The setup of a run started from a typed seed: Floor 1, the base paints, and no vault dice,
  * whatever the player has unlocked, so the same seed and character give
  * everyone the same run.
  */
 export function seededSetup(characterId: CharacterId): RunSetup {
-  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE };
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [] };
 }
 
-/** The config a run plays with: its character, its Floor, and only the paints it had unlocked. */
+/** The config a run plays with: its character, its Floor, and only the paints and vault dice it had unlocked. */
 export function setupConfig(setup: RunSetup): RunConfig {
-  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors);
+  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors, setup.unlockedDice);
 }
 
 /**
@@ -52,8 +55,8 @@ export interface RunSave extends RunSetup {
 }
 
 /** The setup a saved run replays with. */
-export function saveSetup({ characterId, floor, unlockedColors }: RunSave): RunSetup {
-  return { characterId, floor, unlockedColors };
+export function saveSetup({ characterId, floor, unlockedColors, unlockedDice }: RunSave): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
@@ -80,6 +83,11 @@ function isColorList(value: unknown): value is BaseColor[] {
     new Set(value).size === value.length &&
     BASE_PALETTE.every((c) => value.includes(c))
   );
+}
+
+/** A saved list of vault dice: known ids, no repeats. */
+function isDieList(value: unknown): value is VaultDieId[] {
+  return Array.isArray(value) && value.every(isVaultDieId) && new Set(value).size === value.length;
 }
 
 const ACTION_TYPES = new Set<RunAction['type']>([
@@ -116,13 +124,16 @@ export function parseSave(text: string | null): RunSave | null {
   }
   if (typeof data !== 'object' || data === null) return null;
   const { version, seed, seeded, characterId, floor, unlockedColors, actions } = data as Record<string, unknown>;
+  // Saves from before the Vault have no vault dice: their shops replay unchanged.
+  const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   if (version !== 7) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
   if (!isCharacterId(characterId) || !isFloorId(floor) || !isColorList(unlockedColors)) return null;
+  if (!isDieList(unlockedDice)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return { version, seed, seeded, characterId, floor, unlockedColors, actions };
+  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, actions };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;

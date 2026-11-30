@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   canBuyCharacter,
+  canBuyDie,
+  isDieUnlocked,
+  unlockDie,
   clearFloor,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
@@ -30,6 +33,7 @@ describe('parseMeta', () => {
       grantedRuns: ['1:2:3'],
       highestFloorCleared: 2,
       selectedFloor: 3,
+      unlockedDice: ['storm', 'alchemist'],
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -58,7 +62,7 @@ describe('parseMeta', () => {
 describe('Floors in the meta save', () => {
   it('keeps the Essence and unlocks of a save from before Floors, starting at Floor 1', () => {
     const old = { version: 1, essence: 1250, unlocked: ['apprentice', 'tank'], selected: 'tank', grantedRuns: ['k'] };
-    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1 });
+    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1, unlockedDice: [] });
   });
 
   it('counts a bought Healer as Floor 2 cleared and a bought Demon as Floor 3 cleared', () => {
@@ -128,17 +132,19 @@ describe('Floors in the meta save', () => {
     expect(canBuyCharacter(rich, 'warrior')).toBe(true);
 
     const white = { ...rich, highestFloorCleared: 2 };
-    expect(unlockCharacter(white, 'healer')).toMatchObject({ essence: 3000, selected: 'healer' });
+    expect(unlockCharacter(white, 'healer')).toMatchObject({ essence: 3000, selected: 'apprentice' });
     expect(unlockCharacter(white, 'demon')).toBeNull();
     expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'demon')).toMatchObject({ essence: 3000 });
   });
 });
 
 describe('unlocking and selecting', () => {
-  it('spends the cost, unlocks, and selects the character', () => {
-    expect(unlockCharacter(rich, 'warrior')).toEqual({ ...rich, essence: 2100, unlocked: ['apprentice', 'warrior'], selected: 'warrior' });
+  it('spends the cost and unlocks, leaving the selected character alone', () => {
+    expect(unlockCharacter(rich, 'warrior')).toEqual({ ...rich, essence: 2100, unlocked: ['apprentice', 'warrior'], selected: 'apprentice' });
+    const tank = { ...rich, unlocked: ['apprentice', 'tank'] as MetaSave['unlocked'], selected: 'tank' as const };
+    expect(unlockCharacter(tank, 'venom')?.selected).toBe('tank');
     // The Demon also needs Black unlocked (Floor 3 cleared).
-    expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'demon')).toMatchObject({ essence: 600, selected: 'demon' });
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'demon')).toMatchObject({ essence: 600, selected: 'apprentice' });
   });
 
   it("can't unlock twice, or without enough Essence", () => {
@@ -154,6 +160,46 @@ describe('unlocking and selecting', () => {
     expect(selectCharacter(DEFAULT_META, 'tank')).toBe(DEFAULT_META);
     const withTank = unlockCharacter(rich, 'tank')!;
     expect(selectCharacter(withTank, 'apprentice').selected).toBe('apprentice');
+  });
+});
+
+describe('vault dice', () => {
+  it('starts with none and keeps old saves (no field) at none', () => {
+    expect(DEFAULT_META.unlockedDice).toEqual([]);
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 900 })).unlockedDice).toEqual([]);
+  });
+
+  it('repairs a bad list: unknown ids and repeats dropped, non-arrays emptied, Essence kept', () => {
+    const parse = (unlockedDice: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 77, unlockedDice }));
+    expect(parse(['rose', 'nope', 'rose', 3, 'golden'])).toMatchObject({ essence: 77, unlockedDice: ['rose', 'golden'] });
+    expect(parse('alchemist').unlockedDice).toEqual([]);
+    expect(parse(null).unlockedDice).toEqual([]);
+  });
+
+  it('gates every die behind Floor 1, and the paint dice behind their Floors', () => {
+    const at = (highestFloorCleared: number) => ({ ...rich, highestFloorCleared });
+    expect(canBuyDie(at(0), 'alchemist')).toBe(false);
+    expect(canBuyDie(at(1), 'alchemist')).toBe(true);
+    expect(canBuyDie(at(1), 'rose')).toBe(false);
+    expect(canBuyDie(at(2), 'rose')).toBe(true);
+    expect(canBuyDie(at(2), 'void')).toBe(false);
+    expect(canBuyDie(at(3), 'void')).toBe(true);
+    expect(canBuyDie(at(3), 'golden')).toBe(false);
+    expect(canBuyDie(at(4), 'golden')).toBe(true);
+    expect(unlockDie(at(0), 'storm')).toBeNull();
+  });
+
+  it('spends Essence once per die, and refuses when short', () => {
+    const meta = { ...rich, essence: 650, highestFloorCleared: 1 };
+    const once = unlockDie(meta, 'magma');
+    expect(once).toMatchObject({ essence: 350, unlockedDice: ['magma'] });
+    expect(isDieUnlocked(once!, 'magma')).toBe(true);
+    expect(unlockDie(once!, 'magma')).toBeNull();
+    const twice = unlockDie(once!, 'storm');
+    expect(twice).toMatchObject({ essence: 50, unlockedDice: ['magma', 'storm'] });
+    expect(unlockDie(twice!, 'alchemist')).toBeNull();
+    // Unlocking a die never changes the character choice.
+    expect(twice!.selected).toBe(meta.selected);
   });
 });
 

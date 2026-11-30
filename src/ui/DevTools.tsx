@@ -1,4 +1,5 @@
 import { FLOOR_ORDER } from '../data/floors';
+import { VAULT_DIE_ORDER } from '../data/vault';
 import { formatEssence } from './format';
 import { clearFloor, DEFAULT_META } from './metaSave';
 import { changeMeta, useMeta } from './useMeta';
@@ -35,6 +36,14 @@ export function DevTools() {
           onClick={() => changeMeta((m) => clearFloor(m, FLOOR_ORDER[m.highestFloorCleared]!).meta)}
         >
           Clear next Floor
+        </button>
+        <button
+          type="button"
+          className="btn btn-menu"
+          disabled={meta.unlockedDice.length === VAULT_DIE_ORDER.length}
+          onClick={() => changeMeta((m) => ({ ...m, unlockedDice: [...VAULT_DIE_ORDER] }))}
+        >
+          Unlock all dice
         </button>
         <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => changeMeta(() => DEFAULT_META)}>
           Reset progress

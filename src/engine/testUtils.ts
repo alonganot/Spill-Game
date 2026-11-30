@@ -1,5 +1,5 @@
 import { MIX_RECIPES } from '../data/colors';
-import type { BaseColor, BattleConfig, BattleState, DieDefinition, EnemyDefinition, EnemyState, Rng } from './types';
+import type { BattleConfig, Color, BattleState, DieDefinition, EnemyDefinition, EnemyState, Rng } from './types';
 
 /** RNG that returns the given values in order, then repeats. */
 export function sequenceRng(values: readonly number[]): Rng {
@@ -8,7 +8,7 @@ export function sequenceRng(values: readonly number[]): Rng {
 }
 
 /** A die that always rolls the given color. */
-export function fixedDie(color: BaseColor): DieDefinition {
+export function fixedDie(color: Color): DieDefinition {
   return { id: `fixed-${color}`, name: `Fixed ${color}`, faces: [color] };
 }
 

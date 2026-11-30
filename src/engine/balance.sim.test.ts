@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../data/characters';
 import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
+import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
@@ -32,11 +33,14 @@ function playRun(seed: number, cfg: RunConfig): Outcome {
  * The config a player really gets on `floor`: the paints unlocked by reaching
  * it (Floors below cleared), and at least the ones the character needed to be
  * bought (the Healer needs White, so Floor 2 cleared; the Demon Black, Floor 3).
+ * With `vault`, every vault die that progress allows is unlocked too (they all
+ * need Floor 1 cleared, so a Floor 1 run with them is a replay of Floor 1).
  */
-function realConfig(id: CharacterId, floor: FloorId): RunConfig {
+function realConfig(id: CharacterId, floor: FloorId, vault = false): RunConfig {
   const color = CHARACTERS[id].requiredColor;
   const cleared = Math.max(floor - 1, color ? floorUnlocking(color) : 0);
-  return runConfigFor(id, floor, unlockedColorsFor(cleared));
+  const dice = vault ? VAULT_DIE_ORDER.filter((d) => vaultDieFloor(d) <= Math.max(cleared, 1)) : [];
+  return runConfigFor(id, floor, unlockedColorsFor(cleared), dice);
 }
 
 function winRate(cfg: RunConfig): number {
@@ -45,10 +49,11 @@ function winRate(cfg: RunConfig): number {
   return wins / SEEDS;
 }
 
-// Every character is held to the same band on Floor 1, so none is a trap or a free win.
-describe.each(CHARACTER_ORDER)('balance as the %s (greedy bot over many seeded runs)', (id) => {
+// Every character is held to the same band on Floor 1, so none is a trap or a free win,
+// with no vault dice and with every vault die its progress allows (Issue #15).
+describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] as const]))('balance as the %s, vault dice %s (greedy bot over many seeded runs)', (id, vault) => {
   it('is hard: the bot wins only some runs, and losses spread over the later acts', () => {
-    const cfg = realConfig(id, 1);
+    const cfg = realConfig(id, 1, vault);
     const outcomes = Array.from({ length: SEEDS }, (_, i) => playRun(i + 1, cfg));
     const wins = outcomes.filter((o) => o.won).length;
     const lossesByFight = new Map<number, number>();
@@ -58,7 +63,7 @@ describe.each(CHARACTER_ORDER)('balance as the %s (greedy bot over many seeded r
 
     const histogram = [...lossesByFight.entries()].sort(([a], [b]) => a - b).map(([f, n]) => `${f}:${n}`).join(' ');
     console.log(
-      `Balance (${CHARACTERS[id].name}): bot won ${wins}/${SEEDS} (${((wins / SEEDS) * 100).toFixed(1)}%); ` +
+      `Balance (${CHARACTERS[id].name}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${((wins / SEEDS) * 100).toFixed(1)}%); ` +
         `past fight 3: ${pastFight3}; reached act 3: ${reachedAct3}; losses by fight ${histogram}`,
     );
 
@@ -73,9 +78,9 @@ describe.each(CHARACTER_ORDER)('balance as the %s (greedy bot over many seeded r
 
 // Each Floor is harder than the one below it, and the top one can still be won.
 describe('Floors (greedy bot as the Apprentice)', () => {
-  it('win rates fall Floor by Floor', () => {
-    const rates = FLOOR_ORDER.map((floor) => winRate(realConfig('apprentice', floor)));
-    console.log(`Floors (Apprentice): ${rates.map((r, i) => `F${i + 1} ${(r * 100).toFixed(1)}%`).join(', ')}`);
+  it.each([false, true])('win rates fall Floor by Floor (vault dice %s)', (vault) => {
+    const rates = FLOOR_ORDER.map((floor) => winRate(realConfig('apprentice', floor, vault)));
+    console.log(`Floors (Apprentice${vault ? ', vault dice' : ''}): ${rates.map((r, i) => `F${i + 1} ${(r * 100).toFixed(1)}%`).join(', ')}`);
     // 200 seeds are noisy, so a Floor may match the one below within a few points.
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.03);
     expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);

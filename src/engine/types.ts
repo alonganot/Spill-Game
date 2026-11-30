@@ -10,7 +10,8 @@ export type Rng = () => number;
 export interface DieDefinition {
   id: string;
   name: string;
-  faces: readonly BaseColor[];
+  /** Base colors, or pre-mixed secondary colors on vault dice (RULES.md §4). */
+  faces: readonly Color[];
 }
 
 export interface MixRecipe {

@@ -1,13 +1,14 @@
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { MainMenu } from './MainMenu';
-import { selectCharacter, selectFloor, unlockCharacter, unlockedColors } from './metaSave';
+import { selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
 import { changeMeta, useMeta } from './useMeta';
 import { seededSetup, type RunSetup } from './runSave';
 import { useRun, viewSetup } from './useRun';
+import { VaultScreen } from './VaultScreen';
 import './battle.css';
 import './run.css';
 import './menu.css';
@@ -31,8 +32,13 @@ export function App() {
     start(setup, seed, seeded);
     flow.reset(['menu', 'run']);
   };
-  // A new run: the selected character and Floor, with the paints unlocked so far.
-  const nextSetup: RunSetup = { characterId: meta.selected, floor: meta.selectedFloor, unlockedColors: unlockedColors(meta) };
+  // A new run: the selected character and Floor, with the paints and vault dice unlocked so far.
+  const nextSetup: RunSetup = {
+    characterId: meta.selected,
+    floor: meta.selectedFloor,
+    unlockedColors: unlockedColors(meta),
+    unlockedDice: meta.unlockedDice,
+  };
 
   return (
     <>
@@ -44,6 +50,7 @@ export function App() {
           heroSprite={HERO_SPRITES[meta.selected]}
           onNewRun={() => flow.push('characters')}
           onContinue={() => flow.push('run')}
+          onVault={() => flow.push('vault')}
           onSettings={() => flow.push('settings')}
         />
       )}
@@ -67,9 +74,17 @@ export function App() {
         <CharacterSelect
           meta={meta}
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
-          onUnlock={(id) => changeMeta((m) => unlockCharacter(m, id) ?? m)}
           onSelectFloor={(floor) => changeMeta((m) => selectFloor(m, floor))}
           onStart={() => newRun(nextSetup)}
+          onOpenVault={() => flow.push('vault')}
+          onBack={flow.back}
+        />
+      )}
+      {flow.top === 'vault' && (
+        <VaultScreen
+          meta={meta}
+          onUnlockCharacter={(id) => changeMeta((m) => unlockCharacter(m, id) ?? m)}
+          onUnlockDie={(id) => changeMeta((m) => unlockDie(m, id) ?? m)}
           onBack={flow.back}
         />
       )}
