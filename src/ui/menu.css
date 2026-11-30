@@ -331,7 +331,8 @@
 /* Locked cards are dimmed, but the cost and Unlock button stay readable. */
 .character-card.locked .character-sprite,
 .character-card.locked .character-desc,
-.character-card.locked .character-dice {
+.character-card.locked .character-dice,
+.character-card.locked .floor-medals {
   opacity: 0.5;
 }
 
@@ -803,6 +804,163 @@
 .menu-essence strong {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
+}
+
+/* Main menu: overall completion (Issue #26), a recessed bar with a gold-to-prismatic fill. */
+/*
+ * Pinned to the top right of the screen. Only on a short phone-width window,
+ * where the centered menu could reach the top and run under it, does it become
+ * the menu's first row instead (still right-aligned).
+ */
+.menu-progress {
+  order: -1;
+  align-self: flex-end;
+  width: 168px;
+}
+
+@media (min-width: 600px), (min-height: 700px) {
+  .menu-progress {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+  }
+}
+
+.progress-track-tip {
+  width: 100%;
+}
+
+.progress-track {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 100%;
+}
+
+.progress-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.progress-label strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--paint-gold), var(--accent) 55%, var(--chroma-magenta) 80%, var(--chroma-cyan));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.progress-bar.complete .progress-fill {
+  background: var(--chroma-gradient);
+}
+
+/* A character's five Floor medals (Issue #26): lit tier medals, recessed sockets for the rest. */
+.floor-medals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.floor-medal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 0;
+}
+
+/* Full --muted (4.5:1 on --surface) even under an empty socket: the socket's dark stone already reads as "not yet". */
+.floor-medal-num {
+  font-size: 0.6rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.floor-medal.cleared .floor-medal-num {
+  color: var(--medal-color);
+}
+
+.floor-medal.cleared .floor-medal-sprite {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--medal-color) 40%, transparent));
+}
+
+.floor-medal.tier-1 { --medal-color: var(--medal-bronze); }
+.floor-medal.tier-2 { --medal-color: var(--medal-silver); }
+.floor-medal.tier-3 { --medal-color: var(--medal-gold); }
+.floor-medal.tier-4 { --medal-color: var(--medal-emerald); }
+.floor-medal.tier-5 { --medal-color: var(--medal-chroma); }
+
+/* The Victory popup's medal (Issue #26): the won Floor's medal big, its name, and a New tag. */
+.medal-award {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--medal-color) 60%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--medal-color) 10%, var(--surface-2));
+  text-align: left;
+}
+
+.medal-award.new {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--medal-color) 40%, transparent);
+}
+
+.medal-award-sprite {
+  line-height: 0;
+  flex: none;
+}
+
+.medal-award-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* --text for contrast (the Bronze tier color is too dim for body text); the tier color is on the frame, glow, and sprite. */
+.medal-award-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.medal-award-new {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.7rem;
+  vertical-align: middle;
+}
+
+/* Vault cards are left-aligned. */
+.character-card .floor-medals {
+  justify-content: flex-start;
 }
 
 /* Run End: the Essence the run paid. */

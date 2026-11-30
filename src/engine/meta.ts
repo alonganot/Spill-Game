@@ -1,4 +1,4 @@
-import type { EssenceConfig, EssenceReward, RunConfig, RunState } from './types';
+import type { EssenceConfig, EssenceReward, ProgressCount, ProgressionSummary, RunConfig, RunState } from './types';
 
 /**
  * The Essence a finished run pays (RULES.md §4, Characters & Essence):
@@ -23,4 +23,87 @@ export function runEssence(
   const multiplier = config.essenceMultiplier;
   const total = Math.floor((gold + fights + victory) * multiplier);
   return { fightsWon, gold, fights, victory, multiplier, total };
+}
+
+/** What the player has finished, read from their saved progress. */
+export interface ProgressionInput {
+  /** The highest Floor won (0: none); every Floor up to it counts as cleared. */
+  floorsCleared: number;
+  /** Unlocked character ids (the free starter is ignored, as it isn't in the catalog). */
+  unlocked: readonly string[];
+  /** Unlocked vault die ids. */
+  unlockedDice: readonly string[];
+  /** The Floors won with each character: its medals. */
+  characterFloorClears: Readonly<Partial<Record<string, readonly number[]>>>;
+}
+
+/** Everything there is to finish, passed in from the data so new content raises the total. */
+export interface ProgressionCatalogs {
+  /** How many Floors the tower has. */
+  floors: number;
+  /** The characters bought with Essence (not the free starter). */
+  characters: readonly string[];
+  /** The vault dice. */
+  dice: readonly string[];
+  /** Every character that can earn medals (the starter too): one medal per Floor each. */
+  medalCharacters: readonly string[];
+}
+
+/** Medals earned: each listed character's distinct Floors that exist in the tower (1..floors). */
+function countMedals(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressCount {
+  let done = 0;
+  for (const id of catalogs.medalCharacters) {
+    const won = new Set(progress.characterFloorClears[id] ?? []);
+    for (const floor of won) if (Number.isInteger(floor) && floor >= 1 && floor <= catalogs.floors) done++;
+  }
+  return { done, total: catalogs.medalCharacters.length * catalogs.floors };
+}
+
+function countIn(catalog: readonly string[], owned: readonly string[]): ProgressCount {
+  const have = new Set(owned);
+  return { done: catalog.filter((id) => have.has(id)).length, total: catalog.length };
+}
+
+/**
+ * Overall completion (RULES.md §4, Progression): every Floor cleared, character
+ * unlocked, vault die unlocked, and Floor medal earned is one item, all weighted the same. The
+ * percentage is rounded down, so it only reads 100 once everything is done.
+ */
+export function calculateProgressionSummary(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressionSummary {
+  const floors: ProgressCount = {
+    done: Math.min(catalogs.floors, Math.max(0, Math.floor(progress.floorsCleared))),
+    total: catalogs.floors,
+  };
+  const characters = countIn(catalogs.characters, progress.unlocked);
+  const dice = countIn(catalogs.dice, progress.unlockedDice);
+  const medals = countMedals(progress, catalogs);
+  const parts = [floors, characters, dice, medals];
+  const completedCount = parts.reduce((sum, p) => sum + p.done, 0);
+  const totalCount = parts.reduce((sum, p) => sum + p.total, 0);
+  return {
+    completedCount,
+    totalCount,
+    percentage: totalCount === 0 ? 0 : Math.floor((100 * completedCount) / totalCount),
+    breakdown: { floors, characters, dice, medals },
+  };
+}
+
+/** The Floors won with each character (its medals), never changed in place. */
+export type FloorClears<C extends string, F extends number> = Readonly<Partial<Record<C, readonly F[]>>>;
+
+/**
+ * Adds a Floor won with a character to its medals (RULES.md §4, Progression):
+ * each character's Floors stay unique and sorted. Unchanged (the same object)
+ * when that Floor was already won with it.
+ */
+export function recordCharacterFloorClear<C extends string, F extends number>(
+  clears: FloorClears<C, F>,
+  characterId: C,
+  floor: F,
+): FloorClears<C, F> {
+  const current: readonly F[] = clears[characterId] ?? [];
+  if (current.includes(floor)) return clears;
+  const next: Partial<Record<C, readonly F[]>> = { ...clears };
+  next[characterId] = [...current, floor].sort((a, b) => a - b);
+  return next;
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { desktopBridge } from '../desktop/bridge';
-import { FLOOR_ORDER } from '../data/floors';
 import { enemySprite, TITLE_SPRITE, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import type { ProgressionSummary } from '../engine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
+import { Tip } from './Tooltip';
 import { formatEssence } from './format';
 import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
@@ -14,8 +15,8 @@ interface MainMenuProps {
   canContinue: boolean;
   /** The Essence balance, kept between runs. */
   essence: number;
-  /** The highest Floor cleared (0: none). */
-  floorsCleared: number;
+  /** Overall completion: Floors cleared, characters and vault dice unlocked, Floor medals earned. */
+  progress: ProgressionSummary;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
   onNewRun: () => void;
@@ -28,7 +29,7 @@ interface MainMenuProps {
 const SLIME = enemySprite('puddleSlime');
 
 /** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
-export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
+export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
@@ -84,10 +85,12 @@ export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNe
 
       <p className="menu-essence muted">
         Essence <strong>{formatEssence(essence)}</strong>
-        <span className="menu-floors">
-          {' · '}Floors cleared <strong>{floorsCleared}/{FLOOR_ORDER.length}</strong>
-        </span>
       </p>
+
+      {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
+      <div className="menu-progress">
+        <ProgressTrack progress={progress} />
+      </div>
 
       <p className="app-version muted">v{APP_VERSION}</p>
 
@@ -105,5 +108,46 @@ export function MainMenu({ canContinue, essence, floorsCleared, heroSprite, onNe
         />
       )}
     </main>
+  );
+}
+
+/** The breakdown under the Completion bar's tooltip. */
+function progressBreakdown({ breakdown }: ProgressionSummary): string {
+  const { floors, characters, dice, medals } = breakdown;
+  return [
+    `Floors cleared ${floors.done}/${floors.total}`,
+    `Characters unlocked ${characters.done}/${characters.total}`,
+    `Dice unlocked ${dice.done}/${dice.total}`,
+    `Medals earned ${medals.done}/${medals.total}`,
+  ].join(' · ');
+}
+
+/**
+ * Overall completion (RULES.md §4, Progression): the percent and item count over
+ * a recessed bar with a gold-to-prismatic fill; its tooltip breaks it down.
+ */
+function ProgressTrack({ progress }: { progress: ProgressionSummary }) {
+  const { percentage, completedCount, totalCount } = progress;
+  return (
+    <Tip text={progressBreakdown(progress)} className="progress-track-tip" focusable>
+      <span className="progress-track">
+        <span className="progress-label">
+          Completion <strong>{percentage}%</strong>{' '}
+          <span className="progress-count">
+            ({completedCount}/{totalCount})
+          </span>
+        </span>
+        <span
+          className={`progress-bar${percentage === 100 ? ' complete' : ''}`}
+          role="progressbar"
+          aria-label="Completion"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percentage}
+        >
+          <span className="progress-fill" style={{ width: `${percentage}%` }} />
+        </span>
+      </span>
+    </Tip>
   );
 }

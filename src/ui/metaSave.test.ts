@@ -12,6 +12,8 @@ import {
   loadMeta,
   META_KEY,
   parseMeta,
+  progressionSummary,
+  recordHeroClear,
   saveMeta,
   selectCharacter,
   selectFloor,
@@ -34,6 +36,7 @@ describe('parseMeta', () => {
       highestFloorCleared: 2,
       selectedFloor: 3,
       unlockedDice: ['storm', 'alchemist'],
+      characterFloorClears: { apprentice: [1, 2], tank: [1] },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -62,7 +65,7 @@ describe('parseMeta', () => {
 describe('Floors in the meta save', () => {
   it('keeps the Essence and unlocks of a save from before Floors, starting at Floor 1', () => {
     const old = { version: 1, essence: 1250, unlocked: ['apprentice', 'tank'], selected: 'tank', grantedRuns: ['k'] };
-    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1, unlockedDice: [] });
+    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1, unlockedDice: [], characterFloorClears: {} });
   });
 
   it('counts a bought Healer as Floor 2 cleared and a bought Demon as Floor 3 cleared', () => {
@@ -227,6 +230,51 @@ describe('vault dice', () => {
     expect(unlockDie(twice!, 'alchemist')).toBeNull();
     // Unlocking a die never changes the character choice.
     expect(twice!.selected).toBe(meta.selected);
+  });
+});
+
+describe('Floor medals and progression (Issue #26)', () => {
+  it('keeps a save from before medals (no field) whole, with no medals', () => {
+    const old = { version: 1, essence: 900, unlocked: ['apprentice', 'warrior'], highestFloorCleared: 2, unlockedDice: ['storm'] };
+    const parsed = parseMeta(JSON.stringify(old));
+    expect(parsed.characterFloorClears).toEqual({});
+    expect(parsed.essence).toBe(900);
+    expect(parsed.unlocked).toEqual(['apprentice', 'warrior']);
+    expect(parsed.highestFloorCleared).toBe(2);
+    expect(parsed.unlockedDice).toEqual(['storm']);
+  });
+
+  it('repairs bad medals: unknown characters and Floors dropped, repeats removed, lists sorted', () => {
+    const clears = { warrior: [3, 1, 9, 'x', 1], bogus: [2], tank: 'all', venom: [7] };
+    expect(parseMeta(JSON.stringify({ version: 1, characterFloorClears: clears })).characterFloorClears).toEqual({ warrior: [1, 3] });
+    for (const bad of [null, 'yes', [1, 2], 4]) {
+      expect(parseMeta(JSON.stringify({ version: 1, essence: 5, characterFloorClears: bad }))).toEqual({ ...DEFAULT_META, essence: 5 });
+    }
+  });
+
+  it('records a medal per character and Floor once', () => {
+    const won = recordHeroClear(DEFAULT_META, 'warrior', 2);
+    expect(won.characterFloorClears).toEqual({ warrior: [2] });
+    expect(recordHeroClear(won, 'warrior', 2)).toBe(won);
+    expect(recordHeroClear(won, 'warrior', 1).characterFloorClears).toEqual({ warrior: [1, 2] });
+  });
+
+  it("sums Floors, purchasable characters, vault dice, and every character's medals", () => {
+    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals = 64.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 64, percentage: 0 });
+    const some = progressionSummary({
+      ...DEFAULT_META,
+      highestFloorCleared: 2,
+      unlocked: ['apprentice', 'tank'],
+      characterFloorClears: { apprentice: [1, 2], tank: [1] },
+    });
+    expect(some).toMatchObject({ completedCount: 6, percentage: 9 });
+    expect(some.breakdown).toEqual({
+      floors: { done: 2, total: 5 },
+      characters: { done: 1, total: 8 },
+      dice: { done: 0, total: 6 },
+      medals: { done: 3, total: 45 },
+    });
   });
 });
 

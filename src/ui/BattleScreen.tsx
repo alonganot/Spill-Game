@@ -44,6 +44,7 @@ import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
 import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type SilenceCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
+import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import {
   bowlResult,
   carryStaging,
@@ -81,6 +82,8 @@ interface BattleScreenProps {
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** The Floor medal a won final fight earns (not on seeded runs), shown on the Victory popup. */
+  medal?: MedalAwardProps | null;
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
 }
@@ -98,6 +101,7 @@ export function BattleScreen({
   paused,
   reward,
   heroSprite,
+  medal = null,
   onAction,
   onContinue,
 }: BattleScreenProps) {
@@ -663,6 +667,7 @@ export function BattleScreen({
                 ? `You won on turn ${state.turn} with ${state.player.hp} HP left.`
                 : defeatLine(state, labels)}
             </p>
+            {state.phase === 'victory' && medal && <MedalAward {...medal} />}
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
             <button type="button" className="btn btn-primary" onClick={onContinue}>
               {state.phase === 'defeat' ? 'See results' : isFinalFight ? 'Finish run' : 'Continue'}

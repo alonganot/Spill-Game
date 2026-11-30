@@ -1,3 +1,4 @@
+import { FLOOR_ORDER, type FloorId } from '../data/floors';
 import {
   calculateGoldInterest,
   isAreaSpell,
@@ -385,4 +386,13 @@ export function formatEssence(amount: number): string {
 /** A Floor multiplier with two decimals at most: ×1, ×1.05, ×1.5. */
 export function formatMultiplier(value: number): string {
   return `×${Number(value.toFixed(2))}`;
+}
+
+/** One sentence for screen readers: which Floors the character has won, e.g. "Warrior medals: Floors 1, 2, 3 cleared, 2 to go". */
+export function medalSummary(clearedFloors: readonly FloorId[], characterName: string): string {
+  const won = FLOOR_ORDER.filter((f) => clearedFloors.includes(f));
+  const left = FLOOR_ORDER.length - won.length;
+  if (won.length === 0) return `${characterName} medals: no Floors cleared yet`;
+  if (left === 0) return `${characterName} medals: all ${won.length} Floors cleared`;
+  return `${characterName} medals: ${won.length === 1 ? 'Floor' : 'Floors'} ${won.join(', ')} cleared, ${left} to go`;
 }

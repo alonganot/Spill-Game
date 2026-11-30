@@ -9,7 +9,8 @@ import { RunEndScreen } from './RunEndScreen';
 import { ShopScreen } from './ShopScreen';
 import { interestTip } from './format';
 import { Tip } from './Tooltip';
-import type { RunView } from './useRun';
+import { useMeta } from './useMeta';
+import { pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
 
@@ -82,6 +83,8 @@ export function RunScreen({
   const { run, config } = view;
   const outsideBattle = run.phase !== 'battle';
   const error = errorMessage(view.error);
+  // The Floor medal the won final fight earns, for its Victory popup.
+  const medal = pendingMedal(view, useMeta().characterFloorClears);
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -136,6 +139,7 @@ export function RunScreen({
           paused={paused}
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
           heroSprite={HERO_SPRITES[view.characterId]}
+          medal={medal && { floor: medal.floor, characterName: CHARACTERS[medal.characterId].name, isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
         />

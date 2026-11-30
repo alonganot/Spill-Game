@@ -32,6 +32,12 @@
   --silence: #c9c3d8;
   --chill: #a6ecff;
   --heal: #7dea9a;
+  /* Floor medals (Issue #26, DESIGN.md §2.2): each tier's glow and numeral. */
+  --medal-bronze: #b07a45;
+  --medal-silver: #c9c3d8;
+  --medal-gold: var(--paint-gold);
+  --medal-emerald: #45c95a;
+  --medal-chroma: #ff6ad5;
   /* Chroma Aura: upgraded (+) spells, DESIGN.md §6.6 */
   --chroma-magenta: #ff6ad5;
   --chroma-cyan: #6be6ff;

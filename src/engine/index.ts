@@ -6,7 +6,7 @@ export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
 export { applyAction, attackHitDamage, createBattle, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
 export { isDefeated } from './combat';
 export { isAreaEffect, isAreaSpell, silenceResisted, silenceWasted } from './attacks';
-export { runEssence } from './meta';
+export { calculateProgressionSummary, recordCharacterFloorClear, runEssence, type FloorClears, type ProgressionCatalogs, type ProgressionInput } from './meta';
 export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawStages, goldFromEvents, repaintPrice, victoryGold } from './run';
 export {
   canUpgrade,

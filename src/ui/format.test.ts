@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleEvent } from '../engine';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, medalSummary } from './format';
 
 const config = defaultBattleConfig();
 
@@ -121,5 +121,14 @@ describe('describeUpdate', () => {
     [{ state: 'error', version: '1.0.2', message: 'net::ERR' }, { text: "Couldn't download v1.0.2.", action: 'Retry' }],
   ] as const)('%o', (status, expected) => {
     expect(describeUpdate(status)).toEqual(expected);
+  });
+});
+
+describe('medalSummary', () => {
+  it('names the Floors won with a character in one sentence', () => {
+    expect(medalSummary([], 'Tank')).toBe('Tank medals: no Floors cleared yet');
+    expect(medalSummary([2], 'Tank')).toBe('Tank medals: Floor 2 cleared, 4 to go');
+    expect(medalSummary([3, 1], 'Warrior')).toBe('Warrior medals: Floors 1, 3 cleared, 3 to go');
+    expect(medalSummary([1, 2, 3, 4, 5], 'Apprentice')).toBe('Apprentice medals: all 5 Floors cleared');
   });
 });

@@ -1,13 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from './enemies';
 import { CHARACTER_ORDER } from './characters';
-import { ENEMY_SPRITES, enemySprite, HERO_SPRITE, HERO_SPRITES, TITLE_SPRITE, TRANSPARENT, type SpriteSheet } from './sprites';
+import {
+  ENEMY_SPRITES,
+  enemySprite,
+  HERO_SPRITE,
+  HERO_SPRITES,
+  MEDAL_PALETTES,
+  MEDAL_SOCKET_PALETTE,
+  MEDAL_SPRITE,
+  TITLE_SPRITE,
+  TRANSPARENT,
+  type SpriteSheet,
+} from './sprites';
 
 const sheets: [string, SpriteSheet][] = [
   ...Object.entries(ENEMY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [id, sheet]),
   ['hero', HERO_SPRITE],
   ...Object.entries(HERO_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`hero:${id}`, sheet]),
   ['title', TITLE_SPRITE],
+  ...Object.entries(MEDAL_PALETTES).map(([floor, palette]): [string, SpriteSheet] => [
+    `medal:${floor}`,
+    { palette, frames: { medal: MEDAL_SPRITE.frames.medal } },
+  ]),
+  ['medal:socket', { palette: MEDAL_SOCKET_PALETTE, frames: { socket: MEDAL_SPRITE.frames.socket } }],
+  ['medal', MEDAL_SPRITE],
 ];
 
 describe('sprites', () => {

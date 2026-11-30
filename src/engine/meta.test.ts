@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { runEssence } from './meta';
+import { calculateProgressionSummary, recordCharacterFloorClear, runEssence } from './meta';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
@@ -86,5 +86,76 @@ describe('runEssence', () => {
       expect(reward.fights, id).toBe(fightsWon * ESSENCE.perFightWon);
       expect(reward.total, id).toBe(reward.gold + reward.fights + reward.victory);
     }
+  });
+});
+
+describe('calculateProgressionSummary', () => {
+  // 5 Floors + 2 characters + 3 dice + 2 medal characters × 5 Floors = 20 items.
+  const catalogs = { floors: 5, characters: ['a', 'b'], dice: ['x', 'y', 'z'], medalCharacters: ['starter', 'a'] };
+  const none = { floorsCleared: 0, unlocked: [], unlockedDice: [], characterFloorClears: {} };
+
+  it('is 0% with nothing done', () => {
+    expect(calculateProgressionSummary(none, catalogs)).toEqual({
+      completedCount: 0,
+      totalCount: 20,
+      percentage: 0,
+      breakdown: {
+        floors: { done: 0, total: 5 },
+        characters: { done: 0, total: 2 },
+        dice: { done: 0, total: 3 },
+        medals: { done: 0, total: 10 },
+      },
+    });
+  });
+
+  it('counts partial progress, medals included, and rounds down', () => {
+    const summary = calculateProgressionSummary(
+      { floorsCleared: 2, unlocked: ['starter', 'b'], unlockedDice: [], characterFloorClears: { starter: [1, 2], a: [1] } },
+      catalogs,
+    );
+    expect(summary.breakdown.characters).toEqual({ done: 1, total: 2 });
+    expect(summary.breakdown.medals).toEqual({ done: 3, total: 10 });
+    expect(summary.completedCount).toBe(6);
+    expect(summary.percentage).toBe(30);
+  });
+
+  it('ignores ids outside the catalog (the starter, removed content) and bad medals', () => {
+    const summary = calculateProgressionSummary(
+      { floorsCleared: 0, unlocked: ['starter', 'gone'], unlockedDice: ['old'], characterFloorClears: { gone: [1], a: [0, 6, 1.5, 2, 2] } },
+      catalogs,
+    );
+    expect(summary.completedCount).toBe(1);
+    expect(summary.breakdown.medals.done).toBe(1);
+  });
+
+  it('only reads 100% once everything is done', () => {
+    const allMedals = { starter: [1, 2, 3, 4, 5], a: [1, 2, 3, 4, 5] };
+    const all = { floorsCleared: 5, unlocked: catalogs.characters, unlockedDice: catalogs.dice, characterFloorClears: allMedals };
+    expect(calculateProgressionSummary(all, catalogs).percentage).toBe(100);
+    expect(calculateProgressionSummary({ ...all, characterFloorClears: { ...allMedals, a: [1, 2, 3, 4] } }, catalogs).percentage).toBe(95);
+    // 994 of 1000 is 99.4%: still not 100.
+    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [] };
+    expect(calculateProgressionSummary({ ...none, floorsCleared: 5, unlockedDice: big.dice.slice(1) }, big).percentage).toBe(99);
+  });
+
+  it('clamps the Floor count to the tower', () => {
+    expect(calculateProgressionSummary({ ...none, floorsCleared: 9 }, catalogs).breakdown.floors.done).toBe(5);
+  });
+
+  it('is 0% for an empty catalog', () => {
+    expect(calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [] }).percentage).toBe(0);
+  });
+});
+
+describe('recordCharacterFloorClear', () => {
+  it('adds a Floor, sorted', () => {
+    const clears = recordCharacterFloorClear<string, number>({ warrior: [3] }, 'warrior', 1);
+    expect(clears).toEqual({ warrior: [1, 3] });
+    expect(recordCharacterFloorClear<string, number>(clears, 'tank', 2)).toEqual({ warrior: [1, 3], tank: [2] });
+  });
+
+  it('keeps a repeat win as the same object', () => {
+    const clears = { warrior: [1, 2] };
+    expect(recordCharacterFloorClear<string, number>(clears, 'warrior', 2)).toBe(clears);
   });
 });
