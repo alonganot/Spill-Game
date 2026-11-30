@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useReducer } from 'react';
 
 /**
  * The app's screens. Settings opens over whatever is below it; Character Select
- * (Floor and character) comes before a new run; the Vault holds the Essence unlocks.
+ * (Floor and character) comes before a new run; the Vault holds the Essence unlocks;
+ * the tutorial is a practice fight of its own, apart from the run.
  */
-export type Screen = 'menu' | 'run' | 'settings' | 'characters' | 'vault';
+export type Screen = 'menu' | 'run' | 'settings' | 'characters' | 'vault' | 'tutorial';
 
 /** Screens from bottom to top; the last one is on screen. Never empty. */
 export type ScreenStack = readonly Screen[];

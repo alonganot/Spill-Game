@@ -23,6 +23,8 @@ interface SettingsScreenProps {
   onRestart: () => void;
   onAbandon: () => void;
   onStartSeeded: (seed: number) => void;
+  /** Replays the tutorial's practice fight; a run in progress is left as it is. */
+  onTutorial: () => void;
 }
 
 type Pending = { kind: 'restart' } | { kind: 'abandon' } | { kind: 'seeded'; seed: number };
@@ -36,6 +38,7 @@ export function SettingsScreen({
   onRestart,
   onAbandon,
   onStartSeeded,
+  onTutorial,
 }: SettingsScreenProps) {
   const titleId = useId();
   const seedInputId = useId();
@@ -101,6 +104,14 @@ export function SettingsScreen({
             </div>
           </div>
         )}
+
+        <div className="settings-group">
+          <h3 className="subhead">How to play</h3>
+          <button type="button" className="btn btn-menu" onClick={onTutorial}>
+            Replay tutorial
+          </button>
+          <p className="muted settings-hint">A short practice fight. It never touches your run or your Essence.</p>
+        </div>
 
         <div className="settings-group">
           <h3 className="subhead">Spells</h3>

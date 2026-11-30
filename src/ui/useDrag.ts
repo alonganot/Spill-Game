@@ -19,6 +19,32 @@ export function dropTargetAt(x: number, y: number): string | null {
 }
 
 /**
+ * Decides which chip clicks fire around drags. After a real drag the browser
+ * still fires a click on release, which must not count as a tap; but that click
+ * only reaches the chip when the drag ends over it, so the next press clears
+ * whatever is left to swallow (otherwise it would eat the player's next real tap).
+ */
+export function createClickGate() {
+  let swallow = false;
+  return {
+    /** A press on a chip begins. */
+    press() {
+      swallow = false;
+    },
+    /** A press turned into a drag and was released. */
+    dragEnded() {
+      swallow = true;
+    },
+    /** A chip's click: whether its handler should run. */
+    allowClick(): boolean {
+      if (!swallow) return true;
+      swallow = false;
+      return false;
+    },
+  };
+}
+
+/**
  * Pointer-event dragging for pool chips, so it works with a mouse and on touch
  * screens (HTML5 drag and drop doesn't fire on touch). A press that moves past
  * a few pixels becomes a drag; on release `onDrop` gets the chip and the target.
@@ -29,7 +55,7 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
   // After a real drag the browser still fires a click on release; swallow it.
-  const suppressClick = useRef(false);
+  const [clickGate] = useState(createClickGate);
   const cleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => () => cleanup.current?.(), []);
@@ -44,6 +70,7 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
     (e: ReactPointerEvent, chip: number) => {
       if (!enabled || e.button !== 0) return;
       cleanup.current?.();
+      clickGate.press();
       const startX = e.clientX;
       const startY = e.clientY;
       const pointerId = e.pointerId;
@@ -60,7 +87,7 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
         if (ev.pointerId !== pointerId) return;
         stop();
         if (!dragging) return;
-        suppressClick.current = true;
+        clickGate.dragEnded();
         setDrag(null);
         onDropRef.current(chip, ev.type === 'pointercancel' ? null : dropTargetAt(ev.clientX, ev.clientY));
       };
@@ -75,19 +102,16 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
       window.addEventListener('pointercancel', end);
       cleanup.current = stop;
     },
-    [enabled],
+    [enabled, clickGate],
   );
 
   /** Wrap a chip's click handler: it won't fire right after the chip was dragged. */
-  const click = useCallback((handler: () => void) => {
-    return () => {
-      if (suppressClick.current) {
-        suppressClick.current = false;
-        return;
-      }
-      handler();
-    };
-  }, []);
+  const click = useCallback(
+    (handler: () => void) => () => {
+      if (clickGate.allowClick()) handler();
+    },
+    [clickGate],
+  );
 
   return { drag, start, click };
 }

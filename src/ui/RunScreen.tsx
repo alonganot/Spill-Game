@@ -28,7 +28,7 @@ const ERROR_FALLBACK = "That action isn't available right now.";
 const ERROR_TOAST_MS = 2500;
 
 /** Text for an error toast, or null for errors that need no message. */
-function errorMessage(error: RunError | null): string | null {
+export function errorMessage(error: RunError | null): string | null {
   // `wrong_phase` only comes from stale double taps (e.g. tapping Leave shop twice); ignore it.
   if (error === null || error === 'wrong_phase') return null;
   return ERROR_TEXT[error] ?? ERROR_FALLBACK;

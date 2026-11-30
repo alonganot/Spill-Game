@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
+import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
-import { progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
+import { completeTutorial, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { SettingsScreen } from './SettingsScreen';
+import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
 import { seededSetup, type RunSetup } from './runSave';
 import { useRun, viewSetup } from './useRun';
@@ -12,6 +15,9 @@ import { VaultScreen } from './VaultScreen';
 import './battle.css';
 import './run.css';
 import './menu.css';
+
+/** What a player was starting when the tutorial was offered: New run, or a run on a typed seed. */
+type NewRunIntent = { kind: 'newRun' } | { kind: 'seeded'; seed: number };
 
 /**
  * Owns the run, the meta progress, and the screen stack. The run lives here,
@@ -26,11 +32,34 @@ export function App() {
   // The run shows when it's on top, or under an overlay such as Settings.
   const runVisible = flow.top === 'run' || (flow.top === 'settings' && flow.below === 'run');
   const menuVisible = flow.top === 'menu' || (flow.top === 'settings' && flow.below === 'menu');
-
   /** Starts a run with `setup` (random seed unless given) and shows it. */
   const newRun = (setup: RunSetup, seed?: number, seeded?: boolean) => {
     start(setup, seed, seeded);
     flow.reset(['menu', 'run']);
+  };
+
+  // A new player is offered the tutorial wherever they start a new run (the main menu, Run End's
+  // New run, a typed seed in Settings); afterwards, they carry on to what they were starting.
+  const [offer, setOffer] = useState<NewRunIntent | null>(null);
+  // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
+  const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
+  const finishTutorial = () => changeMeta(completeTutorial);
+  /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
+  const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
+    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected), intent.seed);
+    else if (afterTutorialPlayed) flow.reset(['menu', 'characters']);
+    else flow.push('characters');
+  };
+  /** Starts a new run, offering the tutorial first to a player who hasn't played or skipped it. */
+  const requestNewRun = (intent: NewRunIntent) => (meta.tutorialCompleted ? goNewRun(intent) : setOffer(intent));
+  /** Leaves the tutorial: on to what it was offered for (or the menu), or back where a replay was opened. */
+  const leaveTutorial = (carryOn: boolean) => {
+    finishTutorial();
+    const intent = afterTutorial;
+    setAfterTutorial(null);
+    if (!intent) flow.back();
+    else if (carryOn) goNewRun(intent, true);
+    else flow.reset(['menu']);
   };
   // A new run: the selected character and Floor, with the paints and vault dice unlocked so far.
   const nextSetup: RunSetup = {
@@ -48,7 +77,7 @@ export function App() {
           essence={meta.essence}
           progress={progressionSummary(meta)}
           heroSprite={HERO_SPRITES[meta.selected]}
-          onNewRun={() => flow.push('characters')}
+          onNewRun={() => requestNewRun({ kind: 'newRun' })}
           onContinue={() => flow.push('run')}
           onVault={() => flow.push('vault')}
           onSettings={() => flow.push('settings')}
@@ -61,7 +90,7 @@ export function App() {
           essenceTotal={meta.essence}
           dispatch={dispatch}
           clearError={clearError}
-          onNewRun={() => flow.push('characters')}
+          onNewRun={() => requestNewRun({ kind: 'newRun' })}
           // Replaying a seed keeps the run's own character, Floor, paints, and Seeded/Random mark.
           onReplaySeed={() => newRun(viewSetup(view), view.seed, view.seeded)}
           onMainMenu={() => flow.reset(['menu'])}
@@ -101,7 +130,42 @@ export function App() {
           }}
           // A typed seed is played on Floor 1 with the base paints, whatever is unlocked,
           // so a shared seed gives everyone the same fights and shops (RULES.md §4, Floors).
-          onStartSeeded={(seed) => newRun(seededSetup(meta.selected), seed)}
+          onStartSeeded={(seed) => requestNewRun({ kind: 'seeded', seed })}
+          onTutorial={() => {
+            setAfterTutorial(null);
+            flow.push('tutorial');
+          }}
+        />
+      )}
+      {/* A practice fight of its own: the run (if any) stays hidden and paused underneath, untouched. */}
+      {flow.top === 'tutorial' && (
+        <TutorialScreen
+          firstTime={afterTutorial !== null}
+          onComplete={finishTutorial}
+          onSkip={() => leaveTutorial(true)}
+          onStartRun={() => leaveTutorial(true)}
+          onDone={() => leaveTutorial(false)}
+        />
+      )}
+      {offer && (
+        <ConfirmDialog
+          title="New to Spill?"
+          body="A short practice fight shows you how to roll, mix, and cast. You can replay it from Settings any time."
+          confirmLabel="Play tutorial"
+          cancelLabel="Skip"
+          // Skip is for good, so it isn't the default, and Escape only closes the question.
+          focusConfirm
+          onConfirm={() => {
+            setAfterTutorial(offer);
+            setOffer(null);
+            flow.push('tutorial');
+          }}
+          onCancel={() => {
+            setOffer(null);
+            finishTutorial();
+            goNewRun(offer);
+          }}
+          onEscape={() => setOffer(null)}
         />
       )}
     </>

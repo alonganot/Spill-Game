@@ -84,8 +84,26 @@ interface BattleScreenProps {
   heroSprite: SpriteSheet<HeroFrame>;
   /** The Floor medal a won final fight earns (not on seeded runs), shown on the Victory popup. */
   medal?: MedalAwardProps | null;
+  /** The Victory popup's button label, in place of Continue / Finish run (the tutorial's). */
+  continueLabel?: string;
+  /** Called when the workbench changes (pool, staged chips, lifted chip), for the tutorial's spotlight. */
+  onWorkbench?: (bench: WorkbenchSnapshot) => void;
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
+}
+
+/** What the player has on the workbench right now. */
+export interface WorkbenchSnapshot {
+  pool: readonly Color[];
+  staging: Staging;
+  selectedChip: number | null;
+  autoCast: boolean;
+  /** An action's beats are still playing (input locked until they finish or are skipped). */
+  playing: boolean;
+  /** The Spellbook sheet is open. */
+  bookOpen: boolean;
+  /** The enemy single-target spells are aimed at. */
+  target: number;
 }
 
 export function BattleScreen({
@@ -102,6 +120,8 @@ export function BattleScreen({
   reward,
   heroSprite,
   medal = null,
+  continueLabel,
+  onWorkbench,
   onAction,
   onContinue,
 }: BattleScreenProps) {
@@ -322,6 +342,9 @@ export function BattleScreen({
   }
 
   const { autoCast } = useSettings();
+  useEffect(() => {
+    onWorkbench?.({ pool, staging, selectedChip, autoCast, playing, bookOpen, target });
+  }, [onWorkbench, pool, staging, selectedChip, autoCast, playing, bookOpen, target]);
   // Silence Immunity lives on the settled battle state, not the playback beat.
   const silenceCheck = (attack: AttackDefinition): SilenceCheck =>
     silenceWasted(attack, state.enemies, target) ? 'blocked' : silenceResisted(attack, state.enemies, target) ? 'resisted' : null;
@@ -394,7 +417,7 @@ export function BattleScreen({
   // The color pool: on phones it sits above the spells, so it never scrolls
   // out of reach; on PC it's the bottom of the workbench.
   const poolSection = (
-      <section className={`pool-section${dropClass('pool')}`} data-drop="pool">
+      <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
         <div className="section-head">
           <h3>Color pool</h3>
           <span className="muted">
@@ -431,6 +454,7 @@ export function BattleScreen({
                 key={i}
                 type="button"
                 className={classes.join(' ')}
+                data-tutorial={`chip:${i}`}
                 style={style}
                 onPointerDown={(e) => chipPointerDown(e, i)}
                 onClick={chipClick(() => setStaging(staging, selectedChip === i ? null : i))}
@@ -488,11 +512,16 @@ export function BattleScreen({
           );
           // Only the sprite is the target button, so tapping a tooltip (intent, badges) never retargets.
           return (
-            <section key={i} className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down ? ' down' : ''}`}>
+            <section
+              key={i}
+              className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down ? ' down' : ''}`}
+              data-tutorial={`enemy:${i}`}
+            >
               {choosing ? (
                 <button
                   type="button"
                   className="target-btn"
+                  data-tutorial={`target:${i}`}
                   onClick={() => setPicked(i)}
                   disabled={down}
                   aria-pressed={targeted}
@@ -513,6 +542,7 @@ export function BattleScreen({
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
                     <span
                       className={`intent intent-${intent.type}${plan.mark ? ` intent-${plan.mark}` : ''}`}
+                      data-tutorial={`intent:${i}`}
                       aria-label={`${label} intent${plan.mark === 'skipped' ? ' (skipped: Silenced)' : plan.mark === 'chilled' ? ' (Chilled)' : ''}`}
                     >
                       {plan.mark === 'skipped' ? '🤐 ' : plan.mark === 'chilled' ? '❄ ' : ''}
@@ -530,7 +560,7 @@ export function BattleScreen({
 
       <BattleLog lines={logLines} />
 
-      <section className="card player with-sprite">
+      <section className="card player with-sprite" data-tutorial="player">
         <HeroStage
           ref={heroStageRef}
           sprite={heroSprite}
@@ -569,6 +599,7 @@ export function BattleScreen({
           <button
             type="button"
             className="book-btn"
+            data-tutorial="spellbook"
             aria-haspopup="dialog"
             aria-expanded={bookOpen}
             onClick={() => setBookOpen(true)}
@@ -594,6 +625,7 @@ export function BattleScreen({
         <button
           type="button"
           className="btn btn-primary end-turn-panel"
+          data-tutorial="end-turn"
           onClick={() => act({ type: 'endTurn' })}
           disabled={locked}
         >
@@ -615,7 +647,7 @@ export function BattleScreen({
 
       {!desktop && (
       <footer className="footer footer-battle">
-        <div className="dice-tray" role="group" aria-label="Your dice" ref={trayRef}>
+        <div className="dice-tray" role="group" aria-label="Your dice" ref={trayRef} data-tutorial="dice">
           {config.dice.map((die, i) => (
             <TrayDie
               key={i}
@@ -626,7 +658,13 @@ export function BattleScreen({
             />
           ))}
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => act({ type: 'endTurn' })} disabled={locked}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          data-tutorial="end-turn"
+          onClick={() => act({ type: 'endTurn' })}
+          disabled={locked}
+        >
           End turn
         </button>
       </footer>
@@ -670,7 +708,7 @@ export function BattleScreen({
             {state.phase === 'victory' && medal && <MedalAward {...medal} />}
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
             <button type="button" className="btn btn-primary" onClick={onContinue}>
-              {state.phase === 'defeat' ? 'See results' : isFinalFight ? 'Finish run' : 'Continue'}
+              {continueLabel ?? (state.phase === 'defeat' ? 'See results' : isFinalFight ? 'Finish run' : 'Continue')}
             </button>
           </div>
         </div>

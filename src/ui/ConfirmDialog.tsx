@@ -4,6 +4,8 @@ interface ConfirmDialogProps {
   title: string;
   body: string;
   confirmLabel: string;
+  /** The Cancel button's label (default "Cancel"). */
+  cancelLabel?: string;
   /** Styles the confirm button as destructive. */
   danger?: boolean;
   /** Extra content between the body and the buttons (a picker, for example). */
@@ -13,6 +15,10 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   /** Left out for a choice that must be made: no Cancel button, and Escape does nothing. */
   onCancel?: () => void;
+  /** What Escape does, when it shouldn't be the same as Cancel (e.g. Cancel is a lasting choice); default onCancel. */
+  onEscape?: () => void;
+  /** Focus the confirm button first instead of Cancel (when Cancel is the choice not to make by accident). */
+  focusConfirm?: boolean;
 }
 
 /** A yes/no question over the screen. Cancel (or the first button) has focus first; Escape cancels. */
@@ -20,29 +26,35 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = 'Cancel',
   danger = false,
   children,
   confirmDisabled = false,
   onConfirm,
   onCancel,
+  onEscape,
+  focusConfirm = false,
 }: ConfirmDialogProps) {
   const titleId = useId();
   const bodyId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  // The latest onCancel, so a new callback each render doesn't re-run the focus effect (and steal focus).
-  const onCancelRef = useRef(onCancel);
-  onCancelRef.current = onCancel;
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  // The latest callbacks, so a new callback each render doesn't re-run the focus effect (and steal focus).
+  const onEscapeRef = useRef(onEscape ?? onCancel);
+  onEscapeRef.current = onEscape ?? onCancel;
+  const focusConfirmRef = useRef(focusConfirm);
 
   // Runs once while the dialog is open: focus moves in, and back to the opener when it closes.
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    (cancelRef.current ?? boxRef.current?.querySelector<HTMLElement>('button'))?.focus();
+    const first = focusConfirmRef.current ? confirmRef.current : cancelRef.current;
+    (first ?? boxRef.current?.querySelector<HTMLElement>('button'))?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         // Handled here, so the global back action doesn't also fire.
         e.preventDefault();
-        onCancelRef.current?.();
+        onEscapeRef.current?.();
         return;
       }
       if (e.key !== 'Tab' || !boxRef.current) return;
@@ -83,12 +95,13 @@ export function ConfirmDialog({
         <div className="confirm-actions">
           {onCancel && (
             <button type="button" className="btn" ref={cancelRef} onClick={onCancel}>
-              Cancel
+              {cancelLabel}
             </button>
           )}
           <button
             type="button"
             className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
+            ref={confirmRef}
             disabled={confirmDisabled}
             onClick={onConfirm}
           >

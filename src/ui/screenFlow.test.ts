@@ -11,6 +11,12 @@ describe('flowReducer', () => {
     expect(flowReducer(inRun, { type: 'push', screen: 'settings' })).toEqual(['menu', 'run', 'settings']);
   });
 
+  it('opens the tutorial over Settings, and back returns there', () => {
+    const stack = flowReducer(['menu', 'run', 'settings'], { type: 'push', screen: 'tutorial' });
+    expect(stack).toEqual(['menu', 'run', 'settings', 'tutorial']);
+    expect(flowReducer(stack, { type: 'back' })).toEqual(['menu', 'run', 'settings']);
+  });
+
   it('ignores pushing the screen that is already on top', () => {
     const stack = ['menu', 'settings'] as const;
     expect(flowReducer(stack, { type: 'push', screen: 'settings' })).toBe(stack);

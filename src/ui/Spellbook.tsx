@@ -43,6 +43,7 @@ export function SpellCard({ spell }: SpellCardProps) {
     <div
       className={`attack attack-${status}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
       data-drop={locked ? undefined : target}
+      data-tutorial={`spell:${attack.id}`}
       onPointerEnter={hint}
       onPointerLeave={() => wb.hint(null)}
       onClick={() => {
@@ -58,6 +59,7 @@ export function SpellCard({ spell }: SpellCardProps) {
           <button
             type="button"
             className="attack-mix-tag"
+            data-tutorial={`mix-tag:${attack.id}`}
             disabled={wb.locked}
             onClick={(e) => {
               e.stopPropagation();
@@ -87,6 +89,7 @@ export function SpellCard({ spell }: SpellCardProps) {
                 key={i}
                 type="button"
                 className={`slot slot-empty slot-${slot.color}`}
+                data-tutorial={`slot:${attack.id}:${i}`}
                 disabled={wb.locked || locked}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -111,6 +114,7 @@ export function SpellCard({ spell }: SpellCardProps) {
           <button
             type="button"
             className="btn attack-cast"
+            data-tutorial={`cast:${attack.id}`}
             disabled={wb.locked || !ready || silence === 'blocked'}
             onClick={(e) => {
               e.stopPropagation();
