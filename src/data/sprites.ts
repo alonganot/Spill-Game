@@ -1067,6 +1067,46 @@ const HEALER_SPRITE = heroSheet(
   withRows(HERO_CAST, { ...HEALER_HEAD, ...HEALER_ROBE, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.' }),
 );
 
+// Pyro: flame hair, an ember-orange coat, and a brush with a flame tip.
+const PYRO_HEAD = {
+  0: '.....f.r..f.....',
+  1: '....frfkkfrf....',
+  2: '.....khhhhk.k...',
+};
+const PYRO_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#e5484d', f: '#f08a24', r: '#ffd166', c: '#c4561a', l: '#f08a24', t: '#5a3a22', y: '#ffd166', z: '#e5484d' },
+  withRows(HERO_IDLE, { ...PYRO_HEAD, 8: '.....kssssk...y.', 9: '....kcccccck..z.' }),
+  withRows(HERO_CAST, { ...PYRO_HEAD, 1: '....frfkkfrf..y.', 2: '.....khhhhk.k.z.' }),
+);
+
+// Support: a soft pink hood with white trim, a frost-blue robe, and a glowing pink brush.
+const SUPPORT_HEAD = {
+  1: '......hhhh......',
+  2: '.....hwwwwh.....',
+  3: '....hwwwwwwh....',
+  4: '....hkkkkkkh....',
+};
+const SUPPORT_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#ff7eb6', w: '#f4f0e6', c: '#a6ecff', l: '#ffffff', t: '#a0703c', y: '#ff7eb6' },
+  withRows(HERO_IDLE, SUPPORT_HEAD),
+  withRows(HERO_CAST, { ...SUPPORT_HEAD, 2: '.....hwwwwh...y.', 3: '....hwwwwwwh..y.', 4: '....hkkkkkkh..t.' }),
+);
+
+// Plaguemancer: a grey plague hood with a long beak, a blight-green robe with crimson trim, and a black brush.
+const PLAGUE_HEAD = {
+  1: '......kkkk......',
+  2: '.....khhhhk.....',
+  3: '....khhhhhhk....',
+  4: '....khkkkkhk....',
+  6: '....kspssspkkk..',
+  7: '....kssssssbbbk.',
+};
+const PLAGUEMANCER_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#9a96a8', b: '#d6cfb8', p: '#8e9c1e', c: '#5f6b14', l: '#b5173f', t: '#2b2238', y: '#8f86a8' },
+  withRows(HERO_IDLE, PLAGUE_HEAD),
+  withRows(HERO_CAST, { ...PLAGUE_HEAD, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.', 4: '....khkkkkhk..t.', 6: '....kspssspkkkt.', 7: '....kssssssbbbt.' }),
+);
+
 /** Each character's hero sheet; the Apprentice is the original hero. */
 export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>> = {
   apprentice: HERO_SPRITE,
@@ -1075,6 +1115,9 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
   venom: VENOM_SPRITE,
   demon: DEMON_SPRITE,
   healer: HEALER_SPRITE,
+  pyro: PYRO_SPRITE,
+  support: SUPPORT_SPRITE,
+  plaguemancer: PLAGUEMANCER_SPRITE,
 };
 
 export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {

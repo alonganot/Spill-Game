@@ -124,10 +124,15 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 | Venom | 1 | 500 Essence | Moss (Green ×4, Red, Blue) + Tide (Blue ×4, Red, Green) | 40 |
 | Demon | 2 | 2,000 Essence | Standard + Shade (Black ×4, Red, Green) | 40 |
 | Healer | 2 | 2,000 Essence | Standard + Halo (White ×4, Red, Blue) | 28 |
+| Pyro | 1 | 1,000 Essence | Standard + Magma (Orange ×2, Purple, Red ×2, Green) | 40 |
+| Support | 2 | 2,500 Essence | Standard + Rose (Pink ×2, Frost, White, Red, Blue) | 35 |
+| Plaguemancer | 2 | 2,500 Essence | Standard + Void (Crimson, Blight, Grey, Black, Red, Green) | 35 |
 
 - Shade and Halo are starting dice only; the shop doesn't sell them.
+- Pyro, Support, and Plaguemancer (Issue #17) start with a vault die (§4 Vault), so they roll pre-mixed secondary colors from fight 1. Buying one of them doesn't unlock its die for the shop: Magma, Rose, and Void are still unlocked separately in the Vault.
+- Prices vary within a tier; each character's price is on its Vault card.
 
-- **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that the Healer and Demon also need their Floor cleared first (Floors below).
+- **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that some characters also need a Floor cleared first: Pyro Floor 1 (like its Magma die), the Healer and Support Floor 2 (White), the Demon and Plaguemancer Floor 3 (Black) (Floors below).
 - **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
@@ -152,7 +157,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 - **Paint unlocks** are permanent and apply on every Floor. Until a paint is unlocked it never appears in Repaint (Reward or Shop), in shop dice (a die is sold only if every paint it needs is unlocked: Cleric needs White, Occult Black, Monochrome both, and a vault die's mixed faces need their recipe's paints), or in the run's spells and mixes (a spell is in the run only if every color it costs can be rolled, or mixed from colors that can). So spell upgrades never offer a spell the run can't cast.
 - A character's own starting dice count as unlocked for its spells and mixes (not for Repaint or the shop).
-- **Characters:** the Healer can be bought (2,000 Essence) only once White is unlocked (Floor 2 cleared); the Demon only once Black is (Floor 3 cleared).
+- **Characters:** the Healer (2,000 Essence) and Support (2,500) can be bought only once White is unlocked (Floor 2 cleared); the Demon (2,000) and Plaguemancer (2,500) only once Black is (Floor 3 cleared); Pyro (1,000) once Floor 1 is cleared.
 - A run keeps the Floor and the unlocked paints it started with, even if another run unlocks more meanwhile.
 - **Seeded runs** (typed in Settings) open no Floors, as they pay no Essence. A typed seed is always played on **Floor 1 with Red, Blue, and Green** (as the selected character), whatever is unlocked, so the same seed gives everyone the same run. Replay seed and Restart keep the run's own Floor and paints.
 - **Picking a Floor:** New run opens one screen with the Floor picker above the characters. A Floor is open once the one below it is cleared. After a first clear, the newly opened Floor is selected for the next run. A run that ends in the won final fight counts even if it's left before Finish run is pressed (like its Essence).

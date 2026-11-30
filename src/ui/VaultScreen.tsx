@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { CHARACTER_ORDER, CHARACTERS, TIER_COSTS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
-import { floorUnlocking } from '../data/floors';
+import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
 import { HERO_SPRITES } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -22,7 +21,7 @@ interface VaultScreenProps {
 const TIERS: readonly CharacterTier[] = [0, 1, 2];
 
 function tierTitle(tier: CharacterTier): string {
-  return tier === 0 ? 'Starter' : `Tier ${tier} · ${formatEssence(TIER_COSTS[tier])}`;
+  return tier === 0 ? 'Starter' : `Tier ${tier}`;
 }
 
 /** Something waiting for the unlock confirm: its name and cost, and what confirming does. */
@@ -164,7 +163,6 @@ interface CharacterCardProps {
 }
 
 function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: CharacterCardProps) {
-  const needs = character.requiredColor;
   return (
     <article
       className={`character-card${unlocked ? '' : ' locked'}`}
@@ -194,7 +192,7 @@ function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: C
             unlocked={unlocked}
             cost={character.unlockCost}
             affordable={affordable}
-            gateFloor={!buyable && needs ? floorUnlocking(needs) : undefined}
+            gateFloor={buyable ? undefined : characterFloor(character)}
             onUnlock={onUnlock}
           />
         </div>

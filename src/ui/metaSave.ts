@@ -1,9 +1,8 @@
-import { CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
+import { characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
   FLOOR_ORDER,
   FLOORS,
-  floorUnlocking,
   isFloorId,
   unlockedColorsFor,
   type FloorId,
@@ -60,8 +59,7 @@ export const DEFAULT_META: MetaSave = {
 function clearedByUnlocks(unlocked: readonly CharacterId[]): number {
   let floor = 0;
   for (const id of unlocked) {
-    const color = CHARACTERS[id].requiredColor;
-    if (color) floor = Math.max(floor, floorUnlocking(color));
+    floor = Math.max(floor, characterFloor(CHARACTERS[id]));
   }
   return floor;
 }
@@ -118,10 +116,9 @@ export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, col
   return unlockedColors(meta).includes(color);
 }
 
-/** Whether a character can be bought yet: its paint (if it needs one) is unlocked. */
+/** Whether a character can be bought yet: the Floor its paint (or its own gate) needs is cleared. */
 export function canBuyCharacter(meta: MetaSave, id: CharacterId): boolean {
-  const color = CHARACTERS[id].requiredColor;
-  return color === undefined || isColorUnlocked(meta, color);
+  return meta.highestFloorCleared >= characterFloor(CHARACTERS[id]);
 }
 
 /**

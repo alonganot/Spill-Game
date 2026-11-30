@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_ORDER, CHARACTERS, type CharacterId } from '../data/characters';
-import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, type FloorId } from '../data/floors';
+import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
+import { FLOOR_ORDER, unlockedColorsFor, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
@@ -37,8 +37,7 @@ function playRun(seed: number, cfg: RunConfig): Outcome {
  * need Floor 1 cleared, so a Floor 1 run with them is a replay of Floor 1).
  */
 function realConfig(id: CharacterId, floor: FloorId, vault = false): RunConfig {
-  const color = CHARACTERS[id].requiredColor;
-  const cleared = Math.max(floor - 1, color ? floorUnlocking(color) : 0);
+  const cleared = Math.max(floor - 1, characterFloor(CHARACTERS[id]));
   const dice = vault ? VAULT_DIE_ORDER.filter((d) => vaultDieFloor(d) <= Math.max(cleared, 1)) : [];
   return runConfigFor(id, floor, unlockedColorsFor(cleared), dice);
 }
@@ -48,6 +47,15 @@ function winRate(cfg: RunConfig): number {
   for (let seed = 1; seed <= SEEDS; seed++) if (playRun(seed, cfg).won) wins++;
   return wins / SEEDS;
 }
+
+/**
+ * Tier 2 characters that start with a vault die (Issue #17) are meant to be strong:
+ * on Floors 1-2 they may win far more than the band allows (Support ~93%, Plaguemancer
+ * ~62% on Floor 1 at 35 HP), and are only held to the floor of the band there. They
+ * can't be bought before Floor 2 (Support) or Floor 3 (Plaguemancer) is cleared anyway;
+ * their HP was tuned by their Floor 3-5 win rates instead (PLAN.md, Milestone 10.9).
+ */
+const STRONG_ON_EARLY_FLOORS: ReadonlySet<CharacterId> = new Set(['support', 'plaguemancer']);
 
 // Every character is held to the same band on Floor 1, so none is a trap or a free win,
 // with no vault dice and with every vault die its progress allows (Issue #15).
@@ -69,7 +77,7 @@ describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] 
 
     // Target 10-25% wins; the band is wider so small data tweaks don't break the test.
     expect(wins / SEEDS).toBeGreaterThanOrEqual(0.05);
-    expect(wins / SEEDS).toBeLessThanOrEqual(0.35);
+    if (!STRONG_ON_EARLY_FLOORS.has(id)) expect(wins / SEEDS).toBeLessThanOrEqual(0.35);
     // The opening stays fair, and the run isn't decided by a single wall.
     expect(pastFight3 / SEEDS).toBeGreaterThanOrEqual(0.8);
     expect(Math.max(...lossesByFight.values()) / SEEDS).toBeLessThanOrEqual(0.4);

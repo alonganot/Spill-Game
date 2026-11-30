@@ -138,6 +138,28 @@ describe('Floors in the meta save', () => {
   });
 });
 
+describe('new characters (Issue #17)', () => {
+  it('Pyro needs Floor 1 cleared, Support White (Floor 2), Plaguemancer Black (Floor 3)', () => {
+    const rich = { ...DEFAULT_META, essence: 5000 };
+    for (const id of ['pyro', 'support', 'plaguemancer'] as const) expect(unlockCharacter(rich, id)).toBeNull();
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 1 }, 'pyro')).toMatchObject({ essence: 4000 });
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 1 }, 'support')).toBeNull();
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 2 }, 'support')).toMatchObject({ essence: 2500 });
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 2 }, 'plaguemancer')).toBeNull();
+    expect(unlockCharacter({ ...rich, highestFloorCleared: 3 }, 'plaguemancer')).toMatchObject({ essence: 2500 });
+  });
+
+  it("buying a character doesn't unlock its vault die", () => {
+    const meta = unlockCharacter({ ...DEFAULT_META, essence: 5000, highestFloorCleared: 1 }, 'pyro');
+    expect(meta?.unlockedDice).toEqual([]);
+  });
+
+  it('a saved Pyro, Support, or Plaguemancer survives a reload', () => {
+    const text = JSON.stringify({ ...DEFAULT_META, highestFloorCleared: 3, unlocked: ['apprentice', 'pyro', 'support', 'plaguemancer'], selected: 'plaguemancer' });
+    expect(parseMeta(text)).toMatchObject({ unlocked: ['apprentice', 'pyro', 'support', 'plaguemancer'], selected: 'plaguemancer' });
+  });
+});
+
 describe('unlocking and selecting', () => {
   it('spends the cost and unlocks, leaving the selected character alone', () => {
     expect(unlockCharacter(rich, 'warrior')).toEqual({ ...rich, essence: 2100, unlocked: ['apprentice', 'warrior'], selected: 'apprentice' });

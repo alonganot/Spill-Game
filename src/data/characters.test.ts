@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createRun } from '../engine/run';
 import { createSeededRng } from '../engine/rng';
 import { PLAYER_MAX_HP } from './balance';
-import { CHARACTER_ORDER, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, TIER_COSTS } from './characters';
+import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId } from './characters';
 import { DICE, SHOP_DICE } from './dice';
 import { ECONOMY, ESSENCE, INTEREST_GOLD_STEP, MAX_INTEREST_GOLD } from './economy';
+import { BASE_PALETTE } from './floors';
 import { defaultRunConfig, runConfigFor, STARTING_DICE_CAP } from './run';
+import { VAULT_DICE } from './vault';
 
 describe('characters', () => {
   it('lists every character once, starter first', () => {
@@ -23,12 +25,22 @@ describe('characters', () => {
     expect(c.dice.length).toBeGreaterThan(0);
     expect(c.dice.length).toBeLessThanOrEqual(STARTING_DICE_CAP);
     for (const die of c.dice) expect(die.faces).toHaveLength(6);
-    expect(c.unlockCost).toBe(TIER_COSTS[c.tier]);
+    expect(c.unlockCost > 0).toBe(c.tier > 0);
     expect(c.description.length).toBeGreaterThan(0);
   });
 
   it('has the RULES.md numbers', () => {
-    expect(TIER_COSTS).toEqual({ 0: 0, 1: 500, 2: 2000 });
+    expect(CHARACTER_ORDER.map((id) => [id, CHARACTERS[id].tier, CHARACTERS[id].unlockCost])).toEqual([
+      ['apprentice', 0, 0],
+      ['warrior', 1, 500],
+      ['tank', 1, 500],
+      ['venom', 1, 500],
+      ['pyro', 1, 1000],
+      ['demon', 2, 2000],
+      ['healer', 2, 2000],
+      ['support', 2, 2500],
+      ['plaguemancer', 2, 2500],
+    ]);
     expect(CHARACTERS.apprentice.dice).toEqual([DICE.standard, DICE.standard]);
     expect(CHARACTERS.warrior.dice).toEqual([DICE.ember, DICE.ember]);
     expect(CHARACTERS.tank).toMatchObject({ dice: [DICE.lagoon, DICE.standard], maxHp: 42 });
@@ -38,6 +50,36 @@ describe('characters', () => {
     expect(DICE.shade.faces).toEqual(['black', 'black', 'black', 'black', 'red', 'green']);
     expect(DICE.halo.faces).toEqual(['white', 'white', 'white', 'white', 'red', 'blue']);
     expect(ESSENCE).toEqual({ goldDivisor: 5, perFightWon: 3, victoryBonus: 30 });
+  });
+
+  it('Pyro, Support, and Plaguemancer start with a Standard die and a vault die (Issue #17)', () => {
+    expect(CHARACTERS.pyro).toMatchObject({ dice: [DICE.standard, VAULT_DICE.magma.die], maxHp: 40 });
+    expect(CHARACTERS.support).toMatchObject({ dice: [DICE.standard, VAULT_DICE.rose.die], maxHp: 35 });
+    expect(CHARACTERS.plaguemancer).toMatchObject({ dice: [DICE.standard, VAULT_DICE.void.die], maxHp: 35 });
+  });
+
+  it('gates each character behind the Floor its paint (or its own gate) needs', () => {
+    expect(Object.fromEntries(CHARACTER_ORDER.map((id) => [id, characterFloor(CHARACTERS[id])]))).toEqual({
+      apprentice: 0,
+      warrior: 0,
+      tank: 0,
+      venom: 0,
+      pyro: 1,
+      demon: 3,
+      healer: 2,
+      support: 2,
+      plaguemancer: 3,
+    });
+  });
+
+  // Base paints only, as a player would have: the character's own die still brings its spells into the run.
+  it.each([
+    ['pyro', ['wildfire', 'steamBurst', 'splash']],
+    ['support', ['mend', 'frostbite', 'purify']],
+    ['plaguemancer', ['soulSiphon', 'plagueBurst', 'eclipse']],
+  ] as const)('%s: its starting die brings its secondary spells into a base-paint run', (id, spells) => {
+    const ids = runConfigFor(id, 1, BASE_PALETTE).battle.attacks.map((a) => a.id);
+    for (const spell of spells) expect(ids).toContain(spell);
   });
 
   it('keeps the Shade and Halo dice out of the shop', () => {
