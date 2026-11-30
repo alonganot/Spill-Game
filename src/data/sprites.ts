@@ -1067,6 +1067,68 @@ const HEALER_SPRITE = heroSheet(
   withRows(HERO_CAST, { ...HEALER_HEAD, ...HEALER_ROBE, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.' }),
 );
 
+// Pyro: flame hair, an ember-orange coat, and a brush with a flame tip.
+const PYRO_HEAD = {
+  0: '.....f.r..f.....',
+  1: '....frfkkfrf....',
+  2: '.....khhhhk.k...',
+};
+const PYRO_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#e5484d', f: '#f08a24', r: '#ffd166', c: '#c4561a', l: '#f08a24', t: '#5a3a22', y: '#ffd166', z: '#e5484d' },
+  withRows(HERO_IDLE, { ...PYRO_HEAD, 8: '.....kssssk...y.', 9: '....kcccccck..z.' }),
+  withRows(HERO_CAST, { ...PYRO_HEAD, 1: '....frfkkfrf..y.', 2: '.....khhhhk.k.z.' }),
+);
+
+// Support: long pale hair, a pink masquerade mask with a ribbon, a frost-blue robe, and a glowing pink brush.
+// Rows 1–8 replace the head; the cast frame keeps its raised brush and arm at the right.
+const SUPPORT_HEAD: Readonly<Record<number, string>> = {
+  0: '................',
+  1: '.....kkkkkk.....',
+  2: '....khhhhhhk....',
+  3: '...khhhhhhhk....',
+  4: '..khhhhhhhhk....',
+  5: '..khkmssssmk....',
+  6: '..kmkmpmmmpk....',
+  7: '..khkssssssk....',
+  8: '..kk.kssssk...y.',
+};
+// Row 8 keeps the cast frame's arm from column 12 on.
+const supportHead = (rows: readonly string[]) =>
+  withRows(
+    rows,
+    Object.fromEntries(
+      Object.entries(SUPPORT_HEAD).map(([i, row]) => {
+        const cut = i === '8' ? 12 : 13;
+        return [i, row.slice(0, cut) + rows[Number(i)]!.slice(cut)];
+      }),
+    ),
+  );
+const SUPPORT_IDLE = withRows(HERO_IDLE, SUPPORT_HEAD);
+const SUPPORT_SPRITE: SpriteSheet<HeroFrame> = {
+  palette: { ...HERO_BASE_PALETTE, h: '#f4f0e6', m: '#ff7eb6', c: '#a6ecff', l: '#ffffff', t: '#a0703c', y: '#ff7eb6' },
+  frames: {
+    idle: SUPPORT_IDLE,
+    cast: supportHead(HERO_CAST),
+    // The mask stays on when hit: the eyes squint behind it.
+    hit: withRows(SUPPORT_IDLE, { 6: '..kmkmkmmmkk....' }),
+  },
+};
+
+// Plaguemancer: a grey plague hood with a long beak, a blight-green robe with crimson trim, and a black brush.
+const PLAGUE_HEAD = {
+  1: '......kkkk......',
+  2: '.....khhhhk.....',
+  3: '....khhhhhhk....',
+  4: '....khkkkkhk....',
+  6: '....kspssspkkk..',
+  7: '....kssssssbbbk.',
+};
+const PLAGUEMANCER_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#9a96a8', b: '#d6cfb8', p: '#8e9c1e', c: '#5f6b14', l: '#b5173f', t: '#2b2238', y: '#8f86a8' },
+  withRows(HERO_IDLE, PLAGUE_HEAD),
+  withRows(HERO_CAST, { ...PLAGUE_HEAD, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.', 4: '....khkkkkhk..t.', 6: '....kspssspkkkt.', 7: '....kssssssbbbt.' }),
+);
+
 /** Each character's hero sheet; the Apprentice is the original hero. */
 export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>> = {
   apprentice: HERO_SPRITE,
@@ -1075,6 +1137,9 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
   venom: VENOM_SPRITE,
   demon: DEMON_SPRITE,
   healer: HEALER_SPRITE,
+  pyro: PYRO_SPRITE,
+  support: SUPPORT_SPRITE,
+  plaguemancer: PLAGUEMANCER_SPRITE,
 };
 
 export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {

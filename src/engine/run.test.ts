@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHARACTERS } from '../data/characters';
 import { defaultRunConfig, runConfigFor } from '../data/run';
 import { createSeededRng } from './rng';
 import {
@@ -143,8 +144,8 @@ describe('characters', () => {
     expect(['white', 'red', 'blue']).toContain(second(healer));
   });
 
-  it('a character run replays exactly from its seed and actions', () => {
-    const cfg = runConfigFor('warrior');
+  it.each(['warrior', 'pyro', 'support', 'plaguemancer'] as const)('a %s run replays exactly from its seed and actions', (id) => {
+    const cfg = runConfigFor(id);
     const play = (rng = createSeededRng(77)) => {
       let { state: run } = createRun(cfg, rng);
       const actions: RunAction[] = [];
@@ -166,7 +167,7 @@ describe('characters', () => {
       replayed = result.state;
     }
     expect(replayed).toEqual(first.run);
-    expect(replayed.maxHp).toBe(44);
+    expect(replayed.maxHp).toBe(CHARACTERS[id].maxHp);
   });
 });
 

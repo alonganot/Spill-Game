@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { CHARACTER_ORDER, CHARACTERS, TIER_COSTS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
-import { floorUnlocking } from '../data/floors';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
 import { HERO_SPRITES } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -9,6 +8,7 @@ import { dieTip, formatEssence } from './format';
 import { canBuyCharacter, canBuyDie, isDieUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
+import { useDesktop } from './useMediaQuery';
 
 interface VaultScreenProps {
   meta: MetaSave;
@@ -22,7 +22,7 @@ interface VaultScreenProps {
 const TIERS: readonly CharacterTier[] = [0, 1, 2];
 
 function tierTitle(tier: CharacterTier): string {
-  return tier === 0 ? 'Starter' : `Tier ${tier} · ${formatEssence(TIER_COSTS[tier])}`;
+  return tier === 0 ? 'Starter' : `Tier ${tier}`;
 }
 
 /** Something waiting for the unlock confirm: its name and cost, and what confirming does. */
@@ -61,9 +61,11 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
         {TIERS.map((tier) => (
           <section key={tier} className="character-tier" aria-label={tierTitle(tier)}>
             <h4 className="subhead tier-title">{tierTitle(tier)}</h4>
-            <ul className="character-cards">
-              {CHARACTER_ORDER.filter((id) => CHARACTERS[id].tier === tier).map((id) => (
-                <li key={id}>
+            <VaultRow
+              label={tierTitle(tier)}
+              items={CHARACTER_ORDER.filter((id) => CHARACTERS[id].tier === tier).map((id) => ({
+                key: id,
+                node: (
                   <CharacterCard
                     character={CHARACTERS[id]}
                     unlocked={isUnlocked(meta, id)}
@@ -77,9 +79,9 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
                       })
                     }
                   />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           </section>
         ))}
       </section>
@@ -91,9 +93,12 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
         <p className="muted small vault-note">
           Dice with mixed paint on their faces. An unlocked die can show up in the shop's Dice for sale in your later runs.
         </p>
-        <ul className="character-cards vault-dice">
-          {VAULT_DIE_ORDER.map((id) => (
-            <li key={id}>
+        <VaultRow
+          label="Dice"
+          className="vault-dice"
+          items={VAULT_DIE_ORDER.map((id) => ({
+            key: id,
+            node: (
               <VaultDieCard
                 def={VAULT_DICE[id]}
                 unlocked={isDieUnlocked(meta, id)}
@@ -108,9 +113,9 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
                   })
                 }
               />
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       </section>
 
       {pending && (
@@ -128,6 +133,49 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
         />
       )}
     </main>
+  );
+}
+
+/** Cards shown at once in a Vault row: three on desktop, one on phones. */
+const ROW_SIZE_DESKTOP = 3;
+const ROW_SIZE_PHONE = 1;
+
+/**
+ * One row of Vault cards: a window of up to three that wraps around the group,
+ * with ◀ ▶ always available to move it one card at a time. A row that fits
+ * shows no arrows.
+ */
+function VaultRow({ label, items, className = '' }: { label: string; items: readonly { key: string; node: ReactNode }[]; className?: string }) {
+  const size = useDesktop() ? ROW_SIZE_DESKTOP : ROW_SIZE_PHONE;
+  const [start, setStart] = useState(0);
+  const count = items.length;
+  const paged = count > size;
+  const first = paged ? ((start % count) + count) % count : 0;
+  const shown = paged ? Array.from({ length: size }, (_, i) => items[(first + i) % count]!) : items;
+  const move = (step: number) => setStart((first + step + count) % count);
+  return (
+    <div className={`vault-row${paged ? ' paged' : ''}`}>
+      {paged && (
+        <button type="button" className="carousel-arrow vault-row-arrow" aria-label={`Previous in ${label}`} onClick={() => move(-1)}>
+          ◀
+        </button>
+      )}
+      <ul className={`character-cards vault-row-cards ${className}`} style={{ '--row-size': size } as CSSProperties} aria-live="polite">
+        {shown.map((item) => (
+          <li key={item.key}>{item.node}</li>
+        ))}
+      </ul>
+      {paged && (
+        <button type="button" className="carousel-arrow vault-row-arrow" aria-label={`Next in ${label}`} onClick={() => move(1)}>
+          ▶
+        </button>
+      )}
+      {paged && (
+        <p className="vault-row-count muted small" aria-hidden="true">
+          {first + 1} / {count}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -164,7 +212,6 @@ interface CharacterCardProps {
 }
 
 function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: CharacterCardProps) {
-  const needs = character.requiredColor;
   return (
     <article
       className={`character-card${unlocked ? '' : ' locked'}`}
@@ -194,7 +241,7 @@ function CharacterCard({ character, unlocked, buyable, affordable, onUnlock }: C
             unlocked={unlocked}
             cost={character.unlockCost}
             affordable={affordable}
-            gateFloor={!buyable && needs ? floorUnlocking(needs) : undefined}
+            gateFloor={buyable ? undefined : characterFloor(character)}
             onUnlock={onUnlock}
           />
         </div>

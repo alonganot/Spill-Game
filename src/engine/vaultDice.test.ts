@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
+import { CHARACTERS } from '../data/characters';
 import { BASE_PALETTE } from '../data/floors';
 import { defaultRunConfig, runConfigFor } from '../data/run';
 import { VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from '../data/vault';
@@ -77,6 +78,33 @@ describe('rolling secondary colors (vault dice)', () => {
     // Prism with a rolled Purple only needs the other two mixes.
     const plan = findMixPlan(['purple', 'blue', 'green', 'red', 'green'], { purple: 1, cyan: 1, orange: 1 }, recipes, MIX_HINT_MAX_MIXES);
     expect(plan?.map((r) => r.output).sort()).toEqual(['cyan', 'orange']);
+  });
+});
+
+// Issue #17: characters that start with a vault die roll its secondary colors in fight 1
+// and can cast a spell that costs one with no mixing.
+describe('characters starting with a vault die', () => {
+  it.each([
+    ['pyro', 'orange', 'wildfire'],
+    ['pyro', 'purple', 'steamBurst'],
+    ['support', 'pink', 'mend'],
+    ['support', 'frost', 'frostbite'],
+    ['plaguemancer', 'crimson', 'soulSiphon'],
+    ['plaguemancer', 'blight', 'plagueBurst'],
+    ['plaguemancer', 'grey', 'eclipse'],
+  ] as const)('%s rolls %s in fight 1 and casts %s straight away', (id, color, spell) => {
+    const config = runConfigFor(id, 1, BASE_PALETTE);
+    // The first seed whose opening roll has the color (the second die is the vault die).
+    let found: RunState | undefined;
+    for (let seed = 1; seed <= 200 && !found; seed++) {
+      const run = createRun(config, createSeededRng(seed)).state;
+      if (run.battle!.pool.includes(color)) found = run;
+    }
+    expect(found, `no seed rolled ${color}`).toBeDefined();
+    expect(found!.dice).toEqual(CHARACTERS[id].dice);
+    const result = applyRunAction(found!, { type: 'battle', action: { type: 'trigger', attackId: spell } }, config, () => 0);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.state.battle!.pool.filter((c) => c === color).length).toBe(found!.battle!.pool.filter((c) => c === color).length - 1);
   });
 });
 
