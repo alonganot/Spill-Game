@@ -1,0 +1,325 @@
+/*
+ * The tutorial (Issue #23, DESIGN.md §7 Tutorial): The Erasure's speech bubble,
+ * the dim layer with spotlight holes, and the holo frame on the one thing to click.
+ * Above the battle, its popups, and the Spellbook; below drag ghosts and tooltips.
+ */
+
+/* Dims everything but the holes cut by its clip-path; it also takes every click outside them. */
+.tutorial-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  animation: fadein 0.2s ease both;
+}
+
+/* The holo frame: an iridescent ring around the element to click, with a sweeping sheen and a pulsing glow. */
+.tutorial-holo {
+  --holo: linear-gradient(
+    120deg,
+    var(--chroma-magenta),
+    var(--chroma-cyan),
+    var(--chroma-gold),
+    var(--chroma-emerald),
+    var(--chroma-magenta),
+    var(--chroma-cyan)
+  );
+  position: fixed;
+  z-index: 31;
+  pointer-events: none;
+  animation: holo-pulse 1.4s ease-in-out infinite;
+}
+
+.tutorial-holo::before,
+.tutorial-holo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  /* Only the ring shows: the content box is cut out of the fill. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  /* Stepped pixel corners (DESIGN.md §4.1). */
+  clip-path: polygon(
+    3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px),
+    calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px
+  );
+}
+
+.tutorial-holo::before {
+  background: var(--holo);
+  background-size: 300% 300%;
+  animation: holo-sweep 3s linear infinite;
+}
+
+/* A white sheen sliding along the ring, like light on a hologram. */
+.tutorial-holo::after {
+  background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--text) 85%, transparent) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: holo-sheen 2.2s ease-in-out infinite;
+}
+
+/* Info steps frame what they explain more calmly: no pulse, a slower sweep, no sheen. */
+.tutorial-holo-soft {
+  animation: none;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--chroma-cyan) 35%, transparent);
+}
+
+.tutorial-holo-soft::before {
+  opacity: 0.8;
+  animation-duration: 6s;
+}
+
+.tutorial-holo-soft::after {
+  display: none;
+}
+
+@keyframes holo-sweep {
+  from { background-position: 0% 50%; }
+  to { background-position: 300% 50%; }
+}
+
+@keyframes holo-sheen {
+  0% { background-position: 150% 0; }
+  60%, 100% { background-position: -100% 0; }
+}
+
+@keyframes holo-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 6px 1px color-mix(in srgb, var(--chroma-cyan) 55%, transparent),
+      0 0 2px var(--chroma-magenta);
+  }
+  50% {
+    box-shadow:
+      0 0 18px 4px color-mix(in srgb, var(--chroma-magenta) 55%, transparent),
+      0 0 4px var(--chroma-cyan);
+  }
+}
+
+/* The guide: The Erasure beside its speech bubble, docked away from what it points at. */
+.tutorial-guide {
+  position: fixed;
+  z-index: 32;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(500px, calc(100vw - 32px));
+}
+
+.tutorial-guide-top { top: 16px; }
+.tutorial-guide-bottom { bottom: 16px; }
+.tutorial-guide-left { left: 16px; }
+/* On the right, the boss stands at the screen edge, its bubble toward the middle. */
+.tutorial-guide-right {
+  right: 16px;
+  flex-direction: row-reverse;
+}
+
+.tutorial-guide-finale {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tutorial-guide-compact {
+  width: min(340px, calc(100vw - 32px));
+}
+
+.tutorial-guide-sprite {
+  flex: none;
+  line-height: 0;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--curse) 45%, transparent));
+}
+
+.tutorial-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--accent) 35%, transparent),
+    0 8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
+  animation: fadein 0.2s ease both;
+}
+
+/* The speech tail: a stepped notch pointing at the boss. */
+.tutorial-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: 14px;
+  left: -12px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 66%, 33% 66%, 33% 33%, 66% 33%, 66% 0);
+}
+
+.tutorial-guide-right .tutorial-bubble::before {
+  left: auto;
+  right: -12px;
+  transform: scaleX(-1);
+}
+
+.tutorial-guide-finale .tutorial-bubble::before {
+  display: none;
+}
+
+.tutorial-speaker {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--curse);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.tutorial-progress {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-line {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.tutorial-guide-finale .tutorial-actions {
+  justify-content: flex-end;
+}
+
+.tutorial-actions .btn {
+  min-height: 44px;
+}
+
+/* An off-script move: the boss scoffs and the bubble shakes once. */
+.tutorial-bubble-nudge {
+  border-color: var(--red);
+  animation: tutorial-shake 0.4s ease both;
+}
+
+.tutorial-bubble-nudge::before {
+  background: var(--red);
+}
+
+@keyframes tutorial-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+/* Behind the closing words, over the won fight's popup. */
+.tutorial-finale-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+/* Phones: a full-width strip at the top or bottom of the window. */
+@media (max-width: 899px) {
+  .tutorial-guide:not(.tutorial-guide-finale) {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-holo,
+  .tutorial-holo::before,
+  .tutorial-holo::after,
+  .tutorial-bubble,
+  .tutorial-bubble-nudge,
+  .tutorial-dim {
+    animation: none;
+  }
+
+  .tutorial-holo {
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--chroma-cyan) 50%, transparent);
+  }
+
+  .tutorial-holo::after {
+    display: none;
+  }
+}
+
+.tutorial-actions .btn,
+.tutorial-actions .link-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.tutorial-actions .btn-primary {
+  min-width: 120px;
+}
+
+.tutorial-actions .btn {
+  width: auto;
+}
+
+/* Free play: under the dice rack, in the empty sky over the fighters (desktop); a top strip on phones. */
+.tutorial-guide-free {
+  top: 180px;
+  left: 28px;
+}
+
+/* Phones: a slim strip over the top bar, so the enemy, its intent, and HP stay in view. */
+@media (max-width: 899px) {
+  .tutorial-guide-free {
+    top: 4px;
+  }
+
+  .tutorial-guide-free .tutorial-guide-sprite,
+  .tutorial-guide-free .tutorial-speaker,
+  .tutorial-guide-free .tutorial-bubble::before {
+    display: none;
+  }
+
+  .tutorial-guide-free .tutorial-bubble {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+  }
+
+  .tutorial-guide-free .tutorial-line {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .tutorial-guide-free .tutorial-actions {
+    margin-top: 0;
+  }
+}
+
+/* Skip is a text link, but still a full-size touch target (DESIGN.md §4.2). */
+.tutorial-actions .tutorial-skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+}

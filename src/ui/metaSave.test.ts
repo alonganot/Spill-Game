@@ -5,6 +5,7 @@ import {
   isDieUnlocked,
   unlockDie,
   clearFloor,
+  completeTutorial,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
   grantEssence,
@@ -37,6 +38,7 @@ describe('parseMeta', () => {
       selectedFloor: 3,
       unlockedDice: ['storm', 'alchemist'],
       characterFloorClears: { apprentice: [1, 2], tank: [1] },
+      tutorialCompleted: false,
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -51,9 +53,9 @@ describe('parseMeta', () => {
     const parsed = parseMeta(
       JSON.stringify({ version: 1, essence: -5, unlocked: ['tank', 'wizard', 3], selected: 'healer', grantedRuns: ['a', 4] }),
     );
-    expect(parsed).toEqual({ ...DEFAULT_META, unlocked: ['apprentice', 'tank'], grantedRuns: ['a'] });
+    expect(parsed).toEqual({ ...DEFAULT_META, unlocked: ['apprentice', 'tank'], grantedRuns: ['a'], tutorialCompleted: true });
     expect(parseMeta(JSON.stringify({ version: 1, essence: 1.5, unlocked: 'all' })).essence).toBe(0);
-    expect(parseMeta(JSON.stringify({ version: 1, essence: 40 }))).toEqual({ ...DEFAULT_META, essence: 40 });
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 40 }))).toEqual({ ...DEFAULT_META, essence: 40, tutorialCompleted: true });
   });
 
   it('always has the Apprentice unlocked, once', () => {
@@ -65,7 +67,14 @@ describe('parseMeta', () => {
 describe('Floors in the meta save', () => {
   it('keeps the Essence and unlocks of a save from before Floors, starting at Floor 1', () => {
     const old = { version: 1, essence: 1250, unlocked: ['apprentice', 'tank'], selected: 'tank', grantedRuns: ['k'] };
-    expect(parseMeta(JSON.stringify(old))).toEqual({ ...old, highestFloorCleared: 0, selectedFloor: 1, unlockedDice: [], characterFloorClears: {} });
+    expect(parseMeta(JSON.stringify(old))).toEqual({
+      ...old,
+      highestFloorCleared: 0,
+      selectedFloor: 1,
+      unlockedDice: [],
+      characterFloorClears: {},
+      tutorialCompleted: true,
+    });
   });
 
   it('counts a bought Healer as Floor 2 cleared and a bought Demon as Floor 3 cleared', () => {
@@ -248,7 +257,11 @@ describe('Floor medals and progression (Issue #26)', () => {
     const clears = { warrior: [3, 1, 9, 'x', 1], bogus: [2], tank: 'all', venom: [7] };
     expect(parseMeta(JSON.stringify({ version: 1, characterFloorClears: clears })).characterFloorClears).toEqual({ warrior: [1, 3] });
     for (const bad of [null, 'yes', [1, 2], 4]) {
-      expect(parseMeta(JSON.stringify({ version: 1, essence: 5, characterFloorClears: bad }))).toEqual({ ...DEFAULT_META, essence: 5 });
+      expect(parseMeta(JSON.stringify({ version: 1, essence: 5, characterFloorClears: bad }))).toEqual({
+        ...DEFAULT_META,
+        essence: 5,
+        tutorialCompleted: true,
+      });
     }
   });
 
@@ -353,5 +366,38 @@ describe('meta storage', () => {
     resetMetaStore();
     expect(() => changeMeta((m) => ({ ...m, essence: 5 }))).not.toThrow();
     expect(getMeta().essence).toBe(5);
+  });
+});
+
+describe('tutorial flag (Issue #23)', () => {
+  it('is off for a brand-new player', () => {
+    expect(DEFAULT_META.tutorialCompleted).toBe(false);
+    expect(parseMeta(null).tutorialCompleted).toBe(false);
+    expect(parseMeta(JSON.stringify({ version: 1 })).tutorialCompleted).toBe(false);
+  });
+
+  it('counts a save from before the tutorial as done once the player has played', () => {
+    const played = [
+      { essence: 3 },
+      { highestFloorCleared: 1 },
+      { unlocked: ['apprentice', 'warrior'] },
+      { grantedRuns: ['1:2:3'] },
+    ];
+    for (const fields of played) {
+      expect(parseMeta(JSON.stringify({ version: 1, ...fields })).tutorialCompleted, JSON.stringify(fields)).toBe(true);
+    }
+  });
+
+  it('keeps a saved value and ignores a bad one', () => {
+    expect(parseMeta(JSON.stringify({ version: 1, tutorialCompleted: true })).tutorialCompleted).toBe(true);
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 50, tutorialCompleted: false })).tutorialCompleted).toBe(false);
+    expect(parseMeta(JSON.stringify({ version: 1, tutorialCompleted: 'yes' })).tutorialCompleted).toBe(false);
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 50, tutorialCompleted: 1 })).tutorialCompleted).toBe(true);
+  });
+
+  it('is marked done once, keeping everything else', () => {
+    const done = completeTutorial(rich);
+    expect(done).toEqual({ ...rich, tutorialCompleted: true });
+    expect(completeTutorial(done)).toBe(done);
   });
 });

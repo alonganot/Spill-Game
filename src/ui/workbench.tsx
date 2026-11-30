@@ -91,7 +91,7 @@ export function MixingBowl() {
   const canPlace = wb.selectedChip !== null && !wb.locked;
 
   return (
-    <section className="bowl-section" aria-label="Mixing bowl">
+    <section className="bowl-section" aria-label="Mixing bowl" data-tutorial="bowl">
       <div className="section-head">
         <h3>Mixing bowl</h3>
         <span className="muted">{result.kind === 'mix' ? 'Drag the new color out' : 'Drag two colors in'}</span>
@@ -112,6 +112,7 @@ export function MixingBowl() {
                 <button
                   type="button"
                   className="slot slot-empty"
+                  data-tutorial={`bowl-slot:${i}`}
                   disabled={!canPlace}
                   onClick={() => wb.placeSelected({ kind: 'bowl' })}
                   aria-label={canPlace ? 'Put the lifted color in the bowl' : 'Empty bowl slot'}
@@ -127,6 +128,7 @@ export function MixingBowl() {
           <button
             type="button"
             className="chip chip-drop bowl-result bowl-result-ready"
+            data-tutorial="bowl-result"
             disabled={wb.locked}
             onPointerDown={(e) => wb.chipPointerDown(e, BOWL_RESULT)}
             onClick={wb.chipClick(wb.mix)}

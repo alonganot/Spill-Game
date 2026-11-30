@@ -56,7 +56,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
   return (
     <>
-      <section className="panel shop">
+      <section className="panel shop" data-tutorial="shop">
         <div className="section-head shop-head">
           <h2>Shop</h2>
           <span className="muted">Next: fight {run.stageIndex + 2}</span>
@@ -66,7 +66,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <div className="shop-columns">
         <div className="shop-col">
         <h3 className="subhead">Dice for sale</h3>
-        <ul className="shop-list">
+        <ul className="shop-list" data-tutorial="shop-dice">
           {run.shopStock.map((offer, i) => {
             const reason = offer.sold ? 'Sold' : run.gold < offer.price ? 'Not enough gold' : null;
             return (
@@ -87,7 +87,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </ul>
 
         <h3 className="subhead">Services</h3>
-        <ul className="shop-list">
+        <ul className="shop-list" data-tutorial="shop-services">
           <li className="shop-item">
             <span className="item-main">
               <span className="item-title">Heal {healAmount} HP</span>
@@ -118,7 +118,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
         </div>
 
-        <div className="shop-col">
+        <div className="shop-col" data-tutorial="shop-repaint">
         <div className="section-head subhead-row">
           <h3 className="subhead">
             Your dice ({run.dice.length}/{run.diceCap})
@@ -136,7 +136,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </div>
 
         {/* Spell upgrades: a full-width row under both columns. */}
-        <div className="shop-upgrades">
+        <div className="shop-upgrades" data-tutorial="shop-upgrades">
           <h3 className="subhead">Spell upgrades</h3>
           {upgradable.length === 0 && !draftChoices ? (
             <p className="muted small">Every spell is upgraded.</p>
@@ -258,6 +258,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <button
           type="button"
           className="btn btn-primary"
+          data-tutorial="leave-shop"
           disabled={draftChoices !== null}
           onClick={() => onAction({ type: 'leaveShop' })}
         >

@@ -35,6 +35,8 @@ export interface MetaSave {
   unlockedDice: VaultDieId[];
   /** The Floors won with each character (RULES.md §4, Progression): its medals, unique and sorted. */
   characterFloorClears: FloorClears<CharacterId, FloorId>;
+  /** The tutorial was played or skipped, so New run no longer offers it. */
+  tutorialCompleted: boolean;
 }
 
 const TOP_FLOOR: number = FLOOR_ORDER[FLOOR_ORDER.length - 1]!;
@@ -53,6 +55,7 @@ export const DEFAULT_META: MetaSave = {
   selectedFloor: DEFAULT_FLOOR,
   unlockedDice: [],
   characterFloorClears: {},
+  tutorialCompleted: false,
 };
 
 /**
@@ -99,8 +102,17 @@ export function parseMeta(text: string | null): MetaSave {
     return DEFAULT_META;
   }
   if (typeof data !== 'object' || data === null || (data as { version?: unknown }).version !== 1) return DEFAULT_META;
-  const { essence, unlocked, selected, grantedRuns, highestFloorCleared, selectedFloor, unlockedDice, characterFloorClears } =
-    data as Record<string, unknown>;
+  const {
+    essence,
+    unlocked,
+    selected,
+    grantedRuns,
+    highestFloorCleared,
+    selectedFloor,
+    unlockedDice,
+    characterFloorClears,
+    tutorialCompleted,
+  } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
   const saved =
@@ -108,19 +120,29 @@ export function parseMeta(text: string | null): MetaSave {
       ? Math.min(TOP_FLOOR, Math.max(0, highestFloorCleared))
       : 0;
   const cleared = Math.max(saved, clearedByUnlocks([...ids]));
+  const balance = typeof essence === 'number' && Number.isSafeInteger(essence) && essence >= 0 ? essence : 0;
+  const granted = Array.isArray(grantedRuns)
+    ? grantedRuns.filter((k): k is string => typeof k === 'string').slice(-GRANTED_RUNS_KEPT)
+    : [];
+  // Saves from before the tutorial: anyone who has already played isn't offered it.
+  const played = balance > 0 || cleared > 0 || ids.size > 1 || granted.length > 0;
   return {
     version: 1,
-    essence: typeof essence === 'number' && Number.isSafeInteger(essence) && essence >= 0 ? essence : 0,
+    essence: balance,
     unlocked: [...ids],
     selected: isCharacterId(selected) && ids.has(selected) ? selected : DEFAULT_CHARACTER,
-    grantedRuns: Array.isArray(grantedRuns)
-      ? grantedRuns.filter((k): k is string => typeof k === 'string').slice(-GRANTED_RUNS_KEPT)
-      : [],
+    grantedRuns: granted,
     highestFloorCleared: cleared,
     selectedFloor: isFloorId(selectedFloor) && selectedFloor <= cleared + 1 ? selectedFloor : DEFAULT_FLOOR,
     unlockedDice: Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [],
     characterFloorClears: parseFloorClears(characterFloorClears),
+    tutorialCompleted: typeof tutorialCompleted === 'boolean' ? tutorialCompleted : played,
   };
+}
+
+/** Marks the tutorial done (played or skipped), so New run stops offering it. */
+export function completeTutorial(meta: MetaSave): MetaSave {
+  return meta.tutorialCompleted ? meta : { ...meta, tutorialCompleted: true };
 }
 
 export function isUnlocked(meta: MetaSave, id: CharacterId): boolean {

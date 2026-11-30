@@ -1,0 +1,353 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  applyRunAction,
+  battleConfigFor,
+  createRun,
+  createSeededRng,
+  victoryGold,
+  type BattleAction,
+  type BattleEvent,
+  type BattleState,
+  type Rng,
+  type RunAction,
+  type RunState,
+} from '../engine';
+import { HERO_SPRITE } from '../data/sprites';
+import { TUTORIAL_SHOP_SEED, tutorialRng, tutorialRunConfig } from '../data/tutorial';
+import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
+import { interestTip } from './format';
+import { RewardScreen } from './RewardScreen';
+import { errorMessage } from './RunScreen';
+import { findRoll, type RolledEvent } from './runSave';
+import { ShopScreen } from './ShopScreen';
+import { EMPTY_STAGING } from './staging';
+import { Tip } from './Tooltip';
+import {
+  finaleLine,
+  guideVisible,
+  stepAfterAction,
+  stepAfterBattle,
+  stepAfterNext,
+  stepAfterRunAction,
+  stepAfterShortcut,
+  stepAllows,
+  stepAllowsRun,
+  stepLine,
+  TUTORIAL_STEPS,
+  usedMixShortcut,
+  type Bench,
+} from './tutorial';
+import { TutorialGuide, TutorialSpotlight, useDock } from './TutorialGuide';
+import './battle.css';
+import './run.css';
+import './tutorial.css';
+
+/** How long the guide's retort to an off-script move stays before its instruction comes back. */
+const NUDGE_MS = 2600;
+
+/**
+ * The practice run on screen. The fight rolls from the scripted dice rng; everything
+ * after it (reward offers, the shop) draws from its own seeded rng, so the reward and
+ * shop are the same however many turns the fight took.
+ */
+interface Practice {
+  battleRng: Rng;
+  runRng: Rng;
+  run: RunState;
+  /** The battle before the latest battle action, for playback. */
+  prevBattle: BattleState | null;
+  events: BattleEvent[];
+  lastRoll: RolledEvent | null;
+  actionCount: number;
+}
+
+/** A fresh practice run. Each call has its own rngs, so StrictMode's double call can't skip a roll. */
+function startPractice(): Practice {
+  const battleRng = tutorialRng();
+  const { state, events } = createRun(tutorialRunConfig(), battleRng);
+  return {
+    battleRng,
+    runRng: createSeededRng(TUTORIAL_SHOP_SEED),
+    run: state,
+    prevBattle: null,
+    events,
+    lastRoll: findRoll(events),
+    actionCount: 0,
+  };
+}
+
+interface TutorialScreenProps {
+  /** Offered from a new player's first New run: the end leads on to New run. */
+  firstTime: boolean;
+  /** The practice run is over (the shop left, or the fight somehow lost): the tutorial counts as done. */
+  onComplete: () => void;
+  /** Skip tutorial (or Escape): the tutorial counts as done. */
+  onSkip: () => void;
+  /** The tutorial is finished and the player picked Start a run (first time). */
+  onStartRun: () => void;
+  /** Back to the main menu (first time) or to where it was opened from (a replay). */
+  onDone: () => void;
+}
+
+/** The top bar's label for where the practice run is. */
+function stageLabel(run: RunState): string {
+  if (run.phase === 'reward') return 'Tutorial · Reward';
+  if (run.phase === 'shop') return 'Tutorial · Shop';
+  return 'Tutorial · Practice fight';
+}
+
+/**
+ * The tutorial (Issue #23): a scripted practice run, the fight and then a reward and a
+ * shop, in the real battle, reward, and shop screens, narrated by The Erasure. It runs on
+ * the run engine, but nothing here touches the player's run, its save, or Essence.
+ */
+export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDone }: TutorialScreenProps) {
+  const config = useMemo(tutorialRunConfig, []);
+  const [practice, setPractice] = useState(startPractice);
+  // Only the handlers below change it, together with the state (StrictMode runs updaters twice).
+  const practiceRef = useRef(practice);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [nudge, setNudge] = useState<{ n: number; text: string } | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [bench, setBench] = useState<Bench>({
+    pool: practice.run.battle?.pool ?? [],
+    staging: EMPTY_STAGING,
+    selectedChip: null,
+    autoCast: false,
+    // The opening roll plays first.
+    playing: true,
+    bookOpen: false,
+    target: 0,
+  });
+  // The player filled the bowl with the ⚗ tag instead of by hand.
+  const [shortcut, setShortcut] = useState(false);
+  // Bumped by Try again, so the battle screen starts over with no leftover log or playback.
+  const [attempt, setAttempt] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { run } = practice;
+  const battle = run.phase === 'battle' ? run.battle : null;
+  const battleConfig = useMemo(() => (battle ? battleConfigFor(run, config) : null), [battle, run, config]);
+  const lost = battle?.phase === 'defeat';
+  // Outside the fight nothing plays back and there's no Spellbook.
+  const live: Bench = battle ? bench : { ...bench, playing: false, bookOpen: false };
+  const step = TUTORIAL_STEPS[stepIndex]!;
+  const targets = useMemo(() => step.targets(live), [step, live]);
+  const line = stepLine(step, { bookOpen: live.bookOpen, shortcut });
+  const showGuide = !lost && guideVisible(step, live);
+  // Placed again for each new line, and once the bubble appears after an action's beats.
+  const dock = useDock(rootRef, targets.click ? [targets.click, ...targets.lit] : targets.lit, `${showGuide}:${run.phase}:${line}`);
+
+  const poke = useCallback(() => {
+    if (step.nudge) setNudge((n) => ({ n: (n?.n ?? 0) + 1, text: step.nudge }));
+  }, [step]);
+
+  // A new step starts with its own instruction, not the last step's retort.
+  useEffect(() => setNudge(null), [stepIndex]);
+
+  // Tapping ⚗ fills the bowl in one go. That's fine: skip ahead to the mix if
+  // needed, and say that dragging (or tapping) paint in works too.
+  const prevBench = useRef(bench);
+  useEffect(() => {
+    const prev = prevBench.current;
+    prevBench.current = bench;
+    const id = TUTORIAL_STEPS[stepIndex]?.id;
+    if ((id === 'mix-hints' || id === 'mix') && usedMixShortcut(prev, bench)) {
+      setShortcut(true);
+      setStepIndex(stepAfterShortcut(stepIndex));
+    }
+  }, [bench, stepIndex]);
+
+  /** Starts the practice run over from the first step (after a loss). */
+  const restart = () => {
+    const fresh = startPractice();
+    practiceRef.current = fresh;
+    setPractice(fresh);
+    setStepIndex(0);
+    setFinished(false);
+    setShortcut(false);
+    setNudge(null);
+    setAttempt((n) => n + 1);
+  };
+
+  /** The practice run is over: the closing words show, and the tutorial counts as done. */
+  const finish = useCallback(() => {
+    setFinished(true);
+    onComplete();
+  }, [onComplete]);
+
+  // The retort fades back into the step's instruction.
+  useEffect(() => {
+    if (!nudge) return;
+    const timer = setTimeout(() => setNudge(null), NUDGE_MS);
+    return () => clearTimeout(timer);
+  }, [nudge]);
+
+  // Escape skips, before the screen flow's own back action (which would leave the tutorial unfinished).
+  // It always leaves through Skip, so the tutorial counts as done and a first-time player goes on to
+  // New run, also from the result popup and the closing words. An open Spellbook or dialog (the shop's
+  // Swap a die, Targeted, and Draft pickers) keeps Escape: it closes (or ignores it) first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (rootRef.current?.querySelector('.spellbook, .confirm-overlay, [role="alertdialog"]')) return;
+      e.preventDefault();
+      onSkip();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onSkip]);
+
+  /** Plays a run action, if the step allows it. Leaving the shop ends the tutorial instead of starting the next fight. */
+  const dispatch = useCallback(
+    (action: RunAction) => {
+      const current = practiceRef.current;
+      const currentStep = TUTORIAL_STEPS[stepIndex]!;
+      const allowed = action.type === 'battle' ? stepAllows(currentStep, action.action) : stepAllowsRun(currentStep, action);
+      if (!allowed) {
+        poke();
+        return;
+      }
+      if (action.type === 'leaveShop') {
+        finish();
+        return;
+      }
+      const isBattle = action.type === 'battle';
+      const result = applyRunAction(current.run, action, config, isBattle ? current.battleRng : current.runRng);
+      if (!result.ok) {
+        // The same words a run's error toast uses, from the guide's mouth.
+        const message = errorMessage(result.error);
+        if (message) setNudge((n) => ({ n: (n?.n ?? 0) + 1, text: `Tsk. ${message}` }));
+        return;
+      }
+      const next: Practice = {
+        ...current,
+        run: result.state,
+        prevBattle: isBattle ? current.run.battle : null,
+        events: result.events,
+        lastRoll: findRoll(result.events) ?? current.lastRoll,
+        actionCount: current.actionCount + 1,
+      };
+      practiceRef.current = next;
+      setPractice(next);
+      setNudge(null);
+      if (isBattle) {
+        const after = stepAfterAction(stepIndex, action.action);
+        setStepIndex(stepAfterBattle(after, result.state.battle?.phase ?? 'player'));
+      } else {
+        setStepIndex(stepAfterRunAction(stepIndex, action));
+      }
+    },
+    [config, stepIndex, poke, finish],
+  );
+
+  const onBattleAction = useCallback((action: BattleAction) => dispatch({ type: 'battle', action }), [dispatch]);
+  const onBench = useCallback((snapshot: WorkbenchSnapshot) => setBench(snapshot), []);
+  const guided = !lost && !finished && step.kind !== 'free';
+  const outsideBattle = run.phase !== 'battle';
+
+  return (
+    <>
+      {/* The spotlight and the guide sit outside this root, so measuring it never watches them. */}
+      <div ref={rootRef} className={`screen run-screen${battle ? ' in-battle' : ''} tutorial-screen`}>
+        <header className="topbar">
+          <span className="topbar-left">
+            <span className="brand">Spill</span>
+          </span>
+          <span className="stage">{stageLabel(run)}</span>
+          <span className="stats">
+            {outsideBattle && (
+              <span aria-label="HP">
+                ❤ {run.hp}/{run.maxHp}
+              </span>
+            )}
+            {outsideBattle && (
+              <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
+                <span aria-label={`Run gold: ${run.gold}`}>🪙 {run.gold}</span>
+              </Tip>
+            )}
+          </span>
+        </header>
+
+        {battle && battleConfig && (
+          <BattleScreen
+            key={attempt}
+            battle={battle}
+            prevBattle={practice.prevBattle}
+            config={battleConfig}
+            events={practice.events}
+            lastRoll={practice.lastRoll}
+            actionCount={practice.actionCount}
+            isFinalFight={false}
+            gold={run.gold}
+            interest={config.economy.interest}
+            paused={finished}
+            reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
+            heroSprite={HERO_SPRITE}
+            continueLabel={lost ? 'Finish tutorial' : 'Continue'}
+            onWorkbench={onBench}
+            onAction={onBattleAction}
+            onContinue={() => (lost ? finish() : dispatch({ type: 'continue' }))}
+          />
+        )}
+        {run.phase === 'reward' && (
+          <RewardScreen run={run} config={config} onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })} />
+        )}
+        {run.phase === 'shop' && <ShopScreen run={run} config={config} onAction={dispatch} />}
+      </div>
+
+      {guided && <TutorialSpotlight root={rootRef} targets={targets} soft={step.kind === 'info'} onBlocked={poke} />}
+
+      {finished ? (
+        <>
+          <div className="tutorial-finale-scrim" aria-hidden="true" />
+          <TutorialGuide line={finaleLine(lost ? 'defeat' : 'victory')} nudge={null} nudgeKey={0} dock={dock} finale>
+            {lost ? (
+              <>
+                <button type="button" className="btn btn-menu" onClick={onDone}>
+                  {firstTime ? 'Main menu' : 'Back'}
+                </button>
+                <button type="button" className="btn btn-primary" onClick={restart}>
+                  Try again
+                </button>
+              </>
+            ) : firstTime ? (
+              <>
+                <button type="button" className="btn btn-menu" onClick={onDone}>
+                  Main menu
+                </button>
+                <button type="button" className="btn btn-primary" onClick={onStartRun}>
+                  Start a run
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={onDone}>
+                Back
+              </button>
+            )}
+          </TutorialGuide>
+        </>
+      ) : (
+        showGuide && (
+          <TutorialGuide
+            line={line}
+            nudge={nudge?.text ?? null}
+            nudgeKey={nudge?.n ?? 0}
+            dock={dock}
+            compact={step.kind === 'free'}
+            progress={`${stepIndex + 1} / ${TUTORIAL_STEPS.length}`}
+          >
+            <button type="button" className="link-btn tutorial-skip" onClick={onSkip}>
+              Skip tutorial
+            </button>
+            {/* With the Spellbook open, the guide explains it; Next waits until it's closed. */}
+            {step.kind === 'info' && !step.noNext && !live.bookOpen && (
+              <button type="button" className="btn btn-primary tutorial-next" onClick={() => setStepIndex(stepAfterNext(stepIndex))}>
+                Next
+              </button>
+            )}
+          </TutorialGuide>
+        )
+      )}
+    </>
+  );
+}

@@ -19,6 +19,7 @@ interface MainMenuProps {
   progress: ProgressionSummary;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** Opens New run (a new player is first offered the tutorial, by the app). */
   onNewRun: () => void;
   onContinue: () => void;
   /** Opens the Vault: characters and dice to unlock with Essence. */

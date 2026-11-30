@@ -65,6 +65,8 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
               key={index}
               type="button"
               className={`choice${option.type === 'upgrade' ? ' choice-upgrade' : ''}`}
+              // The tutorial frames the cards that can be picked (not a heal at full HP).
+              data-tutorial={wasted ? undefined : `reward:${index}`}
               disabled={wasted}
               onClick={() => (option.type === 'repaint' ? setRepainting(index) : onChoose(index))}
             >
