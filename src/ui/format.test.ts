@@ -8,8 +8,8 @@ const config = defaultBattleConfig();
 
 describe('formatEvent', () => {
   it.each([
-    [{ type: 'rolled', colors: ['red', 'blue'], discarded: [] }, 'Rolled Red, Blue'],
-    [{ type: 'rolled', colors: ['red', 'blue'], discarded: ['blue'] }, 'Rolled Red, Blue (pool full, 1 lost)'],
+    [{ type: 'rolled', colors: ['red', 'blue'], faces: [0, 2], discarded: [] }, 'Rolled Red, Blue'],
+    [{ type: 'rolled', colors: ['red', 'blue'], faces: [0, 2], discarded: ['blue'] }, 'Rolled Red, Blue (pool full, 1 lost)'],
     [{ type: 'mixed', inputs: ['red', 'blue'], output: 'purple' }, 'Mixed Red + Blue → Purple'],
     [{ type: 'triggered', attackId: 'ember', target: 0 }, 'You used Ember'],
     [{ type: 'damaged', target: 'enemy', amount: 4, blocked: 2, source: 'attack' }, 'Ink Blob takes 4 damage (2 blocked)'],

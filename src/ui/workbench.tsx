@@ -27,7 +27,7 @@ export interface Workbench {
   chipClick: (handler: () => void) => () => void;
   /** Puts the lifted chip into a target (tap-to-place). */
   placeSelected: (target: StageTarget) => void;
-  /** Fills an empty spell slot: with the lifted chip, or else that color from the bowl (a drop or its mix), or else the pool. */
+  /** Fills an empty spell slot: with the lifted chip, or else that color from the bowl (a drop or its mix), or else the pool. A ready mix keeps its drop when the pool has a spare. */
   fillSlot: (attackId: string, color: Color) => void;
   /** Sends a staged chip back to the pool. */
   returnChip: (chip: number) => void;

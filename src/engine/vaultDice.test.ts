@@ -31,7 +31,7 @@ describe('rolling secondary colors (vault dice)', () => {
     const { config } = realBattle([alchemist, alchemist, alchemist]);
     const { state, events } = createBattle(config, sequenceRng([0, 0.2, 0.4]));
     expect(state.pool).toEqual(['purple', 'cyan', 'orange']);
-    expect(events).toContainEqual({ type: 'rolled', colors: ['purple', 'cyan', 'orange'], discarded: [] });
+    expect(events).toContainEqual({ type: 'rolled', colors: ['purple', 'cyan', 'orange'], faces: [0, 1, 2], discarded: [] });
   });
 
   it('rolls Pink, Frost, Crimson, Blight, Grey, and Gold faces too', () => {
@@ -46,7 +46,7 @@ describe('rolling secondary colors (vault dice)', () => {
     const cfg = testConfig({ maxPoolSize: 2, dice: [fixedDie('purple'), fixedDie('cyan'), fixedDie('orange')] });
     const { state, events } = createBattle(cfg, () => 0);
     expect(state.pool).toEqual(['purple', 'cyan']);
-    expect(events).toContainEqual({ type: 'rolled', colors: ['purple', 'cyan', 'orange'], discarded: ['orange'] });
+    expect(events).toContainEqual({ type: 'rolled', colors: ['purple', 'cyan', 'orange'], faces: [0, 0, 0], discarded: ['orange'] });
   });
 
   it('casts secondary-color spells with rolled colors, no mixing', () => {

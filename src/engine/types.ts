@@ -174,7 +174,8 @@ export type Target = 'player' | 'enemy';
 
 /** Events that happen to an enemy carry its index in `enemy`; events on the player leave it out. */
 export type BattleEvent =
-  | { type: 'rolled'; colors: readonly Color[]; discarded: readonly Color[] }
+  /** `faces` is the index of the face each die landed on, in the same order as `colors`. */
+  | { type: 'rolled'; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }

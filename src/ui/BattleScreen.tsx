@@ -49,6 +49,7 @@ import {
   bowlResult,
   carryStaging,
   EMPTY_STAGING,
+  keepSpells,
   place,
   remove,
   slotSource,
@@ -213,7 +214,6 @@ export function BattleScreen({
   const [unavailableOnly, setUnavailableOnly] = useState(false);
   const [hintedAttack, setHintedAttack] = useState<string | null>(null);
   const hintedPlan = !locked && hintedAttack ? spells.find((s) => s.attack.id === hintedAttack)?.plan : undefined;
-  const hintedChips = hintedPlan ? chipsForPlan(pool, hintedPlan) : [];
 
   const closeBook = useCallback(() => {
     setBookOpen(false);
@@ -231,7 +231,9 @@ export function BattleScreen({
     selected: null,
   });
   const fresh = stage.key === actionCount && samePool(stage.pool, pool);
-  const staging = fresh ? stage.staging : EMPTY_STAGING;
+  // A spell that drops out of reach (e.g. a mix took a color it needed) gives its staged colors back to the pool.
+  const reachable = useMemo(() => new Set(spells.filter((s) => s.status !== 'locked').map((s) => s.attack.id)), [spells]);
+  const staging = keepSpells(fresh ? stage.staging : EMPTY_STAGING, reachable);
   const selectedChip = fresh ? stage.selected : null;
   const setStaging = (next: Staging, selected: number | null = null) =>
     setStage({ key: actionCount, pool, staging: next, selected });
@@ -239,7 +241,10 @@ export function BattleScreen({
   const carryOver = (next: Staging, after: readonly Color[]) =>
     setStage({ key: actionCount + 1, pool: after, staging: next, selected: null });
   const staged = stagedIndices(staging);
-  const costs = useMemo(() => Object.fromEntries(config.attacks.map((a) => [a.id, a.cost])), [config.attacks]);
+  // Chips already on a spell's slots; a mix takes other chips of that color first.
+  const onSpells = new Set(Object.values(staging.spells).flat());
+  const hintedChips = hintedPlan ? chipsForPlan(pool, hintedPlan, onSpells) : [];
+  const costs =useMemo(() => Object.fromEntries(config.attacks.map((a) => [a.id, a.cost])), [config.attacks]);
 
   // A rejected drop shakes its target briefly.
   const [reject, setReject] = useState<{ target: string; n: number } | null>(null);
@@ -330,7 +335,7 @@ export function BattleScreen({
 
   /** Puts the chips a craftable spell's next mix needs into the bowl. */
   function prepareMix(plan: MixRecipe[]) {
-    const chips = chipsForPlan(pool, plan).slice(0, 2);
+    const chips = chipsForPlan(pool, plan, onSpells).slice(0, 2);
     let next = staging;
     for (const chip of [...staging.bowl, ...chips]) next = remove(next, chip);
     setStaging({ ...next, bowl: chips });
@@ -365,7 +370,7 @@ export function BattleScreen({
     fillSlot: (attackId, color) => {
       const target: StageTarget = { kind: 'spell', attackId };
       if (selectedChip !== null) return stageTo(selectedChip, target);
-      // The bowl first (a drop in it, or its mix), then the pool.
+      // The bowl first (a drop in it, or its mix), then the pool; a ready mix keeps its drop if the pool has a spare.
       const source = slotSource(staging, pool, color, config.recipes);
       if (source?.kind === 'chip') return stageTo(source.chip, target);
       if (source?.kind === 'mixed') return mixInto(target);

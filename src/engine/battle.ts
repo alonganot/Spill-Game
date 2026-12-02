@@ -1,6 +1,6 @@
 import { applyEffect, payBounty, silenceWasted } from './attacks';
 import { createCombatant, gainBlock, isDefeated, takeDamage } from './combat';
-import { rollDice } from './dice';
+import { rollFaces } from './dice';
 import { mixColors } from './mixing';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
@@ -266,12 +266,13 @@ function startPlayerTurn(
   config: BattleConfig,
   rng: Rng,
 ): { state: BattleState; events: BattleEvent[] } {
-  const rolled = rollDice(config.dice, rng);
+  const faces = rollFaces(config.dice, rng);
+  const rolled = faces.map((face, i) => config.dice[i]!.faces[face]!);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
   return {
     state: { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } },
-    events: [{ type: 'rolled', colors: rolled, discarded }],
+    events: [{ type: 'rolled', colors: rolled, faces, discarded }],
   };
 }
 
