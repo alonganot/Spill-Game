@@ -97,8 +97,8 @@ export const ATTACKS = {
     id: 'prism',
     name: 'Prism',
     cost: { purple: 1, cyan: 1, orange: 1 },
-    effects: [{ type: 'damage', amount: 20 }],
-    upgrade: { effects: [{ type: 'damage', amount: 20 }, { type: 'chill' }] },
+    effects: [{ type: 'damage', amount: 20 }, { type: 'block', amount: 20 }],
+    upgrade: { effects: [{ type: 'damage', amount: 20 }, { type: 'block', amount: 20 }, { type: 'chill' }] },
   },
 } as const satisfies Record<string, AttackDefinition>;
 

@@ -131,7 +131,7 @@ Each upgradable spell can be upgraded once per run to a `+` form with stronger n
 | Eclipse | Grey | 8 block, silence | 12 block, silence |
 | Plague Burst | Blight | 2 poison, ×2 poison | 3 poison, ×3 poison |
 | Frostbite | Frost | 5 dmg, chill | 7 dmg, chill |
-| Prism | Purple + Cyan + Orange | 20 dmg | 20 dmg, chill |
+| Prism | Purple + Cyan + Orange | 20 dmg, 20 block | 20 dmg, 20 block, chill |
 | Hex | Black | curse (one enemy) | curse (all enemies) |
 | Hush | Black + Blue | silence (one enemy) | silence (one enemy), no Silence Immunity afterwards |
 
