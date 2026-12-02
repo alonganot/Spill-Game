@@ -7,7 +7,7 @@ import { PixelDie } from './PixelDie';
 interface DiceRackProps {
   dice: readonly DieDefinition[];
   /** The roll to show, if the dice have rolled this fight. */
-  roll: { colors: readonly Color[] } | undefined;
+  roll: { colors: readonly Color[]; faces: readonly number[] } | undefined;
   /** How many of the rolled colors fit in the pool; the rest overflowed. */
   kept: number;
   /** Hidden while the dice are out on the roll stage. */
@@ -18,8 +18,8 @@ interface DiceRackProps {
 
 /**
  * The desktop dice: each die's rolled face big, with all six faces small
- * beside it. Faces of the rolled color stay bright (a roll only reports the
- * color, not which face landed).
+ * beside it. Only the face that landed stays bright, even when the die has
+ * other faces of the same color.
  */
 export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
   return (
@@ -33,6 +33,7 @@ export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
       <div className="dice-rack" ref={trayRef}>
         {dice.map((die, i) => {
           const result = roll?.colors[i];
+          const landed = roll?.faces[i];
           const overflowed = roll !== undefined && i >= kept;
           const label = `${die.name}: ${result ? `rolled ${COLOR_LABEL[result]}${overflowed ? ' (pool full)' : ''}` : 'not rolled yet'}. Faces: ${die.faces.map((f) => COLOR_LABEL[f]).join(', ')}`;
           return (
@@ -46,7 +47,7 @@ export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
               </span>
               <span className="rack-faces" aria-hidden="true">
                 {die.faces.map((face, j) => (
-                  <span key={j} className={`rack-face${result && face !== result ? ' rack-face-dim' : ''}`}>
+                  <span key={j} className={`rack-face${landed !== undefined && j !== landed ? ' rack-face-dim' : ''}`}>
                     <PixelDie color={face} size={16} />
                   </span>
                 ))}

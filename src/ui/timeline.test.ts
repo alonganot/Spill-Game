@@ -71,7 +71,7 @@ describe('buildTimeline', () => {
       { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'silence', stacks: 1 },
       { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'chill', stacks: 1 },
       { type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 } },
-      { type: 'rolled', colors: [], discarded: [] },
+      { type: 'rolled', colors: [], faces: [], discarded: [] },
     ];
     const after = { ...before, enemies: [{ ...before.enemies[0]!, silenceImmune: true, chilled: true }] };
     const flags = buildTimeline(before, events, after, STATUS_CONFIG).map((s) => {
@@ -140,7 +140,7 @@ describe('buildTimeline', () => {
     const after = { ...withVitals(before, 'player', before.player.hp - 2, 0), pool: ['red', 'blue', 'green'] as const };
     const events: BattleEvent[] = [
       { type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'poison' },
-      { type: 'rolled', colors: ['blue', 'green'], discarded: [] },
+      { type: 'rolled', colors: ['blue', 'green'], faces: [2, 4], discarded: [] },
     ];
     const steps = buildTimeline(before, events, { ...after, pool: [...after.pool] }, STATUS_CONFIG);
     expect(steps.map((s) => s.pool)).toEqual([['red'], ['red', 'blue', 'green']]);
@@ -150,7 +150,7 @@ describe('buildTimeline', () => {
 describe('beforeOpeningRoll', () => {
   it('removes only the rolled colors that made it into the pool', () => {
     const after = battle({ pool: ['red', 'red', 'blue'] });
-    const events: BattleEvent[] = [{ type: 'rolled', colors: ['red', 'blue', 'green'], discarded: ['green'] }];
+    const events: BattleEvent[] = [{ type: 'rolled', colors: ['red', 'blue', 'green'], faces: [0, 2, 4], discarded: ['green'] }];
     expect(beforeOpeningRoll(after, events).pool).toEqual(['red']);
   });
 

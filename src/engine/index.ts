@@ -1,6 +1,6 @@
 export * from './types';
 export { createSeededRng } from './rng';
-export { rollDie, rollDice } from './dice';
+export { rollDie, rollDice, rollFace, rollFaces } from './dice';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
 export { applyAction, attackHitDamage, createBattle, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';

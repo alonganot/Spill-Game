@@ -22,7 +22,7 @@ describe('createBattle', () => {
     expect(state).toMatchObject({ turn: 1, phase: 'player', pool: ['red', 'blue', 'green'] });
     expect(state.player).toMatchObject({ hp: 20, block: 0 });
     expect(state.enemies[0]).toMatchObject({ hp: 30, block: 0 });
-    expect(events).toEqual([{ type: 'rolled', colors: ['red', 'blue', 'green'], discarded: [] }]);
+    expect(events).toEqual([{ type: 'rolled', colors: ['red', 'blue', 'green'], faces: [0, 0, 0], discarded: [] }]);
   });
 
   it('can start the player below max HP (HP carried from earlier fights)', () => {
@@ -145,8 +145,8 @@ describe('end of turn', () => {
     expect(state.pool).toHaveLength(6);
     const third = act(state, { type: 'endTurn' });
     expect(third.state.pool).toHaveLength(6);
-    expect(third.events).toContainEqual({ type: 'rolled', colors: ['red', 'blue', 'green'], discarded: ['red', 'blue', 'green'] });
-    expect(events.at(-1)).toEqual({ type: 'rolled', colors: ['red', 'blue', 'green'], discarded: [] });
+    expect(third.events).toContainEqual({ type: 'rolled', colors: ['red', 'blue', 'green'], faces: [0, 0, 0], discarded: ['red', 'blue', 'green'] });
+    expect(events.at(-1)).toEqual({ type: 'rolled', colors: ['red', 'blue', 'green'], faces: [0, 0, 0], discarded: [] });
   });
 
   it('resolves in order: statuses, enemy action, next roll', () => {
