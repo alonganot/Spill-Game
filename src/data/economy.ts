@@ -20,10 +20,11 @@ export const ECONOMY: EconomyConfig = {
   // Paid per color still in the pool when a fight is won (RULES.md §4).
   leftoverColorGold: 1,
   interest: { step: INTEREST_GOLD_STEP, max: MAX_INTEREST_GOLD },
+  // Heal raised 6/10/14 -> 8/13/16 so it can compete with spending the gold on shop heals.
   rewards: {
-    normal: { gold: 20, heal: 6 },
-    elite: { gold: 34, heal: 10 },
-    boss: { gold: 42, heal: 14 },
+    normal: { gold: 20, heal: 8 },
+    elite: { gold: 34, heal: 13 },
+    boss: { gold: 42, heal: 16 },
   },
   upgradeRewardChance: 0.5,
   shop: {
