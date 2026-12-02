@@ -134,6 +134,18 @@ export function prune(staging: Staging, pool: readonly Color[]): Staging {
 }
 
 /**
+ * Drops the chips staged on spells not in `keep` (e.g. spells now out of
+ * reach), which sends them back to the pool. Same object when nothing drops.
+ */
+export function keepSpells(staging: Staging, keep: ReadonlySet<string>): Staging {
+  const ids = Object.keys(staging.spells);
+  if (ids.every((id) => keep.has(id))) return staging;
+  const spells: Record<string, readonly number[]> = {};
+  for (const id of ids) if (keep.has(id)) spells[id] = staging.spells[id]!;
+  return { bowl: staging.bowl, spells };
+}
+
+/**
  * Keeps what's staged after a Cast or Mix changes the pool, instead of
  * clearing it. `used` is what was just spent (the cast spell, or the bowl),
  * so its own staging goes; everything else follows its chips to their new

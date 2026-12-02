@@ -6,6 +6,7 @@ import {
   carryStaging,
   costSlots,
   EMPTY_STAGING,
+  keepSpells,
   missingColors,
   place,
   prune,
@@ -125,6 +126,34 @@ describe('moving chips', () => {
   it('rejects unknown chips and spells', () => {
     expect(place(EMPTY_STAGING, 99, { kind: 'bowl' }, pool, costs).ok).toBe(false);
     expect(place(EMPTY_STAGING, 0, { kind: 'spell', attackId: 'nope' }, pool, costs).ok).toBe(false);
+  });
+});
+
+describe('spells that drop out of reach', () => {
+  it('drops only the spells not kept, and leaves the bowl alone', () => {
+    const s: Staging = { bowl: [2], spells: { ember: [0], inferno: [3] } };
+    expect(keepSpells(s, new Set(['ember']))).toEqual({ bowl: [2], spells: { ember: [0] } });
+  });
+
+  it('returns the same staging when every spell is kept', () => {
+    const s: Staging = { bowl: [], spells: { ember: [0] } };
+    expect(keepSpells(s, new Set(['ember', 'steam']))).toBe(s);
+  });
+
+  it('gives a chip back to the pool once a mix leaves its spell unaffordable', () => {
+    // One red on Inferno (needs 2 red); mix the other red with blue onto Steam.
+    const before: Color[] = ['red', 'red', 'blue'];
+    const staged: Staging = { bowl: [1, 2], spells: { inferno: [0] } };
+    const mixed = mixColors(before, MIX_RECIPES, 'red', 'blue');
+    if (!mixed.ok) throw new Error('mix failed');
+    const carried = carryStaging(staged, before, { red: 1, blue: 1 }, mixed.pool, { kind: 'bowl' });
+    const withSteam: Staging = { ...carried, spells: { ...carried.spells, steam: [mixed.pool.length - 1] } };
+    expect(withSteam.spells.inferno).toHaveLength(1);
+    // Inferno can't be paid any more, so it's out of reach and its red comes back.
+    const reachable = new Set(Object.keys(costs).filter((id) => canAfford(mixed.pool, costs[id]!) || id === 'steam'));
+    const released = keepSpells(withSteam, reachable);
+    expect(released.spells.inferno).toBeUndefined();
+    expect([...stagedIndices(released)]).toEqual([mixed.pool.length - 1]);
   });
 });
 

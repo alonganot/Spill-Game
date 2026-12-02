@@ -49,6 +49,7 @@ import {
   bowlResult,
   carryStaging,
   EMPTY_STAGING,
+  keepSpells,
   place,
   remove,
   slotSource,
@@ -231,7 +232,9 @@ export function BattleScreen({
     selected: null,
   });
   const fresh = stage.key === actionCount && samePool(stage.pool, pool);
-  const staging = fresh ? stage.staging : EMPTY_STAGING;
+  // A spell that drops out of reach (e.g. a mix took a color it needed) gives its staged colors back to the pool.
+  const reachable = useMemo(() => new Set(spells.filter((s) => s.status !== 'locked').map((s) => s.attack.id)), [spells]);
+  const staging = keepSpells(fresh ? stage.staging : EMPTY_STAGING, reachable);
   const selectedChip = fresh ? stage.selected : null;
   const setStaging = (next: Staging, selected: number | null = null) =>
     setStage({ key: actionCount, pool, staging: next, selected });
