@@ -66,8 +66,15 @@ describe('where a tapped slot takes its paint from', () => {
   it("takes the bowl's mix when it makes that color", () => {
     const redBlue: Staging = { bowl: [0, 1], spells: {} };
     expect(slotSource(redBlue, pool, 'purple', MIX_RECIPES)).toEqual({ kind: 'mixed' });
-    // A drop of the color itself still wins over the mix.
-    expect(slotSource(redBlue, pool, 'red', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 0 });
+  });
+
+  it("leaves a ready mix alone when the pool has a spare of the slot's color", () => {
+    // Red + Blue is ready in the bowl; the pool's second red (index 3) is free.
+    const redBlue: Staging = { bowl: [0, 1], spells: {} };
+    expect(slotSource(redBlue, pool, 'red', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 3 });
+    // With that red already on a spell, the bowl's red is the only one left.
+    const spareTaken: Staging = { bowl: [0, 1], spells: { ember: [3] } };
+    expect(slotSource(spareTaken, pool, 'red', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 0 });
   });
 
   it('skips chips staged on spells, and finds nothing when the color is missing', () => {

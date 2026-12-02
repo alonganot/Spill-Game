@@ -17,6 +17,18 @@ describe('chipsForPlan', () => {
     expect(chipsForPlan(pool, plan)).toEqual([0, 1, 2, 3]);
   });
 
+  it('skips chips to avoid (e.g. staged on a spell) while another chip of that color is free', () => {
+    const pool = ['red', 'red', 'blue'] as const;
+    const plan = findMixPlan(pool, { purple: 1 }, MIX_RECIPES, MIX_HINT_MAX_MIXES)!;
+    expect(chipsForPlan(pool, plan, new Set([0]))).toEqual([1, 2]);
+  });
+
+  it('falls back to an avoided chip when it is the only one of that color', () => {
+    const pool = ['red', 'blue'] as const;
+    const plan = findMixPlan(pool, { purple: 1 }, MIX_RECIPES, MIX_HINT_MAX_MIXES)!;
+    expect(chipsForPlan(pool, plan, new Set([0]))).toEqual([0, 1]);
+  });
+
   it('is empty for a plan with no mixes', () => {
     expect(chipsForPlan(['red'], [])).toEqual([]);
   });

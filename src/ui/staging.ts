@@ -99,7 +99,8 @@ export function bowlResult(
 /**
  * Where a tapped empty slot of `color` takes its paint from: the Mixing Bowl
  * first (a drop in it, then the bowl's mixed result), then the first free pool
- * chip. Null when none of them has that color.
+ * chip. A drop that's part of a ready mix stays in the bowl when a free pool
+ * chip of that color can fill the slot instead. Null when none has that color.
  */
 export function slotSource(
   staging: Staging,
@@ -107,12 +108,12 @@ export function slotSource(
   color: Color,
   recipes: readonly MixRecipe[],
 ): { kind: 'chip'; chip: number } | { kind: 'mixed' } | null {
-  const inBowl = staging.bowl.find((i) => pool[i] === color);
-  if (inBowl !== undefined) return { kind: 'chip', chip: inBowl };
-  const bowl = bowlResult(staging, pool, recipes);
-  if (bowl.kind === 'mix' && bowl.recipe.output === color) return { kind: 'mixed' };
   const staged = stagedIndices(staging);
   const free = pool.findIndex((c, i) => c === color && !staged.has(i));
+  const bowl = bowlResult(staging, pool, recipes);
+  const inBowl = staging.bowl.find((i) => pool[i] === color);
+  if (inBowl !== undefined) return bowl.kind === 'mix' && free >= 0 ? { kind: 'chip', chip: free } : { kind: 'chip', chip: inBowl };
+  if (bowl.kind === 'mix' && bowl.recipe.output === color) return { kind: 'mixed' };
   return free >= 0 ? { kind: 'chip', chip: free } : null;
 }
 
