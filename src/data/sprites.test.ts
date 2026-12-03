@@ -59,12 +59,12 @@ describe('sprites', () => {
     }
   });
 
-  it('every character has a 16×16 hero sprite, and the Apprentice is the original hero', () => {
+  it('every character has a 22×22 hero sprite, like the enemies, and the Apprentice is the original hero', () => {
     expect(HERO_SPRITES.apprentice).toBe(HERO_SPRITE);
     for (const id of CHARACTER_ORDER) {
       const sheet = HERO_SPRITES[id];
-      expect(sheet.frames.idle, id).toHaveLength(16);
-      expect(sheet.frames.idle[0], id).toHaveLength(16);
+      expect(sheet.frames.idle, id).toHaveLength(22);
+      expect(sheet.frames.idle[0], id).toHaveLength(22);
     }
     // The new heroes look different from each other and from the Apprentice.
     const looks = new Set(CHARACTER_ORDER.map((id) => JSON.stringify([HERO_SPRITES[id].frames.idle, HERO_SPRITES[id].palette])));

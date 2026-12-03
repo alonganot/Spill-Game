@@ -26,9 +26,6 @@ export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
     <section className="dice-rack-section" aria-label="Your dice" data-tutorial="dice">
       <div className="section-head">
         <h3>Your dice</h3>
-        <span className="muted">
-          {dice.length} {dice.length === 1 ? 'die' : 'dice'}
-        </span>
       </div>
       <div className="dice-rack" ref={trayRef}>
         {dice.map((die, i) => {

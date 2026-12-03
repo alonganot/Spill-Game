@@ -6,7 +6,7 @@ This file is the visual source of truth for everything in `src/ui/` (CSS and com
 
 Spill is played at an **alchemist-painter's workbench floating in a cosmic nebula**. Two ideas run through every screen:
 
-- **Physical crafting tools.** Things you touch look like objects: stone and wood trays, an alchemical cauldron, glass potion vials, parchment spell cards, carved stone sockets, and a painter's palette with crystal wells. They have weight: recessed where things sit in them, raised where you press them.
+- **Physical crafting tools.** Things you touch look like objects: stone and wood trays, an alchemical cauldron, glass potion vials, parchment spell cards, carved stone sockets, and a painter's palette with paint wells. They have weight: recessed where things sit in them, raised where you press them.
 - **Cosmic magic.** Everything sits on deep space blue, in front of a pixel galaxy (dithered nebula, star field, spiral galaxies). Frames are **silver pixel-art borders set with cyan crystal gems** (the "Arcane crystal" finish). Paint is the only saturated thing on screen, and it glows when it is live (draggable, staged, ready to cast). Gold is kept for money (the gold counter, Gold paint).
 
 Rules of thumb:
@@ -120,13 +120,14 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
 - **Tokens** in `global.css`:
   - `--font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', Consolas, monospace;`
   - `--font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;`
-- **Where the pixel font goes:** headings (`h1`–`h3`, card titles, section heads), all numbers (HP, damage floats, gold, prices, dice counts, badges), intents and badges, tags (`Target`, `⚗ N mixes`, "hits all"), and every button.
+- **Where the pixel font goes:** headings (`h1`–`h3`, card titles, section heads), fighter and spell names, the logo, and buttons.
+- **Small labels use the bold body font, not the pixel font:** at label sizes Pixelify Sans blurs (3 reads as S, 0 as O), so the stage line, turn counter, gold, HP numbers, badges, intents, tags (`Target`, `⚗ N mixes`), the Battle log button, and the gold breakdown are `--font-body` at weight 700, with tabular numbers. HP numbers, the stage line, and intents get a hard 1px black text shadow so they stay crisp over the galaxy and the bars.
 - **Where the body font goes:** long running text: tooltips, the battle log, bowl notes, spell effect lines, settings hints, the Spellbook legend. These stay in a clean sans so dense text stays readable.
 - **Sharpness:**
   - Use sizes on Pixelify Sans' grid: `12px`, `14px`, `16px`, `20px`, `24px`, `32px`, `48px` (title). Don't use fractional `rem` values for pixel text.
   - `-webkit-font-smoothing: none` is **not** used (it breaks on some displays); rely on whole-pixel sizes instead.
   - Numbers use `font-variant-numeric: tabular-nums` so HP and gold don't jitter.
-- **Minimums:** 14px for any pixel-font label, 12px only for tiny badges with an icon; 16px for buttons. Phone-sized windows use the same sizes (no shrinking below the minimums).
+- **Minimums:** 16px for any pixel-font text (headings, names, buttons); smaller text uses the body font. Phone-sized windows use the same sizes (no shrinking below the minimums).
 - Text is not all-caps by default; short tags (`TARGET`, `ALL`) may be uppercase with `letter-spacing: 0.05em`.
 
 ## 4. Borders & Depth
@@ -174,7 +175,7 @@ Variants:
 
 ## 5. Battle Arena (left on desktop, top on phones)
 
-**Desktop proportions:** the battle screen is a fixed **50/50** two-column grid (`.run-screen.in-battle`): the arena on the left, the workbench on the right, both running the full window height, and neither changes size with the number of enemies. The top bar (☰, Spill, fight and act) sits **inside the top of the arena**, above the dice rack. Fighters scale with the window (`fighterPixel` in `BattleScreen.tsx`, 4×–14×) at one size for every fight, picked so the hero plus three crowd-sized enemies fit across and a lone enemy fits under the top bar and dice rack; the hero's column is only as wide as its sprite, and the hero and the enemies sit between equal spacers, so they're always centered in the arena and evenly spaced (the spacers shrink first when room is tight). During a fight, **gold** sits in the player's card beside their name and turn, above the HP bar (`.card-meta`), not in the top bar.
+**Desktop proportions:** the battle screen is a fixed **50/50** two-column grid (`.run-screen.in-battle`): the arena on the left, the workbench on the right, both running the full window height, and neither changes size with the number of enemies. The top bar (☰, Spill, fight and act) sits **inside the top of the arena**, above the dice rack. "Spill" is the main menu's pixel logo (`<BrandLogo />` in `components.tsx`: `TITLE_SPRITE` at 3px per pixel, with a 2px drop shadow and a 1.5vh top margin so it sits level with the top bar), not gradient text. A black fade (`.arena-shade-top`) runs from the arena's top edge down 32% of its height (92% black at the top, easing out to clear), dark enough that the top bar, "Your dice" and the dice read over the galaxy with no box behind them. Fighters scale with the window (`fighterPixel` in `BattleScreen.tsx`, 4×–14×) at one size for every fight, picked so the hero plus three crowd-sized enemies fit across and a lone enemy fits under the top bar and dice rack; the hero's column is only as wide as its sprite, and the hero and the enemies sit between equal spacers, so they're always centered in the arena and evenly spaced (the spacers shrink first when room is tight). During a fight, **gold** sits in the player's card beside their name and turn, above the HP bar (`.card-meta`), not in the top bar.
 
 - **Backdrop:** the generated pixel galaxy (`src/assets/ui/nebula.png`, Generated art below) covers the arena (`background-size: cover`, `image-rendering: pixelated`), with a few CSS cross-shaped sparkle stars on top that twinkle slowly (≥4s period, off under `prefers-reduced-motion`). No gradient seams: the sky runs behind the whole arena and the floor fades into it.
 - **Floor:** the generated stone tile (`floor-stone.png`) laid in perspective (`perspective` + `rotateX` on a wide layer, `.arena-floor`) over the bottom half of the arena. Its top edge fades out with a mask so there is no horizon line, and the bottom third darkens (`.arena-shade`, under the fighters and over the floor) so the plates, HP bars, and intents read clearly.
@@ -193,12 +194,12 @@ Each workbench section (Mixing bowl, Craftable spells, Color pool) is its own `.
 
 ### 6.1 Your dice (`DiceRack.tsx`, phone `.dice-tray`)
 - On desktop the dice rack is a strip across the **top of the arena**, above the fighters (grid area `dice`), not in the workbench. Phones keep the tray in the footer.
-- A recessed strip (`.px-recess`) with one chip per die: the rolled face big, the six faces small beside it, the unrolled ones dimmed (not hidden).
+- In the arena (PC), the dice stand straight on the dark top fade, with no box or border of their own (each die's steel edge frames it) and no dice count beside "Your dice": the rolled face big, the six faces small beside it, the unrolled ones dimmed (not hidden). On phones the footer `.dice-tray` stays a recessed strip.
 - **Dark dice:** the die sprite keeps its shape and paint drop, but its face is dark navy (`#1c2440`, bottom shade `#111830`) with a light steel edge (`#6d84a8`) in place of the old light face (`dieSheet` in `PixelDie.tsx`). The drop keeps its own dark outline.
 - Overflowed dice (pool full) look greyed and cracked; "away" dice (on the roll stage) leave an empty socket.
 
 ### 6.2 Mixing bowl (`MixingBowl` in `workbench.tsx`)
-- Two **cauldron** sprites (`CAULDRON_SPRITE` in `sprites.ts`) are the two slots (`.bowl-slot-wrap`): an empty one shows a dark pool; a filled one holds the paint drop over a pool of its color.
+- Two **cauldron** sprites (`CAULDRON_SPRITE` in `sprites.ts`, 18×15 at 4px: a round pot with an oval mouth seen from a little above, a neck under the rim, and a belly that bulges in the middle) are the two slots (`.bowl-slot-wrap`): an empty one shows a dark pool; a filled one holds the paint drop **inside** it, over a pool of its color. The drop sits between the `pot` frame and the `front` frame (only the near half of the rim and the belly, `.cauldron-front`), so the rim covers the bottom of the drop and it reads as sitting in the pot, not on top of it.
 - `+` between them, then `=` and a **potion flask** (`FLASK_SPRITE`): empty glass while waiting (there is no `?` box), filled with the new color and gently glowing on a valid mix (pulse off with reduced motion), and cracked on `✕` (no recipe). A filled flask stays draggable and tappable exactly as today.
 - The bowl note stays below in the body font. It never lists the recipes (those live in the Spellbook); when the bowl is empty it points there.
 
@@ -208,12 +209,14 @@ Each workbench section (Mixing bowl, Craftable spells, Color pool) is its own `.
 - **Cast** is a small button (§4.2). When every socket is full (`.attack-charged`) the card's border turns `--charged` and glows, and the Cast button lights up. With the Auto-cast setting on there's no Cast button: the spell casts itself as soon as its sockets fill.
 - **Area spells** (Splash, Miasma, Spore Cloud, anything with an `area` effect) carry a visible **"hits all" marker**: a small `--accent`-rimmed tag with a multi-target icon (e.g. three pips) and the text `ALL`, next to the spell name. The effect line keeps "dmg all".
 - **Silence warning** (`.attack-note` in `battle.css`): when the target is immune to Silence, a spell card that Silences shows a one-line note under its effects. A Silence-only spell (Hush) gets `.attack-note-blocked` (`🤐 Target is immune to Silence`, soft red) and its Cast button is disabled; a spell with other effects (Eclipse) gets a muted `Target is immune: no Silence` and can still be cast.
-- `⚗ N mixes` (`.attack-mix-tag`) is a small cauldron-icon tag; locked/dim spells look faded, with dark sockets and no glow.
+- **Needs a mix first** (`.attack-craftable`): the same dark crystal card with a dashed border (`--charged` mixed into `--spell`), never the old purple. Its `⚗ N mixes` tag (`.attack-mix-tag`) is a square `--charged` tag on a dark fill that fills solid `--charged` with `--ink` text on hover/focus; hovering it makes the drops it would mix pulse a cyan glow on the palette (still under reduced motion, as a steady glow). Locked/dim spells look faded, with dark sockets and no glow.
+- **Rows grow with their cards** (`grid-auto-rows: max-content` on the PC spell list), so with more spells than fit, the list scrolls and the sockets never spill out of a card.
 
 ### 6.4 Color pool (`.pool` in `BattleScreen.tsx`)
-- A **painter's palette** (`.pool-palette`): an SVG palette shape with a thumb hole, filled with the galaxy image and rimmed in `--frame`.
-- Each color is a paint drop standing on a small **crystal pedestal** in its own color (a hexagonal gem, lit on top). Draggable drops glow on hover/focus; the lifted drop glows `--accent` and lifts 2px; hinted drops (from a craftable spell) pulse their glow.
-- Empty places are dark dimples in the palette, so the pool's capacity is readable.
+- A **painter's palette** (`--palette-shape` mask on `.pool::before/::after`): an oval with a thumb notch cut into the upper right and a thumb hole beside it, like a real wooden palette. It keeps its own proportions (280:98, up to 480px wide, centered) rather than stretching across the panel. A raised silver rim (`--frame-light` → `--frame` → `--frame-dark`, a 4px drop shadow) runs around the galaxy image, which sits under a dark wash and a vignette so the paint colors read first.
+- The places (filled and free) form a **ring around the rim**, the way paint is dabbed around a palette: from the top, down the left, along the bottom, and up the right to just below the thumb notch. `rimSpots()` in `src/ui/paletteRim.ts` spaces them evenly by distance along the rim (not by angle, which bunches them at the oval's narrow end) and sets each chip's `--x`/`--y`. The middle of the palette stays clear.
+- Each color is a paint drop standing in a **puddle of its own paint** (an uneven oval in the drop's color with a wet highlight), as if dabbed onto the palette. Draggable drops glow on hover/focus; the lifted drop glows `--accent` and lifts 2px; hinted drops (from a spell that needs a mix) pulse a cyan glow.
+- Empty places are clean round wells pressed into the palette, so the pool's capacity is readable.
 - The drag ghost (`.drag-ghost`) is the drop with a strong glow and no well.
 
 ### 6.5 Footer
@@ -256,7 +259,7 @@ Every screen shares the same backdrop (nebula + stars, without the floor), frame
   - Reduced motion: no pulse, sweep, sheen, shake, fade, or bob; the holo keeps a static gradient and glow.
 - **Hero variants:** the selected character's hero sprite replaces the Apprentice in the battle arena and on the main menu's title scene. The five new sprites share the Apprentice's palette structure and size, so they sit on the same floor and frame.
 - **Dialogs and overlays** (`ConfirmDialog.tsx`, pause panel, tooltips): `.ornate-frame` panels over a `--bg-deep` scrim at ~70% opacity. Tooltips are small `--frame`-bordered panels with body-font text.
-- **Top bar** (`run.css` `.topbar`): a dark strip with a `--border` bottom rule; stage, HP, and gold in the pixel font. The gold counter (here and on the player card in a fight) is a focusable `Tip` that gives the interest the next win would pay.
+- **Top bar** (`run.css` `.topbar`): a dark strip with a `--border` bottom rule; the pixel logo (`<BrandLogo />`), then stage, HP, and gold in the pixel font. It's a three-column grid (`1fr auto 1fr`), so the stage line (Floor · Fight · Act) is always centered, whether or not there are stats on the right. The gold counter (here and on the player card in a fight) is a focusable `Tip` that gives the interest the next win would pay.
 
 ## 8. Pixel-Art Sprites
 

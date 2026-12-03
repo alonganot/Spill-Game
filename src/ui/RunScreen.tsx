@@ -8,6 +8,7 @@ import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
 import { ShopScreen } from './ShopScreen';
 import { interestTip } from './format';
+import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
 import { pendingMedal, type RunView } from './useRun';
@@ -100,7 +101,7 @@ export function RunScreen({
           <button type="button" className="icon-btn menu-btn" aria-label="Menu" onClick={onMenu}>
             ☰
           </button>
-          <span className="brand">Spill</span>
+          <BrandLogo />
         </span>
         <span className="stage">{stageLabel(run, view.floor)}</span>
         <span className="stats">

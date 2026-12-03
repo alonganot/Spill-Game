@@ -223,7 +223,7 @@ function CharacterCard({ character, unlocked, clearedFloors, buyable, affordable
       aria-label={`${character.name}${unlocked ? ', unlocked' : ', locked'}`}
     >
       <div className="character-sprite" aria-hidden="true">
-        <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={64} label="" />
+        <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
       </div>
       <div className="character-info">
         <div className="character-name-row">

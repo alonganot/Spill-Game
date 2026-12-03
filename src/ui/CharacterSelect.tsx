@@ -110,7 +110,7 @@ function HeroCarousel({
         {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
         <div className="carousel-hero" aria-live="polite">
           <div className="carousel-sprite bob bob-slow" aria-hidden="true">
-            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 192 : 128} label="" />
+            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 176 : 132} label="" />
           </div>
           <div className="character-name-row carousel-name-row">
             <h3 className="carousel-name">{hero.name}</h3>
@@ -151,7 +151,7 @@ function HeroCarousel({
 function SideHero({ character, side, onClick }: { character: CharacterDef; side: 'prev' | 'next'; onClick: () => void }) {
   return (
     <button type="button" className={`carousel-side ${side}`} tabIndex={-1} aria-hidden="true" onClick={onClick}>
-      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={56} label="" />
+      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
       <span className="carousel-side-name">{character.name}</span>
     </button>
   );

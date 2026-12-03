@@ -4,31 +4,38 @@
  * battle.css, run.css, and menu.css.
  */
 
-/* ---------- Type: the pixel font for headings, numbers, tags, and buttons (DESIGN.md §3) ---------- */
+/* ---------- Type: the pixel font for headings, names, and buttons (DESIGN.md §3) ---------- */
 
 h1,
 h2,
 h3,
 .btn,
 .brand,
-.stage,
-.stats,
 .section-head h3,
 .card h2,
+.attack-name,
+.book-btn,
+.result h2 {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.01em;
+}
+
+/* Small labels and numbers stay in the bold body font: at these sizes the pixel font
+   blurs (3 reads as S, 0 as O). */
+.stage,
+.stats,
 .card-meta,
+.turn,
 .hp-text,
 .badge,
 .intent,
 .target-tag,
-.attack-name,
 .attack-mix-tag,
-.book-btn,
 .log-toggle,
-.result h2,
-.gold-breakdown,
-.turn {
-  font-family: var(--font-pixel);
-  letter-spacing: 0.01em;
+.gold-breakdown {
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .hp-text,
@@ -37,6 +44,13 @@ h3,
 .badge,
 .gold-breakdown {
   font-variant-numeric: tabular-nums;
+}
+
+/* Text over the galaxy or a bar gets a hard 1px shadow, so it stays crisp on any color. */
+.hp-text,
+.stage,
+.intent {
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.85);
 }
 
 /* ---------- Tactile buttons (DESIGN.md §4.2) ---------- */
@@ -147,7 +161,15 @@ h3,
 
 /* ---------- Dice ---------- */
 
-.rack-die,
+/* The arena's dice stand on the dark top fade, with no box of their own: each die's
+   own steel edge frames it. */
+.rack-die {
+  padding: 2px 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
 .dice-tray {
   background: var(--recess);
   box-shadow: inset 0 var(--px) 0 #000, inset 0 calc(var(--px) * -1) 0 var(--stone-light);
@@ -281,6 +303,16 @@ h3,
   }
 
   /* Darkens the front of the floor so the plates, HP bars, and intents read. */
+  /* A dark fade from the top, so the top bar and the dice read over the galaxy without boxes. */
+  .arena-shade-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 32%;
+    background: linear-gradient(rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.4) 78%, transparent);
+  }
+
   .arena-shade {
     position: absolute;
     left: 0;
@@ -416,6 +448,9 @@ h3,
     min-height: 0;
     overflow-y: auto;
     align-content: start;
+    /* Each row as tall as its cards: in a list taller than its panel, auto rows would
+       shrink to the cards' min-height and push the cost sockets out of the cards. */
+    grid-auto-rows: max-content;
     padding: 2px;
   }
 }
@@ -438,7 +473,7 @@ h3,
 
 .cauldron {
   position: relative;
-  width: 64px;
+  width: 72px;
   height: 70px;
   display: grid;
   justify-items: center;
@@ -453,16 +488,26 @@ h3,
   pointer-events: none;
 }
 
-/* The drop (or the empty slot) sits in the cauldron's mouth. */
+/* The front lip and belly, over the drop, so the drop's lower part is inside the pot. */
+.cauldron-front {
+  z-index: 2;
+}
+
+/* The drop (or the empty slot) sits in the cauldron's mouth; a drop sinks in by about a fifth. */
 .bowl .cauldron .slot,
 .bowl .cauldron .chip.slot-chip {
   position: relative;
+  z-index: 1;
   width: 44px;
   height: 44px;
   border: none;
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+
+.bowl .cauldron .chip.slot-chip {
+  margin-top: 0;
 }
 
 .bowl .cauldron .slot.slot-empty:not(:disabled) {
@@ -561,23 +606,82 @@ h3,
   box-shadow: inset 0 -3px 0 rgb(0 40 60 / 0.35), 0 0 8px var(--charged);
 }
 
-.attack-mix-tag {
-  border-radius: 0;
+/* Needs a mix first: the same dark crystal card, its blue edge dashed, and a cyan
+   "⚗ 1 mix" tag (no purple left over from the old look). */
+.attack.attack-craftable {
+  border: 2px dashed color-mix(in srgb, var(--charged) 55%, var(--spell));
+  background: color-mix(in srgb, var(--recess) 80%, var(--surface));
 }
 
-/* ---------- Color pool: a galaxy painter's palette with drops on crystal pedestals ---------- */
+.attack-mix-tag {
+  border-radius: 0;
+  color: var(--charged);
+}
+
+button.attack-mix-tag {
+  padding: 3px 6px;
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--charged) 70%, transparent);
+  background: color-mix(in srgb, var(--charged) 12%, var(--recess));
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.35);
+}
+
+button.attack-mix-tag:hover:not(:disabled),
+button.attack-mix-tag:focus-visible {
+  color: var(--ink);
+  background: var(--charged);
+  border-color: var(--charged);
+}
+
+/* Drops a hovered mixable spell would use: a cyan pulse, not a purple box. */
+.chip.chip-hint {
+  border-color: var(--charged);
+  animation-name: hint-pulse-crystal;
+}
+
+.chip.chip-drop.chip-hint {
+  background: none;
+  animation: none;
+}
+
+.chip.chip-drop.chip-hint .paint-drop {
+  animation: hint-glow-crystal 0.9s ease-in-out infinite;
+}
+
+@keyframes hint-pulse-crystal {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--charged) 70%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--charged) 35%, transparent); }
+}
+
+@keyframes hint-glow-crystal {
+  0%, 100% { filter: drop-shadow(0 0 2px var(--charged)); }
+  50% { filter: drop-shadow(0 0 6px var(--charged)) drop-shadow(0 0 10px var(--charged)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip.chip-drop.chip-hint .paint-drop {
+    animation: none;
+    filter: drop-shadow(0 0 4px var(--charged));
+  }
+}
+
+/* ---------- Color pool: a painter's palette over a dark galaxy, a paint puddle under each drop ---------- */
 
 @media (min-width: 900px) {
+  /* The drops sit in a ring around the palette's rim, like paint dabbed around a real one:
+     from the top, down the left, along the bottom, and up the right to below the thumb notch. */
   .side-panel .pool {
     position: relative;
     isolation: isolate;
-    min-height: 118px;
-    padding: 14px 6% 16px 22%;
-    row-gap: 4px;
-    align-items: end;
+    display: block;
+    width: min(100%, 480px);
+    aspect-ratio: 280 / 98;
+    margin-inline: auto;
+    padding: 0;
   }
 
-  /* The palette: a silver rim (::before) around the galaxy board (::after), with a thumb hole. */
+  /* The palette: a raised silver rim (::before) around the galaxy board (::after), with the
+     thumb notch and thumb hole at the upper right. */
   .side-panel .pool::before,
   .side-panel .pool::after {
     content: '';
@@ -589,37 +693,56 @@ h3,
 
   .side-panel .pool::before {
     inset: 0;
-    background: var(--frame);
+    background: linear-gradient(var(--frame-light), var(--frame) 35%, var(--frame-dark));
+    filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.55));
   }
 
+  /* The galaxy stays, under a dark wash and a vignette so the paint reads first. */
   .side-panel .pool::after {
-    inset: 3px;
-    background: var(--bg-deep) url('../assets/ui/nebula.png') 50% 40% / 120% auto;
+    inset: 5px;
+    background:
+      radial-gradient(ellipse at 60% 45%, transparent 35%, rgb(2 3 10 / 0.7) 100%),
+      linear-gradient(rgb(4 5 14 / 0.62), rgb(4 5 14 / 0.62)),
+      var(--bg-deep) url('../assets/ui/nebula.png') 50% 40% / 120% auto;
     image-rendering: pixelated;
+    box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.6);
   }
 
+  /* Each chip is its own layer, so its puddle or well sits on the board, not under it. */
   .side-panel .pool .chip {
-    min-height: 46px;
-    position: relative;
+    /* --x and --y come from rimSpots() in paletteRim.ts. */
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    /* Centered on its puddle, which sits at the bottom of the chip. */
+    translate: -50% -62%;
+    z-index: 0;
+    width: 40px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
   }
 
-  /* A crystal pedestal under each drop, cut as a hexagon and lit on top. */
+  /* A puddle of the drop's own paint, as if dabbed on the palette, with a wet highlight. */
   .side-panel .pool .chip-drop::before {
     content: '';
     position: absolute;
     left: 50%;
-    bottom: 0;
-    width: 28px;
+    bottom: 1px;
+    width: 34px;
     height: 13px;
     translate: -50% 0;
     z-index: -1;
-    clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
-    background: linear-gradient(color-mix(in srgb, var(--chip, var(--frame)) 45%, #fff) 0 30%, color-mix(in srgb, var(--chip, var(--frame)) 70%, #000) 30%);
+    border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%;
+    background:
+      radial-gradient(ellipse 30% 35% at 32% 35%, rgb(255 255 255 / 0.45), transparent 70%),
+      color-mix(in srgb, var(--chip, var(--frame)) 85%, #000);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--chip, var(--frame)) 45%, #000);
   }
 
   .side-panel .pool .chip-drop .paint-drop {
-    margin-bottom: 9px;
-    filter: drop-shadow(0 0 4px var(--chip, transparent)) drop-shadow(0 2px 0 rgb(0 0 0 / 0.4));
+    margin-bottom: 7px;
+    filter: drop-shadow(0 0 4px var(--chip, transparent)) drop-shadow(0 2px 0 rgb(0 0 0 / 0.5));
   }
 
   .side-panel .pool .chip.chip-drop.chip-draggable:hover {
@@ -635,7 +758,7 @@ h3,
     filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 8px var(--accent));
   }
 
-  /* An empty place: a dark dimple in the palette. */
+  /* An empty place: a clean round well pressed into the palette. */
   .side-panel .pool .chip.chip-free {
     border: none;
     background: none;
@@ -646,18 +769,19 @@ h3,
     position: absolute;
     left: 50%;
     bottom: 2px;
-    width: 24px;
-    height: 11px;
+    width: 28px;
+    height: 12px;
     translate: -50% 0;
     border-radius: 50%;
-    background: #03040a;
-    box-shadow: inset 0 2px 0 #000, 0 1px 0 rgb(255 255 255 / 0.14);
+    background: #02030a;
+    box-shadow: inset 0 3px 0 #000, 0 1px 0 rgb(230 244 255 / 0.22);
   }
 }
 
 :root {
-  /* A painter's palette with a thumb hole at the lower left (DESIGN.md §6.4). */
-  --palette-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M12 52C2 18 76 2 150 4c74 2 122 22 120 52-2 30-48 42-100 38-34-3-44-16-70-10-34 8-80 4-88-32ZM44 70a12 10 0 1 0 0.1 0Z'/%3E%3C/svg%3E");
+  /* A painter's palette (DESIGN.md §6.4): an oval with a thumb notch cut into the upper
+     right and a thumb hole beside it. Drawn at 280×118 and flattened a little to the pool's 280:98. */
+  --palette-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 118' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M140 4C66 4 6 28 6 62c0 32 60 52 136 52 72 0 130-20 132-48 1-10-12-15-30-17-12-2-12-12 2-16 12-4 16-9 8-13C228 8 186 4 140 4ZM216 28a12 10 0 1 0-24 0a12 10 0 1 0 24 0Z'/%3E%3C/svg%3E");
 }
 
 /* ---------- End turn ---------- */
@@ -671,4 +795,33 @@ h3,
   .bowl-result.bowl-result-ready {
     animation: none;
   }
+}
+
+/* ---------- Top bar logo: the main menu's pixel logo, not gradient text ---------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  color: inherit;
+  line-height: 0;
+  /* Lowers the logo a little so it sits level with the top bar's text. */
+  margin-top: 1.5vh;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.6));
+}
+
+/* The stage line (Floor · Fight · Act) is centered in the top bar: two equal outer
+   columns hold the menu and logo on the left and the stats on the right. */
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.topbar .stage {
+  text-align: center;
+}
+
+.topbar .stats {
+  justify-self: end;
 }

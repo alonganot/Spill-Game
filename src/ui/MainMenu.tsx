@@ -47,7 +47,7 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
 
       <div className="title-scene" aria-hidden="true">
         <div className="bob bob-slow">
-          <PixelSprite sprite={heroSprite} frame="idle" size={64 * scale} label="" />
+          <PixelSprite sprite={heroSprite} frame="idle" size={88 * scale} label="" />
         </div>
         {SLIME && (
           <div className="bob">

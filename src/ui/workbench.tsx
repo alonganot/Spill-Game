@@ -136,13 +136,19 @@ export function MixingBowl() {
                   +
                 </span>
               )}
-              {/* Each slot is a cauldron: the drop sits in its mouth, over a pool of its color. */}
+              {/* Each slot is a cauldron: the drop sinks into its mouth, over a pool of its color,
+                  and the pot's front lip is drawn again over the drop's lower part. */}
               <span className="cauldron">
                 <span className="cauldron-pot" aria-hidden="true">
-                  <PixelSprite sprite={cauldronSheet(color)} frame="pot" size={64} label="" />
+                  <PixelSprite sprite={cauldronSheet(color)} frame="pot" size={72} label="" />
                 </span>
                 {chip !== undefined ? (
-                  <SlotChip chip={chip} where="the bowl" size={39} />
+                  <>
+                    <SlotChip chip={chip} where="the bowl" size={39} />
+                    <span className="cauldron-pot cauldron-front" aria-hidden="true">
+                      <PixelSprite sprite={cauldronSheet(color)} frame="front" size={72} label="" />
+                    </span>
+                  </>
                 ) : (
                   <button
                     type="button"
