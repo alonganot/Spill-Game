@@ -949,9 +949,14 @@ body::before {
   padding: 18px;
 }
 
-/* Reward cards: the icon in a recessed socket, a cyan glow on hover and focus. */
+/* Reward cards: a cyan glow on hover and focus. One that can't be picked (Heal at full HP)
+   keeps the quiet steel border, so it doesn't read as pickable. */
 .choice.ornate-frame {
   border-color: var(--frame);
+}
+
+.choice.ornate-frame:disabled {
+  border-color: var(--border);
 }
 
 .choice.ornate-frame:not(:disabled):hover,

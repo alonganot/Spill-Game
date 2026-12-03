@@ -32,6 +32,9 @@ const SLIME = enemySprite('puddleSlime');
 /** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
 export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
+  // The balance for the Vault button's spoken name and tooltip: the number without the ✦
+  // glyph, which some screen readers read as "four pointed star".
+  const essenceLabel = essence.toLocaleString('en-US');
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
   // Only the Windows app can close itself; a browser tab can't, so there's no Quit there.
@@ -74,8 +77,8 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
         <button
           type="button"
           className="btn btn-menu menu-btn-vault"
-          aria-label={`Vault, ${formatEssence(essence)} Essence`}
-          title={`${formatEssence(essence)} Essence`}
+          aria-label={`Vault, ${essenceLabel} Essence`}
+          title={`${essenceLabel} Essence`}
           onClick={onVault}
         >
           Vault <span className="menu-btn-note">{formatEssence(essence)}</span>

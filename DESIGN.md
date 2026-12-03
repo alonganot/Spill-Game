@@ -116,12 +116,12 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
 
 ## 3. Typography
 
-- **Pixel font:** [`Pixelify Sans`](https://fonts.google.com/specimen/Pixelify+Sans) (weights 400–700) from Google Fonts, loaded in `index.html` with `preconnect` and `display=swap`.
+- **Pixel font:** [`Pixelify Sans`](https://fonts.google.com/specimen/Pixelify+Sans) (variable, weights 400–700), bundled with the game from `@fontsource-variable/pixelify-sans` (SIL Open Font License) and imported in `src/main.tsx`, so it works offline and the game asks no outside server for it. Its family name is `Pixelify Sans Variable`.
 - **Tokens** in `global.css`:
-  - `--font-pixel: 'Spill Digits', 'Pixelify Sans', ui-monospace, 'Cascadia Mono', Consolas, monospace;`
+  - `--font-pixel: 'Spill Digits', 'Pixelify Sans Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;`
   - `--font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;`
 - **Where the pixel font goes:** headings (`h1`–`h3`, card titles, section heads), fighter and spell names, the logo, and buttons.
-- **Numbers never use the pixel font, anywhere.** `global.css` defines `Spill Digits`, an `@font-face` that covers only `0–9` (`unicode-range: U+0030-0039`) with the system font (`local()` Segoe UI / SF / Roboto / Arial, regular and bold). It comes first in `--font-pixel`, so prices on buttons (`45g`), counts in headings (`Your dice (2/3)`), and numbers in titles (`+20 gold`, `Heal 8 HP`) show their digits in the body font while the letters stay pixel.
+- **Numbers never use the pixel font, anywhere.** `global.css` defines `Spill Digits`, an `@font-face` that covers only `0–9` (`unicode-range: U+0030-0039`) with the system font (`local()` Segoe UI / SF / Roboto / Arial / DejaVu / Noto / Liberation, regular and bold), and the bundled Inter (`@fontsource-variable/inter`, latin) where none of those is installed. It comes first in `--font-pixel`, so prices on buttons (`45g`), counts in headings (`Your dice (2/3)`), and numbers in titles (`+20 gold`, `Heal 8 HP`) show their digits in the body font while the letters stay pixel.
 - **Small labels use the bold body font, not the pixel font:** at label sizes Pixelify Sans blurs (3 reads as S, 0 as O), so the stage line, turn counter, gold, HP numbers, badges, intents, tags (`Target`, `⚗ N mixes`), the Battle log button, and the gold breakdown are `--font-body` at weight 700, with tabular numbers. HP numbers, the stage line, and intents get a hard 1px black text shadow so they stay crisp over the galaxy and the bars.
 - **Where the body font goes:** long running text: tooltips, the battle log, bowl notes, spell effect lines, settings hints, the Spellbook legend. These stay in a clean sans so dense text stays readable.
 - **Sharpness:**
