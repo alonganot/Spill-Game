@@ -1,13 +1,13 @@
 # DESIGN.md — Spill Visual Design System: "Cosmic Paint Workshop"
 
-This file is the visual source of truth for everything in `src/ui/` (CSS and components), `index.html`, and any new UI pixel-art sprites in `src/data/sprites.ts`. Gameplay rules live in `RULES.md`; scope and progress live in `PLAN.md` (Milestone 9 is the rollout of this design).
+This file is the visual source of truth for everything in `src/ui/` (CSS and components), `index.html`, and any new UI pixel-art sprites in `src/data/sprites.ts`. Gameplay rules live in `RULES.md`; scope and progress live in `PLAN.md` (Milestone 11 is the rollout of this design). The battle screen's reference picture is `docs/design/m11-battle-reference.webp`; the game keeps its own layout and wears it in the **Arcane crystal** finish below.
 
 ## 1. Theme & Atmosphere
 
 Spill is played at an **alchemist-painter's workbench floating in a cosmic nebula**. Two ideas run through every screen:
 
 - **Physical crafting tools.** Things you touch look like objects: stone and wood trays, an alchemical cauldron, glass potion vials, parchment spell cards, carved stone sockets, and a painter's palette with crystal wells. They have weight: recessed where things sit in them, raised where you press them.
-- **Cosmic magic.** Everything sits on deep indigo/space-purple, with subtle nebula clouds and sparse starlight behind it. Frames are **antique bronze and gold pixel-art borders**. Paint is the only saturated thing on screen, and it glows when it is live (draggable, staged, ready to cast).
+- **Cosmic magic.** Everything sits on deep space blue, in front of a pixel galaxy (dithered nebula, star field, spiral galaxies). Frames are **silver pixel-art borders set with cyan crystal gems** (the "Arcane crystal" finish). Paint is the only saturated thing on screen, and it glows when it is live (draggable, staged, ready to cast). Gold is kept for money (the gold counter, Gold paint).
 
 Rules of thumb:
 - **Paint is the hero.** Surfaces stay dark and low-saturation so the paint colors (five base, eight mixed) always read first.
@@ -23,13 +23,13 @@ All colors are CSS custom properties on `:root` in `src/ui/global.css`. Componen
 
 | Token | Old value | New value | Use |
 |---|---|---|---|
-| `--bg` | `#14121a` | `#0f0d1a` | Page background, deepest space indigo. |
-| `--surface` | `#1f1c27` | `#16132a` | Panels, cards, the workbench. |
-| `--surface-2` | `#2a2635` | `#1c1830` | Raised elements inside panels, empty bars, chips' backing. |
-| `--border` | `#393446` | `#8c6d46` | Default frame: antique bronze. |
-| `--text` | `#f2eef8` | `#f3e6c8` | Body and heading text: warm parchment. |
-| `--muted` | `#9a93ab` | `#a89a80` | Secondary text, hints, captions: faded ink. |
-| `--accent` | `#f2c94c` | `#c89d54` | Bright gold: selection, focus, primary buttons, the target ring. |
+| `--bg` | `#14121a` | `#0a0c16` | Page background, deepest space blue. |
+| `--surface` | `#1f1c27` | `#0f1630` | Panels, cards, the workbench. |
+| `--surface-2` | `#2a2635` | `#141c34` | Raised elements inside panels, empty bars, chips' backing. |
+| `--border` | `#393446` | `#3e4a62` | Hairlines and quiet borders: dark steel. Frames use `--frame`. |
+| `--text` | `#f2eef8` | `#eaf4ff` | Body and heading text: frosted white. |
+| `--muted` | `#9a93ab` | `#8fa3bd` | Secondary text, hints, captions: misty steel. |
+| `--accent` | `#f2c94c` | `#6be6ff` | Crystal cyan: selection, focus, primary buttons, the target ring, Essence. |
 | `--hp` | `#4cc38a` | `#5ccf7e` | HP fill. |
 | `--hp-low` | `#e5484d` | `#e8484a` | HP fill at low HP. |
 | `--red` | `#e5484d` | `#ef4b4b` | Red paint (Fire). |
@@ -55,36 +55,33 @@ All colors are CSS custom properties on `:root` in `src/ui/global.css`. Componen
 | `--heal` | `#7dea9a` | `#7dea9a` | Heal float and glow. |
 | `--medal-bronze` … `--medal-chroma` | (Issue #26) | `#b07a45`, `#c9c3d8`, `var(--paint-gold)`, `#45c95a`, `#ff6ad5` | Floor medal tiers I–V: the numeral under a won medal and its soft drop-shadow glow (`--medal-color` per `.tier-N`). |
 
-The six original paint colors get a small boost in brightness and saturation so they still pop against indigo and bronze; hues stay the same so players' color memory carries over. The White/Black paints and their mixes (Milestone 8) were picked for the new palette already and keep their values.
+The six original paint colors get a small boost in brightness and saturation so they still pop against dark blue and silver; hues stay the same so players' color memory carries over. The White/Black paints and their mixes (Milestone 8) were picked for the new palette already and keep their values.
 
 ### 2.2 New tokens
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg-deep` | `#0a0814` | Far nebula edge, vignettes, the darkest recesses. |
-| `--surface-3` | `#241f3d` | Hover/active state of surfaces; the lit face of raised stone. |
-| `--recess` | `#0b0915` | Inside of trays, sockets, and wells (with an inset shadow). |
-| `--stone` | `#3a3550` | Stone tray and socket faces. |
-| `--stone-dark` | `#25213a` | Stone shadows and floor-tile grout. |
-| `--stone-light` | `#544d70` | Stone highlights, the top bevel of stone. |
-| `--wood` | `#4a3324` | Optional wood trim on the dice tray. |
-| `--gold` | `#c89d54` | Alias of `--accent` for frames (use `--accent` for state, `--gold` for decoration). |
-| `--gold-light` | `#f0cf86` | Top-left highlight pixels of gold frames; glints. |
-| `--bronze` | `#8c6d46` | Alias of `--border` for frames. |
-| `--bronze-dark` | `#5a4430` | Bottom/right shadow pixels of frames; button bevels. |
-| `--parchment` | `#e9d9b4` | Parchment fill (light cards, tags); text on dark parchment uses `--text`. |
-| `--parchment-dark` | `#2b2238` | Dark parchment card fill (spell cards). |
-| `--ink` | `#1a1426` | Text on light parchment and on gold buttons. |
-| `--nebula-1` | `#3b1f5e` | Nebula cloud, violet. |
-| `--nebula-2` | `#1f2f5e` | Nebula cloud, blue. |
-| `--nebula-3` | `#5e1f4a` | Nebula cloud, magenta (sparingly). |
-| `--star` | `#fff6dc` | Star pixels. |
-| `--block` | `#7fb2ff` | Block badges, block floats, the block glow (replaces ad-hoc blues). |
+| `--bg-deep` | `#05060c` | Far space, vignettes, the darkest recesses. |
+| `--surface-3` | `#1c2a4a` | Hover/active state of surfaces. |
+| `--recess` | `#070a14` | Inside of trays, sockets, and wells (with an inset shadow). |
+| `--stone` | `#3e4a62` | Stone faces: floor tiles, raised stone. |
+| `--stone-dark` | `#26304a` | Stone shadows and floor grout. |
+| `--stone-light` | `#56647a` | Stone highlights, the lit bottom edge of a recess. |
+| `--frame` | `#9fb3c8` | Silver frame border on every panel and the arena. |
+| `--frame-light` | `#e6f4ff` | The frame's highlight and the gems' rim. |
+| `--frame-dark` | `#1a2638` | The frame's dark outer and inner line. |
+| `--gem` | `#2ed3e6` | The cyan crystal gems at frame corners and HP bar ends. |
+| `--spell` | `#2e7fd3` | A spell card's border at rest. |
+| `--charged` | `#6be6ff` | A charged spell card's border and glow, its lit Cast button. |
+| `--end-light` / `--end-dark` | `#c8f6ff` / `#2eaed0` | The frosted cyan of End turn and every `.btn-primary`, top to bottom. |
+| `--ink` | `#06202a` | Text on cyan buttons and light tags. |
+| `--coin` | `#f2c94c` | Money: the gold counter, the Victory heading, gold totals. |
+| `--block` | `#7fb2ff` | Block badges, block floats, the block glow. |
 | `--poison` | `var(--green)` | Poison badges and intents. |
 | `--burn` | `var(--orange)` | Burn badges and intents. |
-| `--danger` | `#e8484a` | Attack intents, destructive buttons. |
+| `--danger` | `#e8484a` | Attack intents, destructive buttons, low HP. |
 | `--glow-size` | `6px` | Default glow radius; doubled on hover/drag. |
-| `--px` | `2px` | The UI "pixel": border and bevel thickness. `3px` on big desktop windows is allowed. |
+| `--px` | `2px` | The UI "pixel": border and bevel thickness. |
 
 ### 2.3 Glows
 
@@ -112,7 +109,7 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
 
 ### 2.5 Contrast
 
-- `--text` on `--surface`/`--parchment-dark` and `--ink` on `--accent`/`--parchment` must meet WCAG AA (4.5:1) for body text.
+- `--text` on `--surface` and `--ink` on `--accent`/`--end-dark` must meet WCAG AA (4.5:1) for body text.
 - `--muted` is for secondary text only and must still reach 4.5:1 on `--surface`.
 - Never put text directly on a nebula backdrop without a panel or a text shadow behind it.
 - Never rely on color alone: intents and badges keep their icons and numbers; spell slots keep their aria labels.
@@ -150,10 +147,10 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
   ```
 
   Because `clip-path` clips outer shadows and outlines, glows and focus rings on clipped elements go on a wrapper or use `inset` shadows / `outline-offset` inside the box.
-- **Frame utilities** (Task 1 creates them in `global.css`):
-  - `.px-frame` — bronze 2px border, stepped corners, `--surface` fill. Panels, cards, dialogs.
-  - `.px-frame-gold` — gold border with a `--gold-light` top-left highlight and `--bronze-dark` bottom-right shadow (two-tone `box-shadow: inset`). Important panels: the arena, the workbench, reward cards, dialogs.
-  - `.px-recess` — recessed tray/socket: `--recess` fill, `box-shadow: inset 0 var(--px) 0 var(--bg-deep), inset 0 calc(var(--px) * -1) 0 var(--stone-light)`, plus an inner dark inset. Dice tray, cost sockets, bowl slots, pool wells, empty HP bars.
+- **Frame utilities** (in `global.css`):
+  - `.ornate-frame` — the Arcane crystal frame: a 3px `--frame` border with a 1px `--frame-dark` line inside and out and a faint cyan halo, plus a `--gem` crystal (a 7px diamond with a `--frame-light` rim and a small glow) on each corner, drawn by `<FrameGems />` (`components.tsx`). The arena, every workbench panel, dialogs.
+  - `.px-frame` — a 2px `--border` frame, square corners, `--surface` fill. Plain cards and small panels.
+  - `.px-recess` — recessed tray/socket: `--recess` fill, `box-shadow: inset 0 var(--px) 0 #000, inset 0 calc(var(--px) * -1) 0 var(--stone-light)`. The dice strip, the bowl, empty HP bars.
   - `.px-raised` — raised stone: `--stone` fill, light top bevel, dark bottom bevel.
 
 ### 4.2 Tactile buttons
@@ -163,14 +160,14 @@ Interactive buttons look like chunky pressable blocks with a **3D bottom-border 
 | State | Look |
 |---|---|
 | Rest | Fill + a `4px` darker bottom edge (`box-shadow: inset 0 -4px 0 <dark>`) and a `--px` light top edge. |
-| Hover / focus-visible | Fill lightens one step; gold focus ring outside the frame (`outline: var(--px) solid var(--accent); outline-offset: 2px`). |
+| Hover / focus-visible | Fill lightens one step; cyan focus ring outside the frame (`outline: var(--px) solid var(--accent); outline-offset: 2px`). |
 | Active (pressed) | `transform: translateY(2px)`, bottom bevel shrinks to `2px`. |
 | Disabled | Flat (no bevel), desaturated, `opacity: 0.45`, `cursor: default`. No glow. |
 
 Variants:
-- `.btn-primary` (End turn, Continue, Buy, Pick): gold fill (`--accent`), `--ink` text, `--bronze-dark` bevel.
-- `.btn.attack-cast` (Cast): gold, compact (`min-height: 32px`), glows when the spell is charged.
-- `.btn-secondary` / `.btn-mix`: `--surface-3` fill, bronze frame, `--parchment` text.
+- `.btn-primary` (End turn, Continue, Buy, Pick): frosted cyan (`--end-light` → `--end-dark`), `--ink` text, a `--frame-dark` frame and a dark bottom bevel, with a soft cyan glow.
+- `.btn.attack-cast` (Cast): a small dark steel button at rest; `--charged` fill with `--ink` text and a glow when the spell is charged.
+- `.btn-secondary` / `.btn-mix`: `--surface-3` fill, `--frame` border, `--text` text.
 - `.btn-danger` / `.btn-menu-danger`: `--danger` fill, dark red bevel.
 - Icon buttons (☰, 📖 Spellbook, 📜 Battle log, ← Back): small stone blocks with the same bevel.
 - Touch targets stay at least 44×44px (the current 48px `min-height` for `.btn` stays; Cast keeps a 44px hit area via padding even when drawn smaller).
@@ -179,48 +176,48 @@ Variants:
 
 **Desktop proportions:** the battle screen is a fixed **50/50** two-column grid (`.run-screen.in-battle`): the arena on the left, the workbench on the right, both running the full window height, and neither changes size with the number of enemies. The top bar (☰, Spill, fight and act) sits **inside the top of the arena**, above the dice rack. Fighters scale with the window (`fighterPixel` in `BattleScreen.tsx`, 4×–14×) at one size for every fight, picked so the hero plus three crowd-sized enemies fit across and a lone enemy fits under the top bar and dice rack; the hero's column is only as wide as its sprite, and the hero and the enemies sit between equal spacers, so they're always centered in the arena and evenly spaced (the spacers shrink first when room is tight). During a fight, **gold** sits in the player's card beside their name and turn, above the HP bar (`.card-meta`), not in the top bar.
 
-- **Backdrop:** a cosmic starry sky. Layer, back to front: `--bg-deep` → soft nebula clouds (`radial-gradient`s of `--nebula-1/2/3` at 15–30% opacity) → sparse star pixels (a repeating background of 1–2px `--star` dots, or a small tiled pixel sprite). An optional slow twinkle (opacity, ≥4s period) is turned off under `prefers-reduced-motion`.
-- **Floor:** an ancient stone-tile floor along the bottom third of the arena: rows of `--stone`/`--stone-dark` tiles with 1px `--bg-deep` grout and a few `--stone-light` chips, slightly darker toward the back. The hero and every enemy stand on the floor (their sprite's feet line up with the tile row). Can be CSS gradients or a tiled code-drawn sprite.
-- **Fighters:** the hero on the left facing right; **1–3 enemies in a row** on the right (`.enemy-row`). Enemy cards lose their opaque card background in the arena: each enemy is the sprite on the floor plus a small gold-framed plate under or above it holding name, intent, badges, and HP.
-- **HP bars:** golden pixel frames (`.px-frame-gold`, stepped), a recessed `--recess` track, a flat `--hp` fill with a 1px lighter top line, and `--hp-low` under 30%. HP text (`12 / 30`) in the pixel font, centered, with a 1px `--ink` text shadow for legibility.
-- **Intents** (`.intent-attack`, `-block`, `-poison`, `-burn`): a pixel speech-bubble/banner above the enemy, framed in the intent's color (`--danger`, `--block`, `--poison`, `--burn`) on `--surface`, with the icon and number in the pixel font. They must pop: the brightest thing on the enemy plate after the sprite. A gentle 1-step bob is allowed (off with reduced motion). Multi-hit attacks show `6×2` style text.
+- **Backdrop:** the generated pixel galaxy (`src/assets/ui/nebula.png`, Generated art below) covers the arena (`background-size: cover`, `image-rendering: pixelated`), with a few CSS cross-shaped sparkle stars on top that twinkle slowly (≥4s period, off under `prefers-reduced-motion`). No gradient seams: the sky runs behind the whole arena and the floor fades into it.
+- **Floor:** the generated stone tile (`floor-stone.png`) laid in perspective (`perspective` + `rotateX` on a wide layer, `.arena-floor`) over the bottom half of the arena. Its top edge fades out with a mask so there is no horizon line, and the bottom third darkens (`.arena-shade`, under the fighters and over the floor) so the plates, HP bars, and intents read clearly.
+- **Fighters:** the hero on the left facing right; **1–3 enemies in a row** on the right (`.enemy-row`). Each stands **on** the floor, not at its edge: their feet sit inside the floor band, with a dark elliptical contact shadow under them (`.fighter-shadow`). Enemy cards lose their opaque card background: each enemy is the sprite on the floor with its name, intent, badges, and HP under it.
+- **HP bars:** a `--frame` silver border with a 1px `--frame-dark` line, a recessed `--recess` track, a flat `--hp` fill with a lighter top line (`--hp-low` under 30%; enemies' fill is `--danger`), and a small `--gem` diamond on each end. HP text (`12 / 30`) in the pixel font, centered, with a 1px dark text shadow.
+- **Intents** (`.intent-attack`, `-block`, `-poison`, `-burn`): a line under the enemy's name, in the intent's color (`--danger`, `--block`, `--poison`, `--burn`) with the icon and number in the pixel font, between two small `--gem` diamonds. They must pop: the brightest thing on the enemy plate after the sprite. Multi-hit attacks show `6×2` style text.
 - **Status badges** (`.badge-block`, `-poison`, `-burn`, and the enemy-only `-curse`, `-silence`, `-immune`, `-chill`): small square pixel gems with a colored frame, icon, and number. **Burn shows its stack count** (`🔥 2`) and gets brighter/hotter as stacks grow. Badges sit next to the HP bar, wrap onto a second row when there are many, and never cover the sprite.
 - **Changed intents:** a Silenced enemy's intent is struck through and dimmed with `🤐` (`.intent-skipped`); a Chilled enemy's attack shows its reduced numbers in `--chill` with `❄` (`.intent-chilled`).
-- **Targeting:** the selected enemy has a **gold pixel ring** on the floor under its feet (or around the sprite) with a soft gold glow, and a parchment **"Target" tag** (`.target-tag`) with `--ink` text. Hovering/focusing another living enemy shows a fainter ring. Defeated enemies are dimmed and can't be targeted; their ring and badges are hidden.
+- **Targeting:** the selected enemy has an `--accent` **crystal ring** on the floor under its feet with a soft cyan glow, and a **"Target" tag** (`.target-tag`, `--accent` fill, `--ink` text). Hovering/focusing another living enemy shows a fainter ring. Defeated enemies are dimmed and can't be targeted; their ring and badges are hidden.
 - **Feedback** (`fx.css`): floats use the pixel font with a 2px `--ink` outline; damage in `--danger`/white, block in `--block`, poison/burn in their colors. Paint bolts keep the paint color with a glow trail.
-- **Battle log and Spellbook buttons** in the arena use the icon-button style (§4.2).
+- **Battle log and Spellbook buttons:** small dark steel buttons with a `--frame` border (§4.2).
 
 ## 6. Workbench Panel (right on desktop, stacked under the arena on phones)
 
-The workbench is one `.px-frame-gold` panel. Sections keep their `section-head` headings in the pixel font with a thin bronze rule under them.
+Each workbench section (Mixing bowl, Craftable spells, Color pool) is its own `.ornate-frame` panel on `--surface`, its title on the left and a muted hint on the right ("Drag two colors in", the Spellbook button, "2 / 10"). End turn sits under them.
 
 ### 6.1 Your dice (`DiceRack.tsx`, phone `.dice-tray`)
 - On desktop the dice rack is a strip across the **top of the arena**, above the fighters (grid area `dice`), not in the workbench. Phones keep the tray in the footer.
-- A **recessed stone/wood tray** (`.px-recess` with a `--wood` rim) with one **inset socket** per die.
-- The rolled face sits big in its socket. The six small faces beside it are **gem-like indicators**: tiny faceted squares in the face color with a 1px highlight; faces that don't match the roll are dimmed (not hidden).
-- Overflowed dice (pool full) look greyed and cracked; "away" dice (on the roll stage) leave an empty glowing socket.
+- A recessed strip (`.px-recess`) with one chip per die: the rolled face big, the six faces small beside it, the unrolled ones dimmed (not hidden).
+- **Dark dice:** the die sprite keeps its shape and paint drop, but its face is dark navy (`#1c2440`, bottom shade `#111830`) with a light steel edge (`#6d84a8`) in place of the old light face (`dieSheet` in `PixelDie.tsx`). The drop keeps its own dark outline.
+- Overflowed dice (pool full) look greyed and cracked; "away" dice (on the roll stage) leave an empty socket.
 
 ### 6.2 Mixing bowl (`MixingBowl` in `workbench.tsx`)
-- A **pixel cauldron** sprite (new, in `sprites.ts`) holds the **two liquid slots** (`.bowl-slot-wrap`). Empty slots are dark recessed pools; a filled slot shows the paint as glowing liquid (the paint drop sits in a glowing pool of its color).
-- The `=` leads to a **potion vial** (new sprite) as the output. Empty vial: clear glass. `?`: waiting. `✕` (no recipe): a cracked/smoky vial. A valid mix fills the vial with the new color and it **glows and gently pulses** (pulse off with reduced motion); it stays draggable and tappable exactly as today.
+- Two **cauldron** sprites (`CAULDRON_SPRITE` in `sprites.ts`) are the two slots (`.bowl-slot-wrap`): an empty one shows a dark pool; a filled one holds the paint drop over a pool of its color.
+- `+` between them, then `=` and a **potion flask** (`FLASK_SPRITE`): empty glass while waiting (there is no `?` box), filled with the new color and gently glowing on a valid mix (pulse off with reduced motion), and cracked on `✕` (no recipe). A filled flask stays draggable and tappable exactly as today.
 - The bowl note stays below in the body font. It never lists the recipes (those live in the Spellbook); when the bowl is empty it points there.
 
 ### 6.3 Craftable spells (`SpellCard` in `Spellbook.tsx`, `.attacks`)
-- **Dark parchment cards** (`--parchment-dark` fill with a faint paper-grain texture, stepped corners) with an **element-tinted border**: the border takes the color of the spell's main cost color (set as a `--spell-color` custom property on the card).
-- **Cost sockets** (`.cost-slots .slot`): **carved stone sockets** (`.px-recess` on `--stone`) with a ring of the needed color (every one of the 13 colors has its `.slot-<color>` class; Black uses `--black-rim`) and a faded drop of that color inside (`.slot-ghost`), so the cost reads at a glance. On a card you can't cast yet, only the name, text, and Cast button dim; the sockets stay clear. When a paint drop fills a socket it **lights up**: the socket rim glows in that color.
-- **Cast** is a chunky gold tactile button (§4.2). When every socket is full (`.attack-charged`) the card's border brightens and the Cast button glows. With the Auto-cast setting on there's no Cast button: the spell casts itself as soon as its sockets fill.
-- **Area spells** (Splash, Miasma, Spore Cloud, anything with an `area` effect) carry a visible **"hits all" marker**: a small parchment tag with a multi-target icon (e.g. three pips) and the text `ALL`, next to the spell name. The effect line keeps "dmg all".
+- **Dark crystal cards:** `--recess`-dark fill, a 2px `--spell` border, square corners.
+- **Cost sockets** (`.cost-slots .slot`): round recessed sockets with a ring of the needed color (every one of the 13 colors has its `.slot-<color>` class; Black uses `--black-rim`) and a faded drop of that color inside (`.slot-ghost`), so the cost reads at a glance. On a card you can't cast yet, only the name, text, and Cast button dim; the sockets stay clear. When a paint drop fills a socket it **lights up**: the socket rim glows in that color.
+- **Cast** is a small button (§4.2). When every socket is full (`.attack-charged`) the card's border turns `--charged` and glows, and the Cast button lights up. With the Auto-cast setting on there's no Cast button: the spell casts itself as soon as its sockets fill.
+- **Area spells** (Splash, Miasma, Spore Cloud, anything with an `area` effect) carry a visible **"hits all" marker**: a small `--accent`-rimmed tag with a multi-target icon (e.g. three pips) and the text `ALL`, next to the spell name. The effect line keeps "dmg all".
 - **Silence warning** (`.attack-note` in `battle.css`): when the target is immune to Silence, a spell card that Silences shows a one-line note under its effects. A Silence-only spell (Hush) gets `.attack-note-blocked` (`🤐 Target is immune to Silence`, soft red) and its Cast button is disabled; a spell with other effects (Eclipse) gets a muted `Target is immune: no Silence` and can still be cast.
-- `⚗ N mixes` (`.attack-mix-tag`) is a small cauldron-icon tag; locked/dim spells look faded parchment with dark sockets and no glow.
+- `⚗ N mixes` (`.attack-mix-tag`) is a small cauldron-icon tag; locked/dim spells look faded, with dark sockets and no glow.
 
 ### 6.4 Color pool (`.pool` in `BattleScreen.tsx`)
-- A **cosmic painter's palette**: a dark palette shape (or a gold-framed board) with a 5×2 grid of **recessed crystal wells** (`.px-recess` with a faceted, faintly violet crystal rim).
-- Each color is a glowing paint drop sitting in a well. Draggable drops glow on hover/focus; the lifted chip (tap-to-place) glows gold and lifts 2px; hinted chips (from a craftable spell) pulse their glow.
-- Empty wells stay visible so the pool's capacity is readable.
+- A **painter's palette** (`.pool-palette`): an SVG palette shape with a thumb hole, filled with the galaxy image and rimmed in `--frame`.
+- Each color is a paint drop standing on a small **crystal pedestal** in its own color (a hexagonal gem, lit on top). Draggable drops glow on hover/focus; the lifted drop glows `--accent` and lifts 2px; hinted drops (from a craftable spell) pulse their glow.
+- Empty places are dark dimples in the palette, so the pool's capacity is readable.
 - The drag ghost (`.drag-ghost`) is the drop with a strong glow and no well.
 
 ### 6.5 Footer
-- End turn is the largest `.btn-primary` in the panel, gold with a deep bevel. During playback it is flat and disabled.
+- End turn is the largest `.btn-primary`, a frosted cyan bar across the bottom of the right column. During playback it is flat and disabled.
 
 ### 6.6 Chroma Aura (upgraded `+` spells, Milestone 9)
 An upgraded spell must read as empowered at a glance, in the Workbench, Spellbook, Reward and Shop previews, and tooltips. It uses CSS only: no shaders, no images.
@@ -237,17 +234,17 @@ An upgraded spell must read as empowered at a glance, in the Workbench, Spellboo
 
 Every screen shares the same backdrop (nebula + stars, without the floor), frames, buttons, and type:
 
-- **Main Menu** (`MainMenu.tsx`, `menu.css`): the title scene on the nebula with the stone floor under the hero and slime; menu buttons are stacked tactile buttons (New run is primary gold). In the Windows app a **Quit** button closes the game, last in the stack as a plain menu button; browsers don't show it.
-- **Reward cards** (`RewardScreen.tsx`, `run.css` `.choice`): three `.px-frame-gold` parchment cards; the icon sits in a recessed socket; hover/focus glows gold.
-- **Dice Shop** (`ShopScreen.tsx`): shop items are dark parchment rows/cards in bronze frames; prices in the pixel font with a gold coin glyph; Buy is primary; unaffordable items are flat and dim with their reason visible. With every dice slot full, a die's Buy button stays live with a "Swap a die" note and opens the **swap picker**: a confirm dialog showing the new die's faces, then your dice as selectable rows (`.swap-pick`, gold outline when picked), and **Replace · price**.
+- **Main Menu** (`MainMenu.tsx`, `menu.css`): the title scene on the nebula with the stone floor under the hero and slime; menu buttons are stacked tactile buttons (New run is the primary cyan). In the Windows app a **Quit** button closes the game, last in the stack as a plain menu button; browsers don't show it.
+- **Reward cards** (`RewardScreen.tsx`, `run.css` `.choice`): three `.ornate-frame` crystal cards; the icon sits in a recessed socket; hover/focus glows `--accent`.
+- **Dice Shop** (`ShopScreen.tsx`): shop items are dark rows/cards in `--frame` borders; prices in the pixel font with a gold coin glyph in `--coin`; Buy is primary; unaffordable items are flat and dim with their reason visible. With every dice slot full, a die's Buy button stays live with a "Swap a die" note and opens the **swap picker**: a confirm dialog showing the new die's faces, then your dice as selectable rows (`.swap-pick`, gold outline when picked), and **Replace · price**.
 - **Dice editor** (`DiceEditor.tsx`): faces sit in recessed stone sockets like the dice tray; color picks are glowing drops.
-- **Spellbook** (`Spellbook.tsx`): a large parchment-and-bronze sheet using the same spell cards, with every mix recipe listed under them as paint drops (`.recipe-list`). It takes the whole window height (24px margins on desktop); the title, the Unavailable-only toggle, and ✕ stay fixed at the top, and only the body (`.spellbook-body`: spells, mixes, legend) scrolls.
-- **Battle Log** (`BattleLog.tsx`): an aged scroll panel (`--parchment-dark`, bronze frame), body-font lines.
+- **Spellbook** (`Spellbook.tsx`): a large `.ornate-frame` sheet using the same spell cards, with every mix recipe listed under them as paint drops (`.recipe-list`). It takes the whole window height (24px margins on desktop); the title, the Unavailable-only toggle, and ✕ stay fixed at the top, and only the body (`.spellbook-body`: spells, mixes, legend) scrolls.
+- **Battle Log** (`BattleLog.tsx`): a dark panel in a `--frame` border, body-font lines.
 - **Settings** (`SettingsScreen.tsx`): grouped `.px-frame` panels; the seed in the pixel font in a recessed field; danger actions use `.btn-danger`. Two-way choices (Display: Windowed / Fullscreen, Spells: Cast button / Auto-cast) are a row of two buttons, the chosen one primary with `aria-pressed`, plus a one-line hint. Local dev builds (`import.meta.env.DEV`) add a last **Developer** group (`.dev-tools`, `DevTools.tsx`): the Essence balance, **+1,000 ✦**, and **Reset progress** (`.btn-menu-danger`); release builds never render it.
 - **Victory popup** (the battle's result overlay): after a non-seeded run's final fight, under the line about the win, the **Floor medal** it earns (`MedalAward` in `FloorMedals.tsx`, `.medal-award`): the tier medal at 50px beside "Gold medal earned!" in `--text` (the tier color is on the panel's frame and glow, since Bronze is too dim for body text) with an `--accent` **New** tag (or "Silver medal already earned" without the tag or glow), and "Floor N cleared with X" muted under it, in a panel tinted and outlined with the tier color. Then, a small gold list (`.gold-breakdown`): Victory gold, Unused paint (drops × gold, only when paint is left), Interest (`18g held → 3 × 1g`, only when there is any), and a ruled **Total** in gold.
-- **Run End** (`RunEndScreen.tsx`): a large gold-framed panel, Victory in gold / Defeat in `--danger`, stats in the pixel font. Below the stats, the Essence earned (a small breakdown like the Victory popup's gold list) and the new Essence total.
+- **Run End** (`RunEndScreen.tsx`): a large `.ornate-frame` panel, Victory in `--coin` / Defeat in `--danger`, stats in the pixel font. Below the stats, the Essence earned (a small breakdown like the Victory popup's gold list) and the new Essence total.
 - **Run setup: Floor picker** (`CharacterSelect.tsx`, Milestone 10.7): the New run screen (titled "New run") starts with a **Floor** section above the character carousel: a row of five square buttons, one per Floor (`.floor-btn`, the number large, then a `✓` in `--hp` when cleared or a 🔒 when locked; locked ones disabled and dimmed; the picked one framed in `--accent` like a selected character card, with `aria-pressed`). On phones the five buttons share the width (no sideways scroll at 375px). Under them a framed detail card (`.floor-detail`) for the picked Floor: its name (and a "Cleared" tag), description, enemy HP/damage multipliers, the Essence multiplier in `--accent`, the boss's name, and what its first clear unlocks with a paint drop (`.floor-unlock`, muted once done). The sticky footer reads **Start Floor N as X**. In the Vault, Healer/Demon cards and vault dice whose Floor is not cleared yet keep their dimmed look and show a disabled **Unlock · cost** with "Unlocks after clearing Floor N" as the reason. Multipliers are written `×1.25` (`formatMultiplier`).
-- **Run End first-clear banner** (`RunEndScreen.tsx`, `.floor-clear-banner`): after the first win on a Floor, a gold-framed, softly glowing panel under the summary: "New Floor unlocked!" (or "You climbed the whole tower!" on Floor 5), then "Floor N is open" and, for Floors 2–4, the paint drop with "White paint unlocked: …". A win shows "Floor N cleared!" as the heading; the Essence breakdown gets a "Floor N bonus (×M)" line when the multiplier isn't ×1. The run's top bar label starts with the Floor ("Floor 2 · Fight 4/15 · Act 1"). The main menu shows Floors cleared in the Completion tooltip (Progression below).
+- **Run End first-clear banner** (`RunEndScreen.tsx`, `.floor-clear-banner`): after the first win on a Floor, an `.ornate-frame`, softly glowing panel under the summary: "New Floor unlocked!" (or "You climbed the whole tower!" on Floor 5), then "Floor N is open" and, for Floors 2–4, the paint drop with "White paint unlocked: …". A win shows "Floor N cleared!" as the heading; the Essence breakdown gets a "Floor N bonus (×M)" line when the multiplier isn't ×1. The run's top bar label starts with the Floor ("Floor 2 · Fight 4/15 · Act 1"). The main menu shows Floors cleared in the Completion tooltip (Progression below).
 - **New run: character carousel** (`CharacterSelect.tsx`, Issue #15): under the Floor picker, one framed panel (`.hero-carousel`) shows the selected character big in the middle (the idle hero sprite at 128px, 192px on desktop, gently bobbing), its name in a larger heading with ❤ max HP, an "N / M" count, then its description and starting dice (`DieFaces` rows) centered below. Only unlocked characters are in it. ◀ ▶ buttons (`.carousel-arrow`, 44px, focusable, labelled with the character they go to) sit at the sides and wrap around; between them and the middle hero the previous and next heroes show small (56px) and dimmed/greyed (`.carousel-side`, clickable, hidden below 480px wide). With one character the arrows and neighbors are left out. Switching selects the character for good. A muted line under it says how many characters are left to unlock, with a text-styled **Vault** button (`.link-btn`) that opens the Vault. ← Back returns to the menu.
 - **Vault** (`VaultScreen.tsx`, Issue #15): a main menu button (**Vault**, with the Essence balance in `--accent` beside its label, `.menu-btn-note`) opens it; the New run screen links to it. Header like Character Select (← Back, "Vault", Essence balance). Two sections under plain headings (`.vault-title`): **Characters** (the three tier groups of character cards; an owned card shows an "Unlocked" tag instead of Select) and **Dice** (a muted note, then one card per vault die in the same card grid: "Name Die", the shop price `🪙 60g in shop` muted at the right, the six faces as `DieFaces` with a `dieTip` tooltip, the description, and the same **Unlock · cost** button or "Unlocked" tag). Locked dice dim only the description; their faces stay at full color so the paints read. Character cards are the old Character Select cards: hero sprite, the name, the max HP, the starting dice as small `DieFaces` rows, a one-line description, and an unlock button in the Essence cost (`.btn-buy` style, **Unlock · cost**, disabled when the balance is short). Locked cards are dimmed with their cost visible. Tier headings use the pixel font. Unlocking asks first in a confirm dialog. Each tier group and the Dice section is **one row** (`VaultRow`, `.vault-row`): three cards at a time on desktop, one on phones, with ◀ ▶ (`.carousel-arrow` style, 44px, `aria-label` "Previous/Next in <group>") at its sides that move it one card at a time and wrap around endlessly (both always available; after the last card comes the first), and a muted "N / T" count under it (the leftmost card's position). A group that fits (the Starter) shows no arrows; its cards keep the same width as a paged row's and sit centered. Cards in a row stack sprite on top, phones included, so a card fits between the arrows at 375px. Essence is written with the `✦` glyph (`formatEssence`, e.g. `1,250 ✦`) in `--accent`. The main menu shows the Essence balance under the buttons and the Completion bar in its top-right corner. A seeded run's Run End shows "Seeded run: no Essence" instead of the breakdown. Classes: `.character-card` (`.selected`, `.locked`), `.essence-balance`, `.menu-essence`, `.essence-earned` in `menu.css`.
 - **Progression (Issue #26):** in the main menu's **top-right corner** (`.menu-progress`, 168px wide, right-aligned; pinned 16px/20px from the corner, or on a short phone-width window under 700px tall the menu's first row so it never covers the logo; after the buttons in tab order), **Completion N% (done/total)** with the percent in `--accent`, over a 10px recessed bar (`.progress-track`, `.progress-bar`: `--bg` well, 2px `--border` frame, inner shadow) whose fill runs gold → `--accent` → Chroma magenta → cyan with a soft gold glow; at 100% the fill is the full `--chroma-gradient`. The whole track is a focusable `Tip` with the breakdown (Floors cleared · Characters unlocked · Dice unlocked · Medals earned) and has `role="progressbar"`. Every character shows **five Floor medals** (`CharacterFloorMedals` in `FloorMedals.tsx`, `.floor-medals`) in a row, each a small 8×10 pixel medal (a short ribbon over a round face) with a small, regular-weight roman numeral under it, 3px apart: won ones in their tier palette (I Bronze, II Silver, III Gold, IV Cosmic Emerald, V Prismatic) with a faint 2px glow in the tier color, the rest as thin empty rings with the numeral in plain `--muted` (no extra dimming, so it keeps 4.5:1). Each medal has a hover/tap `Tip` ("Cleared Floor 3 with Warrior" / "Floor 4 not yet cleared with Warrior"). The medal row is `aria-hidden` and not focusable; screen readers get one hidden sentence instead (`medalSummary`: "Warrior medals: Floors 1, 2, 3 cleared, 2 to go"), since the carousel and Vault rows are live regions that would otherwise read all five tips on every ◀ ▶. They sit under the name row: centered and 30px tall (20px on phones) on the New run carousel, left-aligned at 20px on Vault cards (dimmed with the rest of a locked card).
@@ -258,16 +255,24 @@ Every screen shares the same backdrop (nebula + stars, without the floor), frame
   - An explain-only step that follows an action (the opening roll, the end-turn recap) keeps its bubble hidden until the beats finish, so the guide never describes what hasn't played yet. A tap on the dim retorts on click, not on press, so a phone swipe to scroll doesn't. The bubble docks using its measured height. **Skip tutorial** is a text link with a 44×44px touch target. Escape leaves through Skip from anywhere in the tutorial (the result popup and closing words included), except that an open Spellbook or dialog (the shop's Swap a die, Targeted, and Draft pickers) handles it first. The bubble re-picks its corner once the page stops scrolling (not on every scroll event, nor for the battle log or Spellbook scrolling inside). An action refused by the game (e.g. not enough gold) shows the run's error text as the guide's retort ("Tsk. Not enough gold.").
   - Reduced motion: no pulse, sweep, sheen, shake, fade, or bob; the holo keeps a static gradient and glow.
 - **Hero variants:** the selected character's hero sprite replaces the Apprentice in the battle arena and on the main menu's title scene. The five new sprites share the Apprentice's palette structure and size, so they sit on the same floor and frame.
-- **Dialogs and overlays** (`ConfirmDialog.tsx`, pause panel, tooltips): gold-framed panels over a `--bg-deep` scrim at ~70% opacity. Tooltips are small bronze-framed panels with body-font text.
-- **Top bar** (`run.css` `.topbar`): a dark strip with a bronze bottom rule; stage, HP, and gold in the pixel font. The gold counter (here and on the player card in a fight) is a focusable `Tip` that gives the interest the next win would pay.
+- **Dialogs and overlays** (`ConfirmDialog.tsx`, pause panel, tooltips): `.ornate-frame` panels over a `--bg-deep` scrim at ~70% opacity. Tooltips are small `--frame`-bordered panels with body-font text.
+- **Top bar** (`run.css` `.topbar`): a dark strip with a `--border` bottom rule; stage, HP, and gold in the pixel font. The gold counter (here and on the player card in a fight) is a focusable `Tip` that gives the interest the next win would pay.
 
 ## 8. Pixel-Art Sprites
 
-- Sprites stay **code-drawn pixel grids** in `src/data/sprites.ts` (or beside their component, like `DROP_ROWS` in `PaintDrop.tsx`, the game's one 12×12 paint drop, also used on the dice faces), rendered by `PixelSprite`. No image files, no external sprite sheets.
+- Gameplay sprites stay **code-drawn pixel grids** in `src/data/sprites.ts` (or beside their component, like `DROP_ROWS` in `PaintDrop.tsx`, the game's one 12×12 paint drop, also used on the dice faces), rendered by `PixelSprite`.
+- **Heroes match the enemies' style:** 22×22 grids drawn at the same pixel scale as the enemies, with the same dark outline, a base/light/dark shade per material, and white eyes with dark pupils. They carry more detail than the old 16×16 heroes (hat band, hair, belt, paint stains, a two-pixel brush or weapon).
 - Every frame in a sheet is a rectangle of the same size (`src/data/sprites.test.ts` checks this); add new sheets to that test.
-- New UI sprites for this theme: **cauldron**, **potion vial** (empty / filled / cracked), **target ring**, **area ("hits all") icon**, **coin**, intent/badge icons where emoji read poorly, and optional floor-tile and star tiles.
-- Palettes use the values in §2. Outlines use `--bg`'s value. Fill colors that depend on paint (vial liquid, socket glow) are passed in at render time, as `dropPalette` does.
+- UI sprites for this theme: **cauldron**, **potion flask** (empty / filled / cracked), and optional icons where emoji read poorly.
+- Palettes use the values in §2. Outlines use a near-black. Fill colors that depend on paint (flask liquid, cauldron pool) are passed in at render time, as `dropPalette` does.
 - Scale by whole pixels only. Desktop fighters scale with the window, 4× to 14× (`fighterPixel`, §5); UI sprites pick a fixed whole-pixel scale per breakpoint.
+
+### 8.1 Generated art
+
+Textures too big to draw as grids come from `scripts/gen-art.mjs` (`npm run art`), a seeded generator whose PNGs are committed in `src/assets/ui/` and imported through Vite:
+- `nebula.png` (140×160): value-noise nebula in a 7-step dark-blue/violet palette with 4×4 ordered dithering, a sprinkle of star pixels, and three small spiral galaxies. The arena's sky and the color pool's palette fill.
+- `floor-stone.png` (48×36): a 3×3 block of stone tiles with dark grout, a lit top edge, and a few chips.
+- They render with `image-rendering: pixelated`. The generator is deterministic; `scripts/art.test.ts` checks that the committed files match what it makes, so re-run `npm run art` after changing it.
 
 ## 9. Motion
 
