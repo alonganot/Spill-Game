@@ -1,3 +1,20 @@
+/* Numbers never use the pixel font (it blurs digits: 3 reads as S, 0 as O). This face covers
+   only the digits 0–9 with the system font, and comes first in --font-pixel, so every pixel-font
+   title, button, and price shows its numbers in the body font. */
+@font-face {
+  font-family: 'Spill Digits';
+  font-weight: 400;
+  src: local('Segoe UI'), local('SegoeUI'), local('.SFNSText-Regular'), local('SF Pro Text'), local('Roboto'), local('Helvetica Neue'), local('Arial');
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: 'Spill Digits';
+  font-weight: 500 900;
+  src: local('Segoe UI Bold'), local('SegoeUI-Bold'), local('.SFNSText-Bold'), local('SF Pro Text Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Neue Bold'), local('Arial Bold'), local('Arial-BoldMT');
+  unicode-range: U+0030-0039;
+}
+
 :root {
   color-scheme: dark;
   font-family: var(--font-body);
@@ -74,7 +91,7 @@
   --danger: #e8484a;
   --glow-size: 6px;
   --px: 2px;
-  --font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-pixel: 'Spill Digits', 'Pixelify Sans', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);

@@ -283,6 +283,13 @@ h3,
     z-index: 1;
   }
 
+  /* The enemy row is display: contents, so its cards are the arena's real children and need
+     the same lift; without it their name and status badges paint under the backdrop. */
+  .run-screen.in-battle .arena > .enemy-row > .enemy {
+    position: relative;
+    z-index: 1;
+  }
+
   .run-screen.in-battle .arena > .battle-log {
     z-index: 6;
   }
@@ -824,4 +831,202 @@ button.attack-mix-tag:focus-visible {
 
 .topbar .stats {
   justify-self: end;
+}
+
+/* ======================= Secondary screens (DESIGN.md §7) ======================= */
+
+/* Every screen sits on the galaxy (without the floor), under a dark wash so text reads.
+   A fixed layer behind the page, so it never scrolls or tiles. The battle arena draws
+   its own sky over it. */
+/* The page's own color stays on <html>; <body> is see-through so the layer shows. */
+body {
+  background: transparent;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(3 4 10 / 0.6) 100%),
+    linear-gradient(rgb(6 8 18 / 0.72), rgb(6 8 18 / 0.86)),
+    var(--bg) url('../assets/ui/nebula.png') 50% 40% / cover no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* ---------- Panels and cards: dark crystal in a silver-steel border ---------- */
+
+.shop-item,
+.die-row,
+.character-card,
+.floor-btn,
+.floor-detail,
+.log-panel,
+.carousel-arrow,
+.toggle {
+  border-radius: 0;
+}
+
+.shop-item,
+.die-row,
+.character-card,
+.floor-detail,
+.settings-group,
+.editor {
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.settings-group,
+.editor {
+  padding: 12px;
+}
+
+/* Picked things glow cyan instead of the old outline. */
+.character-card.selected,
+.floor-btn.selected,
+.die-row.selected,
+.swap-pick.selected {
+  border-color: var(--charged);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 45%, transparent);
+}
+
+.floor-btn {
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 94%, transparent);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), inset 0 2px 0 rgb(255 255 255 / 0.06);
+}
+
+.carousel-arrow {
+  border: 2px solid var(--frame);
+  background: var(--surface-3);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+}
+
+.carousel-arrow:hover:not(:disabled) {
+  border-color: var(--frame-light);
+  filter: brightness(1.12);
+}
+
+/* ---------- Ornate panels: reward cards, Run End, dialogs, Spellbook, the hero carousel ---------- */
+
+.choice.ornate-frame,
+.run-end.ornate-frame,
+.result.ornate-frame,
+.hero-carousel.ornate-frame,
+.spellbook.ornate-frame {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+.run-end.ornate-frame {
+  padding: 18px;
+}
+
+/* Reward cards: the icon in a recessed socket, a cyan glow on hover and focus. */
+.choice.ornate-frame {
+  border-color: var(--frame);
+}
+
+.choice.ornate-frame:not(:disabled):hover,
+.choice.ornate-frame:focus-visible {
+  border-color: var(--frame-light);
+  box-shadow:
+    inset 0 0 0 1px var(--frame-dark),
+    0 0 0 1px var(--frame-dark),
+    0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* The reward's icon stands on its own, centered over the title, with no socket behind it. */
+.choice-icon {
+  display: block;
+  align-self: center;
+  margin-inline: auto;
+  line-height: 1;
+  text-align: center;
+}
+
+.choice-title {
+  font-family: var(--font-pixel);
+}
+
+/* .ornate-frame sets position: relative; the Spellbook is a fixed sheet over the screen and stays one. */
+.spellbook.ornate-frame {
+  position: fixed;
+}
+
+/* The Spellbook clips its edges (it slides up), so its gems sit just inside the corners. */
+.spellbook.ornate-frame .frame-gem-tl { top: 4px; left: 4px; }
+.spellbook.ornate-frame .frame-gem-tr { top: 4px; right: 4px; }
+.spellbook.ornate-frame .frame-gem-bl { bottom: 4px; left: 4px; }
+.spellbook.ornate-frame .frame-gem-br { bottom: 4px; right: 4px; }
+
+/* Overlays dim to the deep background, not a flat grey. */
+.overlay {
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
+}
+
+/* ---------- Dice editor and shop: faces on light tiles, a shade above the panel, no shadow ---------- */
+
+.face,
+button.face {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+button.face.face-drop {
+  border: 1px solid color-mix(in srgb, var(--frame) 22%, transparent);
+  background: color-mix(in srgb, var(--frame) 8%, transparent);
+}
+
+button.face.face-drop:hover {
+  background: color-mix(in srgb, var(--frame) 16%, transparent);
+}
+
+button.face.selected,
+.face.selected {
+  border-color: var(--charged);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 50%, transparent);
+}
+
+/* ---------- Main menu: the title scene stands on a patch of the arena's stone floor ---------- */
+
+.title-scene {
+  position: relative;
+  border-bottom: none;
+  padding-bottom: 30px;
+}
+
+/* The floor: the arena's stone tiles laid in the same perspective, shaded like the arena's
+   front, and faded into the galaxy on every side, so there is no strip or hard edge. */
+.title-scene::after {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  bottom: 0;
+  height: 84px;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(4 5 12 / 0), rgb(4 5 12 / 0.35)),
+    url('../assets/ui/floor-stone.png') 0 0 / 96px 72px repeat;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  transform: perspective(240px) rotateX(55deg);
+  -webkit-mask-image: radial-gradient(ellipse 42% 100% at 50% 100%, #000 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 42% 100% at 50% 100%, #000 45%, transparent 100%);
+}
+
+/* The Spellbook's toggle and the log panel follow the square crystal look. */
+.toggle {
+  border: 2px solid var(--border);
+  background: var(--surface-3);
+}
+
+.toggle.on {
+  border-color: var(--charged);
+  color: var(--charged);
 }

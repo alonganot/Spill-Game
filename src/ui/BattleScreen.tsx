@@ -712,7 +712,8 @@ export function BattleScreen({
 
       {isOver && !playing && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-          <div className="result">
+          <div className="result ornate-frame">
+            <FrameGems />
             <h2 id="result-title" className={state.phase}>
               {state.phase === 'victory' ? 'Victory!' : 'Defeated'}
             </h2>

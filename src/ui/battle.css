@@ -1621,8 +1621,11 @@ button.attack-mix-tag {
   border-radius: 50% 50% 46% 46%;
 }
 
-/* Drops sitting in slots. */
+/* Drops sitting in slots: the same size as the empty slot (not the pool drop's 48px minimum),
+   so filling a socket doesn't stretch it or move anything. */
 .chip.chip-drop.slot-chip {
+  min-width: 0;
+  min-height: 0;
   background: var(--surface-2);
 }
 

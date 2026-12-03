@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { FrameGems } from './components';
 
 interface ConfirmDialogProps {
   title: string;
@@ -80,13 +81,14 @@ export function ConfirmDialog({
   return (
     <div className="overlay confirm-overlay">
       <div
-        className="result confirm"
+        className="result confirm ornate-frame"
         ref={boxRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
       >
+        <FrameGems />
         <h2 id={titleId}>{title}</h2>
         <p id={bodyId} className="muted">
           {body}

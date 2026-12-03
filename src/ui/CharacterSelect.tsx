@@ -8,6 +8,7 @@ import { CharacterFloorMedals } from './FloorMedals';
 import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
 import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PaintDrop } from './PaintDrop';
+import { FrameGems } from './components';
 import { PixelSprite } from './PixelSprite';
 import { useDesktop } from './useMediaQuery';
 
@@ -100,7 +101,8 @@ function HeroCarousel({
   const many = owned.length > 1;
   const hero = CHARACTERS[selected];
   return (
-    <section className="hero-carousel" aria-label="Character" aria-roledescription="carousel">
+    <section className="hero-carousel ornate-frame" aria-label="Character" aria-roledescription="carousel">
+      <FrameGems />
       <div className="carousel-stage">
         {many && (
           <button type="button" className="carousel-arrow" aria-label={`Previous character: ${CHARACTERS[prev].name}`} onClick={() => onSelect(prev)}>
