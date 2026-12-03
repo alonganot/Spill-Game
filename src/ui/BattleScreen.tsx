@@ -26,7 +26,7 @@ import {
 } from '../engine';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
 import { enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
-import { Badges, HpBar } from './components';
+import { Badges, FrameGems, HpBar } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, useReducedMotion } from './anim';
@@ -59,6 +59,7 @@ import {
   type Staging,
 } from './staging';
 import type { RolledEvent } from './runSave';
+import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
 
@@ -149,7 +150,7 @@ export function BattleScreen({
   const pixel = fighterPixel(windowWidth, windowHeight, config.dice.length);
   const crowd = enemyCount >= 3 ? CROWD_SCALE[3] : enemyCount === 2 ? CROWD_SCALE[2] : 1;
   const enemySize = desktop ? 22 * Math.max(3, Math.floor(pixel * crowd)) : enemyCount >= 3 ? 56 : enemyCount === 2 ? 68 : 88;
-  const heroSize = desktop ? 16 * pixel : 48;
+  const heroSize = desktop ? 22 * pixel : 66;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
 
   // While the beats play, show the numbers of the current beat, not the final ones.
@@ -421,8 +422,12 @@ export function BattleScreen({
 
   // The color pool: on phones it sits above the spells, so it never scrolls
   // out of reach; on PC it's the bottom of the workbench.
+  // On PC each place, filled or free, sits around the palette's rim (DESIGN.md §6.4).
+  const spots = rimSpots(Math.max(config.maxPoolSize, pool.length));
+  const rimSpot = (index: number) => ({ '--x': `${spots[index]?.x ?? 50}%`, '--y': `${spots[index]?.y ?? 50}%` }) as CSSProperties;
   const poolSection = (
       <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
+        <FrameGems />
         <div className="section-head">
           <h3>Color pool</h3>
           <span className="muted">
@@ -435,7 +440,7 @@ export function BattleScreen({
             // A staged chip leaves a dashed gap where it was.
             if (staged.has(i))
               return (
-                <span key={i} className="chip chip-drop chip-ghost" aria-hidden="true">
+                <span key={i} className="chip chip-drop chip-ghost" style={{ ...chipColor(color), ...rimSpot(i) }} aria-hidden="true">
                   <PaintDrop color={color} />
                 </span>
               );
@@ -449,11 +454,15 @@ export function BattleScreen({
             if (hintedChips.includes(i)) classes.push('chip-hint');
             if (splash) classes.push('chip-splash');
             if (drag?.chip === i) classes.push('chip-dragging');
-            const style: CSSProperties | undefined = landing
-              ? { animationDelay: `${chipPopMs(rollEvent?.colors.length ?? 0, fromDie)}ms` }
-              : splash
-                ? ({ '--splash': splashColor } as CSSProperties)
-                : undefined;
+            const style: CSSProperties = {
+              ...chipColor(color),
+              ...rimSpot(i),
+              ...(landing
+                ? { animationDelay: `${chipPopMs(rollEvent?.colors.length ?? 0, fromDie)}ms` }
+                : splash
+                  ? ({ '--splash': splashColor } as CSSProperties)
+                  : undefined),
+            };
             return (
               <button
                 key={i}
@@ -471,10 +480,10 @@ export function BattleScreen({
               </button>
             );
           })}
-          {/* On desktop the pool is a fixed grid, so the free room shows. */}
+          {/* On desktop every place shows, filled or free, around the palette's rim. */}
           {desktop &&
             Array.from({ length: Math.max(0, config.maxPoolSize - pool.length) }, (_, i) => (
-              <span key={`free-${i}`} className="chip chip-free" aria-hidden="true" />
+              <span key={`free-${i}`} className="chip chip-free" style={rimSpot(pool.length + i)} aria-hidden="true" />
             ))}
         </div>
       </section>
@@ -485,6 +494,7 @@ export function BattleScreen({
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
       <div className={`arena${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
+      {desktop && <ArenaBackdrop />}
       {desktop && (
         <DiceRack dice={config.dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} />
       )}
@@ -599,6 +609,7 @@ export function BattleScreen({
       {!desktop && poolSection}
 
       <section className="spells-section">
+        <FrameGems />
         <div className="section-head">
           <h3>Craftable spells</h3>
           <button
@@ -701,7 +712,8 @@ export function BattleScreen({
 
       {isOver && !playing && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-          <div className="result">
+          <div className="result ornate-frame">
+            <FrameGems />
             <h2 id="result-title" className={state.phase}>
               {state.phase === 'victory' ? 'Victory!' : 'Defeated'}
             </h2>
@@ -728,6 +740,34 @@ export function BattleScreen({
   );
 }
 
+/** The pool chip's paint color, for its crystal pedestal (Black shows its light rim). */
+function chipColor(color: Color): CSSProperties {
+  return { '--chip': glowHex(color) } as CSSProperties;
+}
+
+/**
+ * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
+ * stars, the stone floor in perspective, a shade that darkens its front so the
+ * plates read, and the frame's corner gems. All decorative.
+ */
+
+function ArenaBackdrop() {
+  return (
+    <>
+      <div className="arena-backdrop" aria-hidden="true">
+        <span className="sparkle sparkle-1" />
+        <span className="sparkle sparkle-2" />
+        <span className="sparkle sparkle-3" />
+        <span className="sparkle sparkle-4" />
+        <div className="arena-floor" />
+        <div className="arena-shade-top" />
+        <div className="arena-shade" />
+      </div>
+      <FrameGems />
+    </>
+  );
+}
+
 /** How much smaller each enemy is drawn in a fight with two or three of them. */
 const CROWD_SCALE = { 2: 0.8, 3: 0.6 } as const;
 
@@ -748,8 +788,8 @@ const DICE_MIN_WIDTH = 136;
 export function fighterPixel(windowWidth: number, windowHeight: number, diceCount: number): number {
   // Half the window, less the page padding (24px each side), the 20px gap, and the arena's own padding.
   const arena = (windowWidth - 68) / 2 - 32;
-  // Across: hero (16) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
-  const byWidth = Math.floor((arena - 48) / (16 + 3 * 22 * CROWD_SCALE[3]));
+  // Across: hero (22) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
+  const byWidth = Math.floor((arena - 48) / (22 + 3 * 22 * CROWD_SCALE[3]));
   // Down: a lone enemy (22) has to fit what the rest of the arena leaves.
   const perRow = Math.max(1, Math.floor(arena / DICE_MIN_WIDTH));
   const diceRows = Math.max(1, Math.ceil(diceCount / perRow));

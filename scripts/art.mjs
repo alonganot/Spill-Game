@@ -1,0 +1,213 @@
+// Seeded pixel art too big to draw as sprite grids (DESIGN.md §8.1): the galaxy
+// sky and the stone floor tile. Pure functions; `gen-art.mjs` writes the PNGs.
+import { deflateSync, inflateSync } from 'node:zlib';
+
+/** A deterministic generator in [0, 1) (an LCG; never Math.random, so the art never changes by itself). */
+function random(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Smooth value noise over a 64×64 lattice that wraps. */
+function valueNoise(seed) {
+  const next = random(seed);
+  const size = 64;
+  const grid = Array.from({ length: size * size }, next);
+  const at = (x, y) => grid[(((y % size) + size) % size) * size + (((x % size) + size) % size)];
+  const smooth = (t) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = smooth(x - xi);
+    const fy = smooth(y - yi);
+    const a = at(xi, yi);
+    const b = at(xi + 1, yi);
+    const c = at(xi, yi + 1);
+    const d = at(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+}
+
+/** Five octaves of noise, about 0..1. */
+function fbm(noise, x, y) {
+  let total = 0;
+  let amp = 0.5;
+  let freq = 1;
+  for (let i = 0; i < 5; i++) {
+    total += amp * noise(x * freq, y * freq);
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return total;
+}
+
+const BAYER_4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16);
+
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Seven steps from empty space to the brightest cloud, in two hue families.
+const VIOLET = ['#07060d', '#100d26', '#1a1844', '#272a66', '#3a3e8a', '#5a64b8', '#a8b8ff'].map(rgb);
+const BLUE = ['#07060d', '#081226', '#0c2048', '#123570', '#1a5090', '#2e86c0', '#9ce8ff'].map(rgb);
+
+/** An RGBA image: width, height, and a Uint8Array of pixels. */
+function image(width, height) {
+  return { width, height, pixels: new Uint8Array(width * height * 4) };
+}
+
+function setPixel(img, x, y, [r, g, b], alpha = 1) {
+  if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
+  const i = (y * img.width + x) * 4;
+  const p = img.pixels;
+  p[i] = Math.round(p[i] + (r - p[i]) * alpha);
+  p[i + 1] = Math.round(p[i + 1] + (g - p[i + 1]) * alpha);
+  p[i + 2] = Math.round(p[i + 2] + (b - p[i + 2]) * alpha);
+  p[i + 3] = 255;
+}
+
+/** A two-armed spiral galaxy with a bright cross-shaped core. */
+function spiral(img, cx, cy, scale, rotation, hue) {
+  const color = rgb(hue);
+  const steps = 120;
+  for (let arm = 0; arm < 2; arm++) {
+    for (let i = 0; i < steps; i++) {
+      const a = i * 0.09;
+      const r = a * scale * 0.9;
+      const angle = a + arm * Math.PI;
+      const px = Math.cos(angle) * r;
+      const py = Math.sin(angle) * r * 0.42;
+      const x = px * Math.cos(rotation) - py * Math.sin(rotation);
+      const y = px * Math.sin(rotation) + py * Math.cos(rotation);
+      setPixel(img, Math.round(cx + x), Math.round(cy + y), color, Math.max(0.15, 1 - i / steps));
+    }
+  }
+  const white = [255, 255, 255];
+  for (const [dx, dy] of [[-1, 0], [0, 0], [1, 0], [0, -1], [0, 1]]) setPixel(img, cx + dx, cy + dy, white);
+}
+
+/** The arena sky: a dithered nebula band, a star field, and three spiral galaxies (140×160). */
+export function nebula() {
+  const img = image(140, 160);
+  const { width: w, height: h } = img;
+  const clouds = valueNoise(7);
+  const hues = valueNoise(91);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      // A diagonal band of denser cloud across the upper middle.
+      const band = Math.exp(-((y / h - 0.4 - (x / w - 0.5) * 0.35) ** 2) / 0.03);
+      let density = fbm(clouds, x * 0.045, y * 0.045) * 0.9 + band * 0.45 - 0.35;
+      density = Math.max(0, Math.min(0.999, density * 1.5));
+      const level = density * 6 + BAYER_4[(y % 4) * 4 + (x % 4)] - 0.5;
+      const step = Math.max(0, Math.min(6, Math.round(level)));
+      const palette = fbm(hues, x * 0.03, y * 0.03) > 0.45 ? BLUE : VIOLET;
+      setPixel(img, x, y, palette[step]);
+    }
+  }
+  const next = random(3);
+  const stars = [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#6a7aa8')];
+  for (let i = 0; i < 260; i++) {
+    const x = Math.floor(next() * w);
+    const y = Math.floor(next() * h);
+    const b = next();
+    setPixel(img, x, y, b > 0.9 ? stars[0] : b > 0.6 ? stars[1] : stars[2]);
+  }
+  spiral(img, 112, 26, 1.1, -0.4, '#a6ecff');
+  spiral(img, 122, 80, 0.7, 0.3, '#d0b8ff');
+  spiral(img, 24, 98, 0.5, 0.6, '#a8d8ff');
+  return img;
+}
+
+/** One floor tile (48×36): a 3×3 block of cool stones with dark grout, a lit top edge, and a few chips. */
+export function floorStone() {
+  const img = image(48, 36);
+  const grout = rgb('#05060c');
+  const tones = ['#4e5a70', '#465166', '#56627a', '#3f4a5e', '#4a566c'].map(rgb);
+  const next = random(11);
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) setPixel(img, x, y, grout);
+  for (let ty = 0; ty < 3; ty++) {
+    for (let tx = 0; tx < 3; tx++) {
+      const tone = tones[Math.floor(next() * tones.length)];
+      const left = tx * 16 + 1;
+      const top = ty * 12 + 1;
+      for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) setPixel(img, left + x, top + y, tone);
+      for (let x = 0; x < 15; x++) {
+        setPixel(img, left + x, top, [200, 230, 255], 0.12);
+        setPixel(img, left + x, top + 10, [0, 0, 0], 0.25);
+      }
+      for (let c = 0; c < 3; c++) {
+        const cx = left + 1 + Math.floor(next() * 12);
+        const cy = top + 1 + Math.floor(next() * 8);
+        const len = 1 + Math.floor(next() * 3);
+        for (let i = 0; i < len; i++) setPixel(img, cx + i, cy, [0, 0, 0], 0.35);
+      }
+    }
+  }
+  return img;
+}
+
+// Minimal PNG codec: 8-bit RGBA, one IDAT, no row filtering.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+
+const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Encodes an image as a PNG file. */
+export function encodePng({ width, height, pixels }) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  const stride = width * 4;
+  const raw = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) Buffer.from(pixels.buffer, pixels.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
+  return Buffer.concat([SIGNATURE, chunk('IHDR', header), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
+/** Decodes a PNG written by `encodePng` (unfiltered RGBA) back to an image. */
+export function decodePng(file) {
+  let offset = SIGNATURE.length;
+  let width = 0;
+  let height = 0;
+  const data = [];
+  while (offset < file.length) {
+    const length = file.readUInt32BE(offset);
+    const type = file.toString('ascii', offset + 4, offset + 8);
+    const body = file.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IHDR') {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+    } else if (type === 'IDAT') data.push(body);
+    offset += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  const stride = width * 4;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) pixels.set(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), y * stride);
+  return { width, height, pixels };
+}
+
+/** Every generated file, by name under `src/assets/ui/`. */
+export const ART = {
+  'nebula.png': nebula,
+  'floor-stone.png': floorStone,
+};

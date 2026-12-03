@@ -11,8 +11,31 @@ import {
   silenceTip,
   type Owner,
 } from './format';
+import { TITLE_SPRITE } from '../data/sprites';
+import { PixelSprite } from './PixelSprite';
 import type { Conditions } from './timeline';
 import { Tip } from './Tooltip';
+
+/** The main menu's pixel "Spill" logo, small, for the top bar (DESIGN.md §5). */
+export function BrandLogo() {
+  return (
+    <span className="brand">
+      <PixelSprite sprite={TITLE_SPRITE} frame="logo" size={84} label="Spill" />
+    </span>
+  );
+}
+
+/** The four crystal gems on an `.ornate-frame`'s corners (decorative). */
+export function FrameGems() {
+  return (
+    <>
+      <span className="frame-gem frame-gem-tl" aria-hidden="true" />
+      <span className="frame-gem frame-gem-tr" aria-hidden="true" />
+      <span className="frame-gem frame-gem-bl" aria-hidden="true" />
+      <span className="frame-gem frame-gem-br" aria-hidden="true" />
+    </>
+  );
+}
 
 export function HpBar({ combatant }: { combatant: Combatant }) {
   const pct = combatant.maxHp > 0 ? (combatant.hp / combatant.maxHp) * 100 : 0;

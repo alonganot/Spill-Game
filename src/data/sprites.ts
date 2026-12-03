@@ -901,232 +901,292 @@ export const ENEMY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
   },
 };
 
-// The hero is 16×16 and faces right, holding a paintbrush.
-const HERO_IDLE = [
-  '................',
-  '......kkkk......',
-  '.....khhhhk.k...',
-  '....khhhhhhkk...',
-  '....kkkkkkkk....',
-  '....kssssssk....',
-  '....kspssspk....',
-  '....kssssssk....',
-  '.....kssssk...y.',
-  '....kcccccck..y.',
-  '...kclcccccck.t.',
-  '...kclcccccckst.',
-  '...kcccccccck.t.',
-  '....kkkkkkkk..t.',
-  '....kck..kck....',
-  '....kkk..kkk....',
-];
+// Heroes are 22×22, like the enemies, and face right (DESIGN.md §8). Each frame
+// is built from layers: the held item, then the body, then the head on top.
+// The body and pose are shared; each character brings a head, colors, and item.
 
-const HERO_CAST = [
-  '................',
-  '......kkkk......',
-  '.....khhhhk.k.y.',
-  '....khhhhhhkk.y.',
-  '....kkkkkkkk..t.',
-  '....kssssssk..t.',
-  '....kspssspk..t.',
-  '....kssssssk.st.',
-  '.....kssssk.kc..',
-  '....kcccccckc...',
-  '...kclcccccck...',
-  '...kclcccccck...',
-  '...kcccccccck...',
-  '....kkkkkkkk....',
-  '....kck..kck....',
-  '....kkk..kkk....',
-];
+const HERO_SIZE = 22;
+const EMPTY_ROW = TRANSPARENT.repeat(HERO_SIZE);
 
-export const HERO_SPRITE: SpriteSheet<HeroFrame> = {
-  palette: {
-    k: '#14121a',
-    s: '#f1c7a1',
-    h: '#e5484d',
-    c: '#3e7bfa',
-    l: '#86afff',
-    p: '#14121a',
-    t: '#a0703c',
-    y: '#f2c94c',
-  },
-  frames: {
-    idle: HERO_IDLE,
-    cast: HERO_CAST,
-    hit: withRows(HERO_IDLE, { 6: '....kskssksk....' }),
-  },
-};
-
-// Character heroes (Milestone 10): the Apprentice's 16×16 body and pose, with a
-// new head, outfit colors, and held item. Row 6 is always the face, at columns 4–11.
-
-/** A hero sheet from its idle and cast frames; the hit frame squints the idle face. */
-function heroSheet(palette: Readonly<Record<string, string>>, idle: readonly string[], cast: readonly string[]): SpriteSheet<HeroFrame> {
-  const face = idle[6]!;
-  return { palette, frames: { idle, cast, hit: withRows(idle, { 6: `${face.slice(0, 4)}kskssksk${face.slice(12)}` }) } };
+/** Stacks layers: each later layer's opaque pixels cover the earlier ones. Short rows count as transparent. */
+function overlay(...layers: readonly (readonly string[])[]): string[] {
+  const out = Array.from({ length: HERO_SIZE }, () => Array<string>(HERO_SIZE).fill(TRANSPARENT));
+  for (const layer of layers) {
+    layer.forEach((row, y) => {
+      [...row].forEach((char, x) => {
+        if (char !== TRANSPARENT) out[y]![x] = char;
+      });
+    });
+  }
+  return out.map((row) => row.join(''));
 }
 
-const HERO_BASE_PALETTE = { k: '#14121a', s: '#f1c7a1', p: '#14121a' } as const;
+/** A layer from short strings, each placed at a row and column: `[row, column, pixels]`. */
+function place(cells: readonly (readonly [number, number, string])[]): string[] {
+  const out = Array.from({ length: HERO_SIZE }, () => Array<string>(HERO_SIZE).fill(TRANSPARENT));
+  for (const [y, x, pixels] of cells) {
+    if (y < 0 || y >= HERO_SIZE) continue;
+    [...pixels].forEach((char, i) => {
+      if (char !== TRANSPARENT) out[y]![x + i] = char;
+    });
+  }
+  return out.map((row) => row.join(''));
+}
 
-// Warrior: a steel helmet with a red plume, a red tunic, and a sword.
+/** `rows` placed from row `top` down. */
+const fromRow = (top: number, rows: readonly string[]): string[] => [...Array<string>(top).fill(EMPTY_ROW), ...rows];
+
+// Body: robe c (light l, dark d), belt b with buckle g, paint stains r and q, boots f, hand s.
+// The idle hand is at row 14 and the raised cast hand at row 8, both at columns 17–19.
+const HERO_BODY_IDLE = fromRow(10, [
+  '......kkcccckk',
+  '....kcllccccccdk',
+  '...kclcccccccccdkk',
+  '...kclccrcccccdkcdss',
+  '...kclcccccccdkkkkss',
+  '...kbbbbbgbbbbbk',
+  '...kclcccccccqdk',
+  '..kclccccccccccdk',
+  '..kddddddddddddddk',
+  '....kffk..kffk',
+  '...kfffk..kfffk',
+  '...kkkkk..kkkkk',
+]);
+
+const HERO_BODY_CAST = fromRow(8, [
+  '.................sss',
+  '................kcdk',
+  '......kkcccckk.kcdk',
+  '....kcllcccccckcdk',
+  '...kclcccccccccdk',
+  '...kclccrcccccdk',
+  '...kclcccccccccdk',
+  '...kbbbbbgbbbbbk',
+  '...kclcccccccqdk',
+  '..kclccccccccccdk',
+  '..kddddddddddddddk',
+  '....kffk..kffk',
+  '...kfffk..kfffk',
+  '...kkkkk..kkkkk',
+]);
+
+/** Face rows 6–10: two hair pixels at the back, the brow, white eyes with pupils, and a mouth o. */
+const heroFace = (hair = 'aa', brow = 'ssssssss') => [
+  `....k${hair}${brow}k`,
+  `....k${hair}sswwswwsk`,
+  `....k${hair}sswpswpsk`,
+  `....k${hair[0]}Ssssssossk`,
+  '.....kSSssssssk',
+];
+
+/** A two-pixel brush staff with bristles y/Y and a ferrule n, its top at `top`. */
+function brush(top: number): string[] {
+  const cells: [number, number, string][] = [
+    [top, 18, 'kk'],
+    [top + 1, 17, 'kyyk'],
+    [top + 2, 17, 'kYyk'],
+    [top + 3, 17, 'kyyk'],
+    [top + 4, 17, 'knnk'],
+  ];
+  for (let y = top + 5; y < top + 19; y++) cells.push([y, 17, 'ktTk']);
+  cells.push([top + 19, 18, 'kk']);
+  return place(cells);
+}
+
+/** A sword (blade e/E, gold guard g, grip T) held at row `grip`. */
+function sword(grip: number): string[] {
+  const tip = grip - 11;
+  const cells: [number, number, string][] = [[tip, 18, 'kk']];
+  for (let y = tip + 1; y < grip - 1; y++) cells.push([y, 17, 'keEk']);
+  cells.push([grip - 1, 15, 'kggggg'], [grip, 17, 'kTTk'], [grip + 1, 17, 'kTTk'], [grip + 2, 17, 'kggk'], [grip + 3, 18, 'kk']);
+  return place(cells);
+}
+
+/** A steel shield with a gold cross, in front of the body, its top at `top`. */
+function shield(top: number): string[] {
+  const rows = ['.kkkkkk.', 'kWwwwwwk', 'kWwyywwk', 'kwyyyywk', 'kwwyywwk', 'kwwyywwk', '.kwwwwk.', '..kkkk..'];
+  return place(rows.map((pixels, i) => [top + i, 12, pixels] as const));
+}
+
+/** Closed eyes for the hit frame. */
+const squint = (rows: readonly string[]) => rows.map((row) => row.replace(/ww/g, 'ss').replace(/wp/g, 'kk'));
+
+interface HeroLayers {
+  /** Held behind the body, idle and raised. Default: the brush. */
+  idle?: readonly string[];
+  cast?: readonly string[];
+  /** Over everything, idle and raised (the Tank's shield). */
+  front?: readonly string[];
+  castFront?: readonly string[];
+  /** Over the body, under the head (the Healer's long robe). */
+  robe?: readonly string[];
+}
+
+/** A hero sheet from a palette, a head, and the held item; the hit frame closes the idle eyes. */
+function heroSheet(palette: Readonly<Record<string, string>>, head: readonly string[], layers: HeroLayers = {}): SpriteSheet<HeroFrame> {
+  const { idle = brush(2), cast = brush(-1), front = [], castFront = [], robe = [] } = layers;
+  const idleFrame = overlay(idle, HERO_BODY_IDLE, robe, head, front);
+  return { palette, frames: { idle: idleFrame, cast: overlay(cast, HERO_BODY_CAST, robe, head, castFront), hit: squint(idleFrame) } };
+}
+
+const HERO_BASE_PALETTE = {
+  k: '#14121a',
+  s: '#f1c7a1',
+  S: '#c98f6a',
+  w: '#ffffff',
+  p: '#14121a',
+  o: '#8a3a3a',
+  b: '#6b4a2b',
+  g: '#f2c94c',
+  r: '#e5484d',
+  q: '#45c95a',
+  f: '#3a2f4a',
+  t: '#c08a4c',
+  T: '#7a5230',
+  n: '#c9d2e3',
+  y: '#f2c94c',
+  Y: '#fff3b0',
+} as const;
+
+// Apprentice: a red cap with a dark band, brown hair, a blue robe, and a gold brush.
+export const HERO_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#e5484d', H: '#ff8a8a', j: '#a8282f', a: '#6b4a2b', c: '#3e7bfa', l: '#86afff', d: '#2a4fb0' },
+  [
+    '',
+    '.......kkkkkk',
+    '......khhHHhhk',
+    '.....khHHhhhhhk',
+    '....khhhhhhhhhhkk',
+    '....kjjjjjjjjjjjjk',
+    ...heroFace(),
+  ],
+);
+
+// Warrior: a steel helmet with a red plume and cheek guards, a red tunic, and a sword.
 const WARRIOR_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#9aa3b5', c: '#b33a3a', l: '#e5737a', t: '#6b4a2b', b: '#dfe6f0', g: '#f2c94c', r: '#e5484d' },
-  withRows(HERO_IDLE, {
-    0: '.......rr.......',
-    1: '.....kkkkkk.....',
-    2: '....khhhhhhk....',
-    3: '....khhhhhhk....',
-    6: '....kspssspk..b.',
-    7: '....kssssssk..b.',
-    8: '.....kssssk...b.',
-    9: '....kcccccck..b.',
-    10: '...kclcccccckggg',
-    13: '....kkkkkkkk..g.',
-  }),
-  withRows(HERO_CAST, {
-    0: '.......rr.....b.',
-    1: '.....kkkkkk...b.',
-    2: '....khhhhhhk..b.',
-    3: '....khhhhhhk..b.',
-    4: '....kkkkkkkk.ggg',
-  }),
+  { ...HERO_BASE_PALETTE, h: '#9aa3b5', H: '#dfe6f0', j: '#5b6478', R: '#ff8a8a', c: '#b33a3a', l: '#e5737a', d: '#7a2226', e: '#f4f8ff', E: '#aab8cc' },
+  [
+    '........krrk',
+    '.......krRrrk',
+    '......khHHhhhk',
+    '.....khHhhhhhhk',
+    '....khHhhhhhhhhk',
+    '....kjjjjjjjjjjk',
+    ...heroFace('hj', 'jjssssss'),
+  ],
+  { idle: sword(14), cast: sword(8) },
 );
 
-// Tank: a broad helmet, a bulkier blue body, and a gold-crossed shield in front.
+// Tank: a broad steel helmet, a blue tunic, and a gold-crossed shield held in front.
 const TANK_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#5b6478', c: '#2f5fd0', l: '#86afff', w: '#c9d2e3', y: '#f2c94c' },
-  withRows(HERO_IDLE, {
-    1: '.....kkkkkk.....',
-    2: '....khhhhhhk....',
-    3: '...khhhhhhhhk...',
-    4: '...kkkkkkkkkk...',
-    8: '.....ksssskkkkkk',
-    9: '...kccccccckwywk',
-    10: '..kclcccccckyyyk',
-    11: '..kclcccccckwywk',
-    12: '..kcccccccckwwwk',
-    13: '...kkkkkkkk.kwk.',
-  }),
-  withRows(HERO_IDLE, {
-    1: '.....kkkkkk.....',
-    2: '....khhhhhhk....',
-    3: '...khhhhhhhhk...',
-    4: '...kkkkkkkkkk...',
-    6: '....kspssspkkkkk',
-    7: '....ksssssskwywk',
-    8: '.....ksssskkyyyk',
-    9: '...kccccccckwywk',
-    10: '..kclcccccckwwwk',
-    11: '..kclcccccckkwk.',
-    12: '..kcccccccck....',
-    13: '...kkkkkkkk.....',
-  }),
+  { ...HERO_BASE_PALETTE, h: '#5b6478', H: '#8a94a8', j: '#3a4152', a: '#3a4152', c: '#2f5fd0', l: '#86afff', d: '#1e3f94', W: '#f4f8ff', w: '#ffffff' },
+  [
+    '',
+    '......kkkkkkkk',
+    '.....khHHhhhhhk',
+    '....khHhhhhhhhhk',
+    '...khhhhhhhhhhhhk',
+    '...kjjjjjjjjjjjjk',
+    ...heroFace(),
+  ],
+  { idle: [], cast: [], front: shield(12), castFront: shield(9) },
 );
 
-// Venom: a pointed green hood, a dark green robe, and a poison-tipped brush.
-const VENOM_HEAD = {
-  0: '........k.......',
-  1: '.......khk......',
-  2: '.....khhhhk.....',
-  3: '....khhhhhhk....',
-  4: '....khkkkkhk....',
-};
+// Venom: a pointed green hood shading the brow, a dark green robe, and a poison-green brush.
 const VENOM_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#3a8f4a', c: '#2e5d36', l: '#6fcf7a', t: '#4a3a2a', y: '#8be36b' },
-  withRows(HERO_IDLE, VENOM_HEAD),
-  withRows(HERO_CAST, { ...VENOM_HEAD, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.', 4: '....khkkkkhk..t.' }),
+  { ...HERO_BASE_PALETTE, h: '#3a8f4a', H: '#6fcf7a', j: '#22592c', c: '#2e5d36', l: '#4f9a5a', d: '#1c3a22', y: '#8be36b', Y: '#d4ffb0', t: '#6b5a3a', T: '#4a3a2a' },
+  [
+    '.........k',
+    '........khk',
+    '.......khHhk',
+    '......khHhhhk',
+    '.....khHhhhhhk',
+    '....khhhhhhhhhhk',
+    ...heroFace('hj', 'jjjjjjjj'),
+  ],
 );
 
-// Demon: bone horns, black hair, red eyes, a crimson coat, and a brush of shadow paint.
-const DEMON_HEAD = {
-  0: '....n......n....',
-  1: '....nnkkkknn....',
-  2: '.....khhhhk.....',
-};
+// Demon: bone horns, black hair, red eyes, a crimson coat, and a brush of violet shadow paint.
 const DEMON_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, s: '#e3a88f', p: '#e5484d', h: '#2a2233', n: '#e8dcc0', c: '#8b1e3f', l: '#c94a6b', t: '#3a2f4a', y: '#9b5de5' },
-  withRows(HERO_IDLE, DEMON_HEAD),
-  withRows(HERO_CAST, { ...DEMON_HEAD, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.' }),
+  { ...HERO_BASE_PALETTE, s: '#e3a88f', S: '#b97a66', p: '#e5484d', h: '#2a2233', H: '#4a3d5c', j: '#1a1422', n: '#e8dcc0', c: '#8b1e3f', l: '#c94a6b', d: '#5a1028', y: '#9b5de5', Y: '#d4b8ff', t: '#3a2f4a', T: '#241c30' },
+  [
+    '..kk..........kk',
+    '..knk........knk',
+    '...knkkkkkkkknk',
+    '....khhHhhhhhhhk',
+    '....khhhhhhhhhhk',
+    '....khhhjhhjhhhk',
+    ...heroFace('hh'),
+  ],
 );
 
-// Healer: a halo, golden hair, a long white robe, and a glowing brush.
-const HEALER_HEAD = {
-  0: '.....aaaaaa.....',
-  2: '.....khhhhk.....',
-  3: '....khhhhhhk....',
-};
-const HEALER_ROBE = {
-  13: '....kcccccck....',
-  14: '....kcccccck....',
-  15: '....kkkkkkkk....',
-};
+// Healer: a halo, golden hair to the shoulders, a long white robe, and a glowing brush.
 const HEALER_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, a: '#fff3b0', h: '#f2c94c', c: '#e9e6f2', l: '#ffffff', t: '#a0703c', y: '#fff3b0' },
-  withRows(HERO_IDLE, { ...HEALER_HEAD, ...HEALER_ROBE, 13: '....kcccccck..t.' }),
-  withRows(HERO_CAST, { ...HEALER_HEAD, ...HEALER_ROBE, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.' }),
+  { ...HERO_BASE_PALETTE, a: '#fff3b0', h: '#f2c94c', H: '#fff3b0', j: '#c79a2a', c: '#e9e6f2', l: '#ffffff', d: '#b8b2cc', b: '#c79a2a', g: '#fff3b0', y: '#fff3b0', Y: '#ffffff' },
+  [
+    '......aaaaaa',
+    '.......kkkkkk',
+    '......khhHHhhk',
+    '.....khHhhhhhhk',
+    '....khhhhhhhhhhk',
+    '....khhjhhhhjhhk',
+    ...heroFace('hh'),
+    '....khk',
+    '....khk',
+  ],
+  { robe: place([[19, 2, 'kclccccccccdk'], [20, 2, 'kcccccccccccdk'], [21, 2, 'kkkkkkkkkkkkkk']]) },
 );
 
 // Pyro: flame hair, an ember-orange coat, and a brush with a flame tip.
-const PYRO_HEAD = {
-  0: '.....f.r..f.....',
-  1: '....frfkkfrf....',
-  2: '.....khhhhk.k...',
-};
 const PYRO_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#e5484d', f: '#f08a24', r: '#ffd166', c: '#c4561a', l: '#f08a24', t: '#5a3a22', y: '#ffd166', z: '#e5484d' },
-  withRows(HERO_IDLE, { ...PYRO_HEAD, 8: '.....kssssk...y.', 9: '....kcccccck..z.' }),
-  withRows(HERO_CAST, { ...PYRO_HEAD, 1: '....frfkkfrf..y.', 2: '.....khhhhk.k.z.' }),
+  { ...HERO_BASE_PALETTE, h: '#e5484d', F: '#f08a24', R: '#ffd166', c: '#c4561a', l: '#f08a24', d: '#7a3210', y: '#ffd166', Y: '#ffffff', t: '#5a3a22', T: '#3a2414' },
+  [
+    '.......R....R',
+    '......RF..R.RF',
+    '.....kFRFFRFFRk',
+    '....kFFFRFFFRFFk',
+    '....khhhhhhhhhhk',
+    '....khFhhhFhhhhk',
+    ...heroFace('hh'),
+  ],
 );
 
-// Support: long pale hair, a pink masquerade mask with a ribbon, a frost-blue robe, and a glowing pink brush.
-// Rows 1–8 replace the head; the cast frame keeps its raised brush and arm at the right.
-const SUPPORT_HEAD: Readonly<Record<number, string>> = {
-  0: '................',
-  1: '.....kkkkkk.....',
-  2: '....khhhhhhk....',
-  3: '...khhhhhhhk....',
-  4: '..khhhhhhhhk....',
-  5: '..khkmssssmk....',
-  6: '..kmkmpmmmpk....',
-  7: '..khkssssssk....',
-  8: '..kk.kssssk...y.',
-};
-// Row 8 keeps the cast frame's arm from column 12 on.
-const supportHead = (rows: readonly string[]) =>
-  withRows(
-    rows,
-    Object.fromEntries(
-      Object.entries(SUPPORT_HEAD).map(([i, row]) => {
-        const cut = i === '8' ? 12 : 13;
-        return [i, row.slice(0, cut) + rows[Number(i)]!.slice(cut)];
-      }),
-    ),
-  );
-const SUPPORT_IDLE = withRows(HERO_IDLE, SUPPORT_HEAD);
-const SUPPORT_SPRITE: SpriteSheet<HeroFrame> = {
-  palette: { ...HERO_BASE_PALETTE, h: '#f4f0e6', m: '#ff7eb6', c: '#a6ecff', l: '#ffffff', t: '#a0703c', y: '#ff7eb6' },
-  frames: {
-    idle: SUPPORT_IDLE,
-    cast: supportHead(HERO_CAST),
-    // The mask stays on when hit: the eyes squint behind it.
-    hit: withRows(SUPPORT_IDLE, { 6: '..kmkmkmmmkk....' }),
-  },
-};
+// Support: long pale hair, a pink masquerade mask with a ribbon, a frost-blue robe, and a pink brush.
+const SUPPORT_SPRITE = heroSheet(
+  { ...HERO_BASE_PALETTE, h: '#f4f0e6', H: '#ffffff', v: '#ff7eb6', V: '#c94a8a', c: '#a6ecff', l: '#ffffff', d: '#5fb8d6', y: '#ff7eb6', Y: '#ffd6e8' },
+  [
+    '',
+    '.......kkkkkk',
+    '......khhHHhhk',
+    '.....khHhhhhhhk',
+    '....khhhhhhhhhhk',
+    '...khhhhhhhhhhhk',
+    '...khhhssssssssk',
+    '..Vkhhvvwwvwwvvk',
+    '..Vkhhvvwpvwpvvk',
+    '...khhSssssossk',
+    '...khhkSSssssssk',
+    '...khhk',
+    '...kkk',
+  ],
+);
 
-// Plaguemancer: a grey plague hood with a long beak, a blight-green robe with crimson trim, and a black brush.
-const PLAGUE_HEAD = {
-  1: '......kkkk......',
-  2: '.....khhhhk.....',
-  3: '....khhhhhhk....',
-  4: '....khkkkkhk....',
-  6: '....kspssspkkk..',
-  7: '....kssssssbbbk.',
-};
+// Plaguemancer: a grey hood, sickly goggle eyes, a long bone beak, a blight-green robe with crimson trim, and a black brush.
 const PLAGUEMANCER_SPRITE = heroSheet(
-  { ...HERO_BASE_PALETTE, h: '#9a96a8', b: '#d6cfb8', p: '#8e9c1e', c: '#5f6b14', l: '#b5173f', t: '#2b2238', y: '#8f86a8' },
-  withRows(HERO_IDLE, PLAGUE_HEAD),
-  withRows(HERO_CAST, { ...PLAGUE_HEAD, 2: '.....khhhhk...y.', 3: '....khhhhhhk..y.', 4: '....khkkkkhk..t.', 6: '....kspssspkkkt.', 7: '....kssssssbbbt.' }),
+  { ...HERO_BASE_PALETTE, h: '#9a96a8', H: '#c8c4d4', j: '#5e5a6c', B: '#d6cfb8', w: '#c9d23a', p: '#3a3f14', c: '#5f6b14', l: '#b5173f', d: '#3a420c', y: '#2b2238', Y: '#5a4a70', t: '#2b2238', T: '#1a1422', n: '#8f86a8' },
+  [
+    '',
+    '.......kkkkkk',
+    '......khhHHhhk',
+    '.....khHhhhhhhk',
+    '....khhhhhhhhhhk',
+    '....khjjjjjjjjjk',
+    '....khjssssssssk',
+    '....khjsswwswwsk',
+    '....khjsswpswpsk',
+    '....khSsssssBBBBBk',
+    '.....kSSssBBBBBk',
+  ],
 );
 
 /** Each character's hero sheet; the Apprentice is the original hero. */
@@ -1202,6 +1262,83 @@ function titleRows(): string[] {
 export const TITLE_SPRITE: SpriteSheet<'logo'> = {
   palette: { k: '#14121a', r: '#e5484d', p: '#9b5de5', b: '#3e7bfa', c: '#22c3d6', g: '#3fb950' },
   frames: { logo: titleRows() },
+};
+
+// Workbench art (DESIGN.md §6.2): the mixing bowl's two cauldrons and the potion flask it pours into.
+// `L` is the liquid (with `H` highlight and `D` shade on the flask); the bowl passes a paint's
+// colors in at render time, as `dropPalette` does for drops.
+
+export type CauldronFrame = 'pot' | 'front';
+
+// An 18×15 round iron cauldron on two legs: an oval mouth seen from a little above,
+// with `L` the pool inside it, a neck under the rim, and a belly that bulges in the middle.
+// `pot` is the whole cauldron; `front` is only the near half of the rim and the belly,
+// drawn over a drop in the bowl so the drop sits down inside the pot, not on top of it.
+const CAULDRON_POT = [
+  '.....kkkkkkkk.....',
+  '...kkGGGGGGGGkk...',
+  '..kGGddddddddGGk..',
+  '.kGdLLLLLLLLLLdGk.',
+  '.kGLLLLLLLLLLLLGk.',
+  '..kGGLLLLLLLLGGk..',
+  '.kkkGGGGGGGGGGkkk.',
+  '.kgGkkkkkkkkkkkgk.',
+  'kgGgggggggggggggdk',
+  'kgGgggggggggggggdk',
+  'kggGggggggggggggdk',
+  '.kgggggggggggggdk.',
+  '..kgggggggggdddk..',
+  '....kkkkkkkkkk....',
+  '...kk........kk...',
+];
+/** The row where the near half of the rim starts. */
+const CAULDRON_LIP = 5;
+
+export const CAULDRON_SPRITE: SpriteSheet<CauldronFrame> = {
+  // --bg outline, iron from the stone and frame steels, a dark inner wall, an empty pool in --recess.
+  palette: { k: '#0f0d1a', g: '#3a4256', G: '#7088a8', d: '#1f2533', L: '#070a14' },
+  frames: {
+    pot: CAULDRON_POT,
+    // The pool itself stays behind the drop; only the iron is in front of it.
+    front: CAULDRON_POT.map((row, i) => (i < CAULDRON_LIP ? TRANSPARENT.repeat(row.length) : row.replaceAll('L', TRANSPARENT))),
+  },
+};
+
+export type FlaskFrame = 'empty' | 'filled' | 'cracked';
+
+const FLASK_FILLED = [
+  '....kkkk....',
+  '....kTTk....',
+  '....kwwk....',
+  '....kwwk....',
+  '...kwwwwk...',
+  '..kwwwwwwk..',
+  '.kwLLLLLLwk.',
+  'kwLHLLLLLLwk',
+  'kLHLLLLLLLLk',
+  'kLLLLLLLLLDk',
+  'kLLLLLLLLDDk',
+  '.kLLLLLLDDk.',
+  '..kkkkkkkk..',
+];
+
+const FLASK_EMPTY = FLASK_FILLED.map((row) => row.replace(/[LD]/g, 'g').replace(/H/g, 'w'));
+
+/** A 12×13 round potion flask with a cork: clear glass, filled with a paint, or cracked (no recipe). */
+export const FLASK_SPRITE: SpriteSheet<FlaskFrame> = {
+  // Cork, glass from --frame-light's family, an empty inside in --surface-3; the liquid defaults to Cyan.
+  palette: { k: '#0f0d1a', T: '#8a5a2b', w: '#c9e3f0', g: '#1c2a4a', L: '#2ed3e6', H: '#a6ecff', D: '#1d8fa0' },
+  frames: {
+    empty: FLASK_EMPTY,
+    filled: FLASK_FILLED,
+    cracked: withRows(FLASK_EMPTY, {
+      6: '.kwggkgggwk.',
+      7: 'kwgwgkggggwk',
+      8: 'kgwggkkggggk',
+      9: 'kgggggkkgggk',
+      10: 'kggggggkkggk',
+    }),
+  },
 };
 
 export type MedalFrame = 'medal' | 'socket';

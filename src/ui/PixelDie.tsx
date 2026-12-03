@@ -7,20 +7,21 @@ import { COLOR_LABEL } from './format';
 import { DROP_ROWS, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 
-// A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a light face with a dark
-// outline and a shaded bottom edge, with a row of face above and below the drop
-// so it touches neither edge.
+// A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
+// steel edge (`e`) and a shaded bottom edge, with a row of face above and below
+// the drop so it touches neither edge. The drop keeps its own dark outline (`k`).
 const DIE_ROWS = [
-  '.kkkkkkkkkkkkkk.',
-  'kffffffffffffffk',
-  ...DROP_ROWS.map((row) => `kf${row.replaceAll('.', 'f')}fk`),
-  'ksffffffffffffsk',
-  '.kkkkkkkkkkkkkk.',
+  '.eeeeeeeeeeeeee.',
+  'effffffffffffffe',
+  ...DROP_ROWS.map((row) => `ef${row.replaceAll('.', 'f')}fe`),
+  'esffffffffffffse',
+  '.eeeeeeeeeeeeee.',
 ];
 
 function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
-    palette: { ...dropPalette(color), f: '#ece7f4', s: '#b3abc4' },
+    // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge.
+    palette: { ...dropPalette(color), e: '#6d84a8', f: '#1c2440', s: '#111830' },
     frames: { face: DIE_ROWS },
   };
 }

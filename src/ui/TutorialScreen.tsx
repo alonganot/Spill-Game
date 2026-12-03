@@ -15,6 +15,7 @@ import {
 import { HERO_SPRITE } from '../data/sprites';
 import { TUTORIAL_SHOP_SEED, tutorialRng, tutorialRunConfig } from '../data/tutorial';
 import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
+import { BrandLogo } from './components';
 import { interestTip } from './format';
 import { RewardScreen } from './RewardScreen';
 import { errorMessage } from './RunScreen';
@@ -251,7 +252,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
       <div ref={rootRef} className={`screen run-screen${battle ? ' in-battle' : ''} tutorial-screen`}>
         <header className="topbar">
           <span className="topbar-left">
-            <span className="brand">Spill</span>
+            <BrandLogo />
           </span>
           <span className="stage">{stageLabel(run)}</span>
           <span className="stats">

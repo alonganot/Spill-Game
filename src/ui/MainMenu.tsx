@@ -32,6 +32,9 @@ const SLIME = enemySprite('puddleSlime');
 /** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
 export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
+  // The balance for the Vault button's spoken name and tooltip: the number without the ✦
+  // glyph, which some screen readers read as "four pointed star".
+  const essenceLabel = essence.toLocaleString('en-US');
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
   // Only the Windows app can close itself; a browser tab can't, so there's no Quit there.
@@ -47,7 +50,7 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
 
       <div className="title-scene" aria-hidden="true">
         <div className="bob bob-slow">
-          <PixelSprite sprite={heroSprite} frame="idle" size={64 * scale} label="" />
+          <PixelSprite sprite={heroSprite} frame="idle" size={88 * scale} label="" />
         </div>
         {SLIME && (
           <div className="bob">
@@ -71,7 +74,13 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
         >
           New run
         </button>
-        <button type="button" className="btn btn-menu" onClick={onVault}>
+        <button
+          type="button"
+          className="btn btn-menu menu-btn-vault"
+          aria-label={`Vault, ${essenceLabel} Essence`}
+          title={`${essenceLabel} Essence`}
+          onClick={onVault}
+        >
           Vault <span className="menu-btn-note">{formatEssence(essence)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
@@ -83,10 +92,6 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
           </button>
         )}
       </nav>
-
-      <p className="menu-essence muted">
-        Essence <strong>{formatEssence(essence)}</strong>
-      </p>
 
       {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
       <div className="menu-progress">

@@ -8,6 +8,7 @@ import { CharacterFloorMedals } from './FloorMedals';
 import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
 import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PaintDrop } from './PaintDrop';
+import { FrameGems } from './components';
 import { PixelSprite } from './PixelSprite';
 import { useDesktop } from './useMediaQuery';
 
@@ -100,17 +101,18 @@ function HeroCarousel({
   const many = owned.length > 1;
   const hero = CHARACTERS[selected];
   return (
-    <section className="hero-carousel" aria-label="Character" aria-roledescription="carousel">
+    <section className="hero-carousel ornate-frame" aria-label="Character" aria-roledescription="carousel">
+      <FrameGems />
       <div className="carousel-stage">
         {many && (
           <button type="button" className="carousel-arrow" aria-label={`Previous character: ${CHARACTERS[prev].name}`} onClick={() => onSelect(prev)}>
-            ◀
+            <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
         {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
         <div className="carousel-hero" aria-live="polite">
           <div className="carousel-sprite bob bob-slow" aria-hidden="true">
-            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 192 : 128} label="" />
+            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 176 : 132} label="" />
           </div>
           <div className="character-name-row carousel-name-row">
             <h3 className="carousel-name">{hero.name}</h3>
@@ -127,8 +129,8 @@ function HeroCarousel({
         </div>
         {many && <SideHero character={CHARACTERS[next]} side="next" onClick={() => onSelect(next)} />}
         {many && (
-          <button type="button" className="carousel-arrow" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
-            ▶
+          <button type="button" className="carousel-arrow carousel-arrow-next" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
+            <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -151,7 +153,7 @@ function HeroCarousel({
 function SideHero({ character, side, onClick }: { character: CharacterDef; side: 'prev' | 'next'; onClick: () => void }) {
   return (
     <button type="button" className={`carousel-side ${side}`} tabIndex={-1} aria-hidden="true" onClick={onClick}>
-      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={56} label="" />
+      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
       <span className="carousel-side-name">{character.name}</span>
     </button>
   );

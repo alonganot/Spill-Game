@@ -5,6 +5,7 @@ import { DieFaces } from './DiceEditor';
 import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
 import type { FloorClear } from './metaSave';
 import { PaintDrop } from './PaintDrop';
+import { FrameGems } from './components';
 import { SeedLine } from './SeedLine';
 
 interface RunEndScreenProps {
@@ -41,7 +42,8 @@ export function RunEndScreen({
   const names = [...new Set(run.stages[run.stageIndex]?.enemies.map((e) => e.name) ?? [])];
   const foes = names.length === 0 ? 'an enemy' : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return (
-    <section className="panel run-end">
+    <section className="panel run-end ornate-frame">
+      <FrameGems />
       {/* A seeded run never counts as a Floor clear, so it doesn't say so. */}
       <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? 'Run complete!' : `${FLOORS[floor].name} cleared!`) : 'Run over'}</h2>
       <p className="muted">

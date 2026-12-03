@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { RepaintTarget, RewardOption, RunConfig, RunState } from '../engine';
 import { DiceEditor } from './DiceEditor';
+import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
 
 interface RewardScreenProps {
@@ -64,12 +65,13 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
             <button
               key={index}
               type="button"
-              className={`choice${option.type === 'upgrade' ? ' choice-upgrade' : ''}`}
+              className={`choice ornate-frame${option.type === 'upgrade' ? ' choice-upgrade' : ''}`}
               // The tutorial frames the cards that can be picked (not a heal at full HP).
               data-tutorial={wasted ? undefined : `reward:${index}`}
               disabled={wasted}
               onClick={() => (option.type === 'repaint' ? setRepainting(index) : onChoose(index))}
             >
+              <FrameGems />
               <span className="choice-icon" aria-hidden="true">
                 {icon}
               </span>

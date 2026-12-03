@@ -3,6 +3,7 @@ import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { COLOR_LABEL, spellTip } from './format';
 import { EffectLine, SpellName } from './SpellUpgrade';
+import { FrameGems } from './components';
 import { Tip } from './Tooltip';
 import { costSlots } from './staging';
 import { SlotChip, useWorkbench } from './workbench';
@@ -197,13 +198,14 @@ export function Spellbook({
     <>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
       <section
-        className="spellbook"
+        className="spellbook ornate-frame"
         ref={sheetRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
+        <FrameGems />
         <div className="spellbook-head">
           <h3 id={titleId}>
             <span aria-hidden="true">📖</span> Spellbook
