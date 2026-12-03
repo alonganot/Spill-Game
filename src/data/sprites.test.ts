@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ENEMIES } from './enemies';
 import { CHARACTER_ORDER } from './characters';
 import {
+  CAULDRON_SPRITE,
   ENEMY_SPRITES,
+  FLASK_SPRITE,
   enemySprite,
   HERO_SPRITE,
   HERO_SPRITES,
@@ -19,6 +21,8 @@ const sheets: [string, SpriteSheet][] = [
   ['hero', HERO_SPRITE],
   ...Object.entries(HERO_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`hero:${id}`, sheet]),
   ['title', TITLE_SPRITE],
+  ['cauldron', CAULDRON_SPRITE],
+  ['flask', FLASK_SPRITE],
   ...Object.entries(MEDAL_PALETTES).map(([floor, palette]): [string, SpriteSheet] => [
     `medal:${floor}`,
     { palette, frames: { medal: MEDAL_SPRITE.frames.medal } },

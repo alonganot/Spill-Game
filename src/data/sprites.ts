@@ -1204,6 +1204,71 @@ export const TITLE_SPRITE: SpriteSheet<'logo'> = {
   frames: { logo: titleRows() },
 };
 
+// Workbench art (DESIGN.md §6.2): the mixing bowl's two cauldrons and the potion flask it pours into.
+// `L` is the liquid (with `H` highlight and `D` shade on the flask); the bowl passes a paint's
+// colors in at render time, as `dropPalette` does for drops.
+
+export type CauldronFrame = 'pot';
+
+/** A 16×12 iron cauldron on two legs; `L` is the pool in its mouth. */
+export const CAULDRON_SPRITE: SpriteSheet<CauldronFrame> = {
+  // --bg outline, iron from the stone and frame steels, an empty pool in --recess.
+  palette: { k: '#0f0d1a', g: '#3a4256', G: '#7088a8', d: '#1f2533', L: '#070a14' },
+  frames: {
+    pot: [
+      '..kkkkkkkkkkkk..',
+      '.kGGGGGGGGGGGGk.',
+      'kGkLLLLLLLLLLkGk',
+      'kgkkkkkkkkkkkkgk',
+      'kgggggggggggggdk',
+      'kgGgggggggggggdk',
+      'kgGgggggggggggdk',
+      '.kgggggggggggdk.',
+      '.kggggggggggddk.',
+      '..kgggggggddk...',
+      '...kkkkkkkkk....',
+      '...kk.....kk....',
+    ],
+  },
+};
+
+export type FlaskFrame = 'empty' | 'filled' | 'cracked';
+
+const FLASK_FILLED = [
+  '....kkkk....',
+  '....kTTk....',
+  '....kwwk....',
+  '....kwwk....',
+  '...kwwwwk...',
+  '..kwwwwwwk..',
+  '.kwLLLLLLwk.',
+  'kwLHLLLLLLwk',
+  'kLHLLLLLLLLk',
+  'kLLLLLLLLLDk',
+  'kLLLLLLLLDDk',
+  '.kLLLLLLDDk.',
+  '..kkkkkkkk..',
+];
+
+const FLASK_EMPTY = FLASK_FILLED.map((row) => row.replace(/[LD]/g, 'g').replace(/H/g, 'w'));
+
+/** A 12×13 round potion flask with a cork: clear glass, filled with a paint, or cracked (no recipe). */
+export const FLASK_SPRITE: SpriteSheet<FlaskFrame> = {
+  // Cork, glass from --frame-light's family, an empty inside in --surface-3; the liquid defaults to Cyan.
+  palette: { k: '#0f0d1a', T: '#8a5a2b', w: '#c9e3f0', g: '#1c2a4a', L: '#2ed3e6', H: '#a6ecff', D: '#1d8fa0' },
+  frames: {
+    empty: FLASK_EMPTY,
+    filled: FLASK_FILLED,
+    cracked: withRows(FLASK_EMPTY, {
+      6: '.kwggkgggwk.',
+      7: 'kwgwgkggggwk',
+      8: 'kgwggkkggggk',
+      9: 'kgggggkkgggk',
+      10: 'kggggggkkggk',
+    }),
+  },
+};
+
 export type MedalFrame = 'medal' | 'socket';
 
 /**

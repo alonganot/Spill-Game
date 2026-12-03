@@ -26,7 +26,7 @@ import {
 } from '../engine';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
 import { enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
-import { Badges, HpBar } from './components';
+import { Badges, FrameGems, HpBar } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, useReducedMotion } from './anim';
@@ -423,6 +423,7 @@ export function BattleScreen({
   // out of reach; on PC it's the bottom of the workbench.
   const poolSection = (
       <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
+        <FrameGems />
         <div className="section-head">
           <h3>Color pool</h3>
           <span className="muted">
@@ -435,7 +436,7 @@ export function BattleScreen({
             // A staged chip leaves a dashed gap where it was.
             if (staged.has(i))
               return (
-                <span key={i} className="chip chip-drop chip-ghost" aria-hidden="true">
+                <span key={i} className="chip chip-drop chip-ghost" style={chipColor(color)} aria-hidden="true">
                   <PaintDrop color={color} />
                 </span>
               );
@@ -449,11 +450,14 @@ export function BattleScreen({
             if (hintedChips.includes(i)) classes.push('chip-hint');
             if (splash) classes.push('chip-splash');
             if (drag?.chip === i) classes.push('chip-dragging');
-            const style: CSSProperties | undefined = landing
-              ? { animationDelay: `${chipPopMs(rollEvent?.colors.length ?? 0, fromDie)}ms` }
-              : splash
-                ? ({ '--splash': splashColor } as CSSProperties)
-                : undefined;
+            const style: CSSProperties = {
+              ...chipColor(color),
+              ...(landing
+                ? { animationDelay: `${chipPopMs(rollEvent?.colors.length ?? 0, fromDie)}ms` }
+                : splash
+                  ? ({ '--splash': splashColor } as CSSProperties)
+                  : undefined),
+            };
             return (
               <button
                 key={i}
@@ -485,6 +489,7 @@ export function BattleScreen({
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
       <div className={`arena${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
+      {desktop && <ArenaBackdrop />}
       {desktop && (
         <DiceRack dice={config.dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} />
       )}
@@ -599,6 +604,7 @@ export function BattleScreen({
       {!desktop && poolSection}
 
       <section className="spells-section">
+        <FrameGems />
         <div className="section-head">
           <h3>Craftable spells</h3>
           <button
@@ -725,6 +731,32 @@ export function BattleScreen({
         </span>
       )}
     </WorkbenchProvider>
+  );
+}
+
+/** The pool chip's paint color, for its crystal pedestal (Black shows its light rim). */
+function chipColor(color: Color): CSSProperties {
+  return { '--chip': glowHex(color) } as CSSProperties;
+}
+
+/**
+ * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
+ * stars, the stone floor in perspective, a shade that darkens its front so the
+ * plates read, and the frame's corner gems. All decorative.
+ */
+function ArenaBackdrop() {
+  return (
+    <>
+      <div className="arena-backdrop" aria-hidden="true">
+        <span className="sparkle sparkle-1" />
+        <span className="sparkle sparkle-2" />
+        <span className="sparkle sparkle-3" />
+        <span className="sparkle sparkle-4" />
+        <div className="arena-floor" />
+        <div className="arena-shade" />
+      </div>
+      <FrameGems />
+    </>
   );
 }
 

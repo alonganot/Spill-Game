@@ -57,13 +57,13 @@
 .fighter.fx-burn::after { content: '🔥'; }
 
 @keyframes tint-poison {
-  0% { filter: drop-shadow(0 0 6px #3fb950) hue-rotate(60deg); }
+  0% { filter: drop-shadow(0 0 6px #45c95a) hue-rotate(60deg); }
   100% { filter: none; }
 }
 
 @keyframes tint-burn {
-  0%, 40% { filter: drop-shadow(0 0 6px #f08a24) brightness(1.4); }
-  20%, 60% { filter: drop-shadow(0 0 2px #e5484d); }
+  0%, 40% { filter: drop-shadow(0 0 6px #ff9229) brightness(1.4); }
+  20%, 60% { filter: drop-shadow(0 0 2px #ef4b4b); }
   100% { filter: none; }
 }
 
@@ -126,7 +126,7 @@
 }
 
 @keyframes guard {
-  0% { filter: drop-shadow(0 0 0 #3e7bfa); }
+  0% { filter: drop-shadow(0 0 0 #3f86ff); }
   40% { filter: drop-shadow(0 0 8px #6f9cff) brightness(1.15); }
   100% { filter: none; }
 }

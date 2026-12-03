@@ -1,21 +1,23 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bg: #14121a;
-  --surface: #1f1c27;
-  --surface-2: #2a2635;
-  --border: #393446;
-  --text: #f2eef8;
-  --muted: #9a93ab;
-  --accent: #f2c94c;
-  --hp: #4cc38a;
-  --hp-low: #e5484d;
-  --red: #e5484d;
-  --blue: #3e7bfa;
-  --green: #3fb950;
-  --purple: #9b5de5;
-  --cyan: #22c3d6;
-  --orange: #f08a24;
+  font-family: var(--font-body);
+  /* Arcane crystal (DESIGN.md §2): deep space blue, silver frames, cyan crystal. */
+  --bg: #0a0c16;
+  --surface: #0f1630;
+  --surface-2: #141c34;
+  --surface-3: #1c2a4a;
+  --border: #3e4a62;
+  --text: #eaf4ff;
+  --muted: #8fa3bd;
+  --accent: #6be6ff;
+  --hp: #5ccf7e;
+  --hp-low: #e8484a;
+  --red: #ef4b4b;
+  --blue: #3f86ff;
+  --green: #45c95a;
+  --purple: #a663f0;
+  --cyan: #2ed3e6;
+  --orange: #ff9229;
   --white: #f4f0e6;
   --black: #2b2238;
   --black-rim: #8f86a8;
@@ -51,6 +53,29 @@
     var(--chroma-emerald),
     var(--chroma-magenta)
   );
+  --bg-deep: #05060c;
+  --recess: #070a14;
+  --stone: #3e4a62;
+  --stone-dark: #26304a;
+  --stone-light: #56647a;
+  --frame: #9fb3c8;
+  --frame-light: #e6f4ff;
+  --frame-dark: #1a2638;
+  --gem: #2ed3e6;
+  --spell: #2e7fd3;
+  --charged: #6be6ff;
+  --end-light: #c8f6ff;
+  --end-dark: #2eaed0;
+  --ink: #06202a;
+  --coin: #f2c94c;
+  --block: #7fb2ff;
+  --poison: var(--green);
+  --burn: var(--orange);
+  --danger: #e8484a;
+  --glow-size: 6px;
+  --px: 2px;
+  --font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-tap-highlight-color: transparent;
@@ -174,4 +199,52 @@ p {
   .chroma-aura::after {
     box-shadow: 0 0 12px color-mix(in srgb, var(--chroma-magenta) 45%, transparent);
   }
+}
+
+/* ---------- Arcane crystal frames and surfaces (DESIGN.md §4.1) ---------- */
+
+/* Silver frame with dark lines in and out, a faint cyan halo, and a crystal gem on each corner (<FrameGems />). */
+.ornate-frame {
+  position: relative;
+  border: 3px solid var(--frame);
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--frame-dark),
+    0 0 0 1px var(--frame-dark),
+    0 0 10px color-mix(in srgb, var(--gem) 22%, transparent);
+}
+
+.frame-gem {
+  position: absolute;
+  z-index: 2;
+  width: 9px;
+  height: 9px;
+  background: var(--gem);
+  border: 1px solid var(--frame-light);
+  transform: rotate(45deg);
+  box-shadow: 0 0 5px var(--gem);
+  pointer-events: none;
+}
+
+.frame-gem-tl { top: -6px; left: -6px; }
+.frame-gem-tr { top: -6px; right: -6px; }
+.frame-gem-bl { bottom: -6px; left: -6px; }
+.frame-gem-br { bottom: -6px; right: -6px; }
+
+.px-frame {
+  border: var(--px) solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.px-recess {
+  border-radius: 0;
+  background: var(--recess);
+  box-shadow: inset 0 var(--px) 0 #000, inset 0 calc(var(--px) * -1) 0 var(--stone-light);
+}
+
+.px-raised {
+  border-radius: 0;
+  background: var(--stone);
+  box-shadow: inset 0 var(--px) 0 var(--stone-light), inset 0 calc(var(--px) * -2) 0 var(--stone-dark);
 }

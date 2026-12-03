@@ -10,12 +10,12 @@ function aimsAt(event: { target: 'player' | 'enemy'; enemy?: number }, who: Who)
 
 /** Literal hex for each color (same as the tokens in global.css), for SVG fills and inline effect colors. */
 export const COLOR_HEX: Record<Color, string> = {
-  red: '#e5484d',
-  blue: '#3e7bfa',
-  green: '#3fb950',
-  purple: '#9b5de5',
-  cyan: '#22c3d6',
-  orange: '#f08a24',
+  red: '#ef4b4b',
+  blue: '#3f86ff',
+  green: '#45c95a',
+  purple: '#a663f0',
+  cyan: '#2ed3e6',
+  orange: '#ff9229',
   white: '#f4f0e6',
   black: '#2b2238',
   gold: '#d9a520',

@@ -1,6 +1,9 @@
 import { createContext, useContext, type PointerEvent as ReactPointerEvent } from 'react';
 import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine';
-import { PaintDrop } from './PaintDrop';
+import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
+import { FrameGems } from './components';
+import { PaintDrop, dropPalette } from './PaintDrop';
+import { PixelSprite } from './PixelSprite';
 import { COLOR_LABEL } from './format';
 import { BOWL_SIZE, bowlResult, type StageTarget, type Staging } from './staging';
 
@@ -58,6 +61,31 @@ export function useWorkbench(): Workbench {
   return workbench;
 }
 
+// Sheets built once per color, so the memoized sprites see stable sheets.
+const cauldrons = new Map<Color | null, SpriteSheet<CauldronFrame>>();
+const flasks = new Map<Color | null, SpriteSheet<FlaskFrame>>();
+
+/** The cauldron with its pool in a paint's color (or empty). */
+function cauldronSheet(color: Color | null): SpriteSheet<CauldronFrame> {
+  let sheet = cauldrons.get(color);
+  if (!sheet) {
+    sheet = color ? { ...CAULDRON_SPRITE, palette: { ...CAULDRON_SPRITE.palette, L: dropPalette(color).c } } : CAULDRON_SPRITE;
+    cauldrons.set(color, sheet);
+  }
+  return sheet;
+}
+
+/** The flask filled with a paint (or with its default liquid, for the empty and cracked frames). */
+function flaskSheet(color: Color | null): SpriteSheet<FlaskFrame> {
+  let sheet = flasks.get(color);
+  if (!sheet) {
+    const paint = color ? dropPalette(color) : null;
+    sheet = paint ? { ...FLASK_SPRITE, palette: { ...FLASK_SPRITE.palette, L: paint.c, H: paint.h, D: paint.d } } : FLASK_SPRITE;
+    flasks.set(color, sheet);
+  }
+  return sheet;
+}
+
 /** Drag id for the bowl's result, which isn't in the pool yet. */
 export const BOWL_RESULT = -1;
 
@@ -92,6 +120,7 @@ export function MixingBowl() {
 
   return (
     <section className="bowl-section" aria-label="Mixing bowl" data-tutorial="bowl">
+      <FrameGems />
       <div className="section-head">
         <h3>Mixing bowl</h3>
         <span className="muted">{result.kind === 'mix' ? 'Drag the new color out' : 'Drag two colors in'}</span>
@@ -99,6 +128,7 @@ export function MixingBowl() {
       <div className={`bowl${wb.dropClass('bowl')}`} data-drop="bowl">
         {Array.from({ length: BOWL_SIZE }, (_, i) => {
           const chip = chips[i];
+          const color = chip !== undefined ? (wb.pool[chip] ?? null) : null;
           return (
             <span key={i} className="bowl-slot-wrap">
               {i > 0 && (
@@ -106,24 +136,31 @@ export function MixingBowl() {
                   +
                 </span>
               )}
-              {chip !== undefined ? (
-                <SlotChip chip={chip} where="the bowl" size={39} />
-              ) : (
-                <button
-                  type="button"
-                  className="slot slot-empty"
-                  data-tutorial={`bowl-slot:${i}`}
-                  disabled={!canPlace}
-                  onClick={() => wb.placeSelected({ kind: 'bowl' })}
-                  aria-label={canPlace ? 'Put the lifted color in the bowl' : 'Empty bowl slot'}
-                />
-              )}
+              {/* Each slot is a cauldron: the drop sits in its mouth, over a pool of its color. */}
+              <span className="cauldron">
+                <span className="cauldron-pot" aria-hidden="true">
+                  <PixelSprite sprite={cauldronSheet(color)} frame="pot" size={64} label="" />
+                </span>
+                {chip !== undefined ? (
+                  <SlotChip chip={chip} where="the bowl" size={39} />
+                ) : (
+                  <button
+                    type="button"
+                    className="slot slot-empty"
+                    data-tutorial={`bowl-slot:${i}`}
+                    disabled={!canPlace}
+                    onClick={() => wb.placeSelected({ kind: 'bowl' })}
+                    aria-label={canPlace ? 'Put the lifted color in the bowl' : 'Empty bowl slot'}
+                  />
+                )}
+              </span>
             </span>
           );
         })}
         <span className="bowl-op" aria-hidden="true">
           =
         </span>
+        {/* The flask: empty while waiting, filled with the new color, or cracked when the two don't mix. */}
         {result.kind === 'mix' ? (
           <button
             type="button"
@@ -134,11 +171,11 @@ export function MixingBowl() {
             onClick={wb.chipClick(wb.mix)}
             aria-label={`${COLOR_LABEL[result.recipe.output]}. Drag it to your pool or onto a spell, or tap to add it to your pool`}
           >
-            <PaintDrop color={result.recipe.output} size={52} />
+            <PixelSprite sprite={flaskSheet(result.recipe.output)} frame="filled" size={52} label="" className="flask" />
           </button>
         ) : (
-          <span className="bowl-result" aria-hidden="true">
-            {result.kind === 'no-mix' ? '✕' : '?'}
+          <span className={`bowl-result bowl-result-${result.kind}`} aria-hidden="true">
+            <PixelSprite sprite={flaskSheet(null)} frame={result.kind === 'no-mix' ? 'cracked' : 'empty'} size={52} label="" className="flask" />
           </span>
         )}
       </div>

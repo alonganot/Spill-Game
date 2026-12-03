@@ -1,0 +1,674 @@
+/*
+ * Arcane crystal skin (DESIGN.md, Milestone 11). Loaded after every screen's
+ * own stylesheet, so it restyles them without moving anything: layout stays in
+ * battle.css, run.css, and menu.css.
+ */
+
+/* ---------- Type: the pixel font for headings, numbers, tags, and buttons (DESIGN.md §3) ---------- */
+
+h1,
+h2,
+h3,
+.btn,
+.brand,
+.stage,
+.stats,
+.section-head h3,
+.card h2,
+.card-meta,
+.hp-text,
+.badge,
+.intent,
+.target-tag,
+.attack-name,
+.attack-mix-tag,
+.book-btn,
+.log-toggle,
+.result h2,
+.gold-breakdown,
+.turn {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.01em;
+}
+
+.hp-text,
+.stats,
+.card-meta,
+.badge,
+.gold-breakdown {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tactile buttons (DESIGN.md §4.2) ---------- */
+
+.btn {
+  border-radius: 0;
+  font-weight: 600;
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.35), inset 0 2px 0 rgb(255 255 255 / 0.1);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.btn:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+.btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.35);
+}
+
+.btn:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  box-shadow: none;
+  filter: saturate(0.4);
+}
+
+/* Frosted cyan: End turn, Continue, Buy, Pick. */
+.btn-primary,
+.btn-buy {
+  background: linear-gradient(var(--end-light), var(--end-dark));
+  color: var(--ink);
+  border: 2px solid var(--frame-dark);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    inset 0 -4px 0 rgb(0 40 60 / 0.35),
+    0 0 10px color-mix(in srgb, var(--gem) 35%, transparent);
+}
+
+.btn-primary:disabled {
+  background: var(--surface-3);
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.btn-buy:disabled {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary,
+.btn-mix,
+.btn-menu,
+.confirm-actions .btn:first-child {
+  background: var(--surface-3);
+  border: 2px solid var(--frame);
+  color: var(--text);
+}
+
+.btn-menu-danger {
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--frame));
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  box-shadow: inset 0 -4px 0 #7a1f22, inset 0 2px 0 rgb(255 255 255 / 0.2);
+}
+
+/* ---------- Square corners on cards and panels (DESIGN.md §4.1) ---------- */
+
+.card,
+.choice,
+.shop-item,
+.settings,
+.result,
+.update-notice,
+.seed-input,
+.seed-copy,
+.side-panel > section,
+.log-panel,
+.spellbook,
+.tip,
+.tray-tip,
+.rack-die {
+  border-radius: 0;
+}
+
+/* Money stays gold. */
+.card-meta .gold,
+.gold-total dd,
+.result h2.victory {
+  color: var(--coin);
+}
+
+/* ======================= Battle (DESIGN.md §5–6) ======================= */
+
+/* Phones keep the plain single column: the corner gems are a desktop frame. */
+@media (max-width: 899px) {
+  .frame-gem {
+    display: none;
+  }
+}
+
+/* ---------- Dice ---------- */
+
+.rack-die,
+.dice-tray {
+  background: var(--recess);
+  box-shadow: inset 0 var(--px) 0 #000, inset 0 calc(var(--px) * -1) 0 var(--stone-light);
+  border: 1px solid var(--border);
+}
+
+/* ---------- HP bars: silver frame, recessed track, crystal ends ---------- */
+
+.hp {
+  overflow: visible;
+  border-radius: 0;
+  background: var(--recess);
+  border: 2px solid var(--frame);
+  box-shadow: 0 0 0 1px var(--frame-dark), inset 0 2px 0 #000;
+}
+
+.hp-fill {
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+
+.hp::before,
+.hp::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  background: var(--gem);
+  border: 1px solid var(--frame-light);
+  transform: rotate(45deg);
+  box-shadow: 0 0 4px var(--gem);
+}
+
+.hp::before { left: -7px; }
+.hp::after { right: -7px; }
+
+.enemy .hp-fill {
+  background: var(--danger);
+}
+
+.hp-text {
+  text-shadow: 1px 1px 0 #000, 0 0 4px rgb(0 0 0 / 0.7);
+}
+
+/* ---------- Badges and intents ---------- */
+
+.badge {
+  border-radius: 0;
+  background: var(--recess);
+  border: 1px solid currentColor;
+}
+
+.intent {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--recess) 85%, transparent);
+  border: 1px solid currentColor;
+}
+
+/* ---------- Battle log, Spellbook, and tags ---------- */
+
+.log-toggle,
+.book-btn {
+  border-radius: 0;
+  border: 2px solid var(--frame);
+  background: var(--frame-dark);
+  color: var(--text);
+}
+
+.log-toggle[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.log-panel {
+  border: 2px solid var(--frame);
+  background: var(--surface);
+}
+
+.target-tag {
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* ---------- Desktop arena: galaxy sky, perspective floor, fighters on it ---------- */
+
+@media (min-width: 900px) {
+  .run-screen.in-battle .arena {
+    border: 3px solid var(--frame);
+    border-radius: 0;
+    background: var(--bg-deep);
+    box-shadow:
+      inset 0 0 0 1px var(--frame-dark),
+      0 0 0 1px var(--frame-dark),
+      0 0 10px color-mix(in srgb, var(--gem) 22%, transparent);
+  }
+
+  /* The scenery sits under everything else in the arena. */
+  .arena-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--bg-deep) url('../assets/ui/nebula.png') center / cover no-repeat;
+    image-rendering: pixelated;
+  }
+
+  .run-screen.in-battle .arena > :not(.arena-backdrop, .frame-gem, .battle-log) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .run-screen.in-battle .arena > .battle-log {
+    z-index: 6;
+  }
+
+  /* Stone tiles laid in perspective; the far edge fades into the sky, so there is no horizon line. */
+  .arena-floor {
+    position: absolute;
+    left: -60%;
+    right: -60%;
+    bottom: 0;
+    height: 72%;
+    background: url('../assets/ui/floor-stone.png') 0 0 / 96px 72px repeat;
+    image-rendering: pixelated;
+    transform-origin: 50% 100%;
+    transform: perspective(420px) rotateX(58deg);
+    -webkit-mask-image: linear-gradient(transparent, #000 38%);
+    mask-image: linear-gradient(transparent, #000 38%);
+  }
+
+  /* Darkens the front of the floor so the plates, HP bars, and intents read. */
+  .arena-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 34%;
+    background: linear-gradient(transparent, rgb(4 5 12 / 0.72) 45%, rgb(4 5 12 / 0.92));
+  }
+
+  /* Cross-shaped stars that twinkle slowly. */
+  .sparkle {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    --star: #cfe8ff;
+    background:
+      linear-gradient(var(--star), var(--star)) center / 3px 100% no-repeat,
+      linear-gradient(var(--star), var(--star)) center / 100% 3px no-repeat;
+    filter: drop-shadow(0 0 3px var(--star));
+    animation: twinkle 5s ease-in-out infinite;
+  }
+
+  .sparkle-1 { left: 9%; top: 24%; }
+  .sparkle-2 { left: 38%; top: 14%; --star: #a6ecff; animation-delay: -1.5s; }
+  .sparkle-3 { left: 64%; top: 30%; --star: #d0b8ff; animation-delay: -3s; }
+  .sparkle-4 { left: 86%; top: 18%; --star: #ffffff; animation-delay: -4s; }
+
+  /* Fighters stand on the floor: a dark contact shadow under their feet. */
+  .arena .sprite-stage,
+  .arena .hero-stage {
+    background: none;
+  }
+
+  .arena .sprite-stage::after,
+  .arena .hero-stage::after {
+    content: '';
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: -7px;
+    height: 14px;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.45) 60%, transparent);
+  }
+
+  .arena .card.down .sprite-stage::after {
+    opacity: 0.4;
+  }
+
+  /* The selected enemy: a crystal ring on the floor under its feet. */
+  .arena .card.enemy.targeted {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .arena .card.enemy.targeted .sprite-stage::before {
+    content: '';
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    bottom: -12px;
+    height: 22px;
+    z-index: -1;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 10px var(--accent), inset 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  .arena .hp {
+    height: 22px;
+  }
+
+  .arena .intent {
+    position: relative;
+    margin: 0 12px;
+  }
+
+  .arena .intent::before,
+  .arena .intent::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    background: var(--gem);
+    transform: rotate(45deg);
+    box-shadow: 0 0 4px var(--gem);
+  }
+
+  .arena .intent::before { left: -12px; }
+  .arena .intent::after { right: -12px; }
+
+  .arena .card h2 {
+    text-shadow: 1px 1px 0 #000;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+
+/* ---------- Desktop workbench: framed panels ---------- */
+
+@media (min-width: 900px) {
+  /* Room for the corner gems inside the scrolling column. */
+  .run-screen.in-battle .side-panel {
+    padding: 7px;
+  }
+
+  .side-panel > section {
+    position: relative;
+    border: 3px solid var(--frame);
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow:
+      inset 0 0 0 1px var(--frame-dark),
+      0 0 0 1px var(--frame-dark),
+      0 0 10px color-mix(in srgb, var(--gem) 22%, transparent);
+  }
+
+  /* The spells scroll inside their panel, so the panel (and its gems) stays put. */
+  .side-panel > .spells-section {
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .side-panel > .spells-section > .attacks {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    padding: 2px;
+  }
+}
+
+/* ---------- Mixing bowl: cauldron + cauldron = flask ---------- */
+
+.bowl {
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 4px 0 0;
+  gap: 10px;
+}
+
+.bowl-op {
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  color: var(--frame-light);
+}
+
+.cauldron {
+  position: relative;
+  width: 64px;
+  height: 70px;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+}
+
+.cauldron-pot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+
+/* The drop (or the empty slot) sits in the cauldron's mouth. */
+.bowl .cauldron .slot,
+.bowl .cauldron .chip.slot-chip {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bowl .cauldron .slot.slot-empty:not(:disabled) {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: -4px;
+}
+
+.bowl .cauldron .slot:focus-visible,
+.bowl .cauldron .chip.slot-chip:focus-visible {
+  outline: var(--px) solid var(--accent);
+}
+
+.bowl .cauldron .chip.slot-chip .paint-drop {
+  filter: drop-shadow(0 0 5px var(--chip, transparent)) drop-shadow(0 3px 0 rgb(0 0 0 / 0.4));
+}
+
+.bowl-result {
+  width: 56px;
+  height: 64px;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.bowl-result .flask {
+  display: block;
+}
+
+.bowl-result.bowl-result-ready {
+  width: 60px;
+  height: 64px;
+  border: none;
+  border-radius: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  animation: chip-pop 0.25s ease-out both, flask-glow 1.6s ease-in-out 0.25s infinite;
+}
+
+.bowl-result.bowl-result-no-mix {
+  opacity: 0.85;
+}
+
+@keyframes flask-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px var(--accent)); }
+  50% { filter: drop-shadow(0 0 9px var(--accent)); }
+}
+
+/* ---------- Spell cards: dark crystal, sockets in the color they need ---------- */
+
+.attack {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--recess) 80%, var(--surface));
+  border: 2px solid var(--spell);
+}
+
+.attack.attack-craftable {
+  border-style: dashed;
+}
+
+.attack.attack-charged {
+  border-color: var(--charged);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--charged) 60%, transparent);
+}
+
+.slot {
+  border-radius: 50%;
+  border-style: solid;
+  background: var(--recess);
+  box-shadow: inset 0 2px 0 #000;
+}
+
+.slot-ghost {
+  opacity: 0.45;
+}
+
+.chip.slot-chip {
+  border-radius: 50%;
+}
+
+.attack .chip.chip-drop.slot-chip {
+  background: var(--recess);
+  box-shadow: 0 0 6px var(--chip, var(--accent)), inset 0 2px 0 #000;
+}
+
+.btn.attack-cast {
+  border-radius: 0;
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.35);
+}
+
+.attack-charged .btn.attack-cast:not(:disabled) {
+  background: var(--charged);
+  color: var(--ink);
+  border-color: var(--charged);
+  box-shadow: inset 0 -3px 0 rgb(0 40 60 / 0.35), 0 0 8px var(--charged);
+}
+
+.attack-mix-tag {
+  border-radius: 0;
+}
+
+/* ---------- Color pool: a galaxy painter's palette with drops on crystal pedestals ---------- */
+
+@media (min-width: 900px) {
+  .side-panel .pool {
+    position: relative;
+    isolation: isolate;
+    min-height: 118px;
+    padding: 14px 6% 16px 22%;
+    row-gap: 4px;
+    align-items: end;
+  }
+
+  /* The palette: a silver rim (::before) around the galaxy board (::after), with a thumb hole. */
+  .side-panel .pool::before,
+  .side-panel .pool::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    -webkit-mask: var(--palette-shape) center / 100% 100% no-repeat;
+    mask: var(--palette-shape) center / 100% 100% no-repeat;
+  }
+
+  .side-panel .pool::before {
+    inset: 0;
+    background: var(--frame);
+  }
+
+  .side-panel .pool::after {
+    inset: 3px;
+    background: var(--bg-deep) url('../assets/ui/nebula.png') 50% 40% / 120% auto;
+    image-rendering: pixelated;
+  }
+
+  .side-panel .pool .chip {
+    min-height: 46px;
+    position: relative;
+  }
+
+  /* A crystal pedestal under each drop, cut as a hexagon and lit on top. */
+  .side-panel .pool .chip-drop::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 28px;
+    height: 13px;
+    translate: -50% 0;
+    z-index: -1;
+    clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%);
+    background: linear-gradient(color-mix(in srgb, var(--chip, var(--frame)) 45%, #fff) 0 30%, color-mix(in srgb, var(--chip, var(--frame)) 70%, #000) 30%);
+  }
+
+  .side-panel .pool .chip-drop .paint-drop {
+    margin-bottom: 9px;
+    filter: drop-shadow(0 0 4px var(--chip, transparent)) drop-shadow(0 2px 0 rgb(0 0 0 / 0.4));
+  }
+
+  .side-panel .pool .chip.chip-drop.chip-draggable:hover {
+    background: none;
+  }
+
+  .side-panel .pool .chip.chip-drop.selected {
+    background: none;
+    box-shadow: none;
+  }
+
+  .side-panel .pool .chip.chip-drop.selected .paint-drop {
+    filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 8px var(--accent));
+  }
+
+  /* An empty place: a dark dimple in the palette. */
+  .side-panel .pool .chip.chip-free {
+    border: none;
+    background: none;
+  }
+
+  .side-panel .pool .chip.chip-free::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 24px;
+    height: 11px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #03040a;
+    box-shadow: inset 0 2px 0 #000, 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+}
+
+:root {
+  /* A painter's palette with a thumb hole at the lower left (DESIGN.md §6.4). */
+  --palette-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M12 52C2 18 76 2 150 4c74 2 122 22 120 52-2 30-48 42-100 38-34-3-44-16-70-10-34 8-80 4-88-32ZM44 70a12 10 0 1 0 0.1 0Z'/%3E%3C/svg%3E");
+}
+
+/* ---------- End turn ---------- */
+
+.end-turn-panel {
+  font-size: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle,
+  .bowl-result.bowl-result-ready {
+    animation: none;
+  }
+}
