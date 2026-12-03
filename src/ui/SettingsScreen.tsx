@@ -79,116 +79,118 @@ export function SettingsScreen({
           <h2 id={titleId}>{inRun ? 'Paused' : 'Settings'}</h2>
         </header>
 
-        {inRun && (
-          <div className="settings-group">
-            <button type="button" className="btn btn-primary" onClick={onBack}>
-              Resume run
-            </button>
-            <button type="button" className="btn btn-menu" onClick={onMainMenu}>
-              Main menu
-            </button>
-          </div>
-        )}
-
-        {run && (
-          <div className="settings-group">
-            <h3 className="subhead">Current run</h3>
-            <SeedLine seed={run.seed} seeded={run.seeded} />
-            <div className="settings-row">
-              <button type="button" className="btn btn-menu" onClick={() => setPending({ kind: 'restart' })}>
-                Restart run
+        <div className="settings-grid">
+          {inRun && (
+            <div className="settings-group">
+              <button type="button" className="btn btn-primary" onClick={onBack}>
+                Resume run
               </button>
-              <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => setPending({ kind: 'abandon' })}>
-                Abandon run
+              <button type="button" className="btn btn-menu" onClick={onMainMenu}>
+                Main menu
               </button>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="settings-group">
-          <h3 className="subhead">How to play</h3>
-          <button type="button" className="btn btn-menu" onClick={onTutorial}>
-            Replay tutorial
-          </button>
-          <p className="muted settings-hint">A short practice fight. It never touches your run or your Essence.</p>
-        </div>
+          {run && (
+            <div className="settings-group">
+              <h3 className="subhead">Current run</h3>
+              <SeedLine seed={run.seed} seeded={run.seeded} />
+              <div className="settings-row">
+                <button type="button" className="btn btn-menu" onClick={() => setPending({ kind: 'restart' })}>
+                  Restart run
+                </button>
+                <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => setPending({ kind: 'abandon' })}>
+                  Abandon run
+                </button>
+              </div>
+            </div>
+          )}
 
-        <div className="settings-group">
-          <h3 className="subhead">Spells</h3>
-          <div className="settings-row" role="group" aria-label="Casting">
-            {([false, true] as const).map((auto) => (
-              <button
-                key={String(auto)}
-                type="button"
-                className={`btn ${autoCast === auto ? 'btn-primary' : 'btn-menu'}`}
-                aria-pressed={autoCast === auto}
-                onClick={() => updateSettings({ autoCast: auto })}
-              >
-                {auto ? 'Auto-cast' : 'Cast button'}
-              </button>
-            ))}
-          </div>
-          <p className="muted settings-hint">Auto-cast casts a spell on your target as soon as its slots are full.</p>
-        </div>
-
-        {display && (
           <div className="settings-group">
-            <h3 className="subhead">Display</h3>
-            <div className="settings-row" role="group" aria-label="Display mode">
-              {([false, true] as const).map((full) => (
+            <h3 className="subhead">How to play</h3>
+            <button type="button" className="btn btn-menu" onClick={onTutorial}>
+              Replay tutorial
+            </button>
+            <p className="muted settings-hint">A short practice fight. It never touches your run or your Essence.</p>
+          </div>
+
+          <div className="settings-group">
+            <h3 className="subhead">Spells</h3>
+            <div className="settings-row" role="group" aria-label="Casting">
+              {([false, true] as const).map((auto) => (
                 <button
-                  key={String(full)}
+                  key={String(auto)}
                   type="button"
-                  className={`btn ${display.fullscreen === full ? 'btn-primary' : 'btn-menu'}`}
-                  aria-pressed={display.fullscreen === full}
-                  onClick={() => display.setFullScreen(full)}
+                  className={`btn ${autoCast === auto ? 'btn-primary' : 'btn-menu'}`}
+                  aria-pressed={autoCast === auto}
+                  onClick={() => updateSettings({ autoCast: auto })}
                 >
-                  {full ? 'Fullscreen' : 'Windowed'}
+                  {auto ? 'Auto-cast' : 'Cast button'}
                 </button>
               ))}
             </div>
-            <p className="muted settings-hint">F11 also switches.</p>
+            <p className="muted settings-hint">Auto-cast casts a spell on your target as soon as its slots are full.</p>
           </div>
-        )}
 
-        <form
-          className="settings-group"
-          onSubmit={(e) => {
-            e.preventDefault();
-            startSeeded();
-          }}
-        >
-          <label className="subhead" htmlFor={seedInputId}>
-            Start a seeded run
-          </label>
-          <p className="muted settings-hint">
-            The same seed gives the same fights, dice, rewards, and shop, so you can replay or share a run. Seeded runs are
-            played on Floor 1 with Red, Blue, and Green paint (as your selected character), and earn no Essence or Floor
-            progress.
-          </p>
-          <div className="seed-entry">
-            <input
-              id={seedInputId}
-              className="seed-input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={9}
-              placeholder="e.g. 12345"
-              value={seedText}
-              onChange={(e) => setSeedText(e.target.value)}
-              aria-invalid={seedText.trim() !== '' && typedSeed === null}
-            />
-            <button type="submit" className="btn btn-primary seed-start" disabled={typedSeed === null}>
-              Start
-            </button>
-          </div>
-          {seedText.trim() !== '' && typedSeed === null && (
-            <p className="seed-error" role="alert">
-              Use digits only, up to 9.
-            </p>
+          {display && (
+            <div className="settings-group">
+              <h3 className="subhead">Display</h3>
+              <div className="settings-row" role="group" aria-label="Display mode">
+                {([false, true] as const).map((full) => (
+                  <button
+                    key={String(full)}
+                    type="button"
+                    className={`btn ${display.fullscreen === full ? 'btn-primary' : 'btn-menu'}`}
+                    aria-pressed={display.fullscreen === full}
+                    onClick={() => display.setFullScreen(full)}
+                  >
+                    {full ? 'Fullscreen' : 'Windowed'}
+                  </button>
+                ))}
+              </div>
+              <p className="muted settings-hint">F11 also switches.</p>
+            </div>
           )}
-        </form>
+
+          <form
+            className="settings-group"
+            onSubmit={(e) => {
+              e.preventDefault();
+              startSeeded();
+            }}
+          >
+            <label className="subhead" htmlFor={seedInputId}>
+              Start a seeded run
+            </label>
+            <p className="muted settings-hint">
+              The same seed gives the same fights, dice, rewards, and shop, so you can replay or share a run. Seeded runs are
+              played on Floor 1 with Red, Blue, and Green paint (as your selected character), and earn no Essence or Floor
+              progress.
+            </p>
+            <div className="seed-entry">
+              <input
+                id={seedInputId}
+                className="seed-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={9}
+                placeholder="e.g. 12345"
+                value={seedText}
+                onChange={(e) => setSeedText(e.target.value)}
+                aria-invalid={seedText.trim() !== '' && typedSeed === null}
+              />
+              <button type="submit" className="btn btn-primary seed-start" disabled={typedSeed === null}>
+                Start
+              </button>
+            </div>
+            {seedText.trim() !== '' && typedSeed === null && (
+              <p className="seed-error" role="alert">
+                Use digits only, up to 9.
+              </p>
+            )}
+          </form>
+        </div>
 
         {import.meta.env.DEV && <DevTools />}
       </section>

@@ -160,7 +160,7 @@ function VaultRow({ label, items, className = '' }: { label: string; items: read
     <div className={`vault-row${paged ? ' paged' : ''}`}>
       {paged && (
         <button type="button" className="carousel-arrow vault-row-arrow" aria-label={`Previous in ${label}`} onClick={() => move(-1)}>
-          ◀
+          <span className="carousel-arrow-icon" aria-hidden="true" />
         </button>
       )}
       <ul className={`character-cards vault-row-cards ${className}`} style={{ '--row-size': size } as CSSProperties} aria-live="polite">
@@ -169,8 +169,8 @@ function VaultRow({ label, items, className = '' }: { label: string; items: read
         ))}
       </ul>
       {paged && (
-        <button type="button" className="carousel-arrow vault-row-arrow" aria-label={`Next in ${label}`} onClick={() => move(1)}>
-          ▶
+        <button type="button" className="carousel-arrow carousel-arrow-next vault-row-arrow" aria-label={`Next in ${label}`} onClick={() => move(1)}>
+          <span className="carousel-arrow-icon" aria-hidden="true" />
         </button>
       )}
       {paged && (

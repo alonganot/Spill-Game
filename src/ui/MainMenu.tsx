@@ -71,7 +71,13 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
         >
           New run
         </button>
-        <button type="button" className="btn btn-menu" onClick={onVault}>
+        <button
+          type="button"
+          className="btn btn-menu menu-btn-vault"
+          aria-label={`Vault, ${formatEssence(essence)} Essence`}
+          title={`${formatEssence(essence)} Essence`}
+          onClick={onVault}
+        >
           Vault <span className="menu-btn-note">{formatEssence(essence)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
@@ -83,10 +89,6 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
           </button>
         )}
       </nav>
-
-      <p className="menu-essence muted">
-        Essence <strong>{formatEssence(essence)}</strong>
-      </p>
 
       {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
       <div className="menu-progress">

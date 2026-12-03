@@ -106,7 +106,7 @@ function HeroCarousel({
       <div className="carousel-stage">
         {many && (
           <button type="button" className="carousel-arrow" aria-label={`Previous character: ${CHARACTERS[prev].name}`} onClick={() => onSelect(prev)}>
-            ◀
+            <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
         {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
@@ -129,8 +129,8 @@ function HeroCarousel({
         </div>
         {many && <SideHero character={CHARACTERS[next]} side="next" onClick={() => onSelect(next)} />}
         {many && (
-          <button type="button" className="carousel-arrow" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
-            ▶
+          <button type="button" className="carousel-arrow carousel-arrow-next" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
+            <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
       </div>
