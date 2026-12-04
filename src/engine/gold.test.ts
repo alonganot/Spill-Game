@@ -17,10 +17,10 @@ const config: BattleConfig = {
   attacks: [
     ...base.attacks,
     ...Object.values(GOLD_ATTACKS),
-    { id: 'wave', name: 'Wave', cost: { blue: 2 }, effects: [{ type: 'damage', amount: 5, area: true }] },
+    { id: 'wave', cost: { blue: 2 }, effects: [{ type: 'damage', amount: 5, area: true }] },
   ],
 };
-const IMP: EnemyDefinition = { id: 'imp', name: 'Imp', maxHp: 10, intents: [{ type: 'attack', amount: 2 }] };
+const IMP: EnemyDefinition = { id: 'imp', maxHp: 10, intents: [{ type: 'attack', amount: 2 }] };
 
 function start(cfg: BattleConfig = config): BattleState {
   return createBattle(cfg, noopRng).state;

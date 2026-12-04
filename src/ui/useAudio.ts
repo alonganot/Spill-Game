@@ -10,13 +10,12 @@ export interface ClickedButton {
   disabled: boolean;
   /** Its `data-sfx`: a sound id, or "none". */
   sfx?: string;
-  ariaLabel?: string | null;
   text?: string | null;
   className?: string;
 }
 
 /**
- * The sound a button click makes (DESIGN.md §11): its `data-sfx` if set, Back for back buttons,
+ * The sound a button click makes (DESIGN.md §11): its `data-sfx` if set, Back for back (`←`) buttons,
  * otherwise a click. Buy and reward buttons stay quiet here; their action plays buy or reward.
  */
 export function clickSfx(button: ClickedButton): SfxId | null {
@@ -25,7 +24,8 @@ export function clickSfx(button: ClickedButton): SfxId | null {
   if (button.sfx && (SFX_IDS as readonly string[]).includes(button.sfx)) return button.sfx as SfxId;
   const classes = (button.className ?? '').split(/\s+/);
   if (classes.includes('btn-buy') || classes.includes('choice')) return null;
-  if (button.ariaLabel === 'Back' || button.text?.trim().startsWith('←')) return 'back';
+  // Matched by the arrow, never the label, which changes with the language.
+  if (button.text?.trim().startsWith('←')) return 'back';
   return 'click';
 }
 
@@ -45,7 +45,6 @@ export function useAudio(track: MusicTrack | null): void {
         clickSfx({
           disabled: button.disabled,
           sfx: button.dataset.sfx,
-          ariaLabel: button.getAttribute('aria-label'),
           text: button.textContent,
           className: button.className,
         }),

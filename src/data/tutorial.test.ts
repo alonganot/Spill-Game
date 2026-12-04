@@ -39,7 +39,7 @@ describe('tutorial practice fight', () => {
     const { state } = createBattle(tutorialBattleConfig(), tutorialRng());
     expect(state.pool).toEqual(['red', 'red', 'blue', 'green']);
     expect(state.player.hp).toBe(TUTORIAL_PLAYER_HP);
-    expect(tutorialBattleConfig().enemies.map((e) => e.name)).toEqual(['Practice Slime', 'Practice Blob']);
+    expect(tutorialBattleConfig().enemies.map((e) => e.id)).toEqual(['practiceSlime', 'practiceBlob']);
     expect(state.enemies[SLIME]!.hp).toBe(TUTORIAL_ENEMY.maxHp);
     expect(state.enemies[BLOB]!.hp).toBe(TUTORIAL_BLOB.maxHp);
   });
@@ -163,7 +163,7 @@ describe('tutorial practice run', () => {
     expect(state.gold).toBe(TUTORIAL_GOLD);
     expect(state.dice).toHaveLength(state.diceCap);
     expect(state.battle?.pool).toEqual(['red', 'red', 'blue', 'green']);
-    expect(state.stages[0]!.enemies.map((e) => e.name)).toEqual(['Practice Slime', 'Practice Blob']);
+    expect(state.stages[0]!.enemies.map((e) => e.id)).toEqual(['practiceSlime', 'practiceBlob']);
   });
 
   it('pays base gold, leftover paint, and interest on the loan for the win', () => {

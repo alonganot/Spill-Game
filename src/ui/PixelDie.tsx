@@ -3,7 +3,8 @@ import type { Color, DieDefinition } from '../engine';
 import type { SpriteSheet } from '../data/sprites';
 import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollReturnMs } from './anim';
 import { ColorDot } from './components';
-import { COLOR_LABEL } from './format';
+import { t } from '../i18n';
+import { colorName, dieName } from './names';
 import { DROP_ROWS, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 
@@ -49,7 +50,7 @@ const DIE_SIZE = 32;
 
 /** A single static pixel die showing one face. */
 export function PixelDie({ color, size = DIE_SIZE }: { color: Color; size?: number }) {
-  return <PixelSprite sprite={DIE_SHEETS[color]} frame="face" size={size} label={COLOR_LABEL[color]} />;
+  return <PixelSprite sprite={DIE_SHEETS[color]} frame="face" size={size} label={colorName(color)} />;
 }
 
 type TumblePhase = 'tumbling' | 'landed';
@@ -107,7 +108,7 @@ interface TrayDieProps {
 
 /** A die resting in the battle tray, showing its last roll. Hover or tap for its faces. */
 export function TrayDie({ die, result, discarded, away, size = DIE_SIZE }: TrayDieProps) {
-  const label = result ? `${die.name}: ${COLOR_LABEL[result]}${discarded ? ' (pool full)' : ''}` : die.name;
+  const label = result ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) }) : dieName(die);
   const tipId = useId();
   return (
     // Hover, or tap on touch screens (which focuses it), to see every face of the die.
@@ -119,7 +120,7 @@ export function TrayDie({ die, result, discarded, away, size = DIE_SIZE }: TrayD
         {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
       </span>
       <span className="tray-tip" id={tipId} role="tooltip">
-        <span className="tray-tip-name">{die.name} die</span>
+        <span className="tray-tip-name">{t('die.title', { name: dieName(die) })}</span>
         <span className="tray-tip-faces">
           {die.faces.map((face, i) => (
             <ColorDot key={i} color={face} small />

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { MIX_RECIPES } from '../data/colors';
 import { upgradeAttack, type AttackDefinition, type StatusConfig } from '../engine';
+import { spellName } from './names';
 import {
   blockTip,
   bountyTip,
@@ -58,8 +59,7 @@ describe('status tooltips', () => {
 
 describe('spell tooltips', () => {
   const steam: AttackDefinition = {
-    id: 'steam',
-    name: 'Steam Burst',
+    id: 'steamBurst',
     cost: { purple: 1 },
     effects: [
       { type: 'damage', amount: 7 },
@@ -76,14 +76,14 @@ describe('spell tooltips', () => {
   });
 
   it('repeats a color once per unit of cost', () => {
-    const inferno: AttackDefinition = { id: 'inferno', name: 'Inferno', cost: { red: 2 }, effects: [{ type: 'burn' }] };
+    const inferno: AttackDefinition = { id: 'inferno', cost: { red: 2 }, effects: [{ type: 'burn' }] };
     expect(spellTip(inferno, 'ready', status)).toContain('Costs Red + Red.');
   });
 
   it('covers every spell in the game', () => {
     for (const attack of defaultBattleConfig().attacks) {
       const text = spellTip(attack, 'ready', status);
-      expect(text.startsWith(`${attack.name}: `)).toBe(true);
+      expect(text.startsWith(`${spellName(attack)}: `)).toBe(true);
       for (const effect of attack.effects) expect(text).toContain(effectSentence(effect, status));
     }
   });
@@ -175,8 +175,8 @@ describe('enemy heal texts', () => {
   });
 
   it('logs who healed', () => {
-    const config = defaultBattleConfig([{ id: 'leech', name: 'Leech', maxHp: 20, intents: [{ type: 'heal', amount: 6 }] }]);
-    expect(formatEvent({ type: 'healed', target: 'enemy', enemy: 0, amount: 6 }, config)).toBe('Leech heals 6');
+    const config = defaultBattleConfig([{ id: 'leechDrip', maxHp: 20, intents: [{ type: 'heal', amount: 6 }] }]);
+    expect(formatEvent({ type: 'healed', target: 'enemy', enemy: 0, amount: 6 }, config)).toBe('Leech Drip heals 6');
     expect(formatEvent({ type: 'healed', target: 'player', amount: 3 }, config)).toBe('You heal 3');
     expect(formatEvent({ type: 'enemyIntent', enemy: 0, intent: { type: 'heal', amount: 6 } }, config)).toBeNull();
   });

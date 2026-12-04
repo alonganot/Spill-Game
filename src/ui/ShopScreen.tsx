@@ -9,7 +9,9 @@ import {
   type RunConfig,
   type RunState,
 } from '../engine';
+import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
+import { dieName, spellName } from './names';
 import { DiceEditor, DieFaces } from './DiceEditor';
 import { UpgradePreview } from './SpellUpgrade';
 
@@ -42,7 +44,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const { spotlightSold, draftSold, targetedSold, draftChoices } = run.shopUpgrades;
   const spotlight = spell(run.shopUpgrades.spotlight);
   const spotlightLeft = spotlight !== undefined && upgradable.some((a) => a.id === spotlight.id);
-  const priceReason = (sold: boolean, price: number) => (sold ? 'Sold' : run.gold < price ? 'Not enough gold' : null);
+  const priceReason = (sold: boolean, price: number) => (sold ? t('shop.sold') : run.gold < price ? t('shop.notEnoughGold') : null);
 
   function closeTargeted() {
     setTargeting(false);
@@ -58,27 +60,27 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
     <>
       <section className="panel shop" data-tutorial="shop">
         <div className="section-head shop-head">
-          <h2>Shop</h2>
-          <span className="muted">Next: fight {run.stageIndex + 2}</span>
+          <h2>{t('shop.title')}</h2>
+          <span className="muted">{t('shop.next', { fight: run.stageIndex + 2 })}</span>
         </div>
 
         {/* On desktop: what's for sale on the left, your dice on the right. On phones the columns vanish. */}
         <div className="shop-columns">
         <div className="shop-col">
-        <h3 className="subhead">Dice for sale</h3>
+        <h3 className="subhead">{t('shop.diceForSale')}</h3>
         <ul className="shop-list" data-tutorial="shop-dice">
           {run.shopStock.map((offer, i) => {
-            const reason = offer.sold ? 'Sold' : run.gold < offer.price ? 'Not enough gold' : null;
+            const reason = priceReason(offer.sold, offer.price);
             return (
               <li key={i} className="shop-item">
                 <span className="item-main">
-                  <span className="item-title">{offer.die.name} die</span>
+                  <span className="item-title">{t('die.title', { name: dieName(offer.die) })}</span>
                   <DieFaces die={offer.die} />
                 </span>
                 <BuyButton
-                  label={offer.sold ? 'Sold' : `${offer.price}g`}
+                  label={offer.sold ? t('shop.sold') : t('gold.amount', { amount: offer.price })}
                   reason={reason}
-                  note={reason === null && slotsFull ? 'Swap a die' : undefined}
+                  note={reason === null && slotsFull ? t('shop.swapDie') : undefined}
                   onClick={() => (slotsFull ? setSwapping(i) : onAction({ type: 'buyDie', offerIndex: i }))}
                 />
               </li>
@@ -86,31 +88,27 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           })}
         </ul>
 
-        <h3 className="subhead">Services</h3>
+        <h3 className="subhead">{t('shop.services')}</h3>
         <ul className="shop-list" data-tutorial="shop-services">
           <li className="shop-item">
             <span className="item-main">
-              <span className="item-title">Heal {healAmount} HP</span>
-              <span className="muted small">
-                HP {run.hp} / {run.maxHp}
-              </span>
+              <span className="item-title">{t('shop.heal', { amount: healAmount })}</span>
+              <span className="muted small">{t('shop.hp', { hp: run.hp, max: run.maxHp })}</span>
             </span>
             <BuyButton
-              label={`${healPrice}g`}
-              reason={fullHp ? 'Full HP' : run.gold < healPrice ? 'Not enough gold' : null}
+              label={t('gold.amount', { amount: healPrice })}
+              reason={fullHp ? t('shop.fullHp') : priceReason(false, healPrice)}
               onClick={() => onAction({ type: 'buyHeal' })}
             />
           </li>
           <li className="shop-item">
             <span className="item-main">
-              <span className="item-title">+1 dice slot</span>
-              <span className="muted small">
-                Slots {run.diceCap} / max {config.maxDiceCap}
-              </span>
+              <span className="item-title">{t('shop.diceSlot')}</span>
+              <span className="muted small">{t('shop.slots', { slots: run.diceCap, max: config.maxDiceCap })}</span>
             </span>
             <BuyButton
-              label={capMaxed ? 'Max' : `${cap}g`}
-              reason={capMaxed ? 'Max' : run.gold < cap ? 'Not enough gold' : null}
+              label={capMaxed ? t('shop.max') : t('gold.amount', { amount: cap })}
+              reason={capMaxed ? t('shop.max') : priceReason(false, cap)}
               onClick={() => onAction({ type: 'buyCapUpgrade' })}
             />
           </li>
@@ -120,16 +118,14 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
         <div className="shop-col" data-tutorial="shop-repaint">
         <div className="section-head subhead-row">
-          <h3 className="subhead">
-            Your dice ({run.dice.length}/{run.diceCap})
-          </h3>
-          <span className="muted small">Repaint a face: {repaint}g</span>
+          <h3 className="subhead">{t('shop.yourDice', { count: run.dice.length, cap: run.diceCap })}</h3>
+          <span className="muted small">{t('shop.repaintPrice', { price: repaint })}</span>
         </div>
         <DiceEditor
           dice={run.dice}
           colors={config.repaintColors}
-          confirmLabel={`Repaint · ${repaint}g`}
-          blockedReason={run.gold < repaint ? `Repainting costs ${repaint}g.` : undefined}
+          confirmLabel={t('shop.repaintButton', { price: repaint })}
+          blockedReason={run.gold < repaint ? t('shop.repaintCost', { price: repaint }) : undefined}
           onRepaint={(target) => onAction({ type: 'repaint', target })}
         />
         </div>
@@ -137,19 +133,19 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
         {/* Spell upgrades: a full-width row under both columns. */}
         <div className="shop-upgrades" data-tutorial="shop-upgrades">
-          <h3 className="subhead">Spell upgrades</h3>
+          <h3 className="subhead">{t('shop.spellUpgrades')}</h3>
           {upgradable.length === 0 && !draftChoices ? (
-            <p className="muted small">Every spell is upgraded.</p>
+            <p className="muted small">{t('shop.allUpgraded')}</p>
           ) : (
             <ul className="shop-list shop-upgrade-row">
               {spotlight && (spotlightLeft || spotlightSold) && (
                 <li className="shop-item shop-upgrade">
                   <span className="item-main">
-                    <span className="item-title">Spotlight Upgrade</span>
+                    <span className="item-title">{t('shop.spotlight')}</span>
                     <UpgradePreview attack={spotlight} />
                   </span>
                   <BuyButton
-                    label={spotlightSold ? 'Sold' : `${spotlightPrice}g`}
+                    label={spotlightSold ? t('shop.sold') : t('gold.amount', { amount: spotlightPrice })}
                     reason={priceReason(spotlightSold, spotlightPrice)}
                     onClick={() => onAction({ type: 'buySpotlightUpgrade' })}
                   />
@@ -157,24 +153,22 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               )}
               <li className="shop-item">
                 <span className="item-main">
-                  <span className="item-title">Draft Upgrade</span>
-                  <span className="muted small">
-                    Draw {config.economy.shop.draftChoices} spells, upgrade one of them
-                  </span>
+                  <span className="item-title">{t('shop.draft')}</span>
+                  <span className="muted small">{t('shop.draftNote', { count: config.economy.shop.draftChoices })}</span>
                 </span>
                 <BuyButton
-                  label={draftSold ? 'Sold' : `${draftPrice}g`}
+                  label={draftSold ? t('shop.sold') : t('gold.amount', { amount: draftPrice })}
                   reason={priceReason(draftSold, draftPrice)}
                   onClick={() => onAction({ type: 'buyDraftUpgrade' })}
                 />
               </li>
               <li className="shop-item">
                 <span className="item-main">
-                  <span className="item-title">Targeted Upgrade</span>
-                  <span className="muted small">Upgrade any spell you choose</span>
+                  <span className="item-title">{t('shop.targeted')}</span>
+                  <span className="muted small">{t('shop.targetedNote')}</span>
                 </span>
                 <BuyButton
-                  label={targetedSold ? 'Sold' : `${targetedPrice}g`}
+                  label={targetedSold ? t('shop.sold') : t('gold.amount', { amount: targetedPrice })}
                   reason={priceReason(targetedSold, targetedPrice)}
                   onClick={() => setTargeting(true)}
                 />
@@ -186,9 +180,9 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
       {swapOffer && (
         <ConfirmDialog
-          title={`Swap in the ${swapOffer.die.name} die?`}
-          body="Every slot is full. Pick one of your dice to replace; the new die takes its place."
-          confirmLabel={`Replace · ${swapOffer.price}g`}
+          title={t('shop.swapTitle', { name: dieName(swapOffer.die) })}
+          body={t('shop.swapBody')}
+          confirmLabel={t('shop.replaceButton', { price: swapOffer.price })}
           confirmDisabled={replaced === null}
           onConfirm={() => {
             if (swapping === null || replaced === null) return;
@@ -198,20 +192,20 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           onCancel={closeSwap}
         >
           <div className="swap-new">
-            <span className="muted small">New</span>
+            <span className="muted small">{t('shop.new')}</span>
             <DieFaces die={swapOffer.die} />
           </div>
-          <ul className="dice-list swap-list" role="group" aria-label="Die to replace">
+          <ul className="dice-list swap-list" role="group" aria-label={t('shop.dieToReplace')}>
             {run.dice.map((die, i) => (
               <li key={i}>
                 <button
                   type="button"
                   className={`die-row swap-pick${replaced === i ? ' selected' : ''}`}
                   aria-pressed={replaced === i}
-                  aria-label={`Replace ${die.name} die ${i + 1}`}
+                  aria-label={t('shop.replaceDie', { name: dieName(die), index: i + 1 })}
                   onClick={() => setReplaced(i)}
                 >
-                  <span className="die-name">{die.name}</span>
+                  <span className="die-name">{dieName(die)}</span>
                   <DieFaces die={die} />
                 </button>
               </li>
@@ -223,9 +217,9 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
       {/* A bought Draft must be picked: the dialog has no Cancel and comes back after a reload. */}
       {draftChoices && (
         <ConfirmDialog
-          title="Draft Upgrade: pick a spell"
-          body="Pick one of these spells to upgrade to its + form for the rest of the run."
-          confirmLabel="Upgrade"
+          title={t('shop.draftTitle')}
+          body={t('shop.draftBody')}
+          confirmLabel={t('shop.upgrade')}
           confirmDisabled={drafted === null || !draftChoices.includes(drafted)}
           onConfirm={() => {
             if (drafted === null) return;
@@ -239,9 +233,9 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
       {targeting && (
         <ConfirmDialog
-          title="Targeted Upgrade"
-          body="Pick any spell to upgrade to its + form for the rest of the run."
-          confirmLabel={`Upgrade · ${targetedPrice}g`}
+          title={t('shop.targeted')}
+          body={t('shop.targetedBody')}
+          confirmLabel={t('shop.upgradeButton', { price: targetedPrice })}
           confirmDisabled={targeted === null}
           onConfirm={() => {
             if (targeted === null) return;
@@ -262,7 +256,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           disabled={draftChoices !== null}
           onClick={() => onAction({ type: 'leaveShop' })}
         >
-          Leave shop
+          {t('shop.leave')}
         </button>
       </footer>
     </>
@@ -284,14 +278,14 @@ function SpellPicker({
   onPick: (id: string) => void;
 }) {
   return (
-    <ul className="dice-list swap-list upgrade-list" role="group" aria-label="Spell to upgrade">
+    <ul className="dice-list swap-list upgrade-list" role="group" aria-label={t('shop.spellToUpgrade')}>
       {spells.map((attack) => (
         <li key={attack.id}>
           <button
             type="button"
             className={`die-row swap-pick upgrade-pick${picked === attack.id ? ' selected' : ''}`}
             aria-pressed={picked === attack.id}
-            aria-label={`Upgrade ${attack.name}`}
+            aria-label={t('shop.upgradeSpell', { name: spellName(attack) })}
             onClick={() => onPick(attack.id)}
           >
             <UpgradePreview attack={attack} />

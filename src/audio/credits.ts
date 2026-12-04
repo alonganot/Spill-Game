@@ -1,3 +1,5 @@
+import { joinList, t } from '../i18n';
+
 /** A licensed music track, credited in Settings and in CREDITS.md. */
 export interface MusicCredit {
   title: string;
@@ -23,5 +25,5 @@ export const MUSIC_CREDITS: readonly MusicCredit[] = [
 export function creditLines(credits: readonly MusicCredit[]): string[] {
   const byAuthor = new Map<string, string[]>();
   for (const c of credits) byAuthor.set(c.author, [...(byAuthor.get(c.author) ?? []), c.title]);
-  return [...byAuthor].map(([author, titles]) => `Music by ${author}: ${titles.join(', ')}.`);
+  return [...byAuthor].map(([author, titles]) => t('settings.musicBy', { author, titles: joinList(titles) }));
 }

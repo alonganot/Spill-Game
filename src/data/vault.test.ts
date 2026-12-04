@@ -12,7 +12,6 @@ describe('vault dice', () => {
       const def = VAULT_DICE[id];
       expect(def.die.id).toBe(id);
       expect(def.die.faces).toHaveLength(6);
-      expect(def.description.length).toBeGreaterThan(0);
     }
   });
 

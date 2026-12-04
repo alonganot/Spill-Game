@@ -686,12 +686,13 @@
   cursor: default;
 }
 
+/* A long name (most often a translation) wraps to a second line rather than being cut. */
 .attack-name {
   font-weight: 700;
   font-size: 0.85rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 
@@ -1805,9 +1806,12 @@ button.attack-mix-tag {
     padding: 8px 4px;
   }
 
+  /* Names wrap to two lines rather than run into the next enemy's (longer in translation). */
   .run-screen.in-battle .arena .enemy-row:not(.enemies-1) .card h2 {
     font-size: 0.9rem;
-    white-space: nowrap;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .run-screen.in-battle .arena .enemy-row:not(.enemies-1) .intent {

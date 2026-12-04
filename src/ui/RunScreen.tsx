@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
-import { CHARACTERS } from '../data/characters';
-import { FLOORS, type FloorId } from '../data/floors';
+import type { FloorId } from '../data/floors';
+import { formatNumber, t, tId } from '../i18n';
+import { characterName, floorName } from './names';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
@@ -15,36 +16,35 @@ import { pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
 
-const ERROR_TEXT: Partial<Record<RunError, string>> = {
-  not_enough_gold: 'Not enough gold.',
-  dice_cap_reached: 'No free dice slot. Buy +1 dice slot first.',
-  cap_max_reached: 'Dice slots are already at the max.',
-  already_full_hp: 'You are already at full HP.',
-  sold_out: 'That die is sold.',
-  invalid_target: "That can't be done.",
-  silence_immune: 'That enemy is immune to Silence until it acts.',
-};
-
-const ERROR_FALLBACK = "That action isn't available right now.";
+/** Errors with their own message (`error.<id>` in the catalog); the rest get `error.fallback`. */
+const ERRORS_WITH_TEXT: readonly RunError[] = [
+  'not_enough_gold',
+  'dice_cap_reached',
+  'cap_max_reached',
+  'already_full_hp',
+  'sold_out',
+  'invalid_target',
+  'silence_immune',
+];
 const ERROR_TOAST_MS = 2500;
 
 /** Text for an error toast, or null for errors that need no message. */
 export function errorMessage(error: RunError | null): string | null {
   // `wrong_phase` only comes from stale double taps (e.g. tapping Leave shop twice); ignore it.
   if (error === null || error === 'wrong_phase') return null;
-  return ERROR_TEXT[error] ?? ERROR_FALLBACK;
+  return ERRORS_WITH_TEXT.includes(error) ? tId(`error.${error}`) : t('error.fallback');
 }
 
 function stageLabel(run: RunState, floor: FloorId): string {
   const total = run.stages.length;
-  const where = FLOORS[floor].name;
-  if (run.phase === 'shop') return `${where} · Shop`;
-  if (run.phase === 'reward') return `${where} · Reward`;
-  if (run.phase === 'victory' || run.phase === 'defeat') return `${where} · Run end`;
+  const where = floorName(floor);
+  if (run.phase === 'shop') return t('run.stageShop', { floor: where });
+  if (run.phase === 'reward') return t('run.stageReward', { floor: where });
+  if (run.phase === 'victory' || run.phase === 'defeat') return t('run.stageEnd', { floor: where });
   const stage = currentStage(run);
-  const kind = stage?.kind === 'boss' ? ' · Boss' : stage?.kind === 'elite' ? ' · Elite' : '';
-  const act = stage ? ` · Act ${stage.act}` : '';
-  return `${where} · Fight ${run.stageIndex + 1}/${total}${act}${kind}`;
+  const params = { floor: where, fight: run.stageIndex + 1, total, act: stage?.act ?? 0 };
+  if (!stage) return t('run.stageFight', params);
+  return t(stage.kind === 'boss' ? 'run.stageFightBoss' : stage.kind === 'elite' ? 'run.stageFightElite' : 'run.stageFightAct', params);
 }
 
 interface RunScreenProps {
@@ -98,7 +98,7 @@ export function RunScreen({
     <div className={`screen run-screen${run.phase === 'battle' ? ' in-battle' : ''}`} hidden={hidden}>
       <header className="topbar">
         <span className="topbar-left">
-          <button type="button" className="icon-btn menu-btn" aria-label="Menu" onClick={onMenu}>
+          <button type="button" className="icon-btn menu-btn" aria-label={t('run.menu')} onClick={onMenu}>
             ☰
           </button>
           <BrandLogo />
@@ -106,14 +106,14 @@ export function RunScreen({
         <span className="stage">{stageLabel(run, view.floor)}</span>
         <span className="stats">
           {outsideBattle && run.phase !== 'defeat' && (
-            <span aria-label="HP">
+            <span aria-label={t('ui.hp')}>
               ❤ {run.hp}/{run.maxHp}
             </span>
           )}
           {/* In a fight, gold sits beside the player's HP instead. */}
           {outsideBattle && (
             <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-              <span aria-label={`Run gold: ${run.gold}`}>🪙 {run.gold}</span>
+              <span aria-label={t('battle.runGold', { gold: run.gold })}>🪙 {formatNumber(run.gold)}</span>
             </Tip>
           )}
         </span>
@@ -140,7 +140,7 @@ export function RunScreen({
           paused={paused}
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
           heroSprite={HERO_SPRITES[view.characterId]}
-          medal={medal && { floor: medal.floor, characterName: CHARACTERS[medal.characterId].name, isNew: medal.isNew }}
+          medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
         />
@@ -154,7 +154,7 @@ export function RunScreen({
           run={run}
           seed={view.seed}
           seeded={view.seeded}
-          characterName={CHARACTERS[view.characterId].name}
+          characterName={characterName(view.characterId)}
           floor={view.floor}
           floorClear={view.floorClear}
           essence={view.essence}

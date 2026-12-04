@@ -184,7 +184,6 @@ describe('end of turn', () => {
       enemies: [
         {
           id: 'turtle',
-          name: 'Turtle',
           maxHp: 30,
           intents: [
             { type: 'block', amount: 5 },
@@ -246,13 +245,13 @@ describe('victory and defeat', () => {
 });
 
 describe('several enemies', () => {
-  const imp = { id: 'imp', name: 'Imp', maxHp: 10, intents: [{ type: 'attack', amount: 2 }] } as const;
+  const imp = { id: 'imp', maxHp: 10, intents: [{ type: 'attack', amount: 2 }] } as const;
   const config = testConfig({
     enemies: [imp, DUMMY],
     attacks: [
       ...testConfig().attacks,
-      { id: 'splash', name: 'Splash', cost: { blue: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] },
-      { id: 'cloud', name: 'Cloud', cost: { green: 1 }, effects: [{ type: 'poison', stacks: 2, area: true }, { type: 'burn', area: true }] },
+      { id: 'splash', cost: { blue: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] },
+      { id: 'cloud', cost: { green: 1 }, effects: [{ type: 'poison', stacks: 2, area: true }, { type: 'burn', area: true }] },
     ],
   });
   const begin = () => start(config);
@@ -334,7 +333,7 @@ describe('several enemies', () => {
   });
 
   it('an enemy with no intents does nothing, and keeps its block', () => {
-    const idle = { id: 'idle', name: 'Idle', maxHp: 10, intents: [] };
+    const idle = { id: 'idle', maxHp: 10, intents: [] };
     const cfg = testConfig({ enemies: [idle, DUMMY] });
     const s = patchEnemy(start(cfg), { block: 6 }, 0);
     const { state, events } = act(s, { type: 'endTurn' }, cfg);
@@ -352,7 +351,7 @@ describe('several enemies', () => {
 
 describe('enemy intents', () => {
   const withIntents = (...intents: EnemyIntent[]) =>
-    testConfig({ enemies: [{ id: 'x', name: 'X', maxHp: 30, intents }] });
+    testConfig({ enemies: [{ id: 'x', maxHp: 30, intents }] });
 
   it('multi-hit attacks hit block first, one hit at a time', () => {
     const config = withIntents({ type: 'attack', amount: 3, hits: 3 });
@@ -395,7 +394,7 @@ describe('enemy heal intent', () => {
   const ATTACK: EnemyIntent = { type: 'attack', amount: 5 };
   const BLOCK: EnemyIntent = { type: 'block', amount: 1 };
   const team = (...intents: EnemyIntent[][]) =>
-    testConfig({ enemies: intents.map((list, i) => ({ id: `e${i}`, name: `E${i}`, maxHp: 30, intents: list })) });
+    testConfig({ enemies: intents.map((list, i) => ({ id: `e${i}`, maxHp: 30, intents: list })) });
   const intentOf = (state: BattleState, config: BattleConfig, i = 0) => getEnemyIntent(state, config, i);
 
   it('heals itself, capped at max HP, and does nothing to the player', () => {
@@ -513,7 +512,7 @@ describe('enemy heal intent', () => {
   });
 
   it('a tougher enemy heals for more, like its Block, and keeps its target', () => {
-    const tough = toughened({ id: 'm', name: 'M', maxHp: 20, intents: [heal(8, 'lowest'), { type: 'block', amount: 8 }] }, 1, 1.5);
+    const tough = toughened({ id: 'm', maxHp: 20, intents: [heal(8, 'lowest'), { type: 'block', amount: 8 }] }, 1, 1.5);
     expect(tough.intents).toEqual([{ type: 'heal', amount: 12, target: 'lowest' }, { type: 'block', amount: 12 }]);
   });
 });

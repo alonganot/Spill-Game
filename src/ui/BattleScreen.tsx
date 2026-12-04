@@ -35,7 +35,10 @@ import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, Projectile } from './Fighters';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
-import { COLOR_LABEL, describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
+import { formatNumber, joinList, t } from '../i18n';
+import { colorName } from './names';
+import { useLocale } from './useLocale';
+import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
 import { Tip } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline } from './timeline';
 import { chipsForPlan } from './mixHint';
@@ -161,7 +164,8 @@ export function BattleScreen({
   const pool = step.pool;
   // Gold earned mid-fight is already in the run's gold; count it up beat by beat during playback.
   const shownGold = gold - ((steps.at(-1)?.goldGained ?? 0) - step.goldGained);
-  const labels = useMemo(() => enemyLabels(config), [config]);
+  const locale = useLocale();
+  const labels = useMemo(() => enemyLabels(config), [config, locale]);
 
   // The enemy single-target spells hit. It moves on to the next living enemy when it falls.
   const [picked, setPicked] = useState(0);
@@ -207,11 +211,14 @@ export function BattleScreen({
   // The fight's log: every earlier action, plus this action up to the current beat.
   const toLines = (evs: readonly BattleEvent[]) =>
     evs.map((e) => formatEvent(e, config, labels)).filter((line): line is string => line !== null);
-  const [history, setHistory] = useState({ count: actionCount, past: [] as string[], latest: events });
+  // The log keeps events, not text, so a language change mid-fight rewrites it too.
+  const [history, setHistory] = useState({ count: actionCount, past: [] as BattleEvent[], latest: events });
   if (history.count !== actionCount) {
-    setHistory({ count: actionCount, past: [...history.past, ...toLines(history.latest)].slice(-200), latest: events });
+    setHistory({ count: actionCount, past: [...history.past, ...history.latest].slice(-400), latest: events });
   }
-  const logLines = [...history.past, ...toLines(playing ? events.slice(0, index + 1) : events)];
+  // Earlier actions are formatted once per action (or language change), not on every beat or re-render.
+  const pastLines = useMemo(() => toLines(history.past).slice(-200), [history.past, config, labels]);
+  const logLines = [...pastLines, ...toLines(playing ? events.slice(0, index + 1) : events)];
 
   // Every spell with whether it can be cast now, after some mixes, or not at all.
   const spells = useMemo<Spell[]>(
@@ -442,13 +449,13 @@ export function BattleScreen({
       <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
         <FrameGems />
         <div className="section-head">
-          <h3>Color pool</h3>
+          <h3>{t('battle.colorPool')}</h3>
           <span className="muted">
             {pool.length} / {config.maxPoolSize}
           </span>
         </div>
         <div className="pool">
-          {pool.length === 0 && !desktop && <span className="muted">Empty. End the turn to roll.</span>}
+          {pool.length === 0 && !desktop && <span className="muted">{t('battle.poolEmpty')}</span>}
           {pool.map((color, i) => {
             // A staged chip leaves a dashed gap where it was.
             if (staged.has(i))
@@ -487,7 +494,7 @@ export function BattleScreen({
                 onClick={chipClick(() => setStaging(staging, selectedChip === i ? null : i))}
                 disabled={locked}
                 aria-pressed={selectedChip === i}
-                aria-label={`${COLOR_LABEL[color]}. Drag it to the bowl or a spell, or tap to pick it up`}
+                aria-label={t('battle.chip', { color: colorName(color) })}
               >
                 <PaintDrop color={color} />
               </button>
@@ -553,7 +560,7 @@ export function BattleScreen({
                   onClick={() => setPicked(i)}
                   disabled={down}
                   aria-pressed={targeted}
-                  aria-label={`Target ${label}`}
+                  aria-label={t('battle.target', { name: label })}
                 >
                   {stage}
                 </button>
@@ -571,7 +578,7 @@ export function BattleScreen({
                     <span
                       className={`intent intent-${intent.type}${plan.mark ? ` intent-${plan.mark}` : ''}`}
                       data-tutorial={`intent:${i}`}
-                      aria-label={`${label} intent${plan.mark === 'skipped' ? ' (skipped: Silenced)' : plan.mark === 'chilled' ? ' (Chilled)' : ''}`}
+                      aria-label={t(plan.mark === 'skipped' ? 'battle.intentSkipped' : plan.mark === 'chilled' ? 'battle.intentChilled' : 'battle.intent', { name: label })}
                     >
                       {plan.mark === 'skipped' ? '🤐 ' : plan.mark === 'chilled' ? '❄ ' : ''}
                       {INTENT_ICON[intent.type]} {describeIntent(plan.intent)}
@@ -580,7 +587,7 @@ export function BattleScreen({
                 )}
                 <HpBar combatant={enemy} />
               </div>
-              {targeted && <span className="target-tag">Target</span>}
+              {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
             </section>
           );
         })}
@@ -601,14 +608,14 @@ export function BattleScreen({
         <div className="card-body">
           <div className="card-row">
             <div className="card-title">
-              <h2>You</h2>
+              <h2>{t('ui.you')}</h2>
               <Badges combatant={player} owner={{ kind: 'player' }} status={config.status} />
             </div>
             <span className="card-meta">
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
-                <span aria-label={`Run gold: ${shownGold}`}>🪙 {shownGold}</span>
+                <span aria-label={t('battle.runGold', { gold: shownGold })}>🪙 {formatNumber(shownGold)}</span>
               </Tip>
-              <span className="muted">Turn {state.turn}</span>
+              <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
             </span>
           </div>
           <HpBar combatant={player} />
@@ -624,7 +631,7 @@ export function BattleScreen({
       <section className="spells-section">
         <FrameGems />
         <div className="section-head">
-          <h3>Craftable spells</h3>
+          <h3>{t('battle.craftable')}</h3>
           <button
             type="button"
             className="book-btn"
@@ -632,13 +639,13 @@ export function BattleScreen({
             aria-haspopup="dialog"
             aria-expanded={bookOpen}
             onClick={() => setBookOpen(true)}
-            aria-label={`Open spellbook${lockedCount ? `, ${lockedCount} more spells` : ''}`}
+            aria-label={lockedCount ? t('battle.openBookMore', { count: lockedCount }) : t('battle.openBook')}
           >
-            <span aria-hidden="true">📖</span> Spellbook
+            <span aria-hidden="true">📖</span> {t('battle.spellbook')}
           </button>
         </div>
         {craftable.length === 0 ? (
-          <p className="muted no-spells">Nothing to craft with these colors. End the turn to roll more.</p>
+          <p className="muted no-spells">{t('battle.nothingToCraft')}</p>
         ) : (
           <div className="attacks">
             {craftable.map((spell) => (
@@ -658,7 +665,7 @@ export function BattleScreen({
           onClick={() => act({ type: 'endTurn' })}
           disabled={locked}
         >
-          End turn
+          {t('battle.endTurn')}
         </button>
       )}
       </div>
@@ -676,7 +683,7 @@ export function BattleScreen({
 
       {!desktop && (
       <footer className="footer footer-battle">
-        <div className="dice-tray" role="group" aria-label="Your dice" ref={trayRef} data-tutorial="dice">
+        <div className="dice-tray" role="group" aria-label={t('ui.yourDice')} ref={trayRef} data-tutorial="dice">
           {config.dice.map((die, i) => (
             <TrayDie
               key={i}
@@ -694,7 +701,7 @@ export function BattleScreen({
           onClick={() => act({ type: 'endTurn' })}
           disabled={locked}
         >
-          End turn
+          {t('battle.endTurn')}
         </button>
       </footer>
       )}
@@ -721,24 +728,24 @@ export function BattleScreen({
           />
         ))}
 
-      {playing && <button type="button" className="skip-layer" aria-label="Skip animation" onClick={skip} />}
+      {playing && <button type="button" className="skip-layer" aria-label={t('battle.skip')} onClick={skip} />}
 
       {isOver && !playing && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
           <div className="result ornate-frame">
             <FrameGems />
             <h2 id="result-title" className={state.phase}>
-              {state.phase === 'victory' ? 'Victory!' : 'Defeated'}
+              {state.phase === 'victory' ? t('battle.victory') : t('battle.defeated')}
             </h2>
             <p className="muted">
               {state.phase === 'victory'
-                ? `You won on turn ${state.turn} with ${state.player.hp} HP left.`
+                ? t('battle.won', { turn: state.turn, hp: state.player.hp })
                 : defeatLine(state, labels)}
             </p>
             {state.phase === 'victory' && medal && <MedalAward {...medal} />}
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
             <button type="button" className="btn btn-primary" onClick={onContinue}>
-              {continueLabel ?? (state.phase === 'defeat' ? 'See results' : isFinalFight ? 'Finish run' : 'Continue')}
+              {continueLabel ?? (state.phase === 'defeat' ? t('battle.seeResults') : isFinalFight ? t('battle.finishRun') : t('battle.continue'))}
             </button>
           </div>
         </div>
@@ -838,30 +845,26 @@ function intentPlan(
 /** The Victory popup's gold: base, the unused paint bonus and interest (when there are any), and the total. */
 function GoldBreakdown({ reward }: { reward: VictoryGold }) {
   return (
-    <dl className="gold-breakdown" aria-label="Gold earned">
+    <dl className="gold-breakdown" aria-label={t('battle.goldEarned')}>
       <div className="gold-line">
-        <dt>Victory gold</dt>
-        <dd>+{reward.base}g</dd>
+        <dt>{t('battle.victoryGold')}</dt>
+        <dd>{t('gold.plus', { amount: reward.base })}</dd>
       </div>
       {reward.leftover > 0 && (
         <div className="gold-line">
-          <dt>
-            Unused paint ({reward.leftover} {reward.leftover === 1 ? 'drop' : 'drops'} × {reward.perColor}g)
-          </dt>
-          <dd>+{reward.bonus}g</dd>
+          <dt>{t('battle.unusedPaint', { count: reward.leftover, per: reward.perColor })}</dt>
+          <dd>{t('gold.plus', { amount: reward.bonus })}</dd>
         </div>
       )}
       {reward.interest > 0 && (
         <div className="gold-line">
-          <dt>
-            Interest ({reward.held}g held → {reward.interest} × 1g)
-          </dt>
-          <dd>+{reward.interest}g</dd>
+          <dt>{t('battle.interest', { held: reward.held, interest: reward.interest })}</dt>
+          <dd>{t('gold.plus', { amount: reward.interest })}</dd>
         </div>
       )}
       <div className="gold-line gold-total">
-        <dt>Total</dt>
-        <dd>🪙 +{reward.total}g</dd>
+        <dt>{t('battle.total')}</dt>
+        <dd>🪙 {t('gold.plus', { amount: reward.total })}</dd>
       </div>
     </dl>
   );
@@ -869,6 +872,8 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
 
 /** Who was still standing when the player fell. */
 function defeatLine(state: BattleState, labels: readonly string[]): string {
-  const standing = state.enemies.flatMap((e, i) => (e.hp > 0 ? [`${labels[i]} (${e.hp} HP)`] : []));
-  return standing.length === 1 ? `${standing[0]} was still standing.` : `Still standing: ${standing.join(', ')}.`;
+  const standing = state.enemies.flatMap((e, i) => (e.hp > 0 ? [t('battle.standingEntry', { name: labels[i] ?? '', hp: e.hp })] : []));
+  return standing.length === 1
+    ? t('battle.standingOne', { enemy: standing[0]! })
+    : t('battle.standingMany', { enemies: joinList(standing) });
 }

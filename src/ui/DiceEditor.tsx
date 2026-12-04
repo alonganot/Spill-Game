@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BaseColor, DieDefinition, RepaintTarget } from '../engine';
-import { COLOR_LABEL } from './format';
+import { t } from '../i18n';
+import { colorName, dieName } from './names';
 import { PaintDrop } from './PaintDrop';
 
 /** A die drawn as a row of paint drops, one per face. Faces are tappable when `onSelectFace` is given. */
@@ -21,14 +22,14 @@ export function DieFaces({
             key={i}
             type="button"
             className={`face face-drop${selectedFace === i ? ' selected' : ''}`}
-            aria-label={`${die.name} face ${i + 1}: ${COLOR_LABEL[color]}`}
+            aria-label={t('repaint.face', { name: dieName(die), face: i + 1, color: colorName(color) })}
             aria-pressed={selectedFace === i}
             onClick={() => onSelectFace(i)}
           >
             <PaintDrop color={color} size={26} />
           </button>
         ) : (
-          <span key={i} className="face face-static face-drop" role="img" aria-label={COLOR_LABEL[color]}>
+          <span key={i} className="face face-static face-drop" role="img" aria-label={colorName(color)}>
             <PaintDrop color={color} size={26} />
           </span>
         ),
@@ -63,17 +64,17 @@ export function DiceEditor({ dice, colors, confirmLabel, blockedReason, onRepain
     setColor(null);
   }
 
-  let hint = 'Tap a face to repaint it.';
+  let hint = t('repaint.tapFace');
   if (blockedReason) hint = blockedReason;
-  else if (face && !color) hint = 'Now pick a new color.';
-  else if (face && color === current) hint = 'That face is already that color.';
+  else if (face && !color) hint = t('repaint.pickColor');
+  else if (face && color === current) hint = t('repaint.sameColor');
 
   return (
     <div className="editor">
       <ul className="dice-list">
         {dice.map((die, dieIndex) => (
           <li key={dieIndex} className="die-row">
-            <span className="die-name">{die.name}</span>
+            <span className="die-name">{dieName(die)}</span>
             <DieFaces
               die={die}
               selectedFace={face?.dieIndex === dieIndex ? face.faceIndex : undefined}
@@ -83,14 +84,14 @@ export function DiceEditor({ dice, colors, confirmLabel, blockedReason, onRepain
         ))}
       </ul>
       <div className="editor-controls">
-        <div className="color-picks" role="group" aria-label="New color">
+        <div className="color-picks" role="group" aria-label={t('repaint.newColor')}>
           {colors.map((c) => (
             <button
               key={c}
               type="button"
               className={`chip chip-drop${color === c ? ' selected' : ''}`}
               aria-pressed={color === c}
-              aria-label={COLOR_LABEL[c]}
+              aria-label={colorName(c)}
               disabled={!face}
               onClick={() => setColor(c)}
             >

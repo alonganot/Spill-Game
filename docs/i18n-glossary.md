@@ -1,0 +1,119 @@
+# Translation glossary
+
+The fixed translation of each game term, so every catalog in `src/i18n/catalogs/` uses the same words.
+Change a term here first, then in every message that uses it. English is the source (`en.ts`).
+
+**Status:** draft, for review. Native-speaker review is still planned before the Steam launch (Milestone 15).
+
+## Rules for every language
+
+- **Keep `Spill` as is.** It's the game's name, never translated.
+- **Whole sentences.** Each message is a complete sentence with `{params}`. Reorder the params freely, but never drop or rename one: `catalogs.test.ts` checks that.
+- **Plurals.** A `plural({...})` message needs every form the language uses: `one`/`many`/`other` in Spanish and Portuguese, `one`/`few`/`many`/`other` in Russian, only `other` in Chinese. The test checks this too.
+- **Status names are capitalized** where English capitalizes them (Block, Poison, Burn…), so they read as game terms.
+- **Colors are names, not adjectives.** Write them as standalone nouns (`Rojo`, `Красный`) and build sentences that need no agreement: es/pt "pintura de color {color}", ru "цвет «{color}»", not "pintura {color}".
+- **Russian: names stay in the nominative.** `{name}` can be any enemy, so never decline it. Build the sentence around it: "{name}: получает {amount} урона", "Яд наносит {amount} урона ({name})".
+- **Tone:** the guide (The Erasure) is a smug, theatrical villain who calls the player "painter". Keep the sneer, the short jabs, and the capitals for emphasis.
+- **Gold** is written as a short suffix after the number, like English `5g`: es/pt `5 o`, ru `5 з.`, zh `5金`.
+- **Keep the symbols** (`→ × ÷ · ✦ ⚗ 🛡`) and emoji as they are.
+
+## Core terms
+
+| English | Español | Português (BR) | Русский | 简体中文 |
+| --- | --- | --- | --- | --- |
+| painter (how the guide calls you) | pintor | pintor | художник | 画师 |
+| paint | pintura | tinta | краска | 颜料 |
+| color | color | cor | цвет | 颜色 |
+| Color pool | reserva de colores | reserva de cores | запас красок | 颜料池 |
+| die / dice | dado / dados | dado / dados | кубик / кубики | 骰子 |
+| face (of a die) | cara | face | грань | 面 |
+| roll | tirar / tirada | rolar / rolagem | бросок | 掷骰 |
+| Mixing bowl | cuenco de mezcla | tigela de mistura | чаша смешивания | 调色碗 |
+| mix | mezclar / mezcla | misturar / mistura | смешать / смесь | 调配 |
+| recipe | receta | receita | рецепт | 配方 |
+| spell | hechizo | feitiço | заклинание | 法术 |
+| cast / Cast (button) | lanzar / Lanzar | lançar / Lançar | применить / Применить | 施放 |
+| Auto-cast | Lanzamiento automático | Lançamento automático | Автоприменение | 自动施放 |
+| Spellbook | Grimorio | Grimório | Книга заклинаний | 法术书 |
+| slot (spell socket) | hueco | espaço | ячейка | 槽位 |
+| dice slot | ranura de dado | espaço de dado | слот для кубика | 骰子槽 |
+| upgrade / `+` form | mejora / forma `+` | aprimoramento / forma `+` | улучшение / форма `+` | 升级 / `+`形态 |
+| turn / End turn | turno / Terminar turno | turno / Encerrar turno | ход / Завершить ход | 回合 / 结束回合 |
+| intent | intención | intenção | намерение | 意图 |
+| target | objetivo | alvo | цель | 目标 |
+| HP | PV | PV | ОЗ | 生命 |
+| damage | daño | dano | урон | 伤害 |
+| Block | Bloqueo | Bloqueio | Защита | 格挡 |
+| Poison | Veneno | Veneno | Яд | 中毒 |
+| Burn | Quemadura | Queimadura | Ожог | 灼烧 |
+| Curse / Cursed | Maldición / Maldito | Maldição / Amaldiçoado | Проклятие / Проклят | 诅咒 / 被诅咒 |
+| Silence / Silenced | Silencio / Silenciado | Silêncio / Silenciado | Безмолвие / Безмолвен | 沉默 / 被沉默 |
+| Immune (to Silence) | Inmune | Imune | Невосприимчив | 免疫 |
+| Chill / Chilled | Frío / Helado | Frio / Gelado | Озноб / Озябший | 寒冷 / 受寒 |
+| Bounty | Botín | Prêmio | Награда за голову | 悬赏 |
+| Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
+| Cleanse | Purificar | Purificar | Очищение | 净化 |
+| stack (of a status) | carga | acúmulo | заряд | 层 |
+| gold | oro | ouro | золото | 金币 |
+| interest | interés | juros | проценты | 利息 |
+| Essence | Esencia | Essência | Эссенция | 精华 |
+| Vault | Bóveda | Cofre | Хранилище | 宝库 |
+| run (one playthrough) | partida | partida | забег | 冒险 |
+| seed / seeded run | semilla / partida con semilla | semente / partida com semente | сид / забег по сиду | 种子 / 种子冒险 |
+| fight | combate | combate | бой | 战斗 |
+| Floor | Piso | Andar | Этаж | 层 |
+| tower | torre | torre | башня | 高塔 |
+| Act | Acto | Ato | Акт | 幕 |
+| Elite | Élite | Elite | Элита | 精英 |
+| Boss | Jefe | Chefe | Босс | 首领 |
+| Reward | Recompensa | Recompensa | Награда | 奖励 |
+| Shop | Tienda | Loja | Лавка | 商店 |
+| Repaint | Repintar | Repintar | Перекрасить | 重涂 |
+| Spotlight Upgrade | Mejora destacada | Aprimoramento em destaque | Улучшение дня | 特惠升级 |
+| Draft Upgrade | Mejora a elegir | Aprimoramento sorteado | Улучшение на выбор | 抽选升级 |
+| Targeted Upgrade | Mejora dirigida | Aprimoramento direcionado | Точное улучшение | 指定升级 |
+| character | personaje | personagem | персонаж | 角色 |
+| Starter / Tier | Inicial / Nivel | Inicial / Nível | Стартовый / Уровень | 初始 / 阶 |
+| medal | medalla | medalha | медаль | 奖章 |
+| Completion | Progreso | Progresso | Прогресс | 完成度 |
+| tutorial | tutorial | tutorial | обучение | 教程 |
+
+## Colors
+
+| English | Español | Português (BR) | Русский | 简体中文 |
+| --- | --- | --- | --- | --- |
+| Red | Rojo | Vermelho | Красный | 红 |
+| Blue | Azul | Azul | Синий | 蓝 |
+| Green | Verde | Verde | Зелёный | 绿 |
+| Purple | Morado | Roxo | Фиолетовый | 紫 |
+| Cyan | Cian | Ciano | Бирюзовый | 青 |
+| Orange | Naranja | Laranja | Оранжевый | 橙 |
+| White | Blanco | Branco | Белый | 白 |
+| Black | Negro | Preto | Чёрный | 黑 |
+| Gold | Dorado | Dourado | Золотой | 金 |
+| Pink | Rosa | Rosa | Розовый | 粉 |
+| Grey | Gris | Cinza | Серый | 灰 |
+| Crimson | Carmesí | Carmesim | Багровый | 绯红 |
+| Blight | Tizón | Praga | Гниль | 疫绿 |
+| Frost | Escarcha | Geada | Иней | 霜 |
+
+## Medals
+
+| English | Español | Português (BR) | Русский | 简体中文 |
+| --- | --- | --- | --- | --- |
+| Bronze | Bronce | Bronze | Бронзовая | 青铜 |
+| Silver | Plata | Prata | Серебряная | 白银 |
+| Gold | Oro | Ouro | Золотая | 黄金 |
+| Cosmic Emerald | Esmeralda cósmica | Esmeralda cósmica | Космический изумруд | 宇宙翡翠 |
+| Prismatic | Prismática | Prismática | Призматическая | 棱彩 |
+
+## Names
+
+Spell, enemy, die, and character names are translated (they're descriptive, like "Tidal Wall" or "Puddle Slime"), using the terms above. The guide, **The Erasure**, is: es *El Borrón*, pt *O Apagão*, ru *Стиратель*, zh *抹除者*. **The Blot** (a different boss): es *La Mancha*, pt *A Mancha*, ru *Клякса*, zh *墨渍*.
+
+Some names were changed so they don't clash with a term or another name in the same language:
+- **Grand Smudge:** es *Gran Tiznón*, not *Borrón*, which is the guide.
+- **Ink Blob:** pt *Bolha de tinta*, ru *Чернильный ком* and zh *墨团*, not the Blot's word.
+- **Venom (character):** es *Ponzoña*, pt *Peçonha*, ru *Отравитель*, not the Poison status.
+- **Purify (spell):** ru *Чистота* and zh *净化术*, not the Cleanse status.
+- **Hex:** pt *Mau-olhado*, not *Maldição* (Curse).

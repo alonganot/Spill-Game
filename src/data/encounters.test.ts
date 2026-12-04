@@ -157,7 +157,7 @@ describe('drawn fights', () => {
       calls++;
       return 0.99;
     };
-    const one = [{ id: 'x', name: 'X', maxHp: 1, intents: [] }];
+    const one = [{ id: 'x', maxHp: 1, intents: [] }];
     const two = [one, [{ ...one[0]!, id: 'y' }]];
     const stages = drawStages(
       [

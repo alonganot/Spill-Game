@@ -17,7 +17,7 @@ import { fixedDie, noopRng, testConfig } from './testUtils';
 import type { Color, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
 
 function enemy(id: string, maxHp = 10): EnemyDefinition {
-  return { id, name: id, maxHp, intents: [{ type: 'attack', amount: 3 }] };
+  return { id, maxHp, intents: [{ type: 'attack', amount: 3 }] };
 }
 
 function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
@@ -35,7 +35,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     maxDiceCap: 4,
     shopDice: [
       { die: fixedDie('green'), price: 30 },
-      { die: { id: 'mixed', name: 'Mixed', faces: ['red', 'blue'] }, price: 40 },
+      { die: { id: 'mixed', faces: ['red', 'blue'] }, price: 40 },
       { die: fixedDie('red'), price: 50 },
     ],
     economy: {
@@ -553,7 +553,7 @@ describe('determinism and simulation', () => {
 });
 
 describe('gold earned mid-fight (Gold spells, Bounty)', () => {
-  const mint = { id: 'mint', name: 'Mint', cost: { gold: 1 }, effects: [{ type: 'gold', amount: 2 }] } as const;
+  const mint = { id: 'mint', cost: { gold: 1 }, effects: [{ type: 'gold', amount: 2 }] } as const;
   const goldConfig = testRunConfig({
     battle: { ...config.battle, attacks: [...config.battle.attacks, mint] },
     economy: { ...config.economy, interest: { step: 5, max: 5 } },

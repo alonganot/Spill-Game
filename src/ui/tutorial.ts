@@ -1,6 +1,7 @@
 import { calculateGoldInterest, type AttackDefinition, type BattleAction, type BattleState, type Color, type EnemyIntent, type RunAction } from '../engine';
 import { ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
+import { t } from '../i18n';
 import { ECONOMY } from '../data/economy';
 import {
   TUTORIAL_BLOB,
@@ -83,8 +84,6 @@ export const TUTORIAL_FACTS: TutorialFacts = {
 
 /** The reward cards (`reward:<i>`, only on cards that can be picked), at most three. */
 const REWARD_CARDS: readonly Anchor[] = ['reward:0', 'reward:1', 'reward:2'];
-
-const stacks = (n: number) => `${n} ${n === 1 ? 'stack' : 'stacks'}`;
 
 /**
  * The tutorial's script (Issue #23): nineteen steps narrated by The Erasure over the
@@ -251,101 +250,103 @@ function mixTargets(bench: Bench, inputs: readonly [Color, Color]): Targets {
  * from `facts`: nothing the guide says is typed in by hand.
  */
 export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: TutorialFacts = TUTORIAL_FACTS): TutorialStep[] {
+  // Lines are getters, so they're read in the language that's current when shown.
   return [
     {
       id: 'dice-pool',
       kind: 'info',
-      line: "Ha! A new painter. Your dice roll paint into your pool, and paint you don't spend stays there for next turn. Not that it'll save you.",
-      nudge: 'Patience. Listen first, then flail.',
+      get line() { return t('tutorial.dicePool.line'); },
+      get nudge() { return t('tutorial.dicePool.nudge'); },
       targets: () => ({ click: null, lit: ['dice', 'pool'] }),
     },
     {
       id: 'cast-ember',
       kind: 'action',
-      line: 'Tap the empty socket on Ember to fill it with Red, then cast it. Go on, tickle my slime.',
-      nudge: 'Tsk. Not that one. Ember, little painter.',
+      get line() { return t('tutorial.castEmber.line'); },
+      get nudge() { return t('tutorial.castEmber.nudge'); },
       allows: castOf('ember', SLIME),
       targets: (bench) => aimedCastTargets('ember', SLIME, bench),
     },
     {
       id: 'intent',
       kind: 'info',
-      line: `See those? When your turn ends, my slime will hit you for ${N.slimeHit}, and my little Blob for ${N.blobHit}. Those signs below them always tell you what's coming.`,
-      nudge: 'Read the threat first. I insist.',
+      get line() { return t('tutorial.intent.line', { slimeHit: N.slimeHit, blobHit: N.blobHit }); },
+      get nudge() { return t('tutorial.intent.nudge'); },
       targets: () => ({ click: null, lit: [`intent:${SLIME}`, `intent:${BLOB}`] }),
     },
     {
       id: 'aim',
       kind: 'action',
-      line: `Two of my minions, and your spells only hit one. Tap my Blob to aim at it (the Target tag follows your pick), then Ember it. It has ${N.blobHp} HP. Coward.`,
-      nudge: 'Aim first: tap my Blob. Then Ember it.',
+      get line() { return t('tutorial.aim.line', { blobHp: N.blobHp }); },
+      get nudge() { return t('tutorial.aim.nudge'); },
       allows: castOf('ember', BLOB),
       targets: (bench) => aimedCastTargets('ember', BLOB, bench),
     },
     {
       id: 'cast-ripple',
       kind: 'action',
-      line: `Scared? Cast Ripple: ${N.rippleBlock} Block. Block soaks up hits before your HP does${
-        N.rippleBlock >= N.slimeHit ? `, enough for my slime's ${N.slimeHit}` : ''
-      }. Annoying.`,
-      nudge: 'Ripple. The Blue one. Hide behind it while you can.',
+      get line() {
+        const params = { block: N.rippleBlock, slimeHit: N.slimeHit };
+        return N.rippleBlock >= N.slimeHit ? t('tutorial.castRipple.lineEnough', params) : t('tutorial.castRipple.line', params);
+      },
+      get nudge() { return t('tutorial.castRipple.nudge'); },
       allows: castOf('ripple'),
       targets: (bench) => castTargets('ripple', bench),
     },
     {
       id: 'cast-thorn',
       kind: 'action',
-      line: `Thorn puts ${N.thornPoison} Poison on my slime. Poison hurts at the end of every turn, as much as its stacks, then loses ${stacks(N.poisonDecay)}. It even ignores Block. Nasty little trick.`,
-      nudge: 'Thorn. The Green one. Poison, painter.',
+      get line() { return t('tutorial.castThorn.line', { poison: N.thornPoison, count: N.poisonDecay }); },
+      get nudge() { return t('tutorial.castThorn.nudge'); },
       allows: castOf('thorn', SLIME),
       targets: (bench) => aimedCastTargets('thorn', SLIME, bench),
     },
     {
       id: 'end-turn',
       kind: 'action',
-      line: 'Out of paint? End your turn. Watch closely: Poison ticks first, then my slime strikes your Block.',
-      nudge: 'Enough dawdling. End your turn.',
+      get line() { return t('tutorial.endTurn.line'); },
+      get nudge() { return t('tutorial.endTurn.nudge'); },
       allows: (a) => a.type === 'endTurn',
       targets: () => ({ click: 'end-turn', lit: [] }),
     },
     {
       id: 'block-poison',
       kind: 'info',
-      line: `Hmph. My slime took ${N.thornPoison} from Poison and has ${stacks(N.poisonLeft)} left for next time. Your Block ${
-        N.rippleBlock >= N.slimeHit ? 'ate the whole hit' : 'softened the hit'
-      }, then faded: Block only lasts until your next turn. Unspent paint stays; Block doesn't.`,
-      nudge: 'Look at the damage you did. Savor it. It won’t last.',
+      get line() {
+        const params = { poison: N.thornPoison, count: N.poisonLeft };
+        return N.rippleBlock >= N.slimeHit ? t('tutorial.blockPoison.lineAte', params) : t('tutorial.blockPoison.lineSoftened', params);
+      },
+      get nudge() { return t('tutorial.blockPoison.nudge'); },
       targets: () => ({ click: null, lit: ['enemy:0', 'player'] }),
     },
     {
       id: 'mix-hints',
       kind: 'info',
-      line: "That little ⚗ mark means you can brew this spell from the paint you've got. Every recipe is in your Spellbook. You'll need it. You'll still lose.",
-      bookLine:
-        "Snooping in my secrets? That's your Spellbook: every spell, what it costs, and what it does, with every mix recipe underneath. Tap a spell's ⚗ in here and I'll even fill your bowl for you. Close it when you're done gawking.",
-      nudge: 'Eyes on the cauldron mark, please.',
+      get line() { return t('tutorial.mixHints.line'); },
+      get bookLine() { return t('tutorial.mixHints.bookLine'); },
+      get nudge() { return t('tutorial.mixHints.nudge'); },
       targets: () => ({ click: null, lit: ['mix-tag:steamBurst', 'spellbook'] }),
     },
     {
       id: 'mix',
       kind: 'action',
-      line: 'Red and Blue make Purple. Put both in the bowl, then tap the Purple it brews.',
-      nudge: 'Wrong pot, painter. Red and Blue, into the bowl.',
+      get line() { return t('tutorial.mix.line'); },
+      get nudge() { return t('tutorial.mix.nudge'); },
       allows: isMixOf('red', 'blue'),
       targets: (bench) => mixTargets(bench, ['red', 'blue']),
     },
     {
       id: 'cast-steam',
       kind: 'action',
-      line: 'Now feed that Purple to Steam Burst. Damage AND Block. How cute.',
-      nudge: 'Steam Burst. The one with the Purple socket.',
+      get line() { return t('tutorial.castSteam.line'); },
+      get nudge() { return t('tutorial.castSteam.nudge'); },
       allows: castOf('steamBurst'),
       targets: (bench) => castTargets('steamBurst', bench),
     },
     {
       id: 'finish',
       kind: 'free',
-      line: "Still standing! Finish my slime… if you can. It still has Poison, so even ending your turn hurts it.",
+      get line() { return t('tutorial.finish.line'); },
       nudge: '',
       targets: () => ({ click: null, lit: [] }),
     },
@@ -354,8 +355,18 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       id: 'victory',
       kind: 'info',
       noNext: true,
-      line: `Fine, you won. Every win pays gold: ${N.winGold} for the fight, ${N.leftoverGold} for each drop of paint you didn't use, and interest, +${N.interestPerStep} for every ${N.interestStep} gold you're holding (up to +${N.interestMax}). I lent you ${N.loan}, so that's +${N.loanInterest} right there. Don't get used to it. Continue.`,
-      nudge: 'Press Continue. I have more to show you.',
+      get line() {
+        return t('tutorial.victory.line', {
+          winGold: N.winGold,
+          leftoverGold: N.leftoverGold,
+          interestPerStep: N.interestPerStep,
+          interestStep: N.interestStep,
+          interestMax: N.interestMax,
+          loan: N.loan,
+          loanInterest: N.loanInterest,
+        });
+      },
+      get nudge() { return t('tutorial.victory.nudge'); },
       allowsRun: (a) => a.type === 'continue',
       advancesOn: (a) => a.type === 'continue',
       targets: () => ({ click: null, lit: [] }),
@@ -363,10 +374,11 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
     {
       id: 'reward',
       kind: 'action',
-      line: `After every fight you pick ONE free reward: +${N.rewardGold} gold for the shop, a ${N.rewardHeal} HP heal (useless at full HP), or a third prize. That one is either a free spell upgrade (its + form for the rest of the run) or a free repaint, to recolor any face of any of your dice.${
-        facts.upgradeAlwaysOffered ? " Today it's the upgrade." : ''
-      } Choose wisely. Or don't.`,
-      nudge: 'Pick a reward. Any of them. Hurry.',
+      get line() {
+        const params = { gold: N.rewardGold, heal: N.rewardHeal };
+        return facts.upgradeAlwaysOffered ? t('tutorial.reward.lineUpgrade', params) : t('tutorial.reward.line', params);
+      },
+      get nudge() { return t('tutorial.reward.nudge'); },
       allowsRun: (a) => a.type === 'chooseReward',
       advancesOn: (a) => a.type === 'chooseReward',
       targets: () => ({ click: null, lit: REWARD_CARDS }),
@@ -374,40 +386,43 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
     {
       id: 'shop-dice',
       kind: 'info',
-      line: `Then comes my shop. Dice for sale put new paint in your rolls.${
-        facts.slotsFull
-          ? ' Every slot of yours is full, so buying one means swapping out a die you have.'
-          : ' A die goes in a free slot, or swaps out one you have.'
-      }`,
-      nudge: 'Browse first. Spend later.',
+      get line() { return facts.slotsFull ? t('tutorial.shopDice.lineFull') : t('tutorial.shopDice.line'); },
+      get nudge() { return t('tutorial.shopDice.nudge'); },
       targets: () => ({ click: null, lit: ['shop-dice'] }),
     },
     {
       id: 'shop-services',
       kind: 'info',
-      line: `Services: patch up ${N.healAmount} HP for ${N.healPrice}g, or buy another dice slot (${N.capPrice}g) to carry another die. Slots get pricier every time. Of course they do.`,
-      nudge: 'Read the price list, painter.',
+      get line() { return t('tutorial.shopServices.line', { healAmount: N.healAmount, healPrice: N.healPrice, capPrice: N.capPrice }); },
+      get nudge() { return t('tutorial.shopServices.nudge'); },
       targets: () => ({ click: null, lit: ['shop-services'] }),
     },
     {
       id: 'shop-repaint',
       kind: 'info',
-      line: `Your dice, face by face. Pick a face and repaint it a color you've unlocked: more of what you like, less of what you don't. ${N.repaintPrice}g, and it climbs.`,
-      nudge: 'Look at your dice. They look back.',
+      get line() { return t('tutorial.shopRepaint.line', { price: N.repaintPrice }); },
+      get nudge() { return t('tutorial.shopRepaint.nudge'); },
       targets: () => ({ click: null, lit: ['shop-repaint'] }),
     },
     {
       id: 'shop-upgrades',
       kind: 'info',
-      line: `Spell upgrades: the Spotlight (${N.spotlightPrice}g) is a cheap deal on one spell I pick, a Draft (${N.draftPrice}g) lets you choose from ${N.draftChoices}, and a Targeted upgrade (from ${N.targetedPrice}g) is any spell you like.`,
-      nudge: 'Upgrades. Down there. Look.',
+      get line() {
+        return t('tutorial.shopUpgrades.line', {
+          spotlightPrice: N.spotlightPrice,
+          draftPrice: N.draftPrice,
+          draftChoices: N.draftChoices,
+          targetedPrice: N.targetedPrice,
+        });
+      },
+      get nudge() { return t('tutorial.shopUpgrades.nudge'); },
       targets: () => ({ click: null, lit: ['shop-upgrades'] }),
     },
     {
       id: 'shop-leave',
       kind: 'action',
-      line: "Spend what you like, or save it: gold you hold pays interest after your next win. When you're done, leave my shop. Then the real climb begins.",
-      nudge: 'Buy something, or leave. My patience is not for sale.',
+      get line() { return t('tutorial.shopLeave.line'); },
+      get nudge() { return t('tutorial.shopLeave.nudge'); },
       allowsRun: (a) => a.type !== 'battle' && a.type !== 'continue' && a.type !== 'chooseReward',
       advancesOn: (a) => a.type === 'leaveShop',
       targets: () => ({ click: 'leave-shop', lit: ['shop'] }),
@@ -440,7 +455,7 @@ export function stepAfterRunAction(index: number, action: RunAction): number {
 /** What The Erasure says on `step` right now: its Spellbook line while the book is open, or the ⚗-shortcut line on the mix. */
 export function stepLine(step: TutorialStep, state: { bookOpen: boolean; shortcut: boolean }): string {
   if (state.bookOpen && step.bookLine) return step.bookLine;
-  if (step.id === 'mix' && state.shortcut) return MIX_SHORTCUT_LINE;
+  if (step.id === 'mix' && state.shortcut) return mixShortcutLine();
   return step.line;
 }
 
@@ -535,17 +550,21 @@ export function stepAfterShortcut(index: number): number {
 }
 
 /** The mix step's line once the ⚗ shortcut has filled the bowl. */
-export const MIX_SHORTCUT_LINE =
-  "Oh, a shortcut-taker. Fine: tapping ⚗ drops the colors in the bowl for you. You can also drag paint in yourself, or tap a drop and then a bowl slot. Now tap the Purple it brewed.";
+export function mixShortcutLine(): string {
+  return t('tutorial.mixShortcut');
+}
 
 /** What The Erasure says once its slime is beaten. */
-export const TUTORIAL_FINAL_LINE = "Beginner's luck. Come climb my tower, painter. I'll be waiting at the very top.";
+export function tutorialFinalLine(): string {
+  return t('tutorial.final');
+}
 
 /** What The Erasure says if the player somehow loses to the practice slime. */
-export const TUTORIAL_DEFEAT_LINE =
-  "Defeated. By the PRACTICE slime. The one I keep around so beginners feel good about themselves. I'm almost embarrassed for you. Almost. Want another go?";
+export function tutorialDefeatLine(): string {
+  return t('tutorial.defeat');
+}
 
 /** The closing words for how the practice fight ended. */
 export function finaleLine(phase: 'victory' | 'defeat'): string {
-  return phase === 'defeat' ? TUTORIAL_DEFEAT_LINE : TUTORIAL_FINAL_LINE;
+  return phase === 'defeat' ? tutorialDefeatLine() : tutorialFinalLine();
 }

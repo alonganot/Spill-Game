@@ -57,7 +57,7 @@ describe('formatEvent', () => {
     ]);
     expect(formatEvent({ type: 'triggered', attackId: 'splash', target: 0 }, {
       ...many,
-      attacks: [{ id: 'splash', name: 'Splash', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] }],
+      attacks: [{ id: 'splash', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] }],
     })).toBe('You used Splash on every enemy');
   });
 });

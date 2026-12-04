@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { RepaintTarget, RewardOption, RunConfig, RunState } from '../engine';
+import { t } from '../i18n';
 import { DiceEditor } from './DiceEditor';
+import { spellBaseName } from './names';
 import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
 
@@ -14,23 +16,23 @@ interface RewardScreenProps {
 function describe(option: RewardOption, run: RunState, config: RunConfig): { icon: string; title: string; detail: ReactNode } {
   switch (option.type) {
     case 'gold':
-      return { icon: '🪙', title: `+${option.amount} gold`, detail: 'Spend it at the next shop.' };
+      return { icon: '🪙', title: t('reward.gold', { amount: option.amount }), detail: t('reward.goldDetail') };
     case 'heal': {
       const healed = Math.min(option.amount, run.maxHp - run.hp);
       return {
         icon: '❤',
-        title: `Heal ${option.amount} HP`,
-        detail: healed === 0 ? 'You are at full HP.' : `HP ${run.hp} → ${run.hp + healed}`,
+        title: t('reward.heal', { amount: option.amount }),
+        detail: healed === 0 ? t('reward.fullHp') : t('reward.healDetail', { hp: run.hp, after: run.hp + healed }),
       };
     }
     case 'repaint':
-      return { icon: '🎨', title: 'Free repaint', detail: 'Change one face on one of your dice.' };
+      return { icon: '🎨', title: t('reward.repaint'), detail: t('reward.repaintDetail') };
     case 'upgrade': {
       const attack = config.battle.attacks.find((a) => a.id === option.attackId);
-      if (!attack) return { icon: '✨', title: 'Free Spell Upgrade', detail: option.attackId };
+      if (!attack) return { icon: '✨', title: t('reward.freeUpgrade'), detail: option.attackId };
       return {
         icon: '✨',
-        title: `Upgrade ${attack.name} → ${attack.name}+`,
+        title: t('reward.upgrade', { name: spellBaseName(attack), plus: t('spell.upgraded', { name: spellBaseName(attack) }) }),
         detail: <UpgradePreview attack={attack} />,
       };
     }
@@ -44,19 +46,19 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
     return (
       <section className="panel">
         <div className="section-head">
-          <h2>Free repaint</h2>
+          <h2>{t('reward.repaint')}</h2>
           <button type="button" className="link" onClick={() => setRepainting(null)}>
-            ← Back
+            {t('reward.back')}
           </button>
         </div>
-        <DiceEditor dice={run.dice} colors={config.repaintColors} confirmLabel="Repaint for free" onRepaint={(target) => onChoose(repainting, target)} />
+        <DiceEditor dice={run.dice} colors={config.repaintColors} confirmLabel={t('reward.repaintFree')} onRepaint={(target) => onChoose(repainting, target)} />
       </section>
     );
   }
 
   return (
     <section className="panel">
-      <h2>Fight won! Choose a reward</h2>
+      <h2>{t('reward.title')}</h2>
       <div className="choices">
         {run.rewardOffers.map((option, index) => {
           const { icon, title, detail } = describe(option, run, config);

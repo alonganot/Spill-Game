@@ -8,7 +8,7 @@ import {
   guideVisible,
   TUTORIAL_NUMBERS,
   finaleLine,
-  MIX_SHORTCUT_LINE,
+  mixShortcutLine,
   stepAfterBattle,
   stepAfterRunAction,
   stepAfterShortcut,
@@ -20,8 +20,8 @@ import {
   type TutorialFacts,
   type TutorialNumbers,
   type TutorialStep,
-  TUTORIAL_DEFEAT_LINE,
-  TUTORIAL_FINAL_LINE,
+  tutorialDefeatLine,
+  tutorialFinalLine,
   usedMixShortcut,
   stepAfterAction,
   stepAfterNext,
@@ -113,7 +113,7 @@ describe('tutorial script', () => {
     expect(stepLine(hints, { bookOpen: true, shortcut: false })).toBe(hints.bookLine);
     expect(hints.bookLine).toMatch(/Spellbook/);
     expect(stepLine(step('cast-ember'), { bookOpen: true, shortcut: false })).toBe(step('cast-ember').line);
-    expect(stepLine(step('mix'), { bookOpen: false, shortcut: true })).toBe(MIX_SHORTCUT_LINE);
+    expect(stepLine(step('mix'), { bookOpen: false, shortcut: true })).toBe(mixShortcutLine());
   });
 
   it('teaches Block and Poison before any mixing', () => {
@@ -226,7 +226,7 @@ describe('the ⚗ shortcut', () => {
   });
 
   it('explains that dragging works too, then points at the brewed result', () => {
-    expect(MIX_SHORTCUT_LINE).toMatch(/drag/i);
+    expect(mixShortcutLine()).toMatch(/drag/i);
     expect(step('mix').targets(bench({ pool: ['red', 'blue'], staging: { bowl: [0, 1], spells: {} } }))).toEqual({
       click: 'bowl-result',
       lit: [],
@@ -236,9 +236,9 @@ describe('the ⚗ shortcut', () => {
 
 describe('closing words', () => {
   it('mocks a loss instead of congratulating it', () => {
-    expect(finaleLine('victory')).toBe(TUTORIAL_FINAL_LINE);
-    expect(finaleLine('defeat')).toBe(TUTORIAL_DEFEAT_LINE);
-    expect(TUTORIAL_DEFEAT_LINE).not.toBe(TUTORIAL_FINAL_LINE);
+    expect(finaleLine('victory')).toBe(tutorialFinalLine());
+    expect(finaleLine('defeat')).toBe(tutorialDefeatLine());
+    expect(tutorialDefeatLine()).not.toBe(tutorialFinalLine());
   });
 });
 
@@ -359,7 +359,7 @@ describe('no hand-typed numbers in what the guide says', () => {
   });
 
   it('has no numbers at all in its fixed lines', () => {
-    for (const line of [MIX_SHORTCUT_LINE, TUTORIAL_FINAL_LINE, TUTORIAL_DEFEAT_LINE]) {
+    for (const line of [mixShortcutLine(), tutorialFinalLine(), tutorialDefeatLine()]) {
       expect(line.match(/\d/), line).toBeNull();
     }
   });

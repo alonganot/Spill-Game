@@ -13,6 +13,7 @@ import {
   type RunState,
 } from '../engine';
 import { HERO_SPRITE } from '../data/sprites';
+import { formatNumber, t } from '../i18n';
 import { TUTORIAL_SHOP_SEED, tutorialRng, tutorialRunConfig } from '../data/tutorial';
 import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
 import { BrandLogo } from './components';
@@ -92,9 +93,9 @@ interface TutorialScreenProps {
 
 /** The top bar's label for where the practice run is. */
 function stageLabel(run: RunState): string {
-  if (run.phase === 'reward') return 'Tutorial · Reward';
-  if (run.phase === 'shop') return 'Tutorial · Shop';
-  return 'Tutorial · Practice fight';
+  if (run.phase === 'reward') return t('tutorial.stageReward');
+  if (run.phase === 'shop') return t('tutorial.stageShop');
+  return t('tutorial.stageFight');
 }
 
 /**
@@ -217,7 +218,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
       if (!result.ok) {
         // The same words a run's error toast uses, from the guide's mouth.
         const message = errorMessage(result.error);
-        if (message) setNudge((n) => ({ n: (n?.n ?? 0) + 1, text: `Tsk. ${message}` }));
+        if (message) setNudge((n) => ({ n: (n?.n ?? 0) + 1, text: t('tutorial.nudge', { message }) }));
         return;
       }
       const next: Practice = {
@@ -257,13 +258,13 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
           <span className="stage">{stageLabel(run)}</span>
           <span className="stats">
             {outsideBattle && (
-              <span aria-label="HP">
+              <span aria-label={t('ui.hp')}>
                 ❤ {run.hp}/{run.maxHp}
               </span>
             )}
             {outsideBattle && (
               <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-                <span aria-label={`Run gold: ${run.gold}`}>🪙 {run.gold}</span>
+                <span aria-label={t('battle.runGold', { gold: run.gold })}>🪙 {formatNumber(run.gold)}</span>
               </Tip>
             )}
           </span>
@@ -284,7 +285,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             paused={finished}
             reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
             heroSprite={HERO_SPRITE}
-            continueLabel={lost ? 'Finish tutorial' : 'Continue'}
+            continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
             onWorkbench={onBench}
             onAction={onBattleAction}
             onContinue={() => (lost ? finish() : dispatch({ type: 'continue' }))}
@@ -305,24 +306,24 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             {lost ? (
               <>
                 <button type="button" className="btn btn-menu" onClick={onDone}>
-                  {firstTime ? 'Main menu' : 'Back'}
+                  {firstTime ? t('tutorial.mainMenu') : t('tutorial.back')}
                 </button>
                 <button type="button" className="btn btn-primary" onClick={restart}>
-                  Try again
+                  {t('tutorial.tryAgain')}
                 </button>
               </>
             ) : firstTime ? (
               <>
                 <button type="button" className="btn btn-menu" onClick={onDone}>
-                  Main menu
+                  {t('tutorial.mainMenu')}
                 </button>
                 <button type="button" className="btn btn-primary" onClick={onStartRun}>
-                  Start a run
+                  {t('tutorial.startRun')}
                 </button>
               </>
             ) : (
               <button type="button" className="btn btn-primary" onClick={onDone}>
-                Back
+                {t('tutorial.back')}
               </button>
             )}
           </TutorialGuide>
@@ -338,12 +339,12 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             progress={`${stepIndex + 1} / ${TUTORIAL_STEPS.length}`}
           >
             <button type="button" className="link-btn tutorial-skip" onClick={onSkip}>
-              Skip tutorial
+              {t('tutorial.skip')}
             </button>
             {/* With the Spellbook open, the guide explains it; Next waits until it's closed. */}
             {step.kind === 'info' && !step.noNext && !live.bookOpen && (
               <button type="button" className="btn btn-primary tutorial-next" onClick={() => setStepIndex(stepAfterNext(stepIndex))}>
-                Next
+                {t('tutorial.next')}
               </button>
             )}
           </TutorialGuide>

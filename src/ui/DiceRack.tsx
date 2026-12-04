@@ -1,6 +1,8 @@
 import type { RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
-import { COLOR_LABEL, dieTip } from './format';
+import { joinList, t } from '../i18n';
+import { dieTip } from './format';
+import { colorName, dieName } from './names';
 import { Tip } from './Tooltip';
 import { PixelDie } from './PixelDie';
 
@@ -23,18 +25,19 @@ interface DiceRackProps {
  */
 export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
   return (
-    <section className="dice-rack-section" aria-label="Your dice" data-tutorial="dice">
+    <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
       <div className="section-head">
-        <h3>Your dice</h3>
+        <h3>{t('ui.yourDice')}</h3>
       </div>
       <div className="dice-rack" ref={trayRef}>
         {dice.map((die, i) => {
           const result = roll?.colors[i];
           const landed = roll?.faces[i];
           const overflowed = roll !== undefined && i >= kept;
-          const label = `${die.name}: ${result ? `rolled ${COLOR_LABEL[result]}${overflowed ? ' (pool full)' : ''}` : 'not rolled yet'}. Faces: ${die.faces.map((f) => COLOR_LABEL[f]).join(', ')}`;
+          const params = { name: dieName(die), color: result ? colorName(result) : '', faces: joinList(die.faces.map(colorName)) };
+          const label = t(result ? (overflowed ? 'die.rolledLost' : 'die.rolled') : 'die.notRolled', params);
           return (
-            <Tip key={i} text={dieTip(die.name, die.faces)} focusable>
+            <Tip key={i} text={dieTip(dieName(die), die.faces)} focusable>
             <div className="rack-die" role="img" aria-label={label}>
               <span
                 className={`tray-die rack-big${overflowed ? ' tray-die-overflow' : ''}${away ? ' tray-die-away' : ''}`}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 import { copySeed } from './seed';
 
 const COPIED_MS = 1500;
@@ -33,16 +34,16 @@ export function SeedLine({ seed, seeded }: { seed: number; seeded: boolean }) {
 
   return (
     <div className="seed-line">
-      <span className="muted">Seed</span>
+      <span className="muted">{t('seed.label')}</span>
       <code className="seed-value" ref={valueRef}>
         {seed}
       </code>
-      <span className={`seed-tag${seeded ? ' seed-tag-seeded' : ''}`}>{seeded ? 'Seeded' : 'Random'}</span>
-      <button type="button" className="seed-copy" onClick={copy} aria-label={`Copy seed ${seed}`}>
-        {copied === 'yes' ? 'Copied ✓' : copied === 'failed' ? 'Selected' : 'Copy'}
+      <span className={`seed-tag${seeded ? ' seed-tag-seeded' : ''}`}>{seeded ? t('seed.seeded') : t('seed.random')}</span>
+      <button type="button" className="seed-copy" onClick={copy} aria-label={t('seed.copyLabel', { seed })}>
+        {copied === 'yes' ? t('seed.copied') : copied === 'failed' ? t('seed.selected') : t('seed.copy')}
       </button>
       <span className="sr-only" aria-live="polite">
-        {copied === 'yes' ? 'Seed copied' : copied === 'failed' ? 'Seed selected, copy it by hand' : ''}
+        {copied === 'yes' ? t('seed.copiedSr') : copied === 'failed' ? t('seed.selectedSr') : ''}
       </span>
     </div>
   );

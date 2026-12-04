@@ -9,7 +9,6 @@ export type Rng = () => number;
 
 export interface DieDefinition {
   id: string;
-  name: string;
   /** Base colors, or pre-mixed secondary colors on vault dice (RULES.md §4). */
   faces: readonly Color[];
 }
@@ -56,7 +55,6 @@ export interface SpellUpgrade {
 
 export interface AttackDefinition {
   id: string;
-  name: string;
   cost: ColorCost;
   effects: readonly Effect[];
   /** Its `+` form, if the spell can be upgraded. */
@@ -87,7 +85,6 @@ export type HealTarget = 'self' | 'all' | 'lowest';
 
 export interface EnemyDefinition {
   id: string;
-  name: string;
   maxHp: number;
   /** Intents are performed in order and loop. */
   intents: readonly EnemyIntent[];

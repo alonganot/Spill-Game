@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 12: Sound & Music.** The audio system, every sound effect, the volume settings, and the music player are in; what's left is picking the licensed music tracks.
+**Milestone 13: Localization Foundation.** Everything is in: the text system, the language picker, the four translations, and the Chinese pixel font. Left: your read-through of the translations. Milestone 12 still has one open task: picking the licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -42,14 +42,28 @@ Decided: **sound effects are generated retro sounds,** synthesized at runtime wi
 
 ### Milestone 13: Localization Foundation
 Before Repaint, Steam, and the content milestones, so their new text (and the Steam store page) is written translatable from day one instead of retrofitted.
-- [ ] **String catalog:** move every player-facing string out of `src/ui/` and `src/data/` (spell, enemy, character, die, and Floor names and descriptions; tooltips; the tutorial guide; the battle log; reward and shop text) into per-language catalogs, keyed by id. English stays the source language. Strings with numbers take them as parameters, so balance changes still flow through (as `TUTORIAL_NUMBERS` does today).
-- [ ] **Engine stays text-free:** `src/engine/` emits ids and numbers only; `src/ui/` turns them into text.
-- [ ] **Language picker** in Settings, saved with the other settings; defaults to the system language when it's supported.
-- [ ] **Font coverage:** the bundled pixel font (Pixelify Sans) and its digits fallback must cover each chosen language; add a fallback font per script where they don't.
-- [ ] **Layout check:** longer translations (German runs ~30% longer) must fit buttons, spell cards, and tooltips at both breakpoints.
-- [ ] **A test** that every catalog has every key and the same parameters as English.
-- [ ] **First translation(s).**
-- Open questions: which languages, and who translates (you, machine translation plus review, or paid translators)? Is any of them right-to-left (Hebrew, Arabic)? That mirrors whole layouts and is much more work, so decide it here rather than later.
+
+Decided:
+- **Languages:** English (source), Spanish, Brazilian Portuguese, Russian, and Simplified Chinese.
+- **Translations:** Claude drafts each catalog from a shared glossary; you review them. A native-speaker pass before the Steam launch is still worth paying for (Milestone 15), at least for Chinese and Russian.
+- **No right-to-left in Phase 2** (see Out of Scope).
+- **No i18n library:** a small typed `t(key, params)` over plain TypeScript catalogs. English is the typed source, so a missing or misspelled key fails `npm run typecheck`. Plurals use the built-in `Intl.PluralRules` (Russian needs one/few/many/other; Chinese needs only other).
+- **Whole sentences, never fragments:** each message is one complete template with `{name}`-style parameters, so word order can change per language. The sentence-building in `src/ui/format.ts` becomes templates.
+- One PR on `milestone-13`. New `src/` files make it a **minor** release. **No save-format change** is expected: run saves replay from the seed and actions and hold no names. The first task confirms this.
+
+Tasks, in order:
+- [x] **Audit:** list every player-facing string: JSX text, `aria-label`/`title`, `src/ui/format.ts`, `src/ui/tutorial.ts`, `TutorialGuide.tsx`, the battle log, update notices, and names and descriptions in `src/data/` (spells, enemies, characters, dice, Floors, Vault, encounters). Confirm that neither `runSave.ts` nor `metaSave.ts` stores any of them.
+- [x] **i18n core** (new `src/i18n/`, no React; add it to the directory list in `CLAUDE.md`): `catalogs/en.ts` (the source, `as const`), `t(key, params)`, plural selection, a `Locale` type, `matchLocale(navigator.languages)` (`pt-BR`/`pt` → pt-BR, `es-*` → es, `ru` → ru, `zh-CN`/`zh-Hans`/`zh-SG` → zh-Hans, anything else → en), and number formatting through `Intl.NumberFormat`. Unit tests.
+- [x] **Engine and data become text-free:** drop `name` from `DieDefinition`, `AttackDefinition`, and `EnemyDefinition` (`src/engine/types.ts`), and `name`/`description` from characters, Floors, and the Vault. The UI looks them up by id (`spell.ember.name`, `enemy.slime.name`, …). `upgrades.ts` stops building `` `${name}+` ``; a `spell.upgraded` template (`"{name}+"`) handles it. Balance numbers stay in `src/data/` and reach text as parameters, the way `TUTORIAL_NUMBERS` does today.
+- [x] **Move the UI strings** into `en.ts`, screen by screen, with no visible change in English. That includes `format.ts` (tooltips, intents, the battle log, `describeUpdate`, `medalSummary`), the tutorial script, Settings, and Milestone 12's audio labels. Existing tests that assert English text keep passing as a check.
+- [x] **React wiring** (`src/ui/useLocale.ts`): the current locale from settings, re-rendering on change; `<html lang>` follows it.
+- [x] **Language picker** in Settings (a dropdown in its header, so the tuned box grid stays as it is): each language listed by its own name (English, Español, Português (Brasil), Русский, 简体中文); saved as `language` in `spill.settings.v1` (missing → system language via `matchLocale`). Changing it takes effect at once, mid-run included.
+- [x] **Catalog tests** (`src/i18n/catalogs.test.ts`): every catalog has exactly the English keys; every template uses the same `{params}` as English; plural entries cover each category `Intl.PluralRules` gives that language; and every spell, enemy, character, die, Floor, and Vault id in `src/data/` has its name key.
+- [x] **Pseudo-locale for layout** (dev only, in `DevTools.tsx`): English stretched ~40% with accented letters (`[Ëmbëër~~~]`), to find overflow before real translations land. Fix buttons, spell cards, tooltips, the intent row, and the shop at both breakpoints (`DESIGN.md`): wrapping or `clamp()` sizing, no fixed-width text boxes, never ellipsis on rules text.
+- [x] **Fonts:** Pixelify Sans already covers Latin-ext (es, pt-BR) and Cyrillic (ru). Check that every glyph shows, `«»` quotes and `ё` included. Check the body font (`system-ui`) the same way. For Chinese, bundle an OFL-licensed CJK pixel font (e.g. Fusion Pixel or Ark Pixel; approved before download), **subset to the characters the zh-Hans catalog uses** (`npm run font:subset`, so it stays a few hundred KB), with a test that the subset covers the catalog. Credit it in `CREDITS.md` and update the typography section of `DESIGN.md`.
+- [x] **Glossary** (`docs/i18n-glossary.md`, reviewed): the fixed translation of each game term (Paint, Color Pool, Spill, Block, Poison, Burn, Curse, Silence, Chill, Bounty, Essence, Vault, Floor, Elite, …) per language, written before the catalogs so they stay consistent.
+- [ ] **Translations:** `es.ts`, `pt-BR.ts`, `ru.ts`, `zh-Hans.ts`, drafted by Claude from the glossary and reviewed by you. Play the tutorial and a short run in each language at both breakpoints. *Drafted and layout-checked (menu, New run, Vault, Settings, tutorial, a fight, Reward, Shop, in all five languages at 1024px and 375px); waiting for your review.*
+- [x] **Docs:** a "Writing text" section in `CLAUDE.md` (new text goes into `en.ts` with parameters, never in components or `src/engine/`), and the font rules in `DESIGN.md`.
 
 ### Milestone 14: Repaint Rework
 - [ ] **Design first:** write the new Repaint rules in `RULES.md` before any code, and agree on them.
@@ -100,3 +114,4 @@ Revisit when a milestone needs one of these: move it into a milestone above to b
 - Ads, IAP, or complex economy systems.
 - Multiplayer or heavy custom shaders.
 - Mobile app builds (Capacitor, `src/mobile/`).
+- Right-to-left languages (Hebrew, Arabic): they mirror every layout. Decided in Milestone 13.

@@ -226,8 +226,8 @@ describe('buildTimeline against the engine', () => {
 describe('buildTimeline: enemy heals', () => {
   it("raises each healed enemy's HP on its own beat and lands on the real state", () => {
     const config = defaultBattleConfig([
-      { id: 'medic', name: 'Medic', maxHp: 40, intents: [{ type: 'heal', amount: 6, target: 'all' }] },
-      { id: 'buddy', name: 'Buddy', maxHp: 40, intents: [{ type: 'block', amount: 2 }] },
+      { id: 'medic', maxHp: 40, intents: [{ type: 'heal', amount: 6, target: 'all' }] },
+      { id: 'buddy', maxHp: 40, intents: [{ type: 'block', amount: 2 }] },
     ]);
     const rng = createSeededRng(4);
     const opened = createBattle(config, rng).state;

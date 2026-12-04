@@ -16,12 +16,12 @@ describe('rollDie', () => {
   });
 
   it('throws for a die with no faces', () => {
-    expect(() => rollDie({ id: 'empty', name: 'Empty', faces: [] }, () => 0)).toThrow();
+    expect(() => rollDie({ id: 'empty', faces: [] }, () => 0)).toThrow();
   });
 });
 
 describe('rollFace', () => {
-  const twoReds = { id: 'two-reds', name: 'Two Reds', faces: ['red', 'red', 'blue', 'blue', 'green', 'green'] } as const;
+  const twoReds = { id: 'two-reds', faces: ['red', 'red', 'blue', 'blue', 'green', 'green'] } as const;
 
   it('reports which face landed, even when another face has the same color', () => {
     expect(rollFace(twoReds, () => 0)).toBe(0);
@@ -30,7 +30,7 @@ describe('rollFace', () => {
   });
 
   it('throws for a die with no faces', () => {
-    expect(() => rollFace({ id: 'empty', name: 'Empty', faces: [] }, () => 0)).toThrow();
+    expect(() => rollFace({ id: 'empty', faces: [] }, () => 0)).toThrow();
   });
 });
 
