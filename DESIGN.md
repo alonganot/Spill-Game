@@ -191,6 +191,27 @@ Variants:
 - **Feedback** (`fx.css`): floats use the pixel font with a 2px `--ink` outline; damage in `--danger`/white, block in `--block`, poison/burn in their colors. Paint bolts keep the paint color with a glow trail.
 - **Battle log and Spellbook buttons:** small dark steel buttons with a `--frame` border (§4.2).
 
+### 5.1 On-sprite status overlays (Issue #34)
+While a status lasts, the fighter's sprite carries a small pixel-art overlay (`StatusOverlay.tsx`, `overlayLayers.ts`, the "Status overlays" section of `fx.css`). The badges are still the readable record of a status and still never cover the sprite. The overlays are decorative: `aria-hidden`, `pointer-events: none`, so tapping a sprite still targets the enemy through them.
+- **Zones:** each status has its own place on the sprite, so several at once still leave the silhouette readable:
+
+  | Status | Where | Look |
+  |---|---|---|
+  | Block (`block > 0`) | the silhouette, and low on the side facing the foe | a one-pixel translucent `--block` armor shell hugging the sprite's outline (a `filter` on the sprite, `.fighter-guarded`), plus a small shield with a sliding glint. Never a frame around the sprite box: that reads as a selection, not armor |
+  | Chill (`chilled`) | the edges | 2–3 frost crystals, and a frost-blue rim on the sprite (a `filter` on `.fighter`, `.fighter-chilled`) |
+  | Burn (`burn > 0`) | the feet | flickering pixel flames, one more per stack (up to 3) |
+  | Poison (`poison > 0`) | the left half, rising | green droplets and bubbles drifting up |
+  | Curse (`cursed`) | the right half, rising | `--curse` violet wisps with a crimson core drifting up |
+  | Silence (`silenced`) | over the head | an indigo-rimmed sealed rune "X" |
+  | Silence Immunity (`silenceImmune`, not silenced) | over the head | a faint white-and-gold ward spark |
+  | Bounty (`bounty > 0`) | the top-right corner | a gold coin with a glint |
+
+- **Pixels:** the particles are code-drawn sheets in `sprites.ts` (`OVERLAY_SPRITES`, §8), drawn by `PixelSprite` at the **fighter's own pixel scale** (`spritePixel` in `overlayLayers.ts`: `floor(size / 22)`, also set as `--fpx` on the stage), so their pixels line up with the sprite's. Each sheet has two frames (`a`/`b`) that CSS swaps with `steps()`, so nothing re-renders on a timer. With 3px pixels or fewer (phones, crowded fights), each layer draws at most 2 particles.
+- **Opacity and layering:** layers sit at ~0.75 opacity, inside the bob wrapper (they bob with the sprite) but outside the beat-keyed `.fighter`, so their loops never restart on a new beat. Floats stay on top.
+- **Flare:** on the beat a status is applied or ticks (`stageFxFor`: `poison`, `burn`, `guard`, `curse`, `silence`, `chill`, `bounty`), its layer flares to full opacity, brighter and a little larger, for ~0.4s. This replaces the old emoji puffs (`fx-cleanse` and `fx-gold` keep theirs). When the beat removes the status (a Burn tick, the last Poison stack, a Bounty paid out, a Silence spent on a skipped action, a Cleanse), the layer flares once and fades out. A layer keeps its key across beats, so a flare restarts only the layer's own flare animation and its particles keep looping. A defeated fighter shows only what its beat just removed (the Bounty coin fading as it pays out), never its leftover statuses, like the badges.
+- **Heal:** a heal beat (the hero's or an enemy's) plays a burst over the sprite: pink-and-green pixel sparkles rising and a warm `--heal` glow, in the heal beat's 0.4s, beside the `+N` float.
+- **Reduced motion:** overlays stay, still and at their first frame, so the state still reads; no loops, flares, or rising; the heal shows only its glow.
+
 ## 6. Workbench Panel (right on desktop, stacked under the arena on phones)
 
 Each workbench section (Mixing bowl, Craftable spells, Color pool) is its own `.ornate-frame` panel on `--surface`, its title on the left and a muted hint on the right ("Drag two colors in", the Spellbook button, "2 / 10"). End turn sits under them.
@@ -273,7 +294,7 @@ Every screen shares the same backdrop (nebula + stars, without the floor), frame
 - Gameplay sprites stay **code-drawn pixel grids** in `src/data/sprites.ts` (or beside their component, like `DROP_ROWS` in `PaintDrop.tsx`, the game's one 12×12 paint drop, also used on the dice faces), rendered by `PixelSprite`.
 - **Heroes match the enemies' style:** 22×22 grids drawn at the same pixel scale as the enemies, with the same dark outline, a base/light/dark shade per material, and white eyes with dark pupils. They carry more detail than the old 16×16 heroes (hat band, hair, belt, paint stains, a two-pixel brush or weapon).
 - Every frame in a sheet is a rectangle of the same size (`src/data/sprites.test.ts` checks this); add new sheets to that test.
-- UI sprites for this theme: **cauldron**, **potion flask** (empty / filled / cracked), and optional icons where emoji read poorly.
+- UI sprites for this theme: **cauldron**, **potion flask** (empty / filled / cracked), **status overlay particles** (`OVERLAY_SPRITES`: droplet, flame, frost, wisp, rune, ward, coin, sparkle, shield; two frames each, §5.1), and optional icons where emoji read poorly.
 - Palettes use the values in §2. Outlines use a near-black. Fill colors that depend on paint (flask liquid, cauldron pool) are passed in at render time, as `dropPalette` does.
 - Scale by whole pixels only. Desktop fighters scale with the window, 4× to 14× (`fighterPixel`, §5); UI sprites pick a fixed whole-pixel scale per breakpoint.
 
@@ -289,6 +310,7 @@ Textures too big to draw as grids come from `scripts/gen-art.mjs` (`npm run art`
 - Motion is short and physical: buttons press down, drops lift, the vial pulses, stars twinkle slowly.
 - Everything new must respect `prefers-reduced-motion: reduce`: no pulses, bobs, or twinkles; state changes become instant. Follow the existing `@media (prefers-reduced-motion: reduce)` blocks in `battle.css` and `fx.css`, and `useReducedMotion` in `anim.ts` for JS-driven motion.
 - No motion blocks input or changes timing of the event playback (`usePlayback.ts`).
+- Status overlays (§5.1) loop gently (0.3–2.4s, `transform`/`opacity` only) and flare inside their beat; under reduced motion they stay visible but still.
 
 ## 10. Technical Constraints
 

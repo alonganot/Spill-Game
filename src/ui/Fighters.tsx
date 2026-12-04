@@ -2,7 +2,10 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSPrope
 import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
+import { spritePixel, type OverlayKind } from './overlayLayers';
 import { PixelSprite } from './PixelSprite';
+import { StatusOverlay } from './StatusOverlay';
+import type { Vitals } from './timeline';
 import { t } from '../i18n';
 
 const BLINK_EVERY_MS = 2800;
@@ -53,24 +56,43 @@ interface StageProps {
   defeated: boolean;
   /** Sprite size in CSS px; the sprite scales by whole pixels to fit. */
   size: number;
+  /** Block and statuses as this beat shows them, drawn on the sprite (DESIGN.md §5.1). */
+  vitals: Vitals;
+  /** Overlays this beat touches beyond `fx` (the hero's Cleanse). */
+  touched?: readonly OverlayKind[];
 }
 
-export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: SpriteSheet<EnemyFrame>; name: string }>(
-  function EnemyStage({ sprite, name, fx, floats, beatKey, defeated, size }, ref) {
+export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: SpriteSheet<EnemyFrame>; name: string; index: number }>(
+  function EnemyStage({ sprite, name, index, fx, floats, beatKey, defeated, size, vitals, touched }, ref) {
     const blinking = useBlink();
     return (
       <div className="sprite-stage" ref={ref} style={{ width: size, height: size }}>
         {/* The bob and defeat fade sit outside the per-beat key, so a new beat never restarts them. */}
-        <div className={defeated ? 'defeated' : 'bob'}>
-          <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter${fx ? ` fx-${fx}` : ''}`}>
+        {/* A defeated fighter keeps only what a beat just removed from it (a Bounty pays out as it fades). */}
+        <div className={`ov-host ${defeated ? 'defeated' : 'bob'}`} style={fighterPx(size)}>
+          <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
             <PixelSprite sprite={sprite} frame={blinking && !defeated ? 'blink' : 'idle'} size={size} label={name} />
           </div>
+          {(!defeated || fx) && (
+            <StatusOverlay vitals={vitals} fx={fx} who={index} beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
+          )}
         </div>
         <Floats key={`floats-${beatKey}`} floats={floats} />
       </div>
     );
   },
 );
+
+/** The sprite's wrapper: this beat's reaction, the frost rim while Chilled, and the armor shell while it has Block. */
+function fighterClass(fx: StageFx | null, vitals: Vitals, defeated: boolean): string {
+  const on = !defeated;
+  return `fighter${fx ? ` fx-${fx}` : ''}${on && vitals.chilled ? ' fighter-chilled' : ''}${on && vitals.block > 0 ? ' fighter-guarded' : ''}`;
+}
+
+/** The fighter's pixel size as `--fpx`, for effects drawn in its own pixels (the Block shell, overlay particles). */
+function fighterPx(size: number): CSSProperties {
+  return { '--fpx': `${spritePixel(size)}px` } as CSSProperties;
+}
 
 function heroFrame(fx: StageFx | null): HeroFrame {
   if (fx === 'cast') return 'cast';
@@ -79,15 +101,18 @@ function heroFrame(fx: StageFx | null): HeroFrame {
 }
 
 export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame> }>(function HeroStage(
-  { fx, floats, beatKey, defeated, size, sprite = HERO_SPRITE },
+  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE },
   ref,
 ) {
   return (
     <div className="hero-stage" ref={ref}>
-      <div className={defeated ? 'defeated' : 'bob bob-slow'}>
-        <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter${fx ? ` fx-${fx}` : ''}`}>
+      <div className={`ov-host ${defeated ? 'defeated' : 'bob bob-slow'}`} style={fighterPx(size)}>
+        <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
         </div>
+        {(!defeated || fx) && (
+          <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
+        )}
       </div>
       <Floats key={`floats-${beatKey}`} floats={floats} />
     </div>

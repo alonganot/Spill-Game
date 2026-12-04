@@ -11,6 +11,7 @@ import {
   MEDAL_PALETTES,
   MEDAL_SOCKET_PALETTE,
   MEDAL_SPRITE,
+  OVERLAY_SPRITES,
   TITLE_SPRITE,
   TRANSPARENT,
   type SpriteSheet,
@@ -29,6 +30,7 @@ const sheets: [string, SpriteSheet][] = [
   ]),
   ['medal:socket', { palette: MEDAL_SOCKET_PALETTE, frames: { socket: MEDAL_SPRITE.frames.socket } }],
   ['medal', MEDAL_SPRITE],
+  ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
 ];
 
 describe('sprites', () => {
