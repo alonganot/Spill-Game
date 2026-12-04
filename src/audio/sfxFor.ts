@@ -1,0 +1,90 @@
+import type { AttackDefinition, BattleEvent, Color, RunAction } from '../engine/types';
+import { BIG_HIT, type SfxId } from './sfxPresets';
+
+/** A spell sounds like its first cost color (DESIGN.md §11); spells of three colors or more sound arcane. */
+export const SPELL_SFX: Record<Color, SfxId> = {
+  red: 'spellFire',
+  orange: 'spellFire',
+  blue: 'spellWater',
+  cyan: 'spellWater',
+  frost: 'spellFrost',
+  green: 'spellNature',
+  blight: 'spellNature',
+  white: 'spellLight',
+  pink: 'spellLight',
+  black: 'spellShadow',
+  grey: 'spellShadow',
+  crimson: 'spellShadow',
+  purple: 'spellArcane',
+  gold: 'spellGold',
+};
+
+/** The sound a spell makes when cast. */
+export function spellSfx(attack: AttackDefinition | undefined): SfxId {
+  const colors = attack ? (Object.keys(attack.cost) as Color[]) : [];
+  if (colors.length >= 3 || colors[0] === undefined) return 'spellArcane';
+  return SPELL_SFX[colors[0]];
+}
+
+/** The sound a combat beat makes, or null for a silent one. `attacks` are the fight's spells. */
+export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefinition[]): SfxId | null {
+  if (event === null) return null;
+  switch (event.type) {
+    case 'rolled':
+      return 'roll';
+    case 'mixed':
+      return 'mix';
+    case 'triggered':
+      return spellSfx(attacks.find((a) => a.id === event.attackId));
+    case 'damaged':
+      if (event.source === 'poison') return 'poisonTick';
+      if (event.source === 'burn') return 'burnTick';
+      if (event.amount <= 0) return event.blocked > 0 ? 'blockedHit' : null;
+      if (event.target === 'player') return 'hurt';
+      return event.amount >= BIG_HIT ? 'hitBig' : 'hit';
+    case 'blockGained':
+      return 'block';
+    case 'statusApplied':
+      return 'status';
+    case 'goldGained':
+      return 'gold';
+    case 'healed':
+      return 'heal';
+    case 'cleansed':
+      return 'cleanse';
+    case 'silenceResisted':
+    case 'enemySkipped':
+      return 'resisted';
+    case 'enemyIntent':
+      return 'enemyAct';
+    case 'victory':
+      return 'victory';
+    case 'defeat':
+      return 'defeat';
+  }
+}
+
+/**
+ * The sound of a run action outside the fight: a purchase, a reward pick, or a refused action.
+ * Battle actions sound through their beats instead, and the rest through their button's click.
+ */
+export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
+  if (!ok) return 'error';
+  switch (action.type) {
+    case 'buyDie':
+    case 'repaint':
+    case 'buyHeal':
+    case 'buyCapUpgrade':
+    case 'buySpotlightUpgrade':
+    case 'buyDraftUpgrade':
+    case 'buyTargetedUpgrade':
+      return 'buy';
+    case 'chooseReward':
+    case 'pickDraftUpgrade':
+      return 'reward';
+    case 'battle':
+    case 'continue':
+    case 'leaveShop':
+      return null;
+  }
+}

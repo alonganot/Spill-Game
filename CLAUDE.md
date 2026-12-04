@@ -6,7 +6,8 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 
 ## Source of Truth Docs
 - `CLAUDE.md` — Tech stack, architecture boundaries, and engineering workflow.
-- `PLAN.md` — Milestones, scope, and current progress.
+- `PLAN.md` — Milestones, scope, and current progress for the current phase (Phase 2).
+- `docs/history/PLAN-v1.md` — The finished V1 roadmap (Milestones 0–11), archived as a record. Read it only to see why a past decision was made; don't edit it.
 - `RULES.md` — Core combat rules, color pool behavior, turn structure, and status mechanics.
 - `DESIGN.md` — Visual design system ("Cosmic Paint Workshop"): color tokens, typography, borders, screen layouts, and sprite rules for `src/ui/` and UI sprites.
 
@@ -20,6 +21,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
   - `src/engine/` — Pure TypeScript combat state, dice rolls, color mixing, attack/combo resolution, enemy turns, status effects, and stage/run state. **No React, DOM, or Capacitor imports.**
   - `src/data/` — Balance configs, color recipes, attack/skill definitions, enemy definitions, and stage/reward tables. Avoid hardcoded gameplay numbers inside `src/engine/`.
   - `src/ui/` — React views, touch controls, visual feedback, and screen flow. Consumes engine state and dispatches actions.
+  - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor` mappings. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
   - `src/mobile/` — Capacitor adapters (haptics, app lifecycle/pause, device capabilities). Empty in V1.
   - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
   - `electron/` — Electron main process (`main.cjs`, incl. auto-updates and remembered fullscreen), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
@@ -42,6 +44,7 @@ Every push to `main` (a merged PR) runs `.github/workflows/release.yml`: it pick
   - **minor**: new files under `src/` or `electron/`, or 400+ changed lines in game files.
   - **patch**: anything else.
   - A commit message marker overrides it: `[major]`, `[minor]`, `[patch]`, or `[skip release]`. Put it in the PR title so the merge commit carries it.
+- **Music** is not in this public repo (its license forbids sharing the files): the job fetches it from the private repo `alonganot/Spill-Music` with the `SPILL_MUSIC_TOKEN` secret, and fails if a track is missing (`src/assets/music/README.md`).
 - If a release job fails after tagging, the next merge releases everything since (or delete the tag on GitHub and re-run the job).
 - Testing an update locally without publishing: `npm run dist:win`, serve `release/` over HTTP, and start an installed game with `SPILL_UPDATE_URL=<that URL>`.
 

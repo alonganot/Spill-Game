@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { playSfx } from '../audio/audioEngine';
+import { MUSIC_CREDITS, creditLines } from '../audio/credits';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DevTools } from './DevTools';
 import { SeedLine } from './SeedLine';
 import { parseSeed } from './seed';
-import { updateSettings, useSettings } from './settings';
+import { updateSettings, useSettings, type Settings } from './settings';
 import { useFullScreen } from './useFullScreen';
 
 /** The run Settings can act on: one that's in progress (not ended). */
@@ -47,7 +49,8 @@ export function SettingsScreen({
   const [pending, setPending] = useState<Pending | null>(null);
   const typedSeed = parseSeed(seedText);
   const display = useFullScreen();
-  const { autoCast } = useSettings();
+  const settings = useSettings();
+  const { autoCast } = settings;
 
   // Move focus into the panel so keyboard users start here.
   useEffect(() => {
@@ -132,6 +135,30 @@ export function SettingsScreen({
             <p className="muted settings-hint">Auto-cast casts a spell on your target as soon as its slots are full.</p>
           </div>
 
+          <div className="settings-group">
+            <h3 className="subhead">Sound</h3>
+            <div className="settings-row" role="group" aria-label="Sound">
+              {([false, true] as const).map((muted) => (
+                <button
+                  key={String(muted)}
+                  type="button"
+                  className={`btn ${settings.muted === muted ? 'btn-primary' : 'btn-menu'}`}
+                  aria-pressed={settings.muted === muted}
+                  onClick={() => updateSettings({ muted })}
+                >
+                  {muted ? 'Sound off' : 'Sound on'}
+                </button>
+              ))}
+            </div>
+            <VolumeSlider label="Master" field="masterVolume" value={settings.masterVolume} disabled={settings.muted} />
+            <VolumeSlider label="Music" field="musicVolume" value={settings.musicVolume} disabled={settings.muted} />
+            <VolumeSlider label="Effects" field="sfxVolume" value={settings.sfxVolume} disabled={settings.muted} />
+            <p className="muted settings-hint">
+              Sound effects are made for Spill.
+              {creditLines(MUSIC_CREDITS).map((line) => ` ${line}`)}
+            </p>
+          </div>
+
           {display && (
             <div className="settings-group">
               <h3 className="subhead">Display</h3>
@@ -211,6 +238,40 @@ export function SettingsScreen({
           onCancel={() => setPending(null)}
         />
       )}
+    </div>
+  );
+}
+
+type VolumeField = 'masterVolume' | 'musicVolume' | 'sfxVolume';
+
+/** One volume slider, 0–100%. Letting go plays a short sound at the new level (not for music). */
+function VolumeSlider({ label, field, value, disabled }: { label: string; field: VolumeField; value: Settings[VolumeField]; disabled: boolean }) {
+  const id = useId();
+  const percent = Math.round(value * 100);
+  const preview = () => {
+    if (field !== 'musicVolume') playSfx('click');
+  };
+  return (
+    <div className="settings-slider">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className="slider"
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={percent}
+        disabled={disabled}
+        aria-valuetext={`${percent}%`}
+        style={{ '--fill': `${percent}%` } as CSSProperties}
+        onChange={(e) => updateSettings({ [field]: Number(e.target.value) / 100 })}
+        onPointerUp={preview}
+        onKeyUp={preview}
+      />
+      <span className="settings-slider-value" aria-hidden="true">
+        {percent}%
+      </span>
     </div>
   );
 }

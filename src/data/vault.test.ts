@@ -16,7 +16,7 @@ describe('vault dice', () => {
     }
   });
 
-  it('has the PLAN.md costs and prices', () => {
+  it('has the costs and prices from docs/history/PLAN-v1.md (Milestone 10.8)', () => {
     const table = VAULT_DIE_ORDER.map((id) => [id, VAULT_DICE[id].unlockCost, VAULT_DICE[id].price]);
     expect(table).toEqual([
       ['alchemist', 300, 60],

@@ -1,0 +1,179 @@
+/**
+ * The game's sound effects, as recipes for the small synth in `synth.ts`: every sound is
+ * generated when it plays, so no sound files ship and none need a license (DESIGN.md §11).
+ */
+
+export type Wave = 'square' | 'triangle' | 'sawtooth' | 'sine' | 'noise';
+
+/** One voice of a sound. Times are in seconds, pitches in Hz. */
+export interface SfxVoice {
+  wave: Wave;
+  /** Starting pitch (for noise: the low-pass cutoff it starts from). */
+  freq: number;
+  /** Pitch it slides to over the voice's length (exponential). */
+  slideTo?: number;
+  attack: number;
+  sustain: number;
+  decay: number;
+  /** Peak loudness, 0–1, before the SFX and master volumes. */
+  volume: number;
+  /** Starts this long after the sound is played, for layered or stepped sounds. */
+  delay?: number;
+  /** Pitch wobble: `rate` in Hz, `depth` as a fraction of the pitch. */
+  vibrato?: { rate: number; depth: number };
+  /** Semitone steps from `freq`, played evenly across the voice (a chiptune arpeggio). */
+  arp?: readonly number[];
+  /** Low-pass cutoff in Hz, to soften bright waves. */
+  lowpass?: number;
+}
+
+export type SfxId =
+  // Combat
+  | 'roll'
+  | 'dieLand'
+  | 'mix'
+  | 'spellFire'
+  | 'spellWater'
+  | 'spellFrost'
+  | 'spellNature'
+  | 'spellLight'
+  | 'spellShadow'
+  | 'spellArcane'
+  | 'spellGold'
+  | 'hit'
+  | 'hitBig'
+  | 'hurt'
+  | 'blockedHit'
+  | 'poisonTick'
+  | 'burnTick'
+  | 'block'
+  | 'status'
+  | 'heal'
+  | 'gold'
+  | 'cleanse'
+  | 'resisted'
+  | 'enemyAct'
+  | 'victory'
+  | 'defeat'
+  // Menus
+  | 'click'
+  | 'back'
+  | 'buy'
+  | 'error'
+  | 'reward'
+  | 'unlock';
+
+export const SFX_IDS: readonly SfxId[] = [
+  'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
+  'spellShadow', 'spellArcane', 'spellGold', 'hit', 'hitBig', 'hurt', 'blockedHit', 'poisonTick',
+  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'victory',
+  'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
+];
+
+/** Damage at or above this plays the heavier hit. */
+export const BIG_HIT = 10;
+
+/** How many copies of one sound may ring at once; more are dropped, so fast beats don't pile up. */
+export const MAX_VOICES_PER_SFX = 3;
+
+export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
+  roll: [
+    { wave: 'noise', freq: 2400, slideTo: 900, attack: 0.005, sustain: 0.12, decay: 0.12, volume: 0.25 },
+    { wave: 'square', freq: 300, slideTo: 520, attack: 0.005, sustain: 0.06, decay: 0.08, volume: 0.08, lowpass: 2200 },
+  ],
+  dieLand: [{ wave: 'triangle', freq: 520, slideTo: 260, attack: 0.002, sustain: 0.02, decay: 0.06, volume: 0.3 }],
+  mix: [
+    { wave: 'sine', freq: 330, slideTo: 660, attack: 0.01, sustain: 0.12, decay: 0.12, volume: 0.25, vibrato: { rate: 14, depth: 0.03 } },
+    { wave: 'triangle', freq: 990, attack: 0.005, sustain: 0.03, decay: 0.12, volume: 0.12, delay: 0.14 },
+  ],
+  spellFire: [
+    { wave: 'noise', freq: 1800, slideTo: 400, attack: 0.01, sustain: 0.12, decay: 0.2, volume: 0.35 },
+    { wave: 'sawtooth', freq: 220, slideTo: 110, attack: 0.01, sustain: 0.1, decay: 0.15, volume: 0.1, lowpass: 1200 },
+  ],
+  spellWater: [
+    { wave: 'sine', freq: 300, slideTo: 900, attack: 0.01, sustain: 0.08, decay: 0.16, volume: 0.3, vibrato: { rate: 18, depth: 0.05 } },
+    { wave: 'noise', freq: 1200, slideTo: 600, attack: 0.02, sustain: 0.1, decay: 0.12, volume: 0.12 },
+  ],
+  spellFrost: [
+    { wave: 'triangle', freq: 1320, arp: [0, 7, 12, 19], attack: 0.005, sustain: 0.18, decay: 0.15, volume: 0.22 },
+    { wave: 'noise', freq: 5000, slideTo: 3000, attack: 0.01, sustain: 0.08, decay: 0.15, volume: 0.1 },
+  ],
+  spellNature: [
+    { wave: 'square', freq: 196, slideTo: 140, attack: 0.01, sustain: 0.1, decay: 0.15, volume: 0.15, lowpass: 900, vibrato: { rate: 9, depth: 0.08 } },
+    { wave: 'noise', freq: 900, attack: 0.02, sustain: 0.06, decay: 0.12, volume: 0.12 },
+  ],
+  spellLight: [
+    { wave: 'triangle', freq: 784, arp: [0, 4, 7, 12], attack: 0.005, sustain: 0.2, decay: 0.2, volume: 0.25 },
+    { wave: 'sine', freq: 1568, attack: 0.02, sustain: 0.12, decay: 0.2, volume: 0.08, delay: 0.08 },
+  ],
+  spellShadow: [
+    { wave: 'sawtooth', freq: 330, slideTo: 82, attack: 0.02, sustain: 0.15, decay: 0.2, volume: 0.18, lowpass: 900, vibrato: { rate: 6, depth: 0.04 } },
+    { wave: 'noise', freq: 600, slideTo: 200, attack: 0.03, sustain: 0.1, decay: 0.15, volume: 0.12 },
+  ],
+  spellArcane: [
+    { wave: 'square', freq: 440, arp: [0, 3, 7, 10, 12], attack: 0.005, sustain: 0.22, decay: 0.15, volume: 0.12, lowpass: 2400 },
+    { wave: 'sine', freq: 220, slideTo: 440, attack: 0.02, sustain: 0.2, decay: 0.15, volume: 0.18, vibrato: { rate: 10, depth: 0.03 } },
+  ],
+  spellGold: [
+    { wave: 'square', freq: 988, attack: 0.002, sustain: 0.05, decay: 0.05, volume: 0.12, lowpass: 3500 },
+    { wave: 'square', freq: 1319, attack: 0.002, sustain: 0.1, decay: 0.2, volume: 0.12, lowpass: 3500, delay: 0.07 },
+  ],
+  hit: [
+    { wave: 'noise', freq: 2200, slideTo: 500, attack: 0.002, sustain: 0.03, decay: 0.08, volume: 0.35 },
+    { wave: 'square', freq: 180, slideTo: 90, attack: 0.002, sustain: 0.03, decay: 0.06, volume: 0.15, lowpass: 1500 },
+  ],
+  hitBig: [
+    { wave: 'noise', freq: 1800, slideTo: 250, attack: 0.002, sustain: 0.06, decay: 0.18, volume: 0.45 },
+    { wave: 'square', freq: 140, slideTo: 50, attack: 0.002, sustain: 0.08, decay: 0.15, volume: 0.2, lowpass: 1200 },
+  ],
+  hurt: [
+    { wave: 'square', freq: 260, slideTo: 120, attack: 0.002, sustain: 0.05, decay: 0.12, volume: 0.18, lowpass: 1600 },
+    { wave: 'noise', freq: 1400, slideTo: 400, attack: 0.002, sustain: 0.04, decay: 0.08, volume: 0.25 },
+  ],
+  blockedHit: [{ wave: 'triangle', freq: 880, slideTo: 660, attack: 0.002, sustain: 0.03, decay: 0.12, volume: 0.25, vibrato: { rate: 40, depth: 0.02 } }],
+  poisonTick: [{ wave: 'sine', freq: 240, slideTo: 160, attack: 0.01, sustain: 0.05, decay: 0.1, volume: 0.25, vibrato: { rate: 22, depth: 0.1 } }],
+  burnTick: [{ wave: 'noise', freq: 2600, slideTo: 1200, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.22 }],
+  block: [
+    { wave: 'triangle', freq: 330, slideTo: 440, attack: 0.005, sustain: 0.06, decay: 0.1, volume: 0.25 },
+    { wave: 'square', freq: 660, attack: 0.002, sustain: 0.02, decay: 0.08, volume: 0.06, lowpass: 2000, delay: 0.04 },
+  ],
+  status: [{ wave: 'square', freq: 520, slideTo: 300, attack: 0.005, sustain: 0.05, decay: 0.08, volume: 0.1, lowpass: 1800 }],
+  heal: [{ wave: 'triangle', freq: 523, arp: [0, 4, 7, 12], attack: 0.01, sustain: 0.24, decay: 0.15, volume: 0.25 }],
+  gold: [
+    { wave: 'square', freq: 1319, attack: 0.002, sustain: 0.04, decay: 0.04, volume: 0.1, lowpass: 3500 },
+    { wave: 'square', freq: 1760, attack: 0.002, sustain: 0.06, decay: 0.15, volume: 0.1, lowpass: 3500, delay: 0.05 },
+  ],
+  cleanse: [{ wave: 'sine', freq: 600, slideTo: 1400, attack: 0.01, sustain: 0.1, decay: 0.15, volume: 0.22 }],
+  resisted: [{ wave: 'square', freq: 200, slideTo: 150, attack: 0.005, sustain: 0.06, decay: 0.08, volume: 0.1, lowpass: 900 }],
+  enemyAct: [{ wave: 'noise', freq: 700, slideTo: 1500, attack: 0.03, sustain: 0.05, decay: 0.06, volume: 0.12 }],
+  victory: [
+    { wave: 'square', freq: 523, arp: [0, 4, 7, 12], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.12, lowpass: 3000 },
+    { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.3, decay: 0.4, volume: 0.2, delay: 0.45 },
+  ],
+  defeat: [
+    { wave: 'square', freq: 392, arp: [0, -1, -3, -5], attack: 0.01, sustain: 0.6, decay: 0.05, volume: 0.12, lowpass: 1500 },
+    { wave: 'triangle', freq: 131, attack: 0.02, sustain: 0.3, decay: 0.5, volume: 0.2, delay: 0.65 },
+  ],
+  click: [{ wave: 'square', freq: 660, attack: 0.001, sustain: 0.015, decay: 0.03, volume: 0.06, lowpass: 2500 }],
+  back: [{ wave: 'square', freq: 520, slideTo: 390, attack: 0.001, sustain: 0.02, decay: 0.04, volume: 0.06, lowpass: 2500 }],
+  buy: [
+    { wave: 'square', freq: 1047, attack: 0.002, sustain: 0.04, decay: 0.04, volume: 0.1, lowpass: 3500 },
+    { wave: 'square', freq: 1568, attack: 0.002, sustain: 0.08, decay: 0.2, volume: 0.1, lowpass: 3500, delay: 0.06 },
+  ],
+  error: [{ wave: 'square', freq: 150, attack: 0.002, sustain: 0.1, decay: 0.05, volume: 0.1, lowpass: 900, vibrato: { rate: 25, depth: 0.05 } }],
+  reward: [{ wave: 'triangle', freq: 659, arp: [0, 5, 9, 12], attack: 0.005, sustain: 0.28, decay: 0.15, volume: 0.25 }],
+  unlock: [
+    { wave: 'square', freq: 523, arp: [0, 4, 7, 12, 16], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.1, lowpass: 3000 },
+    { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.2, decay: 0.4, volume: 0.18, delay: 0.42, vibrato: { rate: 6, depth: 0.01 } },
+  ],
+};
+
+/** How long a voice rings, start to silence, in seconds. */
+export function voiceLength(voice: SfxVoice): number {
+  return (voice.delay ?? 0) + voice.attack + voice.sustain + voice.decay;
+}
+
+/** How long a whole sound rings, in seconds. */
+export function sfxLength(id: SfxId): number {
+  return Math.max(...SFX_PRESETS[id].map(voiceLength));
+}

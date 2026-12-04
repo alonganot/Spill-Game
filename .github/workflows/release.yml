@@ -7,7 +7,8 @@
 # 2. Tests and the web build must pass.
 # 3. The built commit is tagged vX.Y.Z. Tags are the source of truth for the version:
 #    package.json gets it only inside this job, so nothing is committed back to main.
-# 4. electron-builder builds the NSIS installer and publishes it to the GitHub Release vX.Y.Z.
+# 4. The licensed music is fetched from the private repo alonganot/Spill-Music (see below).
+# 5. electron-builder builds the NSIS installer and publishes it to the GitHub Release vX.Y.Z.
 name: Release
 
 on:
@@ -53,6 +54,30 @@ jobs:
         if: steps.version.outputs.release == 'true'
         shell: bash
         run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      # The licensed music can't live in this public repo (its license forbids sharing the
+      # files), so it comes from the private repo alonganot/Spill-Music, read with the
+      # SPILL_MUSIC_TOKEN secret (a fine-grained token with read access to that repo only).
+      # The installer may contain it: that's the shipped build, which the license allows.
+      - name: Fetch the music
+        if: steps.version.outputs.release == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: alonganot/Spill-Music
+          token: ${{ secrets.SPILL_MUSIC_TOKEN }}
+          path: .music
+          persist-credentials: false
+
+      - name: Add the music to the game
+        if: steps.version.outputs.release == 'true'
+        shell: bash
+        run: |
+          # Every mood needs its track: a release without music fails here instead of shipping silent.
+          for mood in menu fight elite boss calm end; do
+            test -f ".music/$mood.ogg" || { echo "::error::Spill-Music has no $mood.ogg"; exit 1; }
+            cp ".music/$mood.ogg" src/assets/music/
+          done
+          rm -rf .music
 
       - name: Build the web game
         if: steps.version.outputs.release == 'true'

@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
+import { playSfx } from '../audio/audioEngine';
+import { runActionSfx } from '../audio/sfxFor';
 import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
@@ -259,6 +261,7 @@ export function useRun(): RunControls {
     const current = viewRef.current;
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
+    playSfx(runActionSfx(action, result.ok));
     if (!result.ok) {
       commit({ ...current, error: result.error });
       return;

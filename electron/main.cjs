@@ -152,6 +152,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // The menu music starts at launch, before the first click (DESIGN.md §11).
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
   // V1 is a PC game that fills the screen: open maximized (1280×800 when restored).
