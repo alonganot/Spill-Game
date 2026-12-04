@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { playSfx } from '../audio/audioEngine';
+import { musicFor } from '../audio/musicFor';
+import { currentStage } from '../engine';
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -6,6 +9,7 @@ import { MainMenu } from './MainMenu';
 import { completeTutorial, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
+import { useAudio } from './useAudio';
 import { SettingsScreen } from './SettingsScreen';
 import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
@@ -32,6 +36,14 @@ export function App() {
   // The run shows when it's on top, or under an overlay such as Settings.
   const runVisible = flow.top === 'run' || (flow.top === 'settings' && flow.below === 'run');
   const menuVisible = flow.top === 'menu' || (flow.top === 'settings' && flow.below === 'menu');
+  useAudio(
+    musicFor({
+      screen: flow.top,
+      below: flow.below,
+      phase: view?.run.phase,
+      stageKind: view ? currentStage(view.run)?.kind : undefined,
+    }),
+  );
   /** Starts a run with `setup` (random seed unless given) and shows it. */
   const newRun = (setup: RunSetup, seed?: number, seeded?: boolean) => {
     start(setup, seed, seeded);
@@ -112,8 +124,14 @@ export function App() {
       {flow.top === 'vault' && (
         <VaultScreen
           meta={meta}
-          onUnlockCharacter={(id) => changeMeta((m) => unlockCharacter(m, id) ?? m)}
-          onUnlockDie={(id) => changeMeta((m) => unlockDie(m, id) ?? m)}
+          onUnlockCharacter={(id) => {
+            if (unlockCharacter(meta, id)) playSfx('unlock');
+            changeMeta((m) => unlockCharacter(m, id) ?? m);
+          }}
+          onUnlockDie={(id) => {
+            if (unlockDie(meta, id)) playSfx('unlock');
+            changeMeta((m) => unlockDie(m, id) ?? m);
+          }}
           onBack={flow.back}
         />
       )}

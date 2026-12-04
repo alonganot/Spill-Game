@@ -4,10 +4,26 @@ import { useSyncExternalStore } from 'react';
 export interface Settings {
   /** Cast a spell as soon as its slots are full, instead of showing a Cast button. */
   autoCast: boolean;
+  /** Volumes, each 0–1 (DESIGN.md §11). */
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
+  /** Sound off: silences everything without moving the sliders. */
+  muted: boolean;
 }
 
 export const SETTINGS_KEY = 'spill.settings.v1';
-export const DEFAULT_SETTINGS: Settings = { autoCast: false };
+export const DEFAULT_SETTINGS: Settings = {
+  autoCast: false,
+  masterVolume: 0.8,
+  musicVolume: 0.6,
+  sfxVolume: 0.8,
+  muted: false,
+};
+
+const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
+const volume = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
 /** Settings read back from storage; anything missing or malformed falls back to the default. */
 export function parseSettings(text: string | null): Settings {
@@ -15,8 +31,15 @@ export function parseSettings(text: string | null): Settings {
   try {
     const data: unknown = JSON.parse(text);
     if (typeof data !== 'object' || data === null) return DEFAULT_SETTINGS;
-    const { autoCast } = data as Record<string, unknown>;
-    return { autoCast: typeof autoCast === 'boolean' ? autoCast : DEFAULT_SETTINGS.autoCast };
+    // Each field falls back on its own, so settings saved before a field existed keep the rest.
+    const d = data as Record<string, unknown>;
+    return {
+      autoCast: bool(d.autoCast, DEFAULT_SETTINGS.autoCast),
+      masterVolume: volume(d.masterVolume, DEFAULT_SETTINGS.masterVolume),
+      musicVolume: volume(d.musicVolume, DEFAULT_SETTINGS.musicVolume),
+      sfxVolume: volume(d.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
+      muted: bool(d.muted, DEFAULT_SETTINGS.muted),
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }

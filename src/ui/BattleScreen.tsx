@@ -24,12 +24,14 @@ import {
   type MixRecipe,
   type VictoryGold,
 } from '../engine';
+import { playSfx } from '../audio/audioEngine';
+import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
 import { enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { Badges, FrameGems, HpBar } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
-import { chipPopMs, useReducedMotion } from './anim';
+import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, Projectile } from './Fighters';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
@@ -169,6 +171,17 @@ export function BattleScreen({
   // Effects only play while the beats run; once settled, the sprites rest.
   const beatEvent = playing ? step.event : null;
   const beatKey = `${actionCount}-${index}`;
+
+  // Each beat makes its sound as it starts (DESIGN.md §11); a roll also ticks as each die lands.
+  // Nothing plays while the fight is behind Settings or the menu.
+  useEffect(() => {
+    if (paused || beatEvent === null) return;
+    playSfx(sfxFor(beatEvent, config.attacks));
+    if (beatEvent.type !== 'rolled' || reducedMotion) return;
+    const timers = beatEvent.colors.map((_, i) => setTimeout(() => playSfx('dieLand'), dieLandMs(i)));
+    return () => timers.forEach(clearTimeout);
+    // The beat key changes exactly when a new beat starts.
+  }, [beatKey]);
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.

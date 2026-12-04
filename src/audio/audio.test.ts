@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { STARTING_ATTACKS } from '../data/attacks';
+import type { AttackDefinition, BattleEvent, Color } from '../engine/types';
+import { busGains, playSfx, sliderGain } from './audioEngine';
+import { creditLines } from './credits';
+import { trackUrl } from './music';
+import { musicFor } from './musicFor';
+import { SPELL_SFX, runActionSfx, sfxFor, spellSfx } from './sfxFor';
+import { SFX_IDS, SFX_PRESETS, sfxLength } from './sfxPresets';
+
+const attacks: readonly AttackDefinition[] = STARTING_ATTACKS;
+const hit = (target: 'player' | 'enemy', amount: number, blocked = 0, source: 'attack' | 'poison' | 'burn' = 'attack'): BattleEvent => ({
+  type: 'damaged',
+  target,
+  ...(target === 'enemy' ? { enemy: 0 } : {}),
+  amount,
+  blocked,
+  source,
+});
+
+describe('sfxFor', () => {
+  it.each<[BattleEvent, string]>([
+    [{ type: 'rolled', colors: ['red'], faces: [0], discarded: [] }, 'roll'],
+    [{ type: 'mixed', inputs: ['red', 'blue'], output: 'purple' }, 'mix'],
+    [{ type: 'triggered', attackId: 'ember', target: 0 }, 'spellFire'],
+    [{ type: 'triggered', attackId: 'prism', target: 0 }, 'spellArcane'],
+    [{ type: 'triggered', attackId: 'mint', target: 0 }, 'spellGold'],
+    [hit('enemy', 4), 'hit'],
+    [hit('enemy', 12), 'hitBig'],
+    [hit('player', 4), 'hurt'],
+    [hit('player', 0, 5), 'blockedHit'],
+    [hit('enemy', 2, 0, 'poison'), 'poisonTick'],
+    [hit('enemy', 2, 0, 'burn'), 'burnTick'],
+    [{ type: 'blockGained', target: 'player', amount: 4 }, 'block'],
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'poison', stacks: 2 }, 'status'],
+    [{ type: 'goldGained', amount: 2, source: 'spell' }, 'gold'],
+    [{ type: 'healed', target: 'player', amount: 3 }, 'heal'],
+    [{ type: 'cleansed', target: 'player', poison: 1, burn: 0 }, 'cleanse'],
+    [{ type: 'silenceResisted', enemy: 0 }, 'resisted'],
+    [{ type: 'enemyIntent', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'enemyAct'],
+    [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'resisted'],
+    [{ type: 'victory' }, 'victory'],
+    [{ type: 'defeat' }, 'defeat'],
+  ])('maps %o to %s', (event, sound) => {
+    expect(sfxFor(event, attacks)).toBe(sound);
+  });
+
+  it('is silent between beats and for a hit that did nothing', () => {
+    expect(sfxFor(null, attacks)).toBeNull();
+    expect(sfxFor(hit('enemy', 0, 0), attacks)).toBeNull();
+  });
+
+  it('gives every spell a sound, and every color an element', () => {
+    for (const attack of attacks) expect(SFX_IDS).toContain(spellSfx(attack));
+    const colors: Color[] = ['red', 'blue', 'green', 'white', 'black', 'gold', 'purple', 'cyan', 'orange', 'pink', 'grey', 'crimson', 'blight', 'frost'];
+    for (const color of colors) expect(SFX_IDS).toContain(SPELL_SFX[color]);
+    expect(spellSfx(undefined)).toBe('spellArcane');
+  });
+});
+
+describe('runActionSfx', () => {
+  it('rings purchases, reward picks, and refusals', () => {
+    expect(runActionSfx({ type: 'buyHeal' }, true)).toBe('buy');
+    expect(runActionSfx({ type: 'repaint', target: { dieIndex: 0, faceIndex: 0, color: 'red' } } as never, true)).toBe('buy');
+    expect(runActionSfx({ type: 'chooseReward', index: 0 }, true)).toBe('reward');
+    expect(runActionSfx({ type: 'buyHeal' }, false)).toBe('error');
+  });
+
+  it('leaves battle actions to their beats', () => {
+    expect(runActionSfx({ type: 'battle', action: { type: 'endTurn' } }, true)).toBeNull();
+    expect(runActionSfx({ type: 'leaveShop' }, true)).toBeNull();
+  });
+});
+
+describe('sfx presets', () => {
+  it('has a short, audible recipe for every sound', () => {
+    for (const id of SFX_IDS) {
+      const voices = SFX_PRESETS[id];
+      expect(voices.length).toBeGreaterThan(0);
+      for (const v of voices) {
+        expect(v.volume).toBeGreaterThan(0);
+        expect(v.volume).toBeLessThanOrEqual(0.5);
+        expect(v.freq).toBeGreaterThan(20);
+      }
+      expect(sfxLength(id)).toBeLessThanOrEqual(1.5);
+    }
+  });
+});
+
+describe('volumes', () => {
+  it('squares slider positions and clamps them', () => {
+    expect(sliderGain(0.5)).toBeCloseTo(0.25);
+    expect(sliderGain(2)).toBe(1);
+    expect(sliderGain(-1)).toBe(0);
+    expect(sliderGain(Number.NaN)).toBe(0);
+  });
+
+  it('mutes through the master bus', () => {
+    expect(busGains({ master: 1, music: 0.5, sfx: 1, muted: true })).toEqual({ master: 0, music: 0.25, sfx: 1 });
+    expect(busGains({ master: 1, music: 0.5, sfx: 1, muted: false }).master).toBe(1);
+  });
+
+  it('plays nothing, without errors, where Web Audio is missing', () => {
+    expect(() => playSfx('hit')).not.toThrow();
+  });
+});
+
+describe('musicFor', () => {
+  it.each([
+    [{ screen: 'menu' as const }, 'menu'],
+    [{ screen: 'characters' as const }, 'menu'],
+    [{ screen: 'vault' as const }, 'menu'],
+    [{ screen: 'tutorial' as const }, 'fight'],
+    [{ screen: 'run' as const, phase: 'battle' as const, stageKind: 'normal' as const }, 'fight'],
+    [{ screen: 'run' as const, phase: 'battle' as const, stageKind: 'elite' as const }, 'elite'],
+    [{ screen: 'run' as const, phase: 'battle' as const, stageKind: 'boss' as const }, 'boss'],
+    [{ screen: 'run' as const, phase: 'reward' as const }, 'calm'],
+    [{ screen: 'run' as const, phase: 'shop' as const }, 'calm'],
+    [{ screen: 'run' as const, phase: 'victory' as const }, 'end'],
+    [{ screen: 'run' as const, phase: 'defeat' as const }, 'end'],
+    [{ screen: 'settings' as const, below: 'menu' as const }, 'menu'],
+    [{ screen: 'settings' as const, below: 'run' as const, phase: 'battle' as const, stageKind: 'boss' as const }, 'boss'],
+  ])('plays %o as %s', (scene, track) => {
+    expect(musicFor(scene)).toBe(track);
+  });
+});
+
+describe('trackUrl', () => {
+  const files = { '../assets/music/menu.ogg': 'menu.url', '../assets/music/fight.ogg': 'fight.url' };
+
+  it('finds a bundled track, or its stand-in', () => {
+    expect(trackUrl('menu', files)).toBe('menu.url');
+    expect(trackUrl('boss', files)).toBe('fight.url');
+    expect(trackUrl('end', files)).toBe('menu.url');
+  });
+
+  it('plays silence for a mood with no track yet', () => {
+    expect(trackUrl('calm', files)).toBeUndefined();
+    expect(trackUrl('menu', {})).toBeUndefined();
+  });
+});
+
+describe('creditLines', () => {
+  it('credits each author once, with their tracks', () => {
+    const c = (title: string, author: string) => ({ title, author, license: 'L', url: 'u' });
+    expect(creditLines([c('A', 'X'), c('B', 'Y'), c('C', 'X')])).toEqual(['Music by X: A, C.', 'Music by Y: B.']);
+    expect(creditLines([])).toEqual([]);
+  });
+});

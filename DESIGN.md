@@ -1,6 +1,6 @@
 # DESIGN.md — Spill Visual Design System: "Cosmic Paint Workshop"
 
-This file is the visual source of truth for everything in `src/ui/` (CSS and components), `index.html`, and any new UI pixel-art sprites in `src/data/sprites.ts`. Gameplay rules live in `RULES.md`; scope and progress live in `PLAN.md` (Milestone 11 is the rollout of this design). The battle screen's reference picture is `docs/design/m11-battle-reference.webp`; the game keeps its own layout and wears it in the **Arcane crystal** finish below.
+This file is the visual source of truth for everything in `src/ui/` (CSS and components), `index.html`, and any new UI pixel-art sprites in `src/data/sprites.ts`. Gameplay rules live in `RULES.md`; scope and progress live in `PLAN.md` (Milestone 11 in `docs/history/PLAN-v1.md` was the rollout of this design). The battle screen's reference picture is `docs/design/m11-battle-reference.webp`; the game keeps its own layout and wears it in the **Arcane crystal** finish below.
 
 ## 1. Theme & Atmosphere
 
@@ -296,3 +296,29 @@ Textures too big to draw as grids come from `scripts/gen-art.mjs` (`npm run art`
 - **Keep the responsive breakpoints:** `useDesktop` (`min-width: 900px`) in `useMediaQuery.ts` and the matching CSS `@media` blocks; desktop fighter sizes come from the window size (`useWindowSize`, `fighterPixel`). The desktop battle screen still fills the window with no scrolling; phones keep the single column.
 - **Performance:** backdrops are CSS gradients or small tiled sprites, not large images; no heavy shaders or canvas effects.
 - **Tokens first:** new colors are added as tokens in §2 before use. Update this file when a token, utility, or rule changes.
+
+## 11. Audio (Milestone 12)
+
+Code lives in `src/audio/` (no React); `src/ui/useAudio.ts` wires it to the page. Credits: `CREDITS.md`.
+
+- **Tone:** soft chiptune that matches the pixel art. Square, triangle, and sine waves, plus filtered noise for hits, fire, and dice. Sounds are short and dry, with no reverb, and bright waves go through a low-pass so nothing is harsh.
+- **Sound effects are generated:** each one is a recipe of one to three voices in `sfxPresets.ts`, played by the small synth in `synth.ts` (envelope, pitch slide, vibrato, arpeggio, low-pass). No sound files ship. To add a sound, add an `SfxId` and its recipe. The test keeps every voice at volume ≤ 0.5 and every sound under 1.5 s.
+- **Loudness:** UI clicks are quietest (≈ 0.06), combat beats are in the middle (0.15–0.35), and only big moments (heavy hits, victory) are louder. Music sits under the effects: its slider defaults to 60% against 80% for effects. Sliders are squared to gain, so they feel even. At most 3 copies of one sound ring at once.
+- **Which events make sounds** (`sfxFor`, `runActionSfx`, `clickSfx`):
+
+| Event | Sound |
+|---|---|
+| Roll, then each die landing | `roll`, `dieLand` (timed with `dieLandMs`) |
+| Mix | `mix` |
+| Spell cast | By its first cost color: fire (red, orange), water (blue, cyan), frost, nature (green, blight), light (white, pink), shadow (black, grey, crimson), arcane (purple, or 3+ colors), gold |
+| Damage | `hit` (enemy), `hitBig` (10+), `hurt` (player), `blockedHit` (all soaked by Block), `poisonTick`, `burnTick` |
+| Block, status, heal, gold, cleanse | `block`, `status`, `heal`, `gold`, `cleanse` |
+| Enemy acts / is Silenced or resists | `enemyAct` / `resisted` |
+| Victory, defeat | `victory`, `defeat` |
+| Buttons | `click`; `back` for Back buttons; `data-sfx="<id>"` picks another, `data-sfx="none"` silences one. Buy and reward buttons stay quiet: their action plays `buy` / `reward` |
+| Shop purchase, reward pick, refused action, Vault unlock | `buy`, `reward`, `error`, `unlock` |
+
+- **Music** (`musicFor`): menu, Character Select, and Vault play `menu`; the tutorial and normal fights play `fight`; elites play `elite`; bosses play `boss`; Reward and Shop play `calm`; the run end plays `end`. Settings keeps the music of the screen under it. A mood with no file plays its stand-in (elite and boss → fight, end → menu). Tracks loop and crossfade over 0.8 s.
+- **Lifecycle:** audio starts on the first key or pointer press (Electron allows it at launch). It holds, with the music paused, while the tab is hidden or the window is out of focus. Sound off silences everything without moving the sliders.
+- **Reduced motion:** beats still make their sounds, but the dice-landing ticks are skipped.
+

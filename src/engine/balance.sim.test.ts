@@ -53,7 +53,7 @@ function winRate(cfg: RunConfig): number {
  * on Floors 1-2 they may win far more than the band allows (Support ~93%, Plaguemancer
  * ~62% on Floor 1 at 35 HP), and are only held to the floor of the band there. They
  * can't be bought before Floor 2 (Support) or Floor 3 (Plaguemancer) is cleared anyway;
- * their HP was tuned by their Floor 3-5 win rates instead (PLAN.md, Milestone 10.9).
+ * their HP was tuned by their Floor 3-5 win rates instead (docs/history/PLAN-v1.md, Milestone 10.9).
  */
 const STRONG_ON_EARLY_FLOORS: ReadonlySet<CharacterId> = new Set(['support', 'plaguemancer']);
 

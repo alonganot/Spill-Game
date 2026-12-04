@@ -4,3 +4,7 @@ dist
 coverage
 .DS_Store
 release
+
+# Licensed music: the license forbids sharing the audio files, and this repo is public.
+# Only the shipped build may contain them (see src/assets/music/README.md).
+src/assets/music/*.ogg

@@ -54,7 +54,7 @@ const bossOf = (floor: FloorId) => {
   return group.reduce((big, e) => (e.maxHp > big.maxHp ? e : big));
 };
 
-/** The enemies each Floor brings (RULES.md §4, PLAN.md Milestone 10.7). */
+/** The enemies each Floor brings (RULES.md §4, docs/history/PLAN-v1.md Milestone 10.7). */
 const NEW_ON: Record<FloorId, readonly string[]> = {
   1: [
     'puddleSlime',
