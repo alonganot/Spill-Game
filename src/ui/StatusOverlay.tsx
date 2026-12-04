@@ -1,0 +1,110 @@
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { OVERLAY_SPRITES, type OverlayParticle } from '../data/sprites';
+import type { StageFx, Who } from './fx';
+import { PixelSprite } from './PixelSprite';
+import { spritePixel, overlayLayers, particleCount, type OverlayKind } from './overlayLayers';
+import type { Vitals } from './timeline';
+
+/** Each layer's particle and where its particles sit, as % of the sprite box (their centers). */
+const LAYOUT: Record<OverlayKind, { particle: OverlayParticle; spots: readonly (readonly [number, number])[] }> = {
+  // The shield sits low on the side facing the foe; `layout()` flips it for the hero, who faces right.
+  block: { particle: 'shield', spots: [[14, 76]] },
+  chill: { particle: 'frost', spots: [[12, 34], [88, 60], [24, 80]] },
+  burn: { particle: 'flame', spots: [[36, 86], [64, 86], [50, 90]] },
+  poison: { particle: 'droplet', spots: [[28, 60], [16, 44], [36, 48]] },
+  curse: { particle: 'wisp', spots: [[76, 66], [84, 48], [66, 54]] },
+  silence: { particle: 'rune', spots: [[50, 8]] },
+  immune: { particle: 'ward', spots: [[50, 8]] },
+  bounty: { particle: 'coin', spots: [[90, 12]] },
+};
+
+/** A layer's particle and spots for this fighter: the hero's Block shield sits on its right. */
+function layout(kind: OverlayKind, who: Who): (typeof LAYOUT)[OverlayKind] {
+  const base = LAYOUT[kind];
+  if (kind !== 'block' || who !== 'player') return base;
+  return { ...base, spots: base.spots.map(([x, y]) => [100 - x, y] as const) };
+}
+
+const HEAL_SPOTS: readonly (readonly [number, number])[] = [[30, 70], [50, 60], [70, 72], [40, 42], [62, 38], [50, 80]];
+
+/** One particle: both frames stacked, swapped by CSS. */
+function Particle({ particle, px, x, y, i }: { particle: OverlayParticle; px: number; x: number; y: number; i: number }) {
+  const sheet = OVERLAY_SPRITES[particle];
+  const rows = sheet.frames.a;
+  const side = Math.max(rows.length, rows[0]?.length ?? 0) * px;
+  return (
+    <span className="ov-p" style={{ '--x': `${x}%`, '--y': `${y}%`, '--i': i } as CSSProperties}>
+      <PixelSprite sprite={sheet} frame="a" size={side} label="" className="ov-a" />
+      <PixelSprite sprite={sheet} frame="b" size={side} label="" className="ov-b" />
+    </span>
+  );
+}
+
+/** The flare animations (fx.css); restarted in place so a layer's particle loops never remount. */
+const FLARES = new Set(['ov-pulse', 'ov-out']);
+
+/**
+ * One status layer. Its key stays the status, so its particles keep looping across beats;
+ * a flare on a new beat restarts only the layer's own flare animation.
+ */
+function Layer({ kind, pulse, out, beatKey, children }: { kind: OverlayKind; pulse: boolean; out: boolean; beatKey: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!pulse) return;
+    // getAnimations() is missing in some test DOMs; the flare is decoration, so skip it there.
+    for (const anim of ref.current?.getAnimations?.() ?? []) {
+      if ('animationName' in anim && FLARES.has((anim as CSSAnimation).animationName)) {
+        anim.currentTime = 0;
+        anim.play();
+      }
+    }
+  }, [pulse, beatKey]);
+  return (
+    <div ref={ref} className={`ov ov-${kind}${pulse ? ' ov-pulse' : ''}${out ? ' ov-out' : ''}`}>
+      {children}
+    </div>
+  );
+}
+
+interface StatusOverlayProps {
+  vitals: Vitals;
+  fx: StageFx | null;
+  who: Who;
+  /** Changes every beat, so a flare replays. */
+  beatKey: string;
+  /** The fighter sprite's size prop; particles use its pixel scale (`--fpx`, set by the stage). */
+  size: number;
+  /** Overlays this beat touches beyond `fx` (a Cleanse strips Poison and Burn). */
+  touched?: readonly OverlayKind[];
+  defeated: boolean;
+}
+
+/** Pixel-art status overlays on a fighter's sprite, plus the heal burst (DESIGN.md §5.1). Decorative only. */
+export function StatusOverlay({ vitals, fx, who, beatKey, size, touched, defeated }: StatusOverlayProps) {
+  const px = spritePixel(size);
+  const layers = overlayLayers(vitals, fx, who, { touched, defeated });
+  const heal = fx === 'heal' && !defeated;
+  if (layers.length === 0 && !heal) return null;
+  return (
+    <div className="status-overlay" aria-hidden="true">
+      {layers.map(({ kind, pulse, out }) => {
+        const { particle, spots } = layout(kind, who);
+        const count = particleCount(kind, vitals, px);
+        return (
+          <Layer key={kind} kind={kind} pulse={pulse} out={out} beatKey={beatKey}>
+            {spots.slice(0, count).map(([x, y], i) => (
+              <Particle key={i} particle={particle} px={px} x={x} y={y} i={i} />
+            ))}
+          </Layer>
+        );
+      })}
+      {heal && (
+        <div key={`heal-${beatKey}`} className="ov ov-heal">
+          {HEAL_SPOTS.slice(0, px > 3 ? 6 : 4).map(([x, y], i) => (
+            <Particle key={i} particle="sparkle" px={px} x={x} y={y} i={i} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

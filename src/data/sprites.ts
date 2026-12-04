@@ -1407,3 +1407,82 @@ export const MEDAL_PALETTES: Readonly<Record<1 | 2 | 3 | 4 | 5, Readonly<Record<
 export const MEDAL_SOCKET_PALETTE: Readonly<Record<string, string>> = {
   r: '#544d70',
 };
+
+/** The status overlay particles (DESIGN.md §5.1): one small sheet each, two frames that CSS swaps. */
+export type OverlayParticle = 'droplet' | 'flame' | 'frost' | 'wisp' | 'rune' | 'ward' | 'coin' | 'sparkle' | 'shield';
+export type OverlayFrame = 'a' | 'b';
+
+export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<OverlayFrame>>> = {
+  // Poison: a --green droplet with a --heal shine, then a bubble.
+  droplet: {
+    palette: { g: '#45c95a', G: '#7dea9a', d: '#1f6b2e' },
+    frames: {
+      a: ['.g.', 'gGg', 'gGg', 'dgd', '.d.'],
+      b: ['...', '.g.', 'g.g', 'd.d', '.d.'],
+    },
+  },
+  // Burn: --red, --orange, and --bounty flames, flickering left.
+  flame: {
+    palette: { r: '#ef4b4b', o: '#ff9229', y: '#ffd36b', Y: '#fff1a8' },
+    frames: {
+      a: ['..y..', '..o..', '.oyo.', '.oyo.', 'roYor', 'royor', '.rrr.'],
+      b: ['.....', '.o...', '.oy..', 'oyYo.', 'royor', 'royor', '.rrr.'],
+    },
+  },
+  // Chill: a --frost crystal, then a smaller sparkle.
+  frost: {
+    palette: { c: '#a6ecff', w: '#e6f4ff', W: '#f4f0e6' },
+    frames: {
+      a: ['c.c.c', '.cwc.', 'cwWwc', '.cwc.', 'c.c.c'],
+      b: ['.....', '..c..', '.cWc.', '..c..', '.....'],
+    },
+  },
+  // Curse: a --curse wisp with a --crimson core, swaying.
+  wisp: {
+    palette: { p: '#b58cff', P: '#b5173f' },
+    frames: {
+      a: ['.p..', 'p...', '.p..', '.Pp.', 'pPPp', '.pp.'],
+      b: ['..p.', '...p', '..p.', '.pP.', 'pPPp', '.pp.'],
+    },
+  },
+  // Silence: a sealed rune X, --silence on a --nebula-2 indigo rim; it brightens to --white.
+  rune: {
+    palette: { k: '#1f2f5e', s: '#c9c3d8', S: '#f4f0e6' },
+    frames: {
+      a: ['kk...kk', 'ksk.ksk', '.kskSk.', '..kSk..', '.kSksk.', 'ksk.ksk', 'kk...kk'],
+      b: ['kk...kk', 'kSk.kSk', '.kSkSk.', '..kSk..', '.kSkSk.', 'kSk.kSk', 'kk...kk'],
+    },
+  },
+  // Silence Immunity: a --white and --coin ward spark.
+  ward: {
+    palette: { W: '#f4f0e6', y: '#f2c94c' },
+    frames: {
+      a: ['..W..', '..y..', 'Wy.yW', '..y..', '..W..'],
+      b: ['.....', '..W..', '.WyW.', '..W..', '.....'],
+    },
+  },
+  // Bounty: a --paint-gold coin on a --bronze rim, with a --paint-gold-shine glint.
+  coin: {
+    palette: { k: '#8c6d46', y: '#d9a520', Y: '#fff1a8', o: '#c89d54' },
+    frames: {
+      a: ['.kkk.', 'kyyyk', 'kyoyk', 'kyyok', '.kkk.'],
+      b: ['.kkk.', 'kYYyk', 'kYoyk', 'kyyok', '.kkk.'],
+    },
+  },
+  // Heal: a --pink and --heal sparkle.
+  sparkle: {
+    palette: { h: '#ff7eb6', H: '#7dea9a', W: '#f4f0e6' },
+    frames: {
+      a: ['..h..', '..H..', 'hHWHh', '..H..', '..h..'],
+      b: ['.....', '..h..', '.hWh.', '..h..', '.....'],
+    },
+  },
+  // Block: a small --block shield on a --nebula-2 rim, its --frame-light glint sliding down.
+  shield: {
+    palette: { k: '#1f2f5e', B: '#7fb2ff', b: '#3f86ff', W: '#e6f4ff' },
+    frames: {
+      a: ['kkkkk', 'kWBbk', 'kBBbk', 'kBBbk', '.kbk.', '..k..'],
+      b: ['kkkkk', 'kBBbk', 'kBWbk', 'kBBbk', '.kbk.', '..k..'],
+    },
+  },
+};

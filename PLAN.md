@@ -65,6 +65,15 @@ Tasks, in order:
 - [ ] **Translations:** `es.ts`, `pt-BR.ts`, `ru.ts`, `zh-Hans.ts`, drafted by Claude from the glossary and reviewed by you. Play the tutorial and a short run in each language at both breakpoints. *Drafted and layout-checked (menu, New run, Vault, Settings, tutorial, a fight, Reward, Shop, in all five languages at 1024px and 375px); waiting for your review.*
 - [x] **Docs:** a "Writing text" section in `CLAUDE.md` (new text goes into `en.ts` with parameters, never in components or `src/engine/`), and the font rules in `DESIGN.md`.
 
+### Issue #34: On-Sprite Status Overlays
+Presentation polish, outside the milestone order. UI-only (`src/ui/`, `src/data/sprites.ts`), no engine change, no new player-facing text, no save-format change; new `src/` files make it a **minor** release. Rules in `DESIGN.md` §5.1.
+- [x] **Docs:** `DESIGN.md` §5.1 (zones, pixel scale, flare, heal burst, reduced motion), §8, §9.
+- [x] **Particle sprites** (`OVERLAY_SPRITES` in `sprites.ts`), checked by `sprites.test.ts`.
+- [x] **Pure layer logic** (`src/ui/overlayLayers.ts`: which layers show, which one flares, which fade out on the beat that removes them), with tests.
+- [x] **`StatusOverlay.tsx`** on both fighters (`Fighters.tsx`), fed the beat's vitals from `BattleScreen.tsx`.
+- [x] **CSS** (`fx.css`): loops, flare, fade-out, heal burst, the Chill rim; the status and heal emoji puffs removed; reduced motion.
+- [x] Checked in the browser at 1280×768 and 375×812, with every status stacked on one enemy.
+
 ### Milestone 14: Repaint Rework
 - [ ] **Design first:** write the new Repaint rules in `RULES.md` before any code, and agree on them.
 - [ ] Engine, data, Reward and Shop screens, and the tutorial (its scripted shop tour mentions repainting).

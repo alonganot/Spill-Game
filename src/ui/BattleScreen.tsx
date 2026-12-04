@@ -34,6 +34,7 @@ import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, Projectile } from './Fighters';
+import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t } from '../i18n';
 import { colorName } from './names';
@@ -533,6 +534,8 @@ export function BattleScreen({
               ref={enemyStageRefs[i]}
               sprite={art}
               name={label}
+              index={i}
+              vitals={enemy}
               fx={beatEvent ? stageFxFor(beatEvent, i) : null}
               floats={floatsFor(beatEvent, i)}
               beatKey={beatKey}
@@ -599,6 +602,8 @@ export function BattleScreen({
         <HeroStage
           ref={heroStageRef}
           sprite={heroSprite}
+          vitals={player}
+          touched={cleansedOverlays(beatEvent)}
           fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
           floats={floatsFor(beatEvent, 'player')}
           beatKey={beatKey}

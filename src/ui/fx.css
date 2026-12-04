@@ -34,7 +34,7 @@
   100% { filter: none; }
 }
 
-/* Status ticks: a tinted pulse with the status icon rising off the sprite. */
+/* Status ticks: a tinted pulse; the status overlay flares with it (DESIGN.md §5.1). */
 .fighter.fx-poison,
 .fighter.fx-burn {
   position: relative;
@@ -43,18 +43,6 @@
 
 .fighter.fx-poison { --tint-anim: tint-poison; }
 .fighter.fx-burn { --tint-anim: tint-burn; }
-
-.fighter.fx-poison::after,
-.fighter.fx-burn::after {
-  position: absolute;
-  left: 50%;
-  top: 20%;
-  font-size: 1.1rem;
-  animation: puff-up 0.5s ease-out forwards;
-}
-
-.fighter.fx-poison::after { content: '☠'; color: #7ee08a; }
-.fighter.fx-burn::after { content: '🔥'; }
 
 @keyframes tint-poison {
   0% { filter: drop-shadow(0 0 6px #45c95a) hue-rotate(60deg); }
@@ -72,7 +60,8 @@
   to { transform: translate(-50%, -22px) scale(1.2); opacity: 0; }
 }
 
-/* White, Pink, and Black effects: a tinted glow with the effect's icon rising off the sprite. */
+/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse and gold also send their icon up;
+   the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
 .fighter.fx-heal,
 .fighter.fx-cleanse,
 .fighter.fx-curse,
@@ -92,12 +81,7 @@
 .fighter.fx-bounty { --aura: var(--bounty); }
 .fighter.fx-gold { --aura: var(--paint-gold); }
 
-.fighter.fx-heal::after,
 .fighter.fx-cleanse::after,
-.fighter.fx-curse::after,
-.fighter.fx-silence::after,
-.fighter.fx-chill::after,
-.fighter.fx-bounty::after,
 .fighter.fx-gold::after {
   position: absolute;
   left: 50%;
@@ -106,12 +90,7 @@
   animation: puff-up 0.5s ease-out forwards;
 }
 
-.fighter.fx-heal::after { content: '✚'; color: var(--heal); }
 .fighter.fx-cleanse::after { content: '✨'; }
-.fighter.fx-curse::after { content: '🌑'; }
-.fighter.fx-silence::after { content: '🤐'; }
-.fighter.fx-chill::after { content: '❄'; color: var(--chill); }
-.fighter.fx-bounty::after { content: '🎯'; }
 .fighter.fx-gold::after { content: '🪙'; }
 
 @keyframes aura {
@@ -155,6 +134,174 @@
   0% { transform: none; }
   40% { transform: translateY(-5px); }
   100% { transform: none; }
+}
+
+/* Status overlays on the sprite (DESIGN.md §5.1, StatusOverlay.tsx). Decorative: never take input. */
+.ov-host {
+  position: relative;
+}
+
+/* Block: a one-pixel --block armor shell hugging the sprite's silhouette (on the sprite, so the Chill rim
+   on .fighter still shows around it). */
+.fighter-guarded > .sprite {
+  --shell: rgb(127 178 255 / 0.4);
+  filter: drop-shadow(var(--fpx) 0 0 var(--shell)) drop-shadow(calc(var(--fpx) * -1) 0 0 var(--shell))
+    drop-shadow(0 var(--fpx) 0 var(--shell)) drop-shadow(0 calc(var(--fpx) * -1) 0 var(--shell));
+}
+
+/* Chilled: a frost-blue rim on the sprite itself. A beat's own effect replaces it for that beat. */
+.fighter-chilled {
+  filter: saturate(0.8) brightness(1.06) drop-shadow(0 0 var(--glow-size, 3px) rgb(166 236 255 / 0.55));
+}
+
+.status-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ov {
+  position: absolute;
+  inset: 0;
+  opacity: 0.78;
+}
+
+.ov-p {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  display: grid;
+  image-rendering: pixelated;
+  animation: var(--move, none) var(--move-time, 1.8s) ease-in-out infinite;
+  animation-delay: calc(var(--i) * var(--stagger, -0.6s));
+}
+
+/* Both frames share one cell; CSS swaps them, so React never re-renders on a timer. */
+.ov-p > .sprite {
+  grid-area: 1 / 1;
+}
+
+.ov-p > .ov-b {
+  opacity: 0;
+  animation: ov-swap var(--swap-time, 1.2s) steps(1, end) infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+
+@keyframes ov-swap {
+  0%, 49.9% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+.ov-p > .ov-a {
+  animation: ov-swap-a var(--swap-time, 1.2s) steps(1, end) infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+
+@keyframes ov-swap-a {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* Block: a small shield on the side facing the foe, shimmering. */
+.ov-block {
+  --move: ov-shimmer;
+  --move-time: 2.4s;
+  --stagger: 0s;
+  --swap-time: 2.4s;
+  opacity: 0.9;
+}
+
+@keyframes ov-shimmer {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+.ov-chill { --move: ov-twinkle; --move-time: 2.2s; --swap-time: 1.6s; }
+.ov-burn { --move: ov-flicker; --move-time: 0.5s; --stagger: -0.17s; --swap-time: 0.3s; opacity: 0.9; }
+.ov-poison { --move: ov-rise; --move-time: 1.8s; --swap-time: 0.9s; }
+.ov-curse { --move: ov-rise; --move-time: 2.1s; --swap-time: 0.7s; }
+.ov-silence { --move: ov-hover; --move-time: 1.6s; --swap-time: 1.2s; opacity: 0.9; }
+.ov-immune { --move: ov-twinkle; --move-time: 1.4s; --swap-time: 0.7s; opacity: 0.6; }
+.ov-bounty { --move: ov-hover; --move-time: 1.8s; --swap-time: 1.8s; opacity: 0.9; }
+
+/* Drifts up a few sprite pixels and fades, then starts again. */
+@keyframes ov-rise {
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% - var(--fpx) * 6)); opacity: 0; }
+}
+
+@keyframes ov-flicker {
+  0%, 100% { transform: translate(-50%, -50%) scaleY(1); }
+  50% { transform: translate(-50%, calc(-50% - var(--fpx) * 0.5)) scaleY(1.12); }
+}
+
+@keyframes ov-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes ov-hover {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, calc(-50% - var(--fpx))); }
+}
+
+/* The beat that applies or ticks a status: its layer flares. */
+.ov.ov-pulse {
+  animation: ov-pulse 0.4s ease-out;
+}
+
+@keyframes ov-pulse {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1.8); }
+  40% { opacity: 1; transform: scale(1.08); filter: brightness(1.5); }
+  100% { opacity: 0.78; transform: scale(1); filter: none; }
+}
+
+/* The beat that removes it: one flare, then gone. */
+.ov.ov-pulse.ov-out {
+  animation: ov-out 0.4s ease-out forwards;
+}
+
+@keyframes ov-out {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1.8); }
+  40% { opacity: 1; transform: scale(1.12); filter: brightness(1.5); }
+  100% { opacity: 0; transform: scale(1.2); filter: none; }
+}
+
+/* Heal: pink and green sparkles rising over a warm glow, inside the heal beat. */
+.ov-heal {
+  opacity: 1;
+  --move: ov-sparkle;
+  --move-time: 0.4s;
+  --stagger: 0.04s;
+  --swap-time: 0.2s;
+}
+
+.ov-heal .ov-p {
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.ov-heal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgb(125 234 154 / 0.45), rgb(255 126 182 / 0.15) 45%, transparent 70%);
+  animation: ov-heal-glow 0.4s ease-out forwards;
+}
+
+@keyframes ov-sparkle {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+  30% { opacity: 1; transform: translate(-50%, calc(-50% - var(--fpx) * 2)) scale(1); }
+  100% { transform: translate(-50%, calc(-50% - var(--fpx) * 8)) scale(1); opacity: 0; }
+}
+
+@keyframes ov-heal-glow {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* Floating numbers */
@@ -269,4 +416,17 @@
 
   .defeated { opacity: 0.3; filter: grayscale(1); }
   .projectile { display: none; }
+
+  /* Overlays stay so the state still reads, but hold still on their first frame. */
+  .status-overlay .ov,
+  .status-overlay .ov::before,
+  .status-overlay .ov-p,
+  .status-overlay .ov-p > .sprite {
+    animation: none !important;
+  }
+
+  .status-overlay .ov-p > .ov-b { opacity: 0; }
+  .ov-heal .ov-p { display: none; }
+  .ov-heal::before { opacity: 0.8; }
+  .ov.ov-out { display: none; }
 }
