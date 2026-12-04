@@ -23,6 +23,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
   - `src/ui/` — React views, touch controls, visual feedback, and screen flow. Consumes engine state and dispatches actions.
   - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor` mappings. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
   - `src/mobile/` — Capacitor adapters (haptics, app lifecycle/pause, device capabilities). Empty in V1.
+  - `src/i18n/` — Player-facing text: the English source catalog (`catalogs/en.ts`), one catalog per translation, `t(key, params)` with plurals (`Intl.PluralRules`), the language list and system-language match, and the dev-only pseudo-locale (`en-XA`). No React; `src/ui/useLocale.ts` wires it to the page and the language setting. Term choices per language live in `docs/i18n-glossary.md`.
   - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
   - `electron/` — Electron main process (`main.cjs`, incl. auto-updates and remembered fullscreen), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
 
@@ -34,6 +35,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 - `npm run electron:start` — build, then run the production build in Electron.
 - `npm run dist:win` — build the versioned Windows installer (`release/Spill-Setup-<version>.exe`) locally, without publishing.
 - `npm run icon` — redraw `electron/icon.png` from the hero sprite.
+- `npm run font:subset` — rebuild the Chinese pixel font from the characters `src/i18n/catalogs/zh-Hans.ts` uses (run it after changing that catalog).
 
 ## Releases (automatic)
 Every push to `main` (a merged PR) runs `.github/workflows/release.yml`: it picks the next version, runs the tests, builds, tags `vX.Y.Z`, and publishes the Windows installer to GitHub Releases. Installed games see it on their next launch (update notice on the main menu, `src/ui/UpdateNotice.tsx`); the menu also shows the running version (`APP_VERSION`, injected from `package.json` by `vite.config.ts`).
@@ -47,6 +49,13 @@ Every push to `main` (a merged PR) runs `.github/workflows/release.yml`: it pick
 - **Music** is not in this public repo (its license forbids sharing the files): the job fetches it from the private repo `alonganot/Spill-Music` with the `SPILL_MUSIC_TOKEN` secret, and fails if a track is missing (`src/assets/music/README.md`).
 - If a release job fails after tagging, the next merge releases everything since (or delete the tag on GitHub and re-run the job).
 - Testing an update locally without publishing: `npm run dist:win`, serve `release/` over HTTP, and start an installed game with `SPILL_UPDATE_URL=<that URL>`.
+
+## Writing Player-Facing Text
+- Every word a player sees comes from `src/i18n/catalogs/en.ts`, never from a component, `src/data/`, or `src/engine/` (the engine and data know things only by id; `src/ui/names.ts` turns ids into names).
+- Write whole sentences with `{params}`, never fragments joined in code: other languages change the word order. Numbers from `src/data/` arrive as params, so balance changes still show the right number.
+- Use `plural({ one, other })` when a word follows a count, and `tRich` (`src/ui/rich.tsx`) when a sentence contains an element (a button, a bold number).
+- A new key needs the same key in every translation (`catalogs.test.ts` fails otherwise): add the English text there and flag it for translation, using the terms in `docs/i18n-glossary.md`.
+- Text must fit when it runs ~40% longer: check new screens with the pseudo-locale (Settings → Developer → Pseudo-locale).
 
 ## Engineering & Collaboration Rules
 - Read `CLAUDE.md`, `PLAN.md`, and `RULES.md` before starting work (and `DESIGN.md` before any UI work).

@@ -1,4 +1,5 @@
 import type { BattleEvent, Color } from '../engine';
+import { t } from '../i18n';
 
 /** A combatant on screen: the player, or an enemy by index. */
 export type Who = 'player' | number;
@@ -74,26 +75,26 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
       case 'burn':
         return [{ text: `🔥+${event.stacks}`, kind: 'burn' }];
       case 'curse':
-        return [{ text: '🌑 Cursed', kind: 'curse' }];
+        return [{ text: `🌑 ${t('float.cursed')}`, kind: 'curse' }];
       case 'silence':
-        return [{ text: '🤐 Silenced', kind: 'silence' }];
+        return [{ text: `🤐 ${t('float.silenced')}`, kind: 'silence' }];
       case 'chill':
-        return [{ text: '❄ Chilled', kind: 'chill' }];
+        return [{ text: `❄ ${t('float.chilled')}`, kind: 'chill' }];
       case 'bounty':
-        return [{ text: `🎯 Bounty +${event.stacks}`, kind: 'bounty' }];
+        return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
     }
   }
   // Gold from a spell rises off the player; a Bounty's payout rises off the enemy that paid it.
   if (event.type === 'goldGained') {
     const from: Who = event.source === 'bounty' ? (event.enemy ?? 0) : 'player';
-    return from === who ? [{ text: `🪙+${event.amount}g`, kind: 'gold' }] : [];
+    return from === who ? [{ text: `🪙${t('gold.plus', { amount: event.amount })}`, kind: 'gold' }] : [];
   }
   if (event.type === 'healed' && aimsAt(event, who)) return [{ text: `+${event.amount}`, kind: 'heal' }];
   if (event.type === 'cleansed' && who === 'player') {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
-  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: 'Immune', kind: 'resist' }];
-  if (event.type === 'enemySkipped' && event.enemy === who) return [{ text: '🤐 Skips', kind: 'silence' }];
+  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: t('float.immune'), kind: 'resist' }];
+  if (event.type === 'enemySkipped' && event.enemy === who) return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
   return [];
 }
 

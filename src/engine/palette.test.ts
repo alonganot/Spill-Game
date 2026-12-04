@@ -13,8 +13,8 @@ import type { BattleAction, BattleConfig, BattleState, Color, EnemyDefinition } 
 const base = testConfig();
 const config: BattleConfig = { ...base, attacks: [...base.attacks, ...Object.values(PALETTE_ATTACKS)] };
 
-const GNATS: EnemyDefinition = { id: 'gnats', name: 'Gnats', maxHp: 30, intents: [{ type: 'attack', amount: 5, hits: 2 }] };
-const WALL: EnemyDefinition = { id: 'wall', name: 'Wall', maxHp: 30, intents: [{ type: 'block', amount: 5 }] };
+const GNATS: EnemyDefinition = { id: 'gnats', maxHp: 30, intents: [{ type: 'attack', amount: 5, hits: 2 }] };
+const WALL: EnemyDefinition = { id: 'wall', maxHp: 30, intents: [{ type: 'block', amount: 5 }] };
 
 function start(cfg: BattleConfig = config): BattleState {
   return createBattle(cfg, noopRng).state;
@@ -243,7 +243,7 @@ describe('Silence', () => {
     const area: BattleConfig = {
       ...config,
       enemies: [DUMMY, DUMMY],
-      attacks: [{ id: 'hush-all', name: 'Hush all', cost: { black: 1 }, effects: [{ type: 'silence', area: true }, { type: 'curse', area: true }] }],
+      attacks: [{ id: 'hush-all', cost: { black: 1 }, effects: [{ type: 'silence', area: true }, { type: 'curse', area: true }] }],
     };
     const s = withPool(patchEnemy(start(area), { hp: 0 }, 0), ['black']);
     const { state } = cast(s, 'hush-all', 1, area);

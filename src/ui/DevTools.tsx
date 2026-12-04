@@ -1,6 +1,9 @@
 import { FLOOR_ORDER } from '../data/floors';
 import { VAULT_DIE_ORDER } from '../data/vault';
+import { setLocale } from '../i18n';
 import { formatEssence } from './format';
+import { useSettings } from './settings';
+import { resolveLocale, useLocale } from './useLocale';
 import { clearFloor, DEFAULT_META } from './metaSave';
 import { changeMeta, useMeta } from './useMeta';
 
@@ -14,6 +17,8 @@ const DEV_ESSENCE_STEP = 1000;
  */
 export function DevTools() {
   const meta = useMeta();
+  const { language } = useSettings();
+  const pseudo = useLocale() === 'en-XA';
   return (
     <div className="settings-group dev-tools">
       <h3 className="subhead">Developer</h3>
@@ -47,6 +52,15 @@ export function DevTools() {
         </button>
         <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => changeMeta(() => DEFAULT_META)}>
           Reset progress
+        </button>
+        {/* Stretched, accented English: text that overflows here will overflow in Russian or Portuguese. */}
+        <button
+          type="button"
+          className={`btn ${pseudo ? 'btn-primary' : 'btn-menu'}`}
+          aria-pressed={pseudo}
+          onClick={() => void setLocale(pseudo ? resolveLocale(language) : 'en-XA')}
+        >
+          Pseudo-locale (en-XA)
         </button>
       </div>
     </div>

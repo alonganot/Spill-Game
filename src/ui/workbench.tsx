@@ -4,7 +4,8 @@ import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, typ
 import { FrameGems } from './components';
 import { PaintDrop, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
-import { COLOR_LABEL } from './format';
+import { t } from '../i18n';
+import { colorName } from './names';
 import { BOWL_SIZE, bowlResult, type StageTarget, type Staging } from './staging';
 
 /**
@@ -101,7 +102,7 @@ export function SlotChip({ chip, where, size = 26 }: { chip: number; where: stri
       disabled={wb.locked}
       onPointerDown={(e) => wb.chipPointerDown(e, chip)}
       onClick={wb.chipClick(() => wb.returnChip(chip))}
-      aria-label={`${COLOR_LABEL[color]} in ${where}. Tap to put it back`}
+      aria-label={t('bowl.chipIn', { color: colorName(color), where })}
     >
       <PaintDrop color={color} size={size} />
     </button>
@@ -119,11 +120,11 @@ export function MixingBowl() {
   const canPlace = wb.selectedChip !== null && !wb.locked;
 
   return (
-    <section className="bowl-section" aria-label="Mixing bowl" data-tutorial="bowl">
+    <section className="bowl-section" aria-label={t('bowl.title')} data-tutorial="bowl">
       <FrameGems />
       <div className="section-head">
-        <h3>Mixing bowl</h3>
-        <span className="muted">{result.kind === 'mix' ? 'Drag the new color out' : 'Drag two colors in'}</span>
+        <h3>{t('bowl.title')}</h3>
+        <span className="muted">{result.kind === 'mix' ? t('bowl.dragOut') : t('bowl.dragIn')}</span>
       </div>
       <div className={`bowl${wb.dropClass('bowl')}`} data-drop="bowl">
         {Array.from({ length: BOWL_SIZE }, (_, i) => {
@@ -156,7 +157,7 @@ export function MixingBowl() {
                     data-tutorial={`bowl-slot:${i}`}
                     disabled={!canPlace}
                     onClick={() => wb.placeSelected({ kind: 'bowl' })}
-                    aria-label={canPlace ? 'Put the lifted color in the bowl' : 'Empty bowl slot'}
+                    aria-label={canPlace ? t('bowl.putHere') : t('bowl.emptySlot')}
                   />
                 )}
               </span>
@@ -175,7 +176,7 @@ export function MixingBowl() {
             disabled={wb.locked}
             onPointerDown={(e) => wb.chipPointerDown(e, BOWL_RESULT)}
             onClick={wb.chipClick(wb.mix)}
-            aria-label={`${COLOR_LABEL[result.recipe.output]}. Drag it to your pool or onto a spell, or tap to add it to your pool`}
+            aria-label={t('bowl.result', { color: colorName(result.recipe.output) })}
           >
             <PixelSprite sprite={flaskSheet(result.recipe.output)} frame="filled" size={52} label="" className="flask" />
           </button>
@@ -187,10 +188,10 @@ export function MixingBowl() {
       </div>
       <p className="bowl-note muted" aria-live="polite">
         {result.kind === 'no-mix'
-          ? "These two colors don't mix."
+          ? t('bowl.noMix')
           : result.kind === 'mix'
-            ? `${COLOR_LABEL[result.inputs[0]]} + ${COLOR_LABEL[result.inputs[1]]} makes ${COLOR_LABEL[result.recipe.output]}. Drag it to your pool or a spell.`
-            : 'Drop two colors in to mix them. Every recipe is in the 📖 Spellbook.'}
+            ? t('bowl.makes', { a: colorName(result.inputs[0]), b: colorName(result.inputs[1]), output: colorName(result.recipe.output) })
+            : t('bowl.idle')}
       </p>
     </section>
   );

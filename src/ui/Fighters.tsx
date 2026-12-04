@@ -3,6 +3,7 @@ import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
 import { PixelSprite } from './PixelSprite';
+import { t } from '../i18n';
 
 const BLINK_EVERY_MS = 2800;
 const BLINK_FOR_MS = 140;
@@ -85,7 +86,7 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
     <div className="hero-stage" ref={ref}>
       <div className={defeated ? 'defeated' : 'bob bob-slow'}>
         <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter${fx ? ` fx-${fx}` : ''}`}>
-          <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label="You" />
+          <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
         </div>
       </div>
       <Floats key={`floats-${beatKey}`} floats={floats} />

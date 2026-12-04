@@ -23,10 +23,9 @@ export const TUTORIAL_ROLLS: readonly (readonly Color[])[] = [
   ['red', 'blue', 'red', 'green'],
 ];
 
-/** The tutorial's main enemy. It borrows the Puddle Slime's id, so it uses that sprite. */
+/** The tutorial's main enemy. It borrows the Puddle Slime's sprite (`enemySprite`). */
 export const TUTORIAL_ENEMY: EnemyDefinition = {
-  id: 'puddleSlime',
-  name: 'Practice Slime',
+  id: 'practiceSlime',
   maxHp: 18,
   intents: [
     { type: 'attack', amount: 4 },
@@ -37,11 +36,10 @@ export const TUTORIAL_ENEMY: EnemyDefinition = {
 
 /**
  * A second, very weak enemy to practice aiming on: one Ember finishes it. It
- * borrows the Ink Blob's id, so it uses that sprite.
+ * borrows the Ink Blob's sprite (`enemySprite`).
  */
 export const TUTORIAL_BLOB: EnemyDefinition = {
-  id: 'inkBlob',
-  name: 'Practice Blob',
+  id: 'practiceBlob',
   maxHp: 3,
   intents: [{ type: 'attack', amount: 1 }],
 };

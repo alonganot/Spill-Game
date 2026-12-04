@@ -1,8 +1,11 @@
 import type { EssenceReward, RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
-import { FLOORS, type FloorId } from '../data/floors';
+import type { FloorId } from '../data/floors';
+import { formatNumber, joinAnd, t } from '../i18n';
 import { DieFaces } from './DiceEditor';
-import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
+import { formatEssence, formatMultiplier } from './format';
+import { colorName, dieName, enemyName, floorName } from './names';
+import { tRich } from './rich';
 import type { FloorClear } from './metaSave';
 import { PaintDrop } from './PaintDrop';
 import { FrameGems } from './components';
@@ -39,27 +42,28 @@ export function RunEndScreen({
   onMainMenu,
 }: RunEndScreenProps) {
   const won = run.phase === 'victory';
-  const names = [...new Set(run.stages[run.stageIndex]?.enemies.map((e) => e.name) ?? [])];
-  const foes = names.length === 0 ? 'an enemy' : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  const names = [...new Set(run.stages[run.stageIndex]?.enemies.map(enemyName) ?? [])];
+  const foes = names.length === 0 ? t('runEnd.anEnemy') : joinAnd(names);
+  const where = floorName(floor);
   return (
     <section className="panel run-end ornate-frame">
       <FrameGems />
       {/* A seeded run never counts as a Floor clear, so it doesn't say so. */}
-      <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? 'Run complete!' : `${FLOORS[floor].name} cleared!`) : 'Run over'}</h2>
+      <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? t('runEnd.complete') : t('runEnd.floorCleared', { floor: where })) : t('runEnd.over')}</h2>
       <p className="muted">
         {won
-          ? `As the ${characterName}, you beat all ${run.stages.length} fights of ${FLOORS[floor].name} with ${run.hp} HP left.`
-          : `As the ${characterName}, defeated by ${foes} in fight ${run.stageIndex + 1} of ${run.stages.length} on ${FLOORS[floor].name}.`}
+          ? t('runEnd.won', { character: characterName, fights: run.stages.length, floor: where, hp: run.hp })
+          : t('runEnd.lost', { character: characterName, foes, fight: run.stageIndex + 1, fights: run.stages.length, floor: where })}
       </p>
       {floorClear && <FloorClearBanner clear={floorClear} />}
-      {won && seeded && <p className="muted small">Seeded run: no Floor progress.</p>}
+      {won && seeded && <p className="muted small">{t('runEnd.seededNoProgress')}</p>}
       <EssenceEarned essence={essence} seeded={seeded} gold={run.gold} total={essenceTotal} floor={floor} />
       <div>
-        <h3 className="subhead">Your dice</h3>
+        <h3 className="subhead">{t('ui.yourDice')}</h3>
         <ul className="dice-list">
           {run.dice.map((die, i) => (
             <li key={i} className="die-row">
-              <span className="die-name">{die.name}</span>
+              <span className="die-name">{dieName(die)}</span>
               <DieFaces die={die} />
             </li>
           ))}
@@ -68,14 +72,14 @@ export function RunEndScreen({
       <SeedLine seed={seed} seeded={seeded} />
       <div className="run-end-actions">
         <button type="button" className="btn btn-primary" onClick={onNewRun}>
-          New run
+          {t('runEnd.newRun')}
         </button>
         <div className="settings-row">
           <button type="button" className="btn btn-menu" onClick={onReplaySeed}>
-            Replay seed
+            {t('runEnd.replaySeed')}
           </button>
           <button type="button" className="btn btn-menu" onClick={onMainMenu}>
-            Main menu
+            {t('runEnd.mainMenu')}
           </button>
         </div>
       </div>
@@ -87,13 +91,13 @@ export function RunEndScreen({
 function FloorClearBanner({ clear }: { clear: FloorClear }) {
   return (
     <div className="floor-clear-banner" role="status">
-      <p className="floor-clear-title">{clear.openedFloor ? 'New Floor unlocked!' : 'You climbed the whole tower!'}</p>
+      <p className="floor-clear-title">{clear.openedFloor ? t('runEnd.newFloor') : t('runEnd.towerDone')}</p>
       <ul className="floor-clear-list">
-        {clear.openedFloor && <li>{FLOORS[clear.openedFloor].name} is open</li>}
+        {clear.openedFloor && <li>{t('runEnd.floorOpen', { floor: floorName(clear.openedFloor) })}</li>}
         {clear.color && (
           <li>
             <PaintDrop color={clear.color} size={20} />
-            {COLOR_LABEL[clear.color]} paint unlocked: in Repaint, the shop's dice, and its spells
+            {t('runEnd.paintUnlocked', { color: colorName(clear.color) })}
           </li>
         )}
       </ul>
@@ -116,45 +120,39 @@ function EssenceEarned({
   floor: FloorId;
 }) {
   if (essence === null) {
-    return <p className="muted essence-earned">{seeded ? 'Seeded run: no Essence.' : 'No Essence for this run.'}</p>;
+    return <p className="muted essence-earned">{seeded ? t('runEnd.seededNoEssence') : t('runEnd.noEssence')}</p>;
   }
   return (
     <div className="essence-earned">
-      <h3 className="subhead">Essence earned</h3>
-      <dl className="gold-breakdown" aria-label="Essence earned">
+      <h3 className="subhead">{t('runEnd.essenceEarned')}</h3>
+      <dl className="gold-breakdown" aria-label={t('runEnd.essenceEarned')}>
         <div className="gold-line">
-          <dt>
-            Gold left ({gold} ÷ {ESSENCE.goldDivisor})
-          </dt>
-          <dd>+{essence.gold}</dd>
+          <dt>{t('runEnd.goldLeft', { gold, divisor: ESSENCE.goldDivisor })}</dt>
+          <dd>+{formatNumber(essence.gold)}</dd>
         </div>
         <div className="gold-line">
-          <dt>
-            Fights won ({essence.fightsWon} × {ESSENCE.perFightWon})
-          </dt>
-          <dd>+{essence.fights}</dd>
+          <dt>{t('runEnd.fightsWon', { count: essence.fightsWon, per: ESSENCE.perFightWon })}</dt>
+          <dd>+{formatNumber(essence.fights)}</dd>
         </div>
         {essence.victory > 0 && (
           <div className="gold-line">
-            <dt>Run won</dt>
-            <dd>+{essence.victory}</dd>
+            <dt>{t('runEnd.runWon')}</dt>
+            <dd>+{formatNumber(essence.victory)}</dd>
           </div>
         )}
         {essence.multiplier !== 1 && (
           <div className="gold-line">
-            <dt>
-              {FLOORS[floor].name} bonus ({formatMultiplier(essence.multiplier)})
-            </dt>
-            <dd>+{essence.total - (essence.gold + essence.fights + essence.victory)}</dd>
+            <dt>{t('runEnd.floorBonus', { floor: floorName(floor), multiplier: formatMultiplier(essence.multiplier) })}</dt>
+            <dd>+{formatNumber(essence.total - (essence.gold + essence.fights + essence.victory))}</dd>
           </div>
         )}
         <div className="gold-line gold-total">
-          <dt>Total</dt>
+          <dt>{t('battle.total')}</dt>
           <dd>+{formatEssence(essence.total)}</dd>
         </div>
       </dl>
       <p className="muted small">
-        Essence: <strong>{formatEssence(total)}</strong>
+        {tRich('runEnd.balance', { amount: <strong>{formatEssence(total)}</strong> })}
       </p>
     </div>
   );

@@ -4,7 +4,6 @@ import {
   bountyTip,
   burnTip,
   chillTip,
-  COLOR_LABEL,
   curseTip,
   poisonTip,
   silenceImmuneTip,
@@ -12,6 +11,8 @@ import {
   type Owner,
 } from './format';
 import { TITLE_SPRITE } from '../data/sprites';
+import { t } from '../i18n';
+import { colorName } from './names';
 import { PixelSprite } from './PixelSprite';
 import type { Conditions } from './timeline';
 import { Tip } from './Tooltip';
@@ -40,7 +41,7 @@ export function FrameGems() {
 export function HpBar({ combatant }: { combatant: Combatant }) {
   const pct = combatant.maxHp > 0 ? (combatant.hp / combatant.maxHp) * 100 : 0;
   return (
-    <div className="hp" role="meter" aria-label="HP" aria-valuenow={combatant.hp} aria-valuemin={0} aria-valuemax={combatant.maxHp}>
+    <div className="hp" role="meter" aria-label={t('ui.hp')} aria-valuenow={combatant.hp} aria-valuemin={0} aria-valuemax={combatant.maxHp}>
       <div className="hp-fill" style={{ width: `${pct}%` }} />
       <span className="hp-text">
         {combatant.hp} / {combatant.maxHp}
@@ -60,7 +61,7 @@ export function Badges({
   status: StatusConfig;
 }) {
   const { block, statuses, cursed, silenced, silenceImmune, chilled, bounty = 0 } = combatant;
-  const name = owner.kind === 'enemy' ? owner.name : 'You';
+  const name = owner.kind === 'enemy' ? owner.name : t('ui.you');
   if (block === 0 && statuses.poison === 0 && statuses.burn === 0 && !cursed && !silenced && !silenceImmune && !chilled && bounty === 0) {
     return null;
   }
@@ -88,17 +89,17 @@ export function Badges({
       )}
       {silenced && (
         <Tip text={silenceTip(name)} focusable>
-          <span className="badge badge-silence">🤐 Silenced</span>
+          <span className="badge badge-silence">🤐 {t('badge.silenced')}</span>
         </Tip>
       )}
       {silenceImmune && !silenced && (
         <Tip text={silenceImmuneTip(name)} focusable>
-          <span className="badge badge-immune">🗣 Immune</span>
+          <span className="badge badge-immune">🗣 {t('badge.immune')}</span>
         </Tip>
       )}
       {chilled && (
         <Tip text={chillTip(name, status)} focusable>
-          <span className="badge badge-chill">❄ Chill</span>
+          <span className="badge badge-chill">❄ {t('badge.chill')}</span>
         </Tip>
       )}
       {bounty > 0 && (
@@ -115,8 +116,8 @@ export function ColorDot({ color, small = false }: { color: Color; small?: boole
     <span
       className={`dot dot-${color}${small ? ' dot-small' : ''}`}
       role="img"
-      aria-label={COLOR_LABEL[color]}
-      title={COLOR_LABEL[color]}
+      aria-label={colorName(color)}
+      title={colorName(color)}
     />
   );
 }

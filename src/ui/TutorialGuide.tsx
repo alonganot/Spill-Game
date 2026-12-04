@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
+import { tId } from '../i18n';
 import { enemySprite } from '../data/sprites';
 import { TUTORIAL_GUIDE_ID } from '../data/tutorial';
 import { PixelSprite } from './PixelSprite';
@@ -6,6 +7,8 @@ import { chooseDock, type Dock, type Targets } from './tutorial';
 import { useDesktop } from './useMediaQuery';
 
 const GUIDE = enemySprite(TUTORIAL_GUIDE_ID);
+/** The guide is the tower's final boss, so it goes by that enemy's name. */
+const GUIDE_NAME = () => tId(`enemy.${TUTORIAL_GUIDE_ID}.name`);
 
 /** A box on screen, in viewport pixels. */
 interface Box {
@@ -223,7 +226,7 @@ export function TutorialGuide({ line, nudge, nudgeKey, dock, finale = false, com
       ? 'tutorial-guide-free'
       : `tutorial-guide-${dock.vertical} tutorial-guide-${dock.horizontal}`;
   return (
-    <aside className={`tutorial-guide ${place}${compact ? ' tutorial-guide-compact' : ''}`} aria-label="The Erasure">
+    <aside className={`tutorial-guide ${place}${compact ? ' tutorial-guide-compact' : ''}`} aria-label={GUIDE_NAME()}>
       {GUIDE && (
         <div className="tutorial-guide-sprite bob" aria-hidden="true">
           <PixelSprite sprite={GUIDE} frame="idle" size={desktop && !compact ? 88 : 48} label="" />
@@ -231,7 +234,7 @@ export function TutorialGuide({ line, nudge, nudgeKey, dock, finale = false, com
       )}
       <div key={nudge ? nudgeKey : 'line'} className={`tutorial-bubble${nudge ? ' tutorial-bubble-nudge' : ''}`}>
         <p className="tutorial-speaker">
-          The Erasure{progress && <span className="tutorial-progress muted">{progress}</span>}
+          {GUIDE_NAME()}{progress && <span className="tutorial-progress muted">{progress}</span>}
         </p>
         <p className="tutorial-line" aria-live="polite">
           {nudge ?? line}

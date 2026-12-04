@@ -4,12 +4,14 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage } from '../engine';
 import { HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
+import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
 import { completeTutorial, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { useAudio } from './useAudio';
+import { useLocaleSync } from './useLocale';
 import { SettingsScreen } from './SettingsScreen';
 import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
@@ -29,6 +31,8 @@ type NewRunIntent = { kind: 'newRun' } | { kind: 'seeded'; seed: number };
  * (just hidden) while another screen shows, so a battle keeps its playback and log.
  */
 export function App() {
+  // Subscribed here, so a language change re-renders every screen.
+  useLocaleSync();
   const flow = useScreenFlow();
   const meta = useMeta();
   const { view, dispatch, start, abandon, clearError } = useRun();
@@ -167,10 +171,10 @@ export function App() {
       )}
       {offer && (
         <ConfirmDialog
-          title="New to Spill?"
-          body="A short practice fight shows you how to roll, mix, and cast. You can replay it from Settings any time."
-          confirmLabel="Play tutorial"
-          cancelLabel="Skip"
+          title={t('tutorialOffer.title')}
+          body={t('tutorialOffer.body')}
+          confirmLabel={t('tutorialOffer.play')}
+          cancelLabel={t('tutorialOffer.skip')}
           // Skip is for good, so it isn't the default, and Escape only closes the question.
           focusConfirm
           onConfirm={() => {

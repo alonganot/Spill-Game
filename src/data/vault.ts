@@ -13,45 +13,38 @@ export interface VaultDieDef extends DieForSale {
   die: DieDefinition & { id: VaultDieId };
   /** Essence to unlock it in the Vault. */
   unlockCost: number;
-  description: string;
 }
 
 export const VAULT_DICE: Readonly<Record<VaultDieId, VaultDieDef>> = {
   alchemist: {
-    die: { id: 'alchemist', name: 'Alchemist', faces: ['purple', 'cyan', 'orange', 'red', 'blue', 'green'] },
+    die: { id: 'alchemist', faces: ['purple', 'cyan', 'orange', 'red', 'blue', 'green'] },
     unlockCost: 300,
     price: 60,
-    description: 'One of each first mix, and one of each base paint.',
   },
   storm: {
-    die: { id: 'storm', name: 'Storm', faces: ['cyan', 'cyan', 'purple', 'blue', 'green', 'blue'] },
+    die: { id: 'storm', faces: ['cyan', 'cyan', 'purple', 'blue', 'green', 'blue'] },
     unlockCost: 300,
     price: 60,
-    description: 'Leans on Cyan and Blue: Poison behind a wall of Block.',
   },
   magma: {
-    die: { id: 'magma', name: 'Magma', faces: ['orange', 'orange', 'purple', 'red', 'green', 'red'] },
+    die: { id: 'magma', faces: ['orange', 'orange', 'purple', 'red', 'green', 'red'] },
     unlockCost: 300,
     price: 60,
-    description: 'Leans on Orange and Red: Burn and raw damage.',
   },
   rose: {
-    die: { id: 'rose', name: 'Rose', faces: ['pink', 'pink', 'frost', 'white', 'red', 'blue'] },
+    die: { id: 'rose', faces: ['pink', 'pink', 'frost', 'white', 'red', 'blue'] },
     unlockCost: 750,
     price: 70,
-    description: 'Pink heals and Frost chills, ready to cast.',
   },
   void: {
-    die: { id: 'void', name: 'Void', faces: ['crimson', 'blight', 'grey', 'black', 'red', 'green'] },
+    die: { id: 'void', faces: ['crimson', 'blight', 'grey', 'black', 'red', 'green'] },
     unlockCost: 750,
     price: 70,
-    description: 'Every shadow mix: Crimson, Blight, and Grey.',
   },
   golden: {
-    die: { id: 'golden', name: 'Golden', faces: ['gold', 'gold', 'gold', 'gold', 'gold', 'gold'] },
+    die: { id: 'golden', faces: ['gold', 'gold', 'gold', 'gold', 'gold', 'gold'] },
     unlockCost: 1000,
     price: 70,
-    description: 'Pure Gold paint: turn every roll into coin.',
   },
 };
 

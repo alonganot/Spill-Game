@@ -5,7 +5,6 @@ export const ENEMIES = {
   // ---------- Act 1 ----------
   puddleSlime: {
     id: 'puddleSlime',
-    name: 'Puddle Slime',
     maxHp: 16,
     intents: [
       { type: 'attack', amount: 4 },
@@ -15,7 +14,6 @@ export const ENEMIES = {
   },
   thornSprite: {
     id: 'thornSprite',
-    name: 'Thorn Sprite',
     maxHp: 18,
     intents: [
       { type: 'attack', amount: 3 },
@@ -25,7 +23,6 @@ export const ENEMIES = {
   /** Minion: weak alone, dangerous in numbers. */
   drip: {
     id: 'drip',
-    name: 'Drip',
     maxHp: 9,
     intents: [
       { type: 'attack', amount: 4 },
@@ -36,7 +33,6 @@ export const ENEMIES = {
   /** Elite. */
   inkBlob: {
     id: 'inkBlob',
-    name: 'Ink Blob',
     maxHp: 30,
     intents: [
       { type: 'attack', amount: 6 },
@@ -47,7 +43,6 @@ export const ENEMIES = {
   /** Act 1 boss. */
   rustGolem: {
     id: 'rustGolem',
-    name: 'Rust Golem',
     maxHp: 40,
     intents: [
       { type: 'block', amount: 8 },
@@ -60,7 +55,6 @@ export const ENEMIES = {
   /** Poisons the player. */
   moldPuff: {
     id: 'moldPuff',
-    name: 'Mold Puff',
     maxHp: 16,
     intents: [
       { type: 'poison', stacks: 3 },
@@ -71,7 +65,6 @@ export const ENEMIES = {
   /** Sets the player on fire. */
   cinderImp: {
     id: 'cinderImp',
-    name: 'Cinder Imp',
     maxHp: 15,
     intents: [
       { type: 'burn' },
@@ -82,7 +75,6 @@ export const ENEMIES = {
   /** Many small bites: weak against Block. */
   gnatSwarm: {
     id: 'gnatSwarm',
-    name: 'Gnat Swarm',
     maxHp: 14,
     intents: [
       { type: 'attack', amount: 2, hits: 3 },
@@ -93,7 +85,6 @@ export const ENEMIES = {
   /** Hides behind thick Block. */
   varnishShell: {
     id: 'varnishShell',
-    name: 'Varnish Shell',
     maxHp: 24,
     intents: [
       { type: 'block', amount: 10 },
@@ -103,7 +94,6 @@ export const ENEMIES = {
   /** Elite. */
   smearKnight: {
     id: 'smearKnight',
-    name: 'Smear Knight',
     maxHp: 44,
     intents: [
       { type: 'attack', amount: 8 },
@@ -114,7 +104,6 @@ export const ENEMIES = {
   /** Act 2 boss. */
   grandSmudge: {
     id: 'grandSmudge',
-    name: 'Grand Smudge',
     maxHp: 58,
     intents: [
       { type: 'attack', amount: 9 },
@@ -128,7 +117,6 @@ export const ENEMIES = {
   /** Final boss. */
   theBlot: {
     id: 'theBlot',
-    name: 'The Blot',
     maxHp: 100,
     intents: [
       { type: 'attack', amount: 12 },
@@ -142,7 +130,6 @@ export const ENEMIES = {
   /** Flurries of small bites. */
   turpBat: {
     id: 'turpBat',
-    name: 'Turp Bat',
     maxHp: 14,
     intents: [
       { type: 'attack', amount: 2, hits: 3 },
@@ -153,7 +140,6 @@ export const ENEMIES = {
   /** Hides in its shell, then bites hard. */
   lacquerBeetle: {
     id: 'lacquerBeetle',
-    name: 'Lacquer Beetle',
     maxHp: 18,
     intents: [
       { type: 'block', amount: 6 },
@@ -164,7 +150,6 @@ export const ENEMIES = {
   /** Elite. */
   glazeGolem: {
     id: 'glazeGolem',
-    name: 'Glaze Golem',
     maxHp: 32,
     intents: [
       { type: 'block', amount: 8 },
@@ -176,7 +161,6 @@ export const ENEMIES = {
   /** Floor 2 boss: tanky, huge HP and Block. */
   varnishColossus: {
     id: 'varnishColossus',
-    name: 'Varnish Colossus',
     maxHp: 130,
     intents: [
       { type: 'block', amount: 16 },
@@ -191,7 +175,6 @@ export const ENEMIES = {
   /** Spreads Poison. */
   sporeMoth: {
     id: 'sporeMoth',
-    name: 'Spore Moth',
     maxHp: 14,
     intents: [
       { type: 'poison', stacks: 2 },
@@ -202,7 +185,6 @@ export const ENEMIES = {
   /** Burns, then bites. */
   emberNewt: {
     id: 'emberNewt',
-    name: 'Ember Newt',
     maxHp: 16,
     intents: [
       { type: 'attack', amount: 5 },
@@ -213,7 +195,6 @@ export const ENEMIES = {
   /** Elite. */
   mildewKnight: {
     id: 'mildewKnight',
-    name: 'Mildew Knight',
     maxHp: 38,
     intents: [
       { type: 'poison', stacks: 3 },
@@ -225,7 +206,6 @@ export const ENEMIES = {
   /** Floor 3 boss: heavy Poison. */
   mildewQueen: {
     id: 'mildewQueen',
-    name: 'Mildew Queen',
     maxHp: 90,
     intents: [
       { type: 'poison', stacks: 4 },
@@ -240,7 +220,6 @@ export const ENEMIES = {
   /** Minion that patches itself up. */
   leechDrip: {
     id: 'leechDrip',
-    name: 'Leech Drip',
     maxHp: 10,
     intents: [
       { type: 'attack', amount: 3 },
@@ -251,7 +230,6 @@ export const ENEMIES = {
   /** Mends whichever enemy is lowest. */
   thinnerSlug: {
     id: 'thinnerSlug',
-    name: 'Thinner Slug',
     maxHp: 22,
     intents: [
       { type: 'attack', amount: 5 },
@@ -262,7 +240,6 @@ export const ENEMIES = {
   /** Elite: heals the whole group. */
   solventWraith: {
     id: 'solventWraith',
-    name: 'Solvent Wraith',
     maxHp: 42,
     intents: [
       { type: 'attack', amount: 4, hits: 2 },
@@ -274,7 +251,6 @@ export const ENEMIES = {
   /** Floor 4 boss: drains and heals its weakest. */
   solventLeech: {
     id: 'solventLeech',
-    name: 'Solvent Leech',
     maxHp: 125,
     intents: [
       { type: 'attack', amount: 4, hits: 3 },
@@ -289,7 +265,6 @@ export const ENEMIES = {
   /** Slow, heavy hits behind crystal Block. */
   shardGolem: {
     id: 'shardGolem',
-    name: 'Shard Golem',
     maxHp: 24,
     intents: [
       { type: 'block', amount: 8 },
@@ -300,7 +275,6 @@ export const ENEMIES = {
   /** Burns and snaps. */
   crackleHound: {
     id: 'crackleHound',
-    name: 'Crackle Hound',
     maxHp: 16,
     intents: [
       { type: 'attack', amount: 5 },
@@ -311,7 +285,6 @@ export const ENEMIES = {
   /** Elite: Poison, hits, and heals the weakest. */
   voidPainter: {
     id: 'voidPainter',
-    name: 'Void Painter',
     maxHp: 34,
     intents: [
       { type: 'poison', stacks: 3 },
@@ -323,7 +296,6 @@ export const ENEMIES = {
   /** Floor 5 boss: heavy hits, Burn, and heals. */
   theErasure: {
     id: 'theErasure',
-    name: 'The Erasure',
     maxHp: 135,
     intents: [
       { type: 'attack', amount: 14 },

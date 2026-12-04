@@ -1202,8 +1202,12 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
   plaguemancer: PLAGUEMANCER_SPRITE,
 };
 
+/** Enemies with no art of their own: the tutorial's practice enemies borrow these sprites. */
+const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = { practiceSlime: 'puddleSlime', practiceBlob: 'inkBlob' };
+
 export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {
-  return Object.hasOwn(ENEMY_SPRITES, enemyId) ? ENEMY_SPRITES[enemyId as EnemyId] : undefined;
+  const id = BORROWED_SPRITES[enemyId] ?? enemyId;
+  return Object.hasOwn(ENEMY_SPRITES, id) ? ENEMY_SPRITES[id as EnemyId] : undefined;
 }
 
 // The "Spill" title logo: 7-row letters, one paint color each, with paint

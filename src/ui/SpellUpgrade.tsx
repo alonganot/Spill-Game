@@ -1,14 +1,16 @@
 import type { AttackDefinition, Color, ColorCost, Effect } from '../engine';
 import { upgradeAttack } from '../engine';
-import { COLOR_LABEL, shownEffects } from './format';
+import { t } from '../i18n';
+import { costText, shownEffects } from './format';
+import { spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
 
 /** A spell's name; a `+` spell shows its `+` as a shimmering badge (DESIGN.md §6.6). */
 export function SpellName({ attack, className = 'attack-name' }: { attack: AttackDefinition; className?: string }) {
-  if (!attack.upgraded) return <span className={className}>{attack.name}</span>;
+  if (!attack.upgraded) return <span className={className}>{spellBaseName(attack)}</span>;
   return (
     <span className={className}>
-      {attack.name.slice(0, -1)}
+      {spellBaseName(attack)}
       <span className="plus-badge" aria-hidden="true">
         +
       </span>
@@ -45,7 +47,7 @@ export function EffectLine({
 export function CostDrops({ cost, size = 14 }: { cost: ColorCost; size?: number }) {
   const colors = Object.entries(cost).flatMap(([color, n]) => Array.from({ length: n ?? 0 }, () => color as Color));
   return (
-    <span className="upgrade-cost" role="img" aria-label={`Costs ${colors.map((c) => COLOR_LABEL[c]).join(' + ')}`}>
+    <span className="upgrade-cost" role="img" aria-label={t('ui.costs', { cost: costText(cost) })}>
       {colors.map((color, i) => (
         <PaintDrop key={i} color={color} size={size} />
       ))}

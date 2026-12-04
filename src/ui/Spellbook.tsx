@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef } from 'react';
 import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
-import { COLOR_LABEL, spellTip } from './format';
+import { t } from '../i18n';
+import { recipeText, spellTip } from './format';
+import { colorName, spellName } from './names';
+import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
 import { FrameGems } from './components';
 import { Tip } from './Tooltip';
@@ -30,7 +33,8 @@ interface SpellCardProps {
 export function SpellCard({ spell }: SpellCardProps) {
   const wb = useWorkbench();
   const { attack, status, plan } = spell;
-  const mixes = plan ? `${plan.length} mix${plan.length > 1 ? 'es' : ''}` : '';
+  const mixes = plan ? t('spell.mixes', { count: plan.length }) : '';
+  const name = spellName(attack);
   const target = `spell:${attack.id}`;
   const staged = wb.staging.spells[attack.id] ?? [];
   const slots = fillSlots(costSlots(attack.cost), staged, wb.pool);
@@ -68,7 +72,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             }}
             onFocus={hint}
             onBlur={() => wb.hint(null)}
-            aria-label={`${attack.name} needs ${mixes} first. Put the colors to mix in the bowl`}
+            aria-label={t('spell.needsMix', { name, mixes })}
           >
             ⚗ {mixes}
           </button>
@@ -77,14 +81,14 @@ export function SpellCard({ spell }: SpellCardProps) {
       <EffectLine effects={attack.effects} base={attack.baseEffects} />
       {silence && (
         <p className={`attack-note attack-note-${silence}`} role="note">
-          {silence === 'blocked' ? '🤐 Target is immune to Silence' : 'Target is immune: no Silence'}
+          {silence === 'blocked' ? `🤐 ${t('spell.silenceBlocked')}` : t('spell.silenceWasted')}
         </p>
       )}
       <div className="attack-foot">
-        <span className="cost-slots" role="group" aria-label={`${attack.name} cost`}>
+        <span className="cost-slots" role="group" aria-label={t('spell.costGroup', { name })}>
           {slots.map((slot, i) =>
             slot.chip !== undefined ? (
-              <SlotChip key={i} chip={slot.chip} where={attack.name} />
+              <SlotChip key={i} chip={slot.chip} where={name} />
             ) : (
               <button
                 key={i}
@@ -98,10 +102,10 @@ export function SpellCard({ spell }: SpellCardProps) {
                 }}
                 aria-label={
                   wb.pool.includes(slot.color)
-                    ? `Empty ${COLOR_LABEL[slot.color]} slot. Tap to fill it`
-                    : `Empty ${COLOR_LABEL[slot.color]} slot. Mix ${COLOR_LABEL[slot.color]} first`
+                    ? t('spell.emptySlot', { color: colorName(slot.color) })
+                    : t('spell.emptySlotMix', { color: colorName(slot.color) })
                 }
-                title={wb.pool.includes(slot.color) ? undefined : `Mix ${COLOR_LABEL[slot.color]} first`}
+                title={wb.pool.includes(slot.color) ? undefined : t('spell.mixColorFirst', { color: colorName(slot.color) })}
               >
                 {/* A faded drop of the color this slot wants. */}
                 <span className="slot-ghost" aria-hidden="true">
@@ -122,7 +126,7 @@ export function SpellCard({ spell }: SpellCardProps) {
               wb.cast(attack.id);
             }}
           >
-            Cast
+            {t('spell.cast')}
           </button>
         )}
       </div>
@@ -208,7 +212,7 @@ export function Spellbook({
         <FrameGems />
         <div className="spellbook-head">
           <h3 id={titleId}>
-            <span aria-hidden="true">📖</span> Spellbook
+            <span aria-hidden="true">📖</span> {t('book.title')}
           </h3>
           <button
             type="button"
@@ -216,16 +220,16 @@ export function Spellbook({
             aria-pressed={unavailableOnly}
             onClick={onToggleUnavailableOnly}
           >
-            Unavailable only
+            {t('book.unavailableOnly')}
           </button>
-          <button type="button" className="icon-btn" aria-label="Close spellbook" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label={t('book.close')} onClick={onClose}>
             ✕
           </button>
         </div>
         {/* Only the spells, mixes, and legend scroll; the title and buttons above stay put. */}
         <div className="spellbook-body">
         {shown.length === 0 ? (
-          <p className="muted spellbook-empty">Every spell is ready to cast.</p>
+          <p className="muted spellbook-empty">{t('book.allReady')}</p>
         ) : (
           <div className="attacks spellbook-grid">
             {shown.map((spell) => (
@@ -233,21 +237,20 @@ export function Spellbook({
             ))}
           </div>
         )}
-        <h4 className="recipe-head">Mixes</h4>
+        <h4 className="recipe-head">{t('book.mixes')}</h4>
         <ul className="recipe-list">
           {recipes.map(({ inputs: [a, b], output }) => (
             <li key={`${a}+${b}`} className="recipe">
               <span className="recipe-drops" aria-hidden="true">
                 <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
               </span>
-              <span className="recipe-text">
-                {COLOR_LABEL[a]} + {COLOR_LABEL[b]} → {COLOR_LABEL[output]}
-              </span>
+              <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
             </li>
           ))}
         </ul>
         <p className="spellbook-legend muted">
-          Tap an empty slot to fill it from your bowl or pool, {autoCast ? 'and the spell casts once every slot is full' : 'then Cast'}. <span className="legend-craftable">⚗ Mix first</span> puts the colors to mix in the bowl. Dim spells need colors you don't have.
+          {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
+          {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}
         </p>
         </div>
       </section>

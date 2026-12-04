@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isLocale, type Locale } from '../i18n/locales';
 
 /** Player preferences, kept across runs and reloads (not part of a run's save). */
 export interface Settings {
@@ -10,6 +11,8 @@ export interface Settings {
   sfxVolume: number;
   /** Sound off: silences everything without moving the sliders. */
   muted: boolean;
+  /** The language picked in Settings; null follows the system's language. */
+  language: Locale | null;
 }
 
 export const SETTINGS_KEY = 'spill.settings.v1';
@@ -19,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.6,
   sfxVolume: 0.8,
   muted: false,
+  language: null,
 };
 
 const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
@@ -39,6 +43,7 @@ export function parseSettings(text: string | null): Settings {
       musicVolume: volume(d.musicVolume, DEFAULT_SETTINGS.musicVolume),
       sfxVolume: volume(d.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
       muted: bool(d.muted, DEFAULT_SETTINGS.muted),
+      language: isLocale(d.language) ? d.language : DEFAULT_SETTINGS.language,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -66,6 +71,11 @@ function snapshot(): Settings {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** The current settings, outside React (e.g. to load the language before the first render). */
+export function getSettings(): Settings {
+  return snapshot();
 }
 
 /** Changes some settings, saves them, and updates every screen using them. */

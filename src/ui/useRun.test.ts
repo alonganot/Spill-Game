@@ -98,7 +98,7 @@ describe('Floor clears', () => {
     // A run with a single, weak fight: winning it is the final fight.
     const one: RunConfig = {
       ...config,
-      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', name: 'Slime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
+      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     const won = playUntil(3, one, (r) => r.battle?.phase === 'victory');
     expect(won.battle?.phase).toBe('victory');
@@ -116,7 +116,7 @@ describe('Floor clears', () => {
   it('names the medal a won final fight earns, new or already held; none for seeded runs or other fights', () => {
     const one: RunConfig = {
       ...config,
-      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', name: 'Slime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
+      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     const won = playUntil(3, one, (r) => r.battle?.phase === 'victory');
     const view = { run: won, floor: 3 as const, seeded: false, characterId: 'warrior' as const };
@@ -131,7 +131,7 @@ describe('Floor clears', () => {
   describe('medals on the real run-end paths', () => {
     const one: RunConfig = {
       ...config,
-      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', name: 'Slime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
+      encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     /** A view of a one-fight run whose final fight is won but not finished. */
     function wonView(seeded = false): RunView {

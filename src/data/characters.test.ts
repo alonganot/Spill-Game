@@ -26,7 +26,6 @@ describe('characters', () => {
     expect(c.dice.length).toBeLessThanOrEqual(STARTING_DICE_CAP);
     for (const die of c.dice) expect(die.faces).toHaveLength(6);
     expect(c.unlockCost > 0).toBe(c.tier > 0);
-    expect(c.description.length).toBeGreaterThan(0);
   });
 
   it('has the RULES.md numbers', () => {

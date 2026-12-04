@@ -1,11 +1,10 @@
 import type { AttackDefinition, Rng, RunConfig, RunState, ShopUpgrades } from './types';
 
-/** A spell's `+` form: `Name+`, the upgrade's effects, the same cost. A spell without an upgrade is returned as is. */
+/** A spell's `+` form: the upgrade's effects, the same cost (the UI shows it as `Name+`). A spell without an upgrade is returned as is. */
 export function upgradeAttack(attack: AttackDefinition): AttackDefinition {
   if (!attack.upgrade || attack.upgraded) return attack;
   return {
     id: attack.id,
-    name: `${attack.name}+`,
     cost: attack.cost,
     effects: attack.upgrade.effects,
     upgraded: true,

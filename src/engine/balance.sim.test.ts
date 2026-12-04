@@ -71,7 +71,7 @@ describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] 
 
     const histogram = [...lossesByFight.entries()].sort(([a], [b]) => a - b).map(([f, n]) => `${f}:${n}`).join(' ');
     console.log(
-      `Balance (${CHARACTERS[id].name}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${((wins / SEEDS) * 100).toFixed(1)}%); ` +
+      `Balance (${id}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${((wins / SEEDS) * 100).toFixed(1)}%); ` +
         `past fight 3: ${pastFight3}; reached act 3: ${reachedAct3}; losses by fight ${histogram}`,
     );
 

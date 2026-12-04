@@ -5,7 +5,10 @@ import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { DieFaces } from './DiceEditor';
 import { CharacterFloorMedals } from './FloorMedals';
-import { COLOR_LABEL, formatEssence, formatMultiplier } from './format';
+import { t, tId } from '../i18n';
+import { formatEssence, formatMultiplier } from './format';
+import { characterDescription, characterName, colorName, dieName, enemyName, floorDescription, floorName } from './names';
+import { tRich } from './rich';
 import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PaintDrop } from './PaintDrop';
 import { FrameGems } from './components';
@@ -42,11 +45,11 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
   return (
     <main className="screen character-select" aria-labelledby="character-select-title">
       <header className="character-head">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
+        <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
           ←
         </button>
-        <h2 id="character-select-title">New run</h2>
-        <span className="essence-balance" aria-label={`Essence: ${meta.essence}`}>
+        <h2 id="character-select-title">{t('newRun.title')}</h2>
+        <span className="essence-balance" aria-label={t('ui.essence', { amount: meta.essence })}>
           {formatEssence(meta.essence)}
         </span>
       </header>
@@ -57,17 +60,23 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
 
       {locked > 0 && (
         <p className="carousel-vault muted small">
-          {locked} more {locked === 1 ? 'character' : 'characters'} to unlock with Essence in the{' '}
-          <button type="button" className="link-btn" onClick={onOpenVault}>
-            Vault
-          </button>
-          .
+          {tRich(
+            'newRun.moreToUnlock',
+            {
+              vault: (
+                <button type="button" className="link-btn" onClick={onOpenVault}>
+                  {t('newRun.vault')}
+                </button>
+              ),
+            },
+            { count: locked },
+          )}
         </p>
       )}
 
       <footer className="character-footer">
         <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
-          Start {FLOORS[meta.selectedFloor].name} as {selected.name}
+          {t('newRun.start', { floor: floorName(meta.selectedFloor), character: characterName(selected.id) })}
         </button>
       </footer>
     </main>
@@ -101,11 +110,11 @@ function HeroCarousel({
   const many = owned.length > 1;
   const hero = CHARACTERS[selected];
   return (
-    <section className="hero-carousel ornate-frame" aria-label="Character" aria-roledescription="carousel">
+    <section className="hero-carousel ornate-frame" aria-label={t('newRun.carousel')} aria-roledescription="carousel">
       <FrameGems />
       <div className="carousel-stage">
         {many && (
-          <button type="button" className="carousel-arrow" aria-label={`Previous character: ${CHARACTERS[prev].name}`} onClick={() => onSelect(prev)}>
+          <button type="button" className="carousel-arrow" aria-label={t('newRun.prev', { name: characterName(prev) })} onClick={() => onSelect(prev)}>
             <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
@@ -115,12 +124,12 @@ function HeroCarousel({
             <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 176 : 132} label="" />
           </div>
           <div className="character-name-row carousel-name-row">
-            <h3 className="carousel-name">{hero.name}</h3>
-            <span className="character-hp" aria-label={`Max HP ${hero.maxHp}`}>
+            <h3 className="carousel-name">{characterName(hero.id)}</h3>
+            <span className="character-hp" aria-label={t('newRun.maxHp', { hp: hero.maxHp })}>
               ❤ {hero.maxHp}
             </span>
           </div>
-          <CharacterFloorMedals clearedFloors={clears[hero.id] ?? []} characterName={hero.name} size={big ? 30 : 20} />
+          <CharacterFloorMedals clearedFloors={clears[hero.id] ?? []} characterName={characterName(hero.id)} size={big ? 30 : 20} />
           {many && (
             <p className="carousel-count muted small" aria-hidden="true">
               {index + 1} / {owned.length}
@@ -129,17 +138,17 @@ function HeroCarousel({
         </div>
         {many && <SideHero character={CHARACTERS[next]} side="next" onClick={() => onSelect(next)} />}
         {many && (
-          <button type="button" className="carousel-arrow carousel-arrow-next" aria-label={`Next character: ${CHARACTERS[next].name}`} onClick={() => onSelect(next)}>
+          <button type="button" className="carousel-arrow carousel-arrow-next" aria-label={t('newRun.next', { name: characterName(next) })} onClick={() => onSelect(next)}>
             <span className="carousel-arrow-icon" aria-hidden="true" />
           </button>
         )}
       </div>
       <div className="carousel-details">
-        <p className="character-desc muted">{hero.description}</p>
-        <ul className="character-dice carousel-dice" aria-label="Starting dice">
+        <p className="character-desc muted">{characterDescription(hero.id)}</p>
+        <ul className="character-dice carousel-dice" aria-label={t('newRun.startingDice')}>
           {hero.dice.map((die, i) => (
             <li key={i} className="character-die">
-              <span className="die-name">{die.name}</span>
+              <span className="die-name">{dieName(die)}</span>
               <DieFaces die={die} />
             </li>
           ))}
@@ -154,7 +163,7 @@ function SideHero({ character, side, onClick }: { character: CharacterDef; side:
   return (
     <button type="button" className={`carousel-side ${side}`} tabIndex={-1} aria-hidden="true" onClick={onClick}>
       <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
-      <span className="carousel-side-name">{character.name}</span>
+      <span className="carousel-side-name">{characterName(character.id)}</span>
     </button>
   );
 }
@@ -170,13 +179,13 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
   return (
     <section className="floor-picker" aria-labelledby="floor-picker-title">
       <h3 id="floor-picker-title" className="subhead tier-title">
-        Floor
+        {t('floorPick.title')}
       </h3>
-      <div className="floor-buttons" role="group" aria-label="Floor">
+      <div className="floor-buttons" role="group" aria-label={t('floorPick.title')}>
         {FLOOR_ORDER.map((id) => {
           const open = isFloorUnlocked(meta, id);
           const done = id <= meta.highestFloorCleared;
-          const label = `Floor ${id}${done ? ', cleared' : ''}${open ? '' : `, locked: clear Floor ${id - 1} to open`}`;
+          const label = t(!open ? 'floorPick.locked' : done ? 'floorPick.cleared' : 'floorPick.open', { floor: id, previous: id - 1 });
           return (
             <button
               key={id}
@@ -197,19 +206,20 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
       </div>
       <div className="floor-detail">
         <p className="floor-detail-title">
-          <strong>{floor.name}</strong>
-          {cleared && <span className="floor-cleared-tag">Cleared</span>}
+          <strong>{floorName(floor.id)}</strong>
+          {cleared && <span className="floor-cleared-tag">{t('floorPick.clearedTag')}</span>}
         </p>
-        <p className="muted small">{floor.description}</p>
+        <p className="muted small">{floorDescription(floor.id)}</p>
         <ul className="floor-stats">
           <li>
-            Enemies: HP {formatMultiplier(floor.enemyHpScale)}, attacks, Block, Poison, and heals{' '}
-            {formatMultiplier(floor.enemyPowerScale)}
+            {t('floorPick.enemies', { hp: formatMultiplier(floor.enemyHpScale), power: formatMultiplier(floor.enemyPowerScale) })}
           </li>
           <li>
-            Essence <strong className="floor-essence">{formatMultiplier(floor.essenceMultiplier)}</strong>
+            {tRich('floorPick.essence', {
+              multiplier: <strong className="floor-essence">{formatMultiplier(floor.essenceMultiplier)}</strong>,
+            })}
           </li>
-          <li>Boss: {floorBoss(floor.id).name}</li>
+          <li>{t('floorPick.boss', { name: enemyName(floorBoss(floor.id)) })}</li>
         </ul>
         <p className={`floor-unlock${cleared ? ' done' : ''}`}>
           {floor.unlocksColor && <PaintDrop color={floor.unlocksColor} size={20} />}
@@ -224,7 +234,8 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
 function firstClearText(id: FloorId, cleared: boolean): string {
   const next = FLOOR_ORDER.find((f) => f === id + 1);
   const color = FLOORS[id].unlocksColor;
-  const parts = [next && `Floor ${next}`, color && `${COLOR_LABEL[color]} paint`].filter(Boolean).join(' and ');
-  if (cleared) return parts ? `Cleared: ${parts} unlocked` : 'Cleared: you topped the tower';
-  return parts ? `First clear unlocks ${parts}` : 'The top of the tower';
+  const params = { next: next ?? 0, color: color ? colorName(color) : '' };
+  const which = next && color ? 'Both' : next ? 'Floor' : color ? 'Paint' : null;
+  if (cleared) return which ? tId(`floorPick.cleared${which}`, params) : t('floorPick.clearedTop');
+  return which ? tId(`floorPick.unlocks${which}`, params) : t('floorPick.top');
 }

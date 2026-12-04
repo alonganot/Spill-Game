@@ -1,11 +1,11 @@
 import { FLOOR_ORDER, type FloorId } from '../data/floors';
 import { MEDAL_PALETTES, MEDAL_SOCKET_PALETTE, MEDAL_SPRITE, type MedalFrame, type SpriteSheet } from '../data/sprites';
+import { t, tId } from '../i18n';
 import { medalSummary } from './format';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 
 const NUMERALS: Readonly<Record<FloorId, string>> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
-const MEDAL_NAMES: Readonly<Record<FloorId, string>> = { 1: 'Bronze', 2: 'Silver', 3: 'Gold', 4: 'Cosmic Emerald', 5: 'Prismatic' };
 
 /** Each Floor's medal recolored once, plus the shared empty socket. */
 const MEDALS: Readonly<Record<FloorId, SpriteSheet<MedalFrame>>> = {
@@ -40,7 +40,7 @@ export function CharacterFloorMedals({ clearedFloors, characterName, size = 20 }
       <ul className="floor-medals" aria-hidden="true">
         {FLOOR_ORDER.map((floor) => {
           const cleared = won.includes(floor);
-          const text = cleared ? `Cleared Floor ${floor} with ${characterName}` : `Floor ${floor} not yet cleared with ${characterName}`;
+          const text = t(cleared ? 'medal.tipCleared' : 'medal.tipNotCleared', { floor, name: characterName });
           return (
             <li key={floor} className={`floor-medal tier-${floor}${cleared ? ' cleared' : ''}`}>
               <Tip text={text}>
@@ -84,12 +84,10 @@ export function MedalAward({ floor, characterName, isNew }: MedalAwardProps) {
       </span>
       <div className="medal-award-text">
         <p className="medal-award-title">
-          {MEDAL_NAMES[floor]} medal {isNew ? 'earned!' : 'already earned'}
-          {isNew && <span className="medal-award-new">New</span>}
+          {t(isNew ? 'medal.earned' : 'medal.alreadyEarned', { medal: tId(`medal.${floor}`) })}
+          {isNew && <span className="medal-award-new">{t('medal.new')}</span>}
         </p>
-        <p className="muted small">
-          Floor {floor} cleared with {characterName}
-        </p>
+        <p className="muted small">{t('medal.clearedWith', { floor, name: characterName })}</p>
       </div>
     </div>
   );

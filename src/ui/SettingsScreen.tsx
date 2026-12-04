@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { MUSIC_CREDITS, creditLines } from '../audio/credits';
+import { LOCALES, isLocale, t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
+import { applyLocale, systemLocale, useLocaleFailure } from './useLocale';
 import { DevTools } from './DevTools';
 import { SeedLine } from './SeedLine';
 import { parseSeed } from './seed';
@@ -76,50 +78,52 @@ export function SettingsScreen({
     <div className="overlay settings-overlay">
       <section className="settings" ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="settings-head">
-          <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
+          <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
             ←
           </button>
-          <h2 id={titleId}>{inRun ? 'Paused' : 'Settings'}</h2>
+          <h2 id={titleId}>{inRun ? t('settings.paused') : t('settings.title')}</h2>
+          <LanguagePick />
         </header>
+        <LanguageFailure />
 
         <div className="settings-grid">
           {inRun && (
             <div className="settings-group">
               <button type="button" className="btn btn-primary" onClick={onBack}>
-                Resume run
+                {t('settings.resume')}
               </button>
               <button type="button" className="btn btn-menu" onClick={onMainMenu}>
-                Main menu
+                {t('settings.mainMenu')}
               </button>
             </div>
           )}
 
           {run && (
             <div className="settings-group">
-              <h3 className="subhead">Current run</h3>
+              <h3 className="subhead">{t('settings.currentRun')}</h3>
               <SeedLine seed={run.seed} seeded={run.seeded} />
               <div className="settings-row">
                 <button type="button" className="btn btn-menu" onClick={() => setPending({ kind: 'restart' })}>
-                  Restart run
+                  {t('settings.restartRun')}
                 </button>
                 <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => setPending({ kind: 'abandon' })}>
-                  Abandon run
+                  {t('settings.abandonRun')}
                 </button>
               </div>
             </div>
           )}
 
           <div className="settings-group">
-            <h3 className="subhead">How to play</h3>
+            <h3 className="subhead">{t('settings.howToPlay')}</h3>
             <button type="button" className="btn btn-menu" onClick={onTutorial}>
-              Replay tutorial
+              {t('settings.replayTutorial')}
             </button>
-            <p className="muted settings-hint">A short practice fight. It never touches your run or your Essence.</p>
+            <p className="muted settings-hint">{t('settings.tutorialHint')}</p>
           </div>
 
           <div className="settings-group">
-            <h3 className="subhead">Spells</h3>
-            <div className="settings-row" role="group" aria-label="Casting">
+            <h3 className="subhead">{t('settings.spells')}</h3>
+            <div className="settings-row" role="group" aria-label={t('settings.casting')}>
               {([false, true] as const).map((auto) => (
                 <button
                   key={String(auto)}
@@ -128,16 +132,16 @@ export function SettingsScreen({
                   aria-pressed={autoCast === auto}
                   onClick={() => updateSettings({ autoCast: auto })}
                 >
-                  {auto ? 'Auto-cast' : 'Cast button'}
+                  {auto ? t('settings.autoCast') : t('settings.castButton')}
                 </button>
               ))}
             </div>
-            <p className="muted settings-hint">Auto-cast casts a spell on your target as soon as its slots are full.</p>
+            <p className="muted settings-hint">{t('settings.autoCastHint')}</p>
           </div>
 
           <div className="settings-group">
-            <h3 className="subhead">Sound</h3>
-            <div className="settings-row" role="group" aria-label="Sound">
+            <h3 className="subhead">{t('settings.sound')}</h3>
+            <div className="settings-row" role="group" aria-label={t('settings.sound')}>
               {([false, true] as const).map((muted) => (
                 <button
                   key={String(muted)}
@@ -146,23 +150,23 @@ export function SettingsScreen({
                   aria-pressed={settings.muted === muted}
                   onClick={() => updateSettings({ muted })}
                 >
-                  {muted ? 'Sound off' : 'Sound on'}
+                  {muted ? t('settings.soundOff') : t('settings.soundOn')}
                 </button>
               ))}
             </div>
-            <VolumeSlider label="Master" field="masterVolume" value={settings.masterVolume} disabled={settings.muted} />
-            <VolumeSlider label="Music" field="musicVolume" value={settings.musicVolume} disabled={settings.muted} />
-            <VolumeSlider label="Effects" field="sfxVolume" value={settings.sfxVolume} disabled={settings.muted} />
+            <VolumeSlider label={t('settings.master')} field="masterVolume" value={settings.masterVolume} disabled={settings.muted} />
+            <VolumeSlider label={t('settings.music')} field="musicVolume" value={settings.musicVolume} disabled={settings.muted} />
+            <VolumeSlider label={t('settings.effects')} field="sfxVolume" value={settings.sfxVolume} disabled={settings.muted} />
             <p className="muted settings-hint">
-              Sound effects are made for Spill.
+              {t('settings.sfxCredit')}
               {creditLines(MUSIC_CREDITS).map((line) => ` ${line}`)}
             </p>
           </div>
 
           {display && (
             <div className="settings-group">
-              <h3 className="subhead">Display</h3>
-              <div className="settings-row" role="group" aria-label="Display mode">
+              <h3 className="subhead">{t('settings.display')}</h3>
+              <div className="settings-row" role="group" aria-label={t('settings.displayMode')}>
                 {([false, true] as const).map((full) => (
                   <button
                     key={String(full)}
@@ -171,52 +175,51 @@ export function SettingsScreen({
                     aria-pressed={display.fullscreen === full}
                     onClick={() => display.setFullScreen(full)}
                   >
-                    {full ? 'Fullscreen' : 'Windowed'}
+                    {full ? t('settings.fullscreen') : t('settings.windowed')}
                   </button>
                 ))}
               </div>
-              <p className="muted settings-hint">F11 also switches.</p>
+              <p className="muted settings-hint">{t('settings.f11')}</p>
             </div>
           )}
 
-          <form
-            className="settings-group"
-            onSubmit={(e) => {
-              e.preventDefault();
-              startSeeded();
-            }}
-          >
-            <label className="subhead" htmlFor={seedInputId}>
-              Start a seeded run
-            </label>
-            <p className="muted settings-hint">
-              The same seed gives the same fights, dice, rewards, and shop, so you can replay or share a run. Seeded runs are
-              played on Floor 1 with Red, Blue, and Green paint (as your selected character), and earn no Essence or Floor
-              progress.
-            </p>
-            <div className="seed-entry">
-              <input
-                id={seedInputId}
-                className="seed-input"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={9}
-                placeholder="e.g. 12345"
-                value={seedText}
-                onChange={(e) => setSeedText(e.target.value)}
-                aria-invalid={seedText.trim() !== '' && typedSeed === null}
-              />
-              <button type="submit" className="btn btn-primary seed-start" disabled={typedSeed === null}>
-                Start
-              </button>
-            </div>
-            {seedText.trim() !== '' && typedSeed === null && (
-              <p className="seed-error" role="alert">
-                Use digits only, up to 9.
-              </p>
-            )}
-          </form>
+          {/* A seeded run is started from the menus, not in the middle of a run. */}
+          {!inRun && (
+            <form
+              className="settings-group"
+              onSubmit={(e) => {
+                e.preventDefault();
+                startSeeded();
+              }}
+            >
+              <label className="subhead" htmlFor={seedInputId}>
+                {t('settings.seededRun')}
+              </label>
+              <p className="muted settings-hint">{t('settings.seedHint')}</p>
+              <div className="seed-entry">
+                <input
+                  id={seedInputId}
+                  className="seed-input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={9}
+                  placeholder={t('settings.seedPlaceholder')}
+                  value={seedText}
+                  onChange={(e) => setSeedText(e.target.value)}
+                  aria-invalid={seedText.trim() !== '' && typedSeed === null}
+                />
+                <button type="submit" className="btn btn-primary seed-start" disabled={typedSeed === null}>
+                  {t('settings.start')}
+                </button>
+              </div>
+              {seedText.trim() !== '' && typedSeed === null && (
+                <p className="seed-error" role="alert">
+                  {t('settings.seedError')}
+                </p>
+              )}
+            </form>
+          )}
         </div>
 
         {import.meta.env.DEV && <DevTools />}
@@ -224,21 +227,65 @@ export function SettingsScreen({
 
       {pending && (
         <ConfirmDialog
-          title={pending.kind === 'restart' ? 'Restart this run?' : 'Abandon this run?'}
+          title={pending.kind === 'restart' ? t('settings.restartTitle') : t('settings.abandonTitle')}
           body={
             pending.kind === 'restart'
-              ? `You go back to fight 1 on seed ${run?.seed ?? ''}, with your starting dice, HP, and gold.`
+              ? t('settings.restartBody', { seed: run?.seed ?? '' })
               : pending.kind === 'abandon'
-                ? "The run ends and can't be continued."
-                : `The run in progress ends, and a new run starts on seed ${pending.seed}.`
+                ? t('settings.abandonBody')
+                : t('settings.seededBody', { seed: pending.seed })
           }
-          confirmLabel={pending.kind === 'restart' ? 'Restart' : pending.kind === 'abandon' ? 'Abandon' : 'Start'}
+          confirmLabel={
+            pending.kind === 'restart' ? t('settings.restart') : pending.kind === 'abandon' ? t('settings.abandon') : t('settings.start')
+          }
           danger
           onConfirm={confirmPending}
           onCancel={() => setPending(null)}
         />
       )}
     </div>
+  );
+}
+
+/**
+ * The language dropdown in the Settings header: "System" (the computer's language, when the game
+ * has it) or one language, each named in its own script. It applies at once, mid-run included.
+ */
+function LanguagePick() {
+  const { language } = useSettings();
+  const system = LOCALES.find((l) => l.id === systemLocale())?.name ?? '';
+  return (
+    <label className="language-pick" title={t('settings.languageHint')}>
+      <span aria-hidden="true">🌐</span>
+      <select
+        className="language-select"
+        aria-label={t('settings.language')}
+        value={language ?? 'system'}
+        onChange={(e) => updateSettings({ language: isLocale(e.target.value) ? e.target.value : null })}
+      >
+        <option value="system">{t('settings.system', { language: system })}</option>
+        {LOCALES.map(({ id, name }) => (
+          <option key={id} value={id} lang={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Shown only when a language's text failed to load: the game stays in the language it was in. */
+function LanguageFailure() {
+  const { language } = useSettings();
+  const failed = useLocaleFailure();
+  if (failed === null) return null;
+  return (
+    <p className="seed-error language-failure" role="alert">
+      {t('settings.languageFailed', { language: LOCALES.find((l) => l.id === failed)?.name ?? failed })}{' '}
+      <button type="button" className="link-btn" onClick={() => applyLocale(language)}>
+        {t('update.retry')}
+      </button>
+    </p>
   );
 }
 

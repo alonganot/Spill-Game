@@ -20,6 +20,20 @@
   unicode-range: U+0030-0039;
 }
 
+/* Simplified Chinese: Fusion Pixel Font (OFL), cut down to the characters the zh-Hans catalog
+   uses (`npm run font:subset`). Only the Chinese stacks below name it, so other languages never
+   download it. */
+@font-face {
+  font-family: 'Fusion Pixel ZH';
+  src: url('../assets/fonts/fusion-pixel-zh-hans.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root:lang(zh-Hans) {
+  --font-pixel: 'Spill Digits', 'Pixelify Sans Variable', 'Fusion Pixel ZH', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Fusion Pixel ZH', sans-serif;
+}
+
 :root {
   color-scheme: dark;
   font-family: var(--font-body);

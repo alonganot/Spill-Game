@@ -5,7 +5,9 @@ import type { ProgressionSummary } from '../engine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
+import { formatNumber, t } from '../i18n';
 import { formatEssence } from './format';
+import { tRich } from './rich';
 import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
 import { useDesktop } from './useMediaQuery';
@@ -34,7 +36,7 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // The balance for the Vault button's spoken name and tooltip: the number without the ✦
   // glyph, which some screen readers read as "four pointed star".
-  const essenceLabel = essence.toLocaleString('en-US');
+  const essenceLabel = formatNumber(essence);
   // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
   const scale = useDesktop() ? 2 : 1;
   // Only the Windows app can close itself; a browser tab can't, so there's no Quit there.
@@ -46,7 +48,7 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
       <h1 className="title-logo">
         <PixelSprite sprite={TITLE_SPRITE} frame="logo" size={270 * scale} label="Spill" />
       </h1>
-      <p className="title-tagline muted">Roll paint. Mix colors. Spill it on monsters.</p>
+      <p className="title-tagline muted">{t('menu.tagline')}</p>
 
       <div className="title-scene" aria-hidden="true">
         <div className="bob bob-slow">
@@ -61,10 +63,10 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
 
       <UpdateNotice />
 
-      <nav className="menu-buttons" aria-label="Main menu">
+      <nav className="menu-buttons" aria-label={t('menu.nav')}>
         {canContinue && (
           <button type="button" className="btn btn-primary" onClick={onContinue}>
-            Continue
+            {t('menu.continue')}
           </button>
         )}
         <button
@@ -72,23 +74,23 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
           className={`btn ${canContinue ? 'btn-menu' : 'btn-primary'}`}
           onClick={() => (canContinue ? setConfirmingNewRun(true) : onNewRun())}
         >
-          New run
+          {t('menu.newRun')}
         </button>
         <button
           type="button"
           className="btn btn-menu menu-btn-vault"
-          aria-label={`Vault, ${essenceLabel} Essence`}
-          title={`${essenceLabel} Essence`}
+          aria-label={t('menu.vaultLabel', { essence: essenceLabel })}
+          title={t('menu.essenceTitle', { essence: essenceLabel })}
           onClick={onVault}
         >
-          Vault <span className="menu-btn-note">{formatEssence(essence)}</span>
+          {t('menu.vault')} <span className="menu-btn-note">{formatEssence(essence)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
-          Settings
+          {t('menu.settings')}
         </button>
         {quit && (
           <button type="button" className="btn btn-menu" onClick={quit}>
-            Quit
+            {t('menu.quit')}
           </button>
         )}
       </nav>
@@ -102,9 +104,9 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
 
       {confirmingNewRun && (
         <ConfirmDialog
-          title="Abandon this run?"
-          body="Starting a new run ends the one in progress once you pick a character. It can't be continued afterwards."
-          confirmLabel="New run"
+          title={t('menu.abandonTitle')}
+          body={t('menu.abandonBody')}
+          confirmLabel={t('menu.newRun')}
           danger
           onConfirm={() => {
             setConfirmingNewRun(false);
@@ -121,10 +123,10 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
 function progressBreakdown({ breakdown }: ProgressionSummary): string {
   const { floors, characters, dice, medals } = breakdown;
   return [
-    `Floors cleared ${floors.done}/${floors.total}`,
-    `Characters unlocked ${characters.done}/${characters.total}`,
-    `Dice unlocked ${dice.done}/${dice.total}`,
-    `Medals earned ${medals.done}/${medals.total}`,
+    t('menu.progressFloors', { ...floors }),
+    t('menu.progressCharacters', { ...characters }),
+    t('menu.progressDice', { ...dice }),
+    t('menu.progressMedals', { ...medals }),
   ].join(' · ');
 }
 
@@ -138,15 +140,19 @@ function ProgressTrack({ progress }: { progress: ProgressionSummary }) {
     <Tip text={progressBreakdown(progress)} className="progress-track-tip" focusable>
       <span className="progress-track">
         <span className="progress-label">
-          Completion <strong>{percentage}%</strong>{' '}
-          <span className="progress-count">
-            ({completedCount}/{totalCount})
-          </span>
+          {tRich('menu.completionLine', {
+            percent: <strong>{percentage}%</strong>,
+            count: (
+              <span className="progress-count">
+                ({completedCount}/{totalCount})
+              </span>
+            ),
+          })}
         </span>
         <span
           className={`progress-bar${percentage === 100 ? ' complete' : ''}`}
           role="progressbar"
-          aria-label="Completion"
+          aria-label={t('menu.completion')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percentage}

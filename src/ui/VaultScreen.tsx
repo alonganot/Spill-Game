@@ -6,7 +6,9 @@ import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type Vaul
 import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DiceEditor';
 import { CharacterFloorMedals } from './FloorMedals';
+import { t, tId } from '../i18n';
 import { dieTip, formatEssence } from './format';
+import { characterDescription, characterName, dieName } from './names';
 import { canBuyCharacter, canBuyDie, isDieUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
@@ -24,15 +26,14 @@ interface VaultScreenProps {
 const TIERS: readonly CharacterTier[] = [0, 1, 2];
 
 function tierTitle(tier: CharacterTier): string {
-  return tier === 0 ? 'Starter' : `Tier ${tier}`;
+  return tier === 0 ? t('vault.starter') : t('vault.tier', { tier });
 }
 
-/** Something waiting for the unlock confirm: its name and cost, and what confirming does. */
+/** Something waiting for the unlock confirm: what it is, its name and cost, and what confirming does. */
 interface Pending {
+  kind: 'character' | 'die';
   name: string;
   cost: number;
-  /** An extra line after the cost, if any. */
-  note?: string;
   unlock: () => void;
 }
 
@@ -47,18 +48,18 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
   return (
     <main className="screen character-select vault" aria-labelledby="vault-title">
       <header className="character-head">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>
+        <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
           ←
         </button>
-        <h2 id="vault-title">Vault</h2>
-        <span className="essence-balance" aria-label={`Essence: ${meta.essence}`}>
+        <h2 id="vault-title">{t('vault.title')}</h2>
+        <span className="essence-balance" aria-label={t('ui.essence', { amount: meta.essence })}>
           {formatEssence(meta.essence)}
         </span>
       </header>
 
       <section className="vault-section" aria-labelledby="vault-characters">
         <h3 id="vault-characters" className="vault-title">
-          Characters
+          {t('vault.characters')}
         </h3>
         {TIERS.map((tier) => (
           <section key={tier} className="character-tier" aria-label={tierTitle(tier)}>
@@ -76,7 +77,8 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
                     affordable={meta.essence >= CHARACTERS[id].unlockCost}
                     onUnlock={() =>
                       setPending({
-                        name: CHARACTERS[id].name,
+                        kind: 'character',
+                        name: characterName(id),
                         cost: CHARACTERS[id].unlockCost,
                         unlock: () => onUnlockCharacter(id),
                       })
@@ -91,13 +93,13 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
 
       <section className="vault-section" aria-labelledby="vault-dice">
         <h3 id="vault-dice" className="vault-title">
-          Dice
+          {t('vault.dice')}
         </h3>
         <p className="muted small vault-note">
-          Dice with mixed paint on their faces. An unlocked die can show up in the shop's Dice for sale in your later runs.
+          {t('vault.diceNote')}
         </p>
         <VaultRow
-          label="Dice"
+          label={t('vault.dice')}
           className="vault-dice"
           items={VAULT_DIE_ORDER.map((id) => ({
             key: id,
@@ -109,9 +111,9 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
                 affordable={meta.essence >= VAULT_DICE[id].unlockCost}
                 onUnlock={() =>
                   setPending({
-                    name: `the ${VAULT_DICE[id].die.name} Die`,
+                    kind: 'die',
+                    name: dieName(VAULT_DICE[id].die),
                     cost: VAULT_DICE[id].unlockCost,
-                    note: 'It can show up in the shop from your next run.',
                     unlock: () => onUnlockDie(id),
                   })
                 }
@@ -123,11 +125,11 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
 
       {pending && (
         <ConfirmDialog
-          title={`Unlock ${pending.name}?`}
-          body={[`You will have ${formatEssence(meta.essence - pending.cost)} remaining.`, 'Unlocks are permanent.', pending.note]
-            .filter(Boolean)
-            .join(' ')}
-          confirmLabel={`Unlock · ${formatEssence(pending.cost)}`}
+          title={t(pending.kind === 'die' ? 'vault.unlockDie' : 'vault.unlockCharacter', { name: pending.name })}
+          body={t(pending.kind === 'die' ? 'vault.unlockDieBody' : 'vault.unlockBody', {
+            essence: formatEssence(meta.essence - pending.cost),
+          })}
+          confirmLabel={t('vault.unlockButton', { essence: formatEssence(pending.cost) })}
           onConfirm={() => {
             pending.unlock();
             setPending(null);
@@ -159,7 +161,7 @@ function VaultRow({ label, items, className = '' }: { label: string; items: read
   return (
     <div className={`vault-row${paged ? ' paged' : ''}`}>
       {paged && (
-        <button type="button" className="carousel-arrow vault-row-arrow" aria-label={`Previous in ${label}`} onClick={() => move(-1)}>
+        <button type="button" className="carousel-arrow vault-row-arrow" aria-label={t('vault.prevIn', { row: label })} onClick={() => move(-1)}>
           <span className="carousel-arrow-icon" aria-hidden="true" />
         </button>
       )}
@@ -169,7 +171,7 @@ function VaultRow({ label, items, className = '' }: { label: string; items: read
         ))}
       </ul>
       {paged && (
-        <button type="button" className="carousel-arrow carousel-arrow-next vault-row-arrow" aria-label={`Next in ${label}`} onClick={() => move(1)}>
+        <button type="button" className="carousel-arrow carousel-arrow-next vault-row-arrow" aria-label={t('vault.nextIn', { row: label })} onClick={() => move(1)}>
           <span className="carousel-arrow-icon" aria-hidden="true" />
         </button>
       )}
@@ -192,14 +194,14 @@ function UnlockAction(props: {
   onUnlock: () => void;
 }) {
   const { unlocked, cost, affordable, gateFloor, onUnlock } = props;
-  if (unlocked) return <span className="character-selected-tag">Unlocked</span>;
+  if (unlocked) return <span className="character-selected-tag">{t('vault.unlocked')}</span>;
   return (
     <button type="button" className="btn btn-buy" disabled={!affordable || gateFloor !== undefined} onClick={onUnlock}>
-      Unlock · {formatEssence(cost)}
+      {t('vault.unlockButton', { essence: formatEssence(cost) })}
       {gateFloor !== undefined ? (
-        <span className="buy-reason">Unlocks after clearing Floor {gateFloor}</span>
+        <span className="buy-reason">{t('vault.unlocksAfter', { floor: gateFloor })}</span>
       ) : (
-        !affordable && <span className="buy-reason">Not enough Essence</span>
+        !affordable && <span className="buy-reason">{t('vault.notEnoughEssence')}</span>
       )}
     </button>
   );
@@ -220,24 +222,24 @@ function CharacterCard({ character, unlocked, clearedFloors, buyable, affordable
   return (
     <article
       className={`character-card${unlocked ? '' : ' locked'}`}
-      aria-label={`${character.name}${unlocked ? ', unlocked' : ', locked'}`}
+      aria-label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name: characterName(character.id) })}
     >
       <div className="character-sprite" aria-hidden="true">
         <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
       </div>
       <div className="character-info">
         <div className="character-name-row">
-          <h5 className="character-name">{character.name}</h5>
-          <span className="character-hp" aria-label={`Max HP ${character.maxHp}`}>
+          <h5 className="character-name">{characterName(character.id)}</h5>
+          <span className="character-hp" aria-label={t('newRun.maxHp', { hp: character.maxHp })}>
             ❤ {character.maxHp}
           </span>
         </div>
-        <CharacterFloorMedals clearedFloors={clearedFloors} characterName={character.name} />
-        <p className="character-desc muted">{character.description}</p>
-        <ul className="character-dice" aria-label="Starting dice">
+        <CharacterFloorMedals clearedFloors={clearedFloors} characterName={characterName(character.id)} />
+        <p className="character-desc muted">{characterDescription(character.id)}</p>
+        <ul className="character-dice" aria-label={t('newRun.startingDice')}>
           {character.dice.map((die, i) => (
             <li key={i} className="character-die">
-              <span className="die-name">{die.name}</span>
+              <span className="die-name">{dieName(die)}</span>
               <DieFaces die={die} />
             </li>
           ))}
@@ -270,21 +272,21 @@ function VaultDieCard({ def, unlocked, buyable, affordable, onUnlock }: VaultDie
   return (
     <article
       className={`character-card vault-die-card${unlocked ? '' : ' locked'}`}
-      aria-label={`${die.name} Die${unlocked ? ', unlocked' : ', locked'}`}
+      aria-label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name: t('vault.dieName', { name: dieName(die) }) })}
     >
       <div className="character-info">
         <div className="character-name-row">
-          <h5 className="character-name">{die.name} Die</h5>
-          <span className="vault-die-price" aria-label={`Shop price ${def.price} gold`}>
-            🪙 {def.price}g in shop
+          <h5 className="character-name">{t('vault.dieName', { name: dieName(die) })}</h5>
+          <span className="vault-die-price" aria-label={t('vault.shopPriceLabel', { price: def.price })}>
+            🪙 {t('vault.shopPrice', { price: def.price })}
           </span>
         </div>
-        <Tip text={dieTip(die.name, die.faces)} focusable>
+        <Tip text={dieTip(dieName(die), die.faces)} focusable>
           <span className="vault-die-faces">
             <DieFaces die={die} />
           </span>
         </Tip>
-        <p className="character-desc muted">{def.description}</p>
+        <p className="character-desc muted">{tId(`die.${die.id}.description`)}</p>
         <div className="character-action">
           <UnlockAction
             unlocked={unlocked}

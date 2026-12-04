@@ -8,7 +8,7 @@ describe('clickSfx', () => {
   });
 
   it('plays Back for back buttons', () => {
-    expect(clickSfx({ disabled: false, ariaLabel: 'Back' })).toBe('back');
+    expect(clickSfx({ disabled: false, text: '←' })).toBe('back');
     expect(clickSfx({ disabled: false, text: ' ← Back' })).toBe('back');
   });
 

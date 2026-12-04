@@ -12,8 +12,6 @@ export type LockedColor = 'white' | 'black' | 'gold';
 
 export interface FloorDef {
   id: FloorId;
-  name: string;
-  description: string;
   /** Enemy max HP multiplier (on top of Act 3's own toughening). */
   enemyHpScale: number;
   /** Enemy attack, Block, and Poison multiplier. */
@@ -27,16 +25,12 @@ export interface FloorDef {
 export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   1: {
     id: 1,
-    name: 'Floor 1',
-    description: 'The workshop floor. Red, Blue, and Green paint.',
     enemyHpScale: 1,
     enemyPowerScale: 1,
     essenceMultiplier: 1,
   },
   2: {
     id: 2,
-    name: 'Floor 2',
-    description: 'Tougher foes. Clear it to unlock White paint.',
     enemyHpScale: 1.05,
     enemyPowerScale: 1.05,
     essenceMultiplier: 1.25,
@@ -44,8 +38,6 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   },
   3: {
     id: 3,
-    name: 'Floor 3',
-    description: 'Harder still. Clear it to unlock Black paint.',
     enemyHpScale: 1.06,
     enemyPowerScale: 1.06,
     essenceMultiplier: 1.5,
@@ -53,8 +45,6 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   },
   4: {
     id: 4,
-    name: 'Floor 4',
-    description: 'Near the top. Clear it to unlock Gold paint.',
     enemyHpScale: 1.16,
     enemyPowerScale: 1.14,
     essenceMultiplier: 1.75,
@@ -62,8 +52,6 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   },
   5: {
     id: 5,
-    name: 'Floor 5',
-    description: 'The top of the tower.',
     enemyHpScale: 1.18,
     enemyPowerScale: 1.15,
     essenceMultiplier: 2,

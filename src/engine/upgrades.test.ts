@@ -8,7 +8,7 @@ import { DUMMY, noopRng, sequenceRng, testConfig } from './testUtils';
 import { drawDistinct, targetedUpgradePrice, upgradableSpells, upgradeAttack } from './upgrades';
 import type { BattleConfig, BattleState, EnemyDefinition, Rng, RunAction, RunConfig, RunState } from './types';
 
-const weak = (id: string): EnemyDefinition => ({ id, name: id, maxHp: 5, intents: [{ type: 'attack', amount: 1 }] });
+const weak = (id: string): EnemyDefinition => ({ id, maxHp: 5, intents: [{ type: 'attack', amount: 1 }] });
 
 /** The real spells and economy, with three short fights. */
 const config: RunConfig = {
@@ -56,7 +56,7 @@ describe('upgradeAttack', () => {
   it('names the + form, keeps the cost, and keeps the base effects for display', () => {
     const inferno = STARTING_ATTACKS.find((a) => a.id === 'inferno')!;
     const plus = upgradeAttack(inferno);
-    expect(plus).toMatchObject({ id: 'inferno', name: 'Inferno+', cost: inferno.cost, upgraded: true });
+    expect(plus).toMatchObject({ id: 'inferno', cost: inferno.cost, upgraded: true });
     expect(plus.effects).toEqual(inferno.upgrade!.effects);
     expect(plus.baseEffects).toEqual(inferno.effects);
     expect(upgradeAttack(plus)).toBe(plus);
@@ -81,7 +81,7 @@ describe('battles use upgraded spells', () => {
     expect(run.upgradedSpells).toEqual([]);
     const upgraded = { ...run, upgradedSpells: ['ember'] };
     const ember = battleConfigFor(upgraded, config).attacks.find((a) => a.id === 'ember')!;
-    expect(ember.name).toBe('Ember+');
+    expect(ember.upgraded).toBe(true);
     expect(ember.cost).toEqual({ red: 1 });
     const battle = {
       ...upgraded.battle!,

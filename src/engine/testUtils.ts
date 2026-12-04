@@ -9,12 +9,12 @@ export function sequenceRng(values: readonly number[]): Rng {
 
 /** A die that always rolls the given color. */
 export function fixedDie(color: Color): DieDefinition {
-  return { id: `fixed-${color}`, name: `Fixed ${color}`, faces: [color] };
+  return { id: `fixed-${color}`, faces: [color] };
 }
 
 export const noopRng: Rng = () => 0;
 
-export const DUMMY: EnemyDefinition = { id: 'dummy', name: 'Dummy', maxHp: 30, intents: [{ type: 'attack', amount: 6 }] };
+export const DUMMY: EnemyDefinition = { id: 'dummy', maxHp: 30, intents: [{ type: 'attack', amount: 6 }] };
 
 /** Small, readable config for tests. Numbers are independent of balance data. */
 export function testConfig(overrides: Partial<BattleConfig> = {}): BattleConfig {
@@ -24,14 +24,13 @@ export function testConfig(overrides: Partial<BattleConfig> = {}): BattleConfig 
     dice: [fixedDie('red'), fixedDie('blue'), fixedDie('green')],
     recipes: MIX_RECIPES,
     attacks: [
-      { id: 'hit', name: 'Hit', cost: { red: 1 }, effects: [{ type: 'damage', amount: 5 }] },
-      { id: 'guard', name: 'Guard', cost: { blue: 1 }, effects: [{ type: 'block', amount: 4 }] },
-      { id: 'venom', name: 'Venom', cost: { green: 1 }, effects: [{ type: 'poison', stacks: 3 }] },
-      { id: 'scorch', name: 'Scorch', cost: { red: 2 }, effects: [{ type: 'burn' }] },
-      { id: 'blast', name: 'Blast', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 8 }] },
+      { id: 'hit', cost: { red: 1 }, effects: [{ type: 'damage', amount: 5 }] },
+      { id: 'guard', cost: { blue: 1 }, effects: [{ type: 'block', amount: 4 }] },
+      { id: 'venom', cost: { green: 1 }, effects: [{ type: 'poison', stacks: 3 }] },
+      { id: 'scorch', cost: { red: 2 }, effects: [{ type: 'burn' }] },
+      { id: 'blast', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 8 }] },
       {
         id: 'combo',
-        name: 'Combo',
         cost: { purple: 1, cyan: 1, orange: 1 },
         effects: [{ type: 'damage', amount: 30 }],
       },

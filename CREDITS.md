@@ -19,3 +19,4 @@ All six tracks are the loop versions from **Buzzy Bits** by Dylann Taylor ([dyla
 
 ## Fonts
 - Pixelify Sans and Inter, via `@fontsource-variable` (SIL Open Font License 1.1).
+- **Fusion Pixel Font** by TakWolf ([github.com/TakWolf/fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font)), 12px proportional, release 2026.11.10, SIL Open Font License 1.1, for Simplified Chinese. The game ships a subset (`src/assets/fonts/fusion-pixel-zh-hans.woff2`, made by `npm run font:subset`) with the license beside it (`fusion-pixel-OFL.txt`).
