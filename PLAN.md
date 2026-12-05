@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, and the store assets are done; next are the optional Steam Deck check and the docs. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -190,8 +190,10 @@ Tasks, in order:
     - The game runs on a throwaway profile, so your saves are never touched. Each shot loads `docs/steam/saves/meta.json` and a seeded run save made by the game's own bot (seed 1000; a run replays from its seed and actions), then gets driven like a player. The screenshots are English only. Localized sets can come later if you want them.
   - **`trailer-plan.md`:** a ~55 s shot list (gameplay first, readable muted) built on the same saves, with beat timing against the `fight` and `boss` tracks and text cards in all five languages. Before the trailer is published, check that the music license covers promotional video.
   - **Check:** `scripts/steam-assets.test.ts` covers every capsule's size, at least five 1920×1080 screenshots, and each language's short description against Steam's 300-character limit.
-- [ ] Steam Deck check (optional): runs at 1280×800, touch works, controller limits noted.
-- [ ] **Docs:** `CLAUDE.md` (the Steam commands, `electron/steam.cjs`, the save mirror, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches).
+- ~~Steam Deck check~~: skipped, by your call. The game isn't checked on the Deck, so don't tick Deck support in Steamworks yet.
+- [x] **Docs:** `CLAUDE.md` has the Steam commands (`dist:steam`, `steam:vdf`, `store:art`, `store:screenshots`), `electron/steam.cjs`, the save mirror (`src/desktop/saves.ts`), `SPILL_FLAVOR` / `SPILL_USER_DATA`, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches, and `docs/steam/` as a source of truth. The README has the Steam build.
+- **Guide:** `docs/steam/README.md` explains all of the above in plain language, for reading again later.
+- **When the App ID arrives:** set `STEAM_APP_ID` in `electron/steam.cjs` (and `STEAM_DEPOT_ID` if the depot isn't App ID + 1). Then do a manual upload, the overlay check (Shift+Tab), and a two-PC Steam Cloud test.
 
 ### Milestone 16: Achievements
 Before Pets, because pets are unlocked from achievements.
