@@ -8,7 +8,11 @@
 # 3. The built commit is tagged vX.Y.Z. Tags are the source of truth for the version:
 #    package.json gets it only inside this job, so nothing is committed back to main.
 # 4. The licensed music is fetched from the private repo alonganot/Spill-Music (see below).
-# 5. electron-builder builds the NSIS installer and publishes it to the GitHub Release vX.Y.Z.
+# 5. electron-builder builds the NSIS installer and publishes it to the GitHub Release vX.Y.Z,
+#    unless the repo variable GITHUB_RELEASES is 'off' (the switch for Steam launch day).
+# 6. When the repo variable STEAM_UPLOAD is 'true', the same version is built for Steam and
+#    uploaded with steamcmd to the `beta` branch (docs/steam/uploading.md). Making it the
+#    default branch players get stays a click in Steamworks.
 name: Release
 
 on:
@@ -77,7 +81,23 @@ jobs:
             test -f ".music/$mood.ogg" || { echo "::error::Spill-Music has no $mood.ogg"; exit 1; }
             cp ".music/$mood.ogg" src/assets/music/
           done
-          rm -rf .music
+
+      # The Steamworks SDK's DLL is licensed from Valve, so like the music it lives in the
+      # private repo (steamworks_sdk/redistributable_bin/win64/steam_api64.dll there).
+      # Only the Steam build ships it.
+      - name: Add the Steamworks DLL
+        if: steps.version.outputs.release == 'true' && vars.STEAM_UPLOAD == 'true'
+        shell: bash
+        run: |
+          dll=steamworks_sdk/redistributable_bin/win64/steam_api64.dll
+          test -f ".music/$dll" || { echo "::error::Spill-Music has no $dll"; exit 1; }
+          mkdir -p "$(dirname "$dll")"
+          cp ".music/$dll" "$dll"
+
+      - name: Remove the private checkout
+        if: steps.version.outputs.release == 'true'
+        shell: bash
+        run: rm -rf .music
 
       - name: Build the web game
         if: steps.version.outputs.release == 'true'
@@ -98,7 +118,7 @@ jobs:
       # Create the release before electron-builder uploads to it. Otherwise its parallel
       # uploads can each create a release for the same tag (v1.0.1 ended up as two).
       - name: Create the GitHub Release
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true' && vars.GITHUB_RELEASES != 'off'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -107,7 +127,41 @@ jobs:
         run: gh release create "v$VERSION" --verify-tag --title "Spill v$VERSION" --notes "Download Spill-Setup-$VERSION.exe below to install. Installed games update from the main menu. ($REASON)"
 
       - name: Build and publish the installer
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true' && vars.GITHUB_RELEASES != 'off'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win nsis --publish always
+
+      # ---------- Steam (off until the repo variable STEAM_UPLOAD is 'true') ----------
+
+      - name: Build the Steam app
+        if: steps.version.outputs.release == 'true' && vars.STEAM_UPLOAD == 'true'
+        run: npx electron-builder --win --config electron-builder.steam.cjs
+
+      - name: Write the SteamPipe build script
+        if: steps.version.outputs.release == 'true' && vars.STEAM_UPLOAD == 'true'
+        shell: bash
+        env:
+          STEAM_DEPOT_ID: ${{ vars.STEAM_DEPOT_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/steam-vdf.mjs "$VERSION"
+
+      # steamcmd comes from Valve. It logs in as the upload-only build account with the
+      # cached login in STEAM_CONFIG_VDF (base64 of steamcmd's config/config.vdf after one
+      # login with Steam Guard), so no password or Steam Guard code is needed here.
+      - name: Upload to Steam (beta branch)
+        if: steps.version.outputs.release == 'true' && vars.STEAM_UPLOAD == 'true'
+        shell: bash
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          test -n "$STEAM_USERNAME" && test -n "$STEAM_CONFIG_VDF" || { echo "::error::STEAM_UPLOAD is on, but the STEAM_USERNAME or STEAM_CONFIG_VDF secret is missing"; exit 1; }
+          mkdir -p .steamcmd
+          curl -sSfL -o .steamcmd/steamcmd.zip https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip
+          unzip -q .steamcmd/steamcmd.zip -d .steamcmd
+          # steamcmd updates itself on its first run and can exit non-zero doing so; the upload run below is the one that counts.
+          .steamcmd/steamcmd.exe +quit || true
+          mkdir -p .steamcmd/config
+          echo "$STEAM_CONFIG_VDF" | base64 -d > .steamcmd/config/config.vdf
+          .steamcmd/steamcmd.exe +login "$STEAM_USERNAME" +run_app_build "$(cygpath -w "$PWD/release/steam/vdf/app_build.vdf")" +quit

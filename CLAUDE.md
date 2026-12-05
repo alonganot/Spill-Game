@@ -48,6 +48,8 @@ Every push to `main` (a merged PR) runs `.github/workflows/release.yml`: it pick
   - **patch**: anything else.
   - A commit message marker overrides it: `[major]`, `[minor]`, `[patch]`, or `[skip release]`. Put it in the PR title so the merge commit carries it.
 - **Music** is not in this public repo (its license forbids sharing the files): the job fetches it from the private repo `alonganot/Spill-Music` with the `SPILL_MUSIC_TOKEN` secret, and fails if a track is missing (`src/assets/music/README.md`).
+- **Steam** (`docs/steam/uploading.md`): when the repo variable `STEAM_UPLOAD` is `true`, the same job also builds the Steam app and uploads it with steamcmd to the Steam `beta` branch (never `default`: going live is a click in Steamworks). `npm run steam:vdf` writes the upload script from `STEAM_APP_ID` (`electron/steam.cjs`) and refuses Spacewar (480). The Steamworks DLL comes from `alonganot/Spill-Music` like the music.
+- **Launch-day switch:** the repo variable `GITHUB_RELEASES` = `off` stops publishing GitHub Releases and installers. Versions are still tagged, and Steam uploads still run.
 - If a release job fails after tagging, the next merge releases everything since (or delete the tag on GitHub and re-run the job).
 - Testing an update locally without publishing: `npm run dist:win`, serve `release/` over HTTP, and start an installed game with `SPILL_UPDATE_URL=<that URL>`.
 

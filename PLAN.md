@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, and Steam Cloud saves are done; next is the upload pipeline. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, and the upload pipeline are done; next are the store assets. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -124,7 +124,12 @@ Your own steps:
 - [ ] Pay the Steam Direct fee to get the App ID. Create the Windows depot, a `beta` branch, and the store page basics. Send Claude the App ID and depot ID.
 - [ ] Turn on Steam Cloud Auto-Cloud: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`, quota ~1 MB.
 - [ ] Add the store text and art from `docs/steam/`, then submit "Coming soon" for review.
-- [ ] Before the CI upload: a Steam build account with only upload rights, the repo secrets `STEAM_USERNAME` and `STEAM_CONFIG_VDF`, and the repo variable `STEAM_UPLOAD=true`.
+- [ ] Before the CI upload (`docs/steam/uploading.md`):
+  - a Steam build account with only upload rights, and its cached steamcmd login
+  - the repo secrets `STEAM_USERNAME` and `STEAM_CONFIG_VDF`
+  - `steam_api64.dll` added to `alonganot/Spill-Music` at `steamworks_sdk/redistributable_bin/win64/`
+  - the repo variable `STEAM_UPLOAD=true`
+- [ ] In Steamworks: the launch option `Spill.exe`. Upload once by hand first (`docs/steam/uploading.md`).
 
 Tasks, in order:
 - [x] **Steam build flavor:**
@@ -164,10 +169,14 @@ Tasks, in order:
     - A real run start wrote `run.json`, and PC 2 then offered Continue.
     - Abandoning on PC 1 wrote the cleared run, and PC 2 then dropped its copy.
   - **Not yet checked:** real syncing through Steam, which needs the App ID and Steam Cloud turned on.
-- [ ] **Upload pipeline:**
-  - `steam/app_build.vdf` and `depot_build_windows.vdf` upload to the `beta` branch, never the default branch.
-  - `docs/steam/uploading.md` covers the manual first upload with `steamcmd`.
-  - A `steam` job in `release.yml` builds the same version (music included) and uploads to `beta`. It runs only when `STEAM_UPLOAD == 'true'` and the secrets exist. Going live stays a manual click in Steamworks.
+- [x] **Upload pipeline** (`docs/steam/uploading.md` is the guide):
+  - **`npm run steam:vdf`** (`scripts/steam-vdf.mjs`) writes `release/steam/vdf/app_build.vdf` instead of hand-kept `.vdf` files, so the App ID lives only in `STEAM_APP_ID`. The depot is App ID + 1 unless `STEAM_DEPOT_ID` says otherwise.
+  - The script uploads `release/steam/win-unpacked/` and makes it live on `beta`. It refuses the `default` branch and refuses App ID 480, so nothing can be uploaded before the real App ID is in. Tests: `scripts/steam-vdf.test.ts`.
+  - **`release.yml`** adds Steam steps to the release job, after the GitHub installer. They build the Steam app from the same version, with music. They fetch Valve's `steamcmd`, log in as an upload-only build account (its cached login in the `STEAM_CONFIG_VDF` secret), and upload to `beta`.
+    - They're off until the repo variable `STEAM_UPLOAD` is `true`, and fail with a clear error if the secrets are missing.
+    - The Steamworks DLL comes from the private `alonganot/Spill-Music` repo, next to the music (`steamworks_sdk/redistributable_bin/win64/steam_api64.dll` there).
+  - **Launch-day switch:** the repo variable `GITHUB_RELEASES` = `off` skips the GitHub Release and installer. Tagging and the Steam upload still run.
+  - Checked: the workflow parses and each step runs under the right switches, and a sample `app_build.vdf` is well-formed. **Not yet run:** an actual upload, which needs the App ID, steamcmd, and (for CI) the build account.
 - [ ] **Store assets** (`docs/steam/`):
   - `store-page.md`: the short description (≤ 300 characters), the long description (BBCode), feature bullets, tags, and system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The translations are drafts for your review.
   - Capsule art: a dev-only `store-art.html` lays out each capsule at Steam's sizes (header 920×430, small 462×174, main 1232×706, vertical 748×896, library 600×900, library hero 3840×1240, library logo 1280×720, page background 1438×810). The pages are captured to `docs/steam/art/`.
