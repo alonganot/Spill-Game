@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('ele
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { enableSteamOverlay, startSteam } = require('./steam.cjs');
 
 /** Set by `npm run electron:dev` to load the Vite dev server instead of the build. */
 const DEV_URL = process.env.SPILL_DEV_URL;
@@ -97,6 +98,17 @@ function setUpUpdates() {
   });
 }
 
+// ---------- Steam ----------
+// Started in the Steam build only (electron/steam.cjs); null everywhere else.
+
+/** @type {import('./steam.cjs').Steam | null} */
+let steam = null;
+
+function setUpSteam() {
+  ipcMain.handle('steam:unlockAchievement', async (_event, id) => (await steam?.activateAchievement(id)) ?? false);
+  ipcMain.handle('steam:isAchievementUnlocked', async (_event, id) => (await steam?.isAchievementUnlocked(id)) ?? false);
+}
+
 // ---------- Fullscreen ----------
 // Settings → Display switches between windowed and fullscreen (F11 does too).
 // The choice is remembered in the user's app data and applied on the next launch.
@@ -163,8 +175,8 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
-      // The page learns which store it's in (window.spillDesktop.store).
-      additionalArguments: [`--spill-flavor=${FLAVOR}`],
+      // The page learns which store it's in and whether Steam is on (window.spillDesktop).
+      additionalArguments: [`--spill-flavor=${FLAVOR}`, `--spill-steam=${steam ? 'on' : 'off'}`],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -205,10 +217,21 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
+  // Before the app is ready: the Steam overlay needs its GPU switches set at startup.
+  // The Steam build carries the SDK's DLL in resources/ (electron-builder.steam.cjs);
+  // a dev run uses the repo's steamworks_sdk/ folder.
+  steam = startSteam({
+    flavor: FLAVOR,
+    sdkPath: app.isPackaged ? path.join(process.resourcesPath, 'steamworks_sdk') : path.join(__dirname, '..', 'steamworks_sdk'),
+  });
+  if (steam) enableSteamOverlay(app);
+  app.on('will-quit', () => steam?.shutdown());
+
   app.whenReady().then(() => {
     if (!DEV_URL) Menu.setApplicationMenu(null);
     serveDist();
     setUpUpdates();
+    setUpSteam();
     setUpFullScreen();
     setUpQuit();
     createWindow();

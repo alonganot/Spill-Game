@@ -8,3 +8,6 @@ release
 # Licensed music: the license forbids sharing the audio files, and this repo is public.
 # Only the shipped build may contain them (see src/assets/music/README.md).
 src/assets/music/*.ogg
+
+# Steamworks SDK redistributables (licensed from Valve, not shared in this public repo).
+steamworks_sdk/

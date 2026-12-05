@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor is done; next is the Steamworks integration. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor and the Steamworks integration are done; next is Steam Cloud saves. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -133,12 +133,22 @@ Tasks, in order:
   - The page gets the flavor through `additionalArguments` → `preload.cjs` → `spillDesktop.store` (typed in `src/desktop/bridge.ts`).
   - `dist:win` and the GitHub installer are unchanged.
   - `desktopUpdates()` also returns null in the Steam build (`src/desktop/updates.test.ts`). Checked by launching `release/steam/win-unpacked/Spill.exe`: `store` is `steam`, the update status stays `none`, and there's no notice. `electron-updater` is still in the Steam build's files but never loaded.
-- [ ] **Steamworks integration** (`electron/steam.cjs`):
-  - Spike first: `steamworks.js` (N-API, so it doesn't depend on the Electron ABI) in Electron 45 with App ID 480; `steamworks-ffi-node` is the fallback. Record the choice here.
-  - Start up inside try/catch, so the game always runs without Steam. Turn on the overlay.
-  - `activateAchievement` / `isAchievementUnlocked` are ready for Milestone 16.
-  - Packaging: `asarUnpack` the native module and `steam_api64.dll`. `steam_appid.txt` is for dev runs only.
-  - Bridge: `spillDesktop.steam` and `unlockAchievement(id)`, with a no-op wrapper in `src/desktop/steam.ts` and tests.
+- [x] **Steamworks integration** (`electron/steam.cjs`):
+  - **Library: `steamworks-ffi-node` 0.12.0** (pinned), calling **Steamworks SDK 1.65**'s `steam_api64.dll` through `koffi`. It's maintained, and it finds interface versions at runtime instead of hardcoding them. Tried first: `steamworks.js` 0.4.0. It worked, but its last release was August 2024, and it bundles an older SDK's DLL.
+  - **SDK 1.65 needs a recent Steam client.** On a Steam client from June 2026, init failed with "No SteamUtils011" (a version mismatch). After updating Steam (build 1794536281) it starts. A player whose Steam is older gets the same failure: the game runs, just without Steam.
+  - **The DLL isn't in the repo** (Valve's license). Copy the SDK's `sdk/redistributable_bin/win64/steam_api64.dll` to `steamworks_sdk/redistributable_bin/win64/`, which is git-ignored. `dist:steam` refuses to build without it. The Steam build carries it in `resources/steamworks_sdk/`; dev runs use the repo folder. CI fetches it in the upload-pipeline task.
+  - `startSteam` runs only in the Steam build. If the library or DLL won't load, or Steam is closed or out of date, it returns null and the game plays on. It runs Steam's callbacks at 30 Hz and shuts down on quit.
+  - The overlay uses our own `enableSteamOverlay`: in-process GPU, no direct composition, and repaints while idle, the same approach `steamworks.js` takes. The library's experimental OpenGL overlay addon is not used.
+  - `activateAchievement` / `isAchievementUnlocked` are ready for Milestone 16. They refuse anything but a short API-name id.
+  - **The App ID is `STEAM_APP_ID` in `electron/steam.cjs`** (480 for now; `SPILL_STEAM_APP_ID` overrides it). The library passes it through the `SteamAppId` variable, so no `steam_appid.txt` is needed.
+  - Packaging: the GitHub build leaves out `steamworks-ffi-node`, `koffi`, and `@koromix`. The Steam build unpacks them from `app.asar` (Windows x64 files only, 3.6 MB) and adds the DLL (312 KB).
+  - Bridge: `spillDesktop.steam.available`, `unlockAchievement(id)`, `isAchievementUnlocked(id)`, wrapped by `desktopSteam()` in `src/desktop/steam.ts` (null where Steam isn't running). Tests: `electron/steam.test.ts` (added to the Vitest include) and `src/desktop/steam.test.ts`.
+  - Checked by launching the builds:
+    - The Steam build reports Steam available and reads achievements.
+    - With its DLL removed, the Steam build reports Steam unavailable and the menu still loads.
+    - The GitHub build carries none of the Steam modules.
+    - A GitHub build stamped v7.0.0 still found v7.1.0 and showed the update notice.
+  - **Not yet checked by eye:** the Steam overlay (Shift+Tab). The overlay usually needs the game launched from the Steam client, so it's best checked after the first upload.
 - [ ] **Steam Cloud saves:**
   - `saveMeta` / `saveRun` / `clearRun` also write or remove the mirror file through the bridge (temp file, then rename).
   - Before React mounts, `src/desktop/saves.ts` `adoptDesktopSaves()` copies a mirror file that differs into `localStorage`; the file wins, since Steam settles cloud conflicts before launch. If no file exists, it writes the local copy out, so GitHub players' progress carries over.

@@ -3,14 +3,17 @@ import { desktopStore, type DesktopBridge, type DesktopStore } from './bridge';
 import { desktopUpdates } from './updates';
 
 function stubBridge(store: DesktopStore): DesktopBridge {
-  const bridge = {
+  const bridge: DesktopBridge = {
     store,
+    steam: { available: store === 'steam' },
+    unlockAchievement: async () => false,
+    isAchievementUnlocked: async () => false,
     onUpdateStatus: () => () => {},
     downloadUpdate: async () => {},
     onFullScreenChange: () => () => {},
     setFullScreen: async () => {},
     quit: async () => {},
-  } as DesktopBridge;
+  };
   vi.stubGlobal('window', { spillDesktop: bridge });
   return bridge;
 }

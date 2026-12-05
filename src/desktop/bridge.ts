@@ -10,6 +10,11 @@ export type DesktopStore = 'steam' | 'github';
 export interface DesktopBridge {
   /** Which store this build is for (`electron-builder.steam.cjs` makes the Steam build). */
   store: DesktopStore;
+  /** Whether Steamworks started: the Steam build, launched with Steam running. */
+  steam: { available: boolean };
+  /** Unlocks a Steam achievement by its API name; resolves false outside Steam or if refused. */
+  unlockAchievement(id: string): Promise<boolean>;
+  isAchievementUnlocked(id: string): Promise<boolean>;
   /** Calls `listener` with the current update status, then on every change. Returns an unsubscribe. */
   onUpdateStatus(listener: (status: UpdateStatus) => void): () => void;
   /** Starts downloading the available update; it installs and restarts the game when done. */

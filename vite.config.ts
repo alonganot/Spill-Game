@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   // The game's version, shown on the main menu. The release workflow sets it in package.json before building.
   define: { __APP_VERSION__: JSON.stringify(version) },
   test: {
-    include: mode === 'balance' ? ['src/**/*.sim.test.ts'] : ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: mode === 'balance' ? ['src/**/*.sim.test.ts'] : ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'electron/**/*.test.ts'],
     exclude: mode === 'balance' ? configDefaults.exclude : [...configDefaults.exclude, 'src/**/*.sim.test.ts'],
     environment: 'node',
   },
