@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 13: Localization Foundation.** Everything is in: the text system, the language picker, the four translations, and the Chinese pixel font. Left: your read-through of the translations. Milestone 12 still has one open task: picking the licensed music tracks.
+**Milestone 14: Repaint Rework.** Built and balanced; left: your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -75,11 +75,29 @@ Presentation polish, outside the milestone order. UI-only (`src/ui/`, `src/data/
 - [x] Checked in the browser at 1280×768 and 375×812, with every status stacked on one enemy.
 
 ### Milestone 14: Repaint Rework
-- [ ] **Design first:** write the new Repaint rules in `RULES.md` before any code, and agree on them.
-- [ ] Engine, data, Reward and Shop screens, and the tutorial (its scripted shop tour mentions repainting).
-- [ ] Balance pass for every character on Floor 1, and Floors 1–5 for the Apprentice.
-- [ ] Save format: if run state changes, `SAVE_KEY` moves to the next version (a **major** release).
-- Open questions: what's wrong with Repaint today, and what should it feel like instead? (Today: Reward free repaint and a Shop repaint, any face of any owned die, to an unlocked base color, with the Shop price rising after each purchase.)
+What was wrong: the old Repaint (Reward free repaint, Shop repaint at 20g +10g each, any face to any unlocked base color) was **fiddly** (an inline die → face → color editor) and **weak / rarely worth it** (one face out of 6+ for a steep price).
+
+Decided: Repaint works **like spell upgrades** (`RULES.md` §4):
+- **Shop Spotlight Repaint:** the run RNG picks an unlocked base color on arrival; one face, cheap (8g), **once per visit**.
+- **Shop Targeted Repaint:** any face, any unlocked base color, **repeatable** (15g, +5g per shop repaint, Spotlight included).
+- **Reward paint tube:** replaces the Free repaint; names its RNG color up front; one face.
+- Still **one face** per repaint; prices cut so buying several is normal (starting prices, tuned in the balance pass).
+- **UI:** repaint options are item cards; buying opens a dialog (tap a face; Targeted also picks a color). "Your dice" is read-only.
+- One PR on `milestone-14`. Repaint actions and RNG draws change, so `SAVE_KEY` moves to `spill.run.v8`: a **major** release.
+
+Tasks, in order:
+- [x] **Design first:** the new Repaint rules in `RULES.md`, agreed before code.
+- [x] **Engine and data** (`src/engine/types.ts`, `run.ts`, `src/data/economy.ts`): `buySpotlightRepaint` and `buyTargetedRepaint` actions, `RunState.shopRepaint`, the reward tube's color, new prices; tests in `run.test.ts`, `upgrades.test.ts`, `vaultDice.test.ts`.
+- [x] **Bot** (`testBot.ts`): a repaint policy (`bestRepaint`: the repaint that most raises a paint-weighted estimate of its dice, `paintWorth`/`diceWorth`), so the balance pass measures Repaint at all.
+- [x] **Save format:** `SAVE_KEY` → `spill.run.v8` (`runSave.ts`, `ACTION_TYPES`).
+- [x] **UI:** `RepaintDialog.tsx`; Shop repaint cards (Spotlight, Targeted) and read-only dice; Reward paint tube card; the inline `DiceEditor` removed; sounds for the new actions.
+- [x] **Text and tutorial:** new keys in all five catalogs, the tutorial's reward and shop-repaint lines, `npm run font:subset`. *The es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
+- [x] **Balance pass:** every character on Floor 1, Floors 1–5 for the Apprentice; tune the three prices and record results here.
+  - The first bot repaint policy cut most characters to ~2% wins: its dice estimate let each color count once per roll (so the Warrior painted its Reds away), rated Poison above Block (one Blue → Red repaint in the Warrior's first shop: 19.5% → 11%), and gave a vault die's mixed faces no value. Fixed in `testBot.ts` (`paintWorth`, `diceWorth`); with repaints turned off the new engine matches the old one.
+  - Floor 1, bot win % without / with vault dice, old Repaint → new (8g / 15g +5g): Apprentice 17.5/20.5 → 20.0/15.5, Warrior 14.0/16.5 → 16.5/17.5, Tank 28.0/35.0 → 18.0/23.5, Venom 34.0/35.0 → 18.5/18.0, Pyro 18.0/23.0 → 24.5/29.0, Demon 22.5/24.0 → 31.0/35.5, Healer 37.0/38.0 → 31.0/34.5, Support 94.5/98.5 → 97.0/99.5, Plaguemancer 69.0/68.0 → 86.5/92.5. All within the band.
+  - Floors (Apprentice): old F1–F5 17.5, 15.0, 4.0, 4.0, 1.5 → new 20.0, 17.5, **23.0**, 3.0, 0.5 (vault dice: 15.5, 13.5, **27.5**, 6.5, 5.0). Floor 3, the first with White to paint, became easier than Floor 2, failing the Floor test.
+  - Fixed by raising Floor 3's enemy scaling from ×1.06/×1.06 to ×1.12 HP / ×1.10 attack (`src/data/floors.ts`, `RULES.md` §4): Floors now 20.0, 17.5, 13.0, 3.0, 0.5 (vault dice 15.5, 13.5, 12.0, 6.5, 5.0). All 20 balance tests pass; prices stay 8g / 15g +5g.
+- [x] Checked in the browser at 1280×768 and 375×812, and with the pseudo-locale: paint tube, Spotlight (once, then Sold), Targeted (price climbs), the repaint dialog at phone width.
 
 ### Milestone 15: Steam Store Setup
 - [ ] **Store page early:** set up the Steamworks app and a "Coming soon" page well before launch, so it collects wishlists while Milestones 16–18 are built. Your own steps: the Steamworks partner account, tax and bank details, and the app fee.

@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { RepaintTarget, RewardOption, RunConfig, RunState } from '../engine';
+import type { FaceTarget, RewardOption, RunConfig, RunState } from '../engine';
 import { t } from '../i18n';
-import { DiceEditor } from './DiceEditor';
-import { spellBaseName } from './names';
+import { colorName, spellBaseName } from './names';
+import { PaintDrop } from './PaintDrop';
+import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
 
 interface RewardScreenProps {
   run: RunState;
   config: RunConfig;
-  onChoose: (index: number, repaint?: RepaintTarget) => void;
+  onChoose: (index: number, repaint?: FaceTarget) => void;
 }
 
-function describe(option: RewardOption, run: RunState, config: RunConfig): { icon: string; title: string; detail: ReactNode } {
+function describe(option: RewardOption, run: RunState, config: RunConfig): { icon: ReactNode; title: string; detail: ReactNode } {
   switch (option.type) {
     case 'gold':
       return { icon: '🪙', title: t('reward.gold', { amount: option.amount }), detail: t('reward.goldDetail') };
@@ -26,7 +27,13 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
       };
     }
     case 'repaint':
-      return { icon: '🎨', title: t('reward.repaint'), detail: t('reward.repaintDetail') };
+      return {
+        icon: <PaintDrop color={option.color} size={36} />,
+        title: t('reward.paintTube', { color: colorName(option.color) }),
+        detail: canPaintSomewhere(run.dice, option.color)
+          ? t('reward.paintTubeDetail')
+          : t('repaint.everyFace', { color: colorName(option.color) }),
+      };
     case 'upgrade': {
       const attack = config.battle.attacks.find((a) => a.id === option.attackId);
       if (!attack) return { icon: '✨', title: t('reward.freeUpgrade'), detail: option.attackId };
@@ -41,20 +48,7 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
 
 export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
   const [repainting, setRepainting] = useState<number | null>(null);
-
-  if (repainting !== null) {
-    return (
-      <section className="panel">
-        <div className="section-head">
-          <h2>{t('reward.repaint')}</h2>
-          <button type="button" className="link" onClick={() => setRepainting(null)}>
-            {t('reward.back')}
-          </button>
-        </div>
-        <DiceEditor dice={run.dice} colors={config.repaintColors} confirmLabel={t('reward.repaintFree')} onRepaint={(target) => onChoose(repainting, target)} />
-      </section>
-    );
-  }
+  const tube = repainting === null ? undefined : run.rewardOffers[repainting];
 
   return (
     <section className="panel">
@@ -62,7 +56,9 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
       <div className="choices">
         {run.rewardOffers.map((option, index) => {
           const { icon, title, detail } = describe(option, run, config);
-          const wasted = option.type === 'heal' && run.hp >= run.maxHp;
+          const wasted =
+            (option.type === 'heal' && run.hp >= run.maxHp) ||
+            (option.type === 'repaint' && !canPaintSomewhere(run.dice, option.color));
           return (
             <button
               key={index}
@@ -85,6 +81,19 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
           );
         })}
       </div>
+      {repainting !== null && tube?.type === 'repaint' && (
+        <RepaintDialog
+          title={t('reward.paintTube', { color: colorName(tube.color) })}
+          dice={run.dice}
+          paint={{ given: tube.color }}
+          confirmLabel={t('reward.repaintFree')}
+          onConfirm={({ dieIndex, faceIndex }) => {
+            setRepainting(null); // closes the dialog, so a fast second click can't send the reward twice
+            onChoose(repainting, { dieIndex, faceIndex });
+          }}
+          onCancel={() => setRepainting(null)}
+        />
+      )}
     </section>
   );
 }

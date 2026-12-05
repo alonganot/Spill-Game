@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   capUpgradePrice,
-  repaintPrice,
+  targetedRepaintPrice,
   targetedUpgradePrice,
   upgradableSpells,
   type AttackDefinition,
@@ -11,8 +11,10 @@ import {
 } from '../engine';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
-import { dieName, spellName } from './names';
-import { DiceEditor, DieFaces } from './DiceEditor';
+import { colorName, dieName, spellName } from './names';
+import { DieFaces } from './DieFaces';
+import { PaintDrop } from './PaintDrop';
+import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { UpgradePreview } from './SpellUpgrade';
 
 interface ShopScreenProps {
@@ -23,7 +25,11 @@ interface ShopScreenProps {
 
 export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const { healPrice, healAmount } = config.economy.shop;
-  const repaint = repaintPrice(run, config);
+  const targetedRepaint = targetedRepaintPrice(run, config);
+  const { spotlightRepaintPrice } = config.economy.shop;
+  const { spotlight: spotlightColor, spotlightSold: spotlightRepaintSold } = run.shopRepaint;
+  // The repaint dialog that's open, if any.
+  const [repainting, setRepainting] = useState<'spotlight' | 'targeted' | null>(null);
   const cap = capUpgradePrice(run, config);
   const slotsFull = run.dice.length >= run.diceCap;
   const capMaxed = run.diceCap >= config.maxDiceCap;
@@ -117,17 +123,49 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </div>
 
         <div className="shop-col" data-tutorial="shop-repaint">
-        <div className="section-head subhead-row">
-          <h3 className="subhead">{t('shop.yourDice', { count: run.dice.length, cap: run.diceCap })}</h3>
-          <span className="muted small">{t('shop.repaintPrice', { price: repaint })}</span>
-        </div>
-        <DiceEditor
-          dice={run.dice}
-          colors={config.repaintColors}
-          confirmLabel={t('shop.repaintButton', { price: repaint })}
-          blockedReason={run.gold < repaint ? t('shop.repaintCost', { price: repaint }) : undefined}
-          onRepaint={(target) => onAction({ type: 'repaint', target })}
-        />
+        <h3 className="subhead">{t('shop.repaint')}</h3>
+        <ul className="shop-list">
+          {spotlightColor && (
+            <li className="shop-item">
+              <span className="item-main">
+                <span className="item-title">{t('shop.spotlightRepaint')}</span>
+                <span className="repaint-paint muted small">
+                  <PaintDrop color={spotlightColor} size={24} />
+                  <span>{t('repaint.colorPaint', { color: colorName(spotlightColor) })}</span>
+                </span>
+              </span>
+              <BuyButton
+                label={spotlightRepaintSold ? t('shop.sold') : t('gold.amount', { amount: spotlightRepaintPrice })}
+                reason={
+                  !spotlightRepaintSold && !canPaintSomewhere(run.dice, spotlightColor)
+                    ? t('repaint.everyFace', { color: colorName(spotlightColor) })
+                    : priceReason(spotlightRepaintSold, spotlightRepaintPrice)
+                }
+                onClick={() => setRepainting('spotlight')}
+              />
+            </li>
+          )}
+          <li className="shop-item">
+            <span className="item-main">
+              <span className="item-title">{t('shop.targetedRepaint')}</span>
+              <span className="muted small">{t('shop.targetedRepaintNote')}</span>
+            </span>
+            <BuyButton
+              label={t('gold.amount', { amount: targetedRepaint })}
+              reason={priceReason(false, targetedRepaint)}
+              onClick={() => setRepainting('targeted')}
+            />
+          </li>
+        </ul>
+        <h3 className="subhead">{t('shop.yourDice', { count: run.dice.length, cap: run.diceCap })}</h3>
+        <ul className="dice-list shop-dice">
+          {run.dice.map((die, i) => (
+            <li key={i} className="die-row">
+              <span className="die-name">{dieName(die)}</span>
+              <DieFaces die={die} />
+            </li>
+          ))}
+        </ul>
         </div>
         </div>
 
@@ -212,6 +250,34 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
             ))}
           </ul>
         </ConfirmDialog>
+      )}
+
+      {repainting === 'spotlight' && spotlightColor && (
+        <RepaintDialog
+          title={t('shop.spotlightRepaint')}
+          dice={run.dice}
+          paint={{ given: spotlightColor }}
+          confirmLabel={t('shop.repaintButton', { price: spotlightRepaintPrice })}
+          onConfirm={({ dieIndex, faceIndex }) => {
+            onAction({ type: 'buySpotlightRepaint', face: { dieIndex, faceIndex } });
+            setRepainting(null);
+          }}
+          onCancel={() => setRepainting(null)}
+        />
+      )}
+
+      {repainting === 'targeted' && (
+        <RepaintDialog
+          title={t('shop.targetedRepaint')}
+          dice={run.dice}
+          paint={{ choices: config.repaintColors }}
+          confirmLabel={t('shop.repaintButton', { price: targetedRepaint })}
+          onConfirm={(target) => {
+            onAction({ type: 'buyTargetedRepaint', target });
+            setRepainting(null);
+          }}
+          onCancel={() => setRepainting(null)}
+        />
       )}
 
       {/* A bought Draft must be picked: the dialog has no Cancel and comes back after a reload. */}

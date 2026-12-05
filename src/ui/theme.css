@@ -874,14 +874,13 @@ body::before {
 .character-card,
 .floor-detail,
 .settings-group,
-.editor {
+.repaint-faces {
   border: 2px solid var(--border);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
 }
 
-.settings-group,
-.editor {
+.settings-group {
   padding: 12px;
 }
 
@@ -997,7 +996,7 @@ body::before {
   background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
 }
 
-/* ---------- Dice editor and shop: faces on light tiles, a shade above the panel, no shadow ---------- */
+/* ---------- Repaint dialog and shop: faces on light tiles, a shade above the panel, no shadow ---------- */
 
 .face,
 button.face {

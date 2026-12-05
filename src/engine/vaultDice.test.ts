@@ -173,10 +173,10 @@ describe('vault dice in the shop', () => {
     expect(bought.ok && bought.state.dice[1]!.id).toBe('alchemist');
     if (!bought.ok) return;
     // Purple face -> Red is fine.
-    const painted = act(bought.state, { type: 'repaint', target: { dieIndex: 1, faceIndex: 0, color: 'red' } });
+    const painted = act(bought.state, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 0, color: 'red' } });
     expect(painted.ok && painted.state.dice[1]!.faces[0]).toBe('red');
     // A locked paint (White on a base-palette run) is refused, and secondary colors are never repaint colors.
     expect(config.repaintColors).toEqual(['red', 'blue', 'green']);
-    expect(act(bought.state, { type: 'repaint', target: { dieIndex: 1, faceIndex: 3, color: 'white' } })).toMatchObject({ ok: false });
+    expect(act(bought.state, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 3, color: 'white' } })).toMatchObject({ ok: false });
   });
 });

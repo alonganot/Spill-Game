@@ -1,4 +1,4 @@
-/* Run-level screens: top bar stats, reward, shop, dice editor, run end. */
+/* Run-level screens: top bar stats, reward, shop, repaint dialog, run end. */
 
 .topbar {
   gap: 8px;
@@ -148,10 +148,6 @@ button.face.selected {
   box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
 }
 
-.editor .faces {
-  gap: 0;
-}
-
 .face-static {
   width: 14px;
   height: 14px;
@@ -185,39 +181,6 @@ button.face.selected {
   font-size: 0.9rem;
 }
 
-/* Editable rows: compact name so six 44px faces fit at 375px wide. */
-.editor .die-row {
-  padding: 4px 6px;
-}
-
-.editor .die-name {
-  width: 56px;
-  flex: none;
-  font-size: 0.8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* With many dice, scroll the list so the color picks and confirm stay on screen. */
-.editor .dice-list {
-  max-height: calc(3 * 54px + 2 * 6px);
-  overflow-y: auto;
-}
-
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.editor-controls {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 6px;
-  align-items: center;
-}
-
 .color-picks {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -228,15 +191,6 @@ button.face.selected {
   min-width: 0;
   padding: 0 4px;
   font-size: 0.75rem;
-}
-
-.editor-controls .hint {
-  grid-column: 1 / -1;
-}
-
-.color-picks .chip:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .hint {
@@ -312,6 +266,73 @@ button.face.selected {
 .btn-buy:not(:disabled) .buy-reason {
   color: inherit;
   opacity: 0.8;
+}
+
+/* Repaint (Milestone 14): a given paint's drop and name (Spotlight card, paint tube dialog). */
+.repaint-paint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 0;
+}
+
+.repaint-paint > span {
+  line-height: 1.3;
+}
+
+/* The repaint dialog's picker: the dice, then (Targeted only) the colors, then the hint,
+   centered like the dialog. It sits in the dialog's own frame, so only the face boxes are panels. */
+.confirm:has(.repaint-picker) {
+  max-width: 440px;
+}
+
+.repaint-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.repaint-picker .dice-list {
+  gap: 8px;
+}
+
+.repaint-picker .faces {
+  gap: 0;
+}
+
+.repaint-picker .repaint-paint {
+  align-self: center;
+}
+
+/* Each die: its name above a box that holds only its faces, the box as wide as the faces. */
+.repaint-die {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.repaint-die .die-name {
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-left: 2px;
+}
+
+.repaint-faces {
+  display: block;
+  padding: 4px;
+  line-height: 0;
+}
+
+.repaint-picker .color-picks {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.repaint-picker .hint {
+  margin: 0;
 }
 
 /* Die swap picker (shop, every slot full): the new die, then your dice to pick from. */
@@ -498,6 +519,22 @@ button.face.face-drop.selected {
     padding: 10px 14px;
   }
 
+  /* Your dice (read-only): two per row, each die's name above its faces, so six dice
+     take three rows and the column stays about as tall as the one beside it. */
+  .shop-dice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .shop-dice .die-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 10px;
+  }
+
   /* Spell upgrades: one row of cards under both columns, so the shop needs no scrolling. */
   .shop-upgrades {
     display: flex;
@@ -513,14 +550,6 @@ button.face.face-drop.selected {
 
   .shop-upgrade-row .item-main {
     min-width: 0;
-  }
-
-  .editor .dice-list {
-    max-height: none;
-  }
-
-  .editor .die-name {
-    width: 80px;
   }
 
   /* Run end: a centered card. */

@@ -89,6 +89,9 @@
 /* Above the Spellbook and the battle's result overlay. */
 .confirm-overlay {
   z-index: 30;
+  /* A tall dialog (the repaint dialog with six dice) scrolls the overlay instead of being cut off. */
+  overflow-y: auto;
+  align-items: safe center;
 }
 
 .confirm h2 {

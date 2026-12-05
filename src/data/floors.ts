@@ -36,10 +36,12 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     essenceMultiplier: 1.25,
     unlocksColor: 'white',
   },
+  // Raised 1.06/1.06 -> 1.12/1.10 in Milestone 14: Floor 3 is the first with White to
+  // repaint, and cheap Spotlight repaints made it easier than Floor 2 (Apprentice bot 23%).
   3: {
     id: 3,
-    enemyHpScale: 1.06,
-    enemyPowerScale: 1.06,
+    enemyHpScale: 1.12,
+    enemyPowerScale: 1.1,
     essenceMultiplier: 1.5,
     unlocksColor: 'black',
   },
