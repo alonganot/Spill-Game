@@ -160,6 +160,15 @@ h3,
 .choice-icon .coin-icon { vertical-align: middle; }
 .float .coin-icon { margin-right: 0.15em; }
 
+/* A price in gold (`GoldPrice`): the coin, then the amount, on shop buttons. */
+.gold-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.gold-price .coin-icon { vertical-align: 0; }
+
 /* ======================= Battle (DESIGN.md §5–6) ======================= */
 
 /* Phones keep the plain single column: the corner gems are a desktop frame. */

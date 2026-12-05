@@ -77,9 +77,10 @@ Presentation polish, outside the milestone order. UI-only (`src/ui/`, `src/data/
 ### Fix: Coin Icon on Every Machine
 Bug, outside the milestone order: the gold coin showed as a thin white box in the installed Windows app on some PCs. It was the 🪙 emoji (Unicode 13), which older Windows emoji fonts lack. UI-only, no engine or text change, no save-format change; a new `src/` file makes it a **minor** release.
 - [x] **Coin sprite** (`COIN_ICON` in `sprites.ts`, checked by `sprites.test.ts`) and `CoinIcon.tsx`, used in the top bar (run and tutorial), the player card, the Victory total, the gold reward card, Vault die prices, gold floats, and the Gold spell puff (`Fighters.tsx`, `fx.css`; reduced motion kept).
-- [x] **Tests:** `CoinIcon.test.ts` (an SVG, whole-pixel scale), `fx.test.ts` (gold floats carry no emoji), `scripts/coin-glyph.test.ts` (no 🪙 left in `src/ui/` or the catalogs).
+- [x] **Shop prices** show the coin and the number instead of "Ng" (`GoldPrice` in `CoinIcon.tsx`, on every Buy button and the Repaint/Replace/Upgrade confirm buttons). `gold.amount` became `gold.price` ("N gold", screen readers only) and the three confirm-button keys lost their gold suffix, in all five catalogs; `npm run font:subset` changed nothing.
+- [x] **Tests:** `CoinIcon.test.ts` (an SVG, whole-pixel scale, `GoldPrice`), `fx.test.ts` (gold floats carry no emoji), `scripts/coin-glyph.test.ts` (no 🪙 left in `src/ui/` or the catalogs).
 - [x] **Docs:** `DESIGN.md` §2.4, §7, §8.
-- [x] Checked in the browser: Vault, tutorial and run top bars, the player card, the Victory total, the reward card, and a gold float.
+- [x] Checked in the browser: the shop's Buy buttons and the Targeted Repaint dialog, Vault, tutorial and run top bars, the player card, the Victory total, the reward card, and a gold float.
 
 ### Milestone 14: Repaint Rework
 What was wrong: the old Repaint (Reward free repaint, Shop repaint at 20g +10g each, any face to any unlocked base color) was **fiddly** (an inline die → face → color editor) and **weak / rarely worth it** (one face out of 6+ for a steep price).

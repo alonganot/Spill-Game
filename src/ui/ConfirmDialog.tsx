@@ -6,7 +6,8 @@ interface ConfirmDialogProps {
   title: string;
   /** The line under the title; left out when the content explains itself. */
   body?: string;
-  confirmLabel: string;
+  /** Text, or rich content such as a price with the coin (`tRich`). */
+  confirmLabel: ReactNode;
   /** The Cancel button's label (default "Cancel"). */
   cancelLabel?: string;
   /** Styles the confirm button as destructive. */

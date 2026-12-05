@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { BaseColor, DieDefinition, RepaintTarget } from '../engine';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -14,7 +14,7 @@ interface RepaintDialogProps {
    * `{ choices }`: a Targeted Repaint, where the color is picked from these too.
    */
   paint: { given: BaseColor } | { choices: readonly BaseColor[] };
-  confirmLabel: string;
+  confirmLabel: ReactNode;
   onConfirm: (target: RepaintTarget) => void;
   onCancel: () => void;
 }
