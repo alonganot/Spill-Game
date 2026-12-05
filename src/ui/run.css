@@ -181,18 +181,6 @@ button.face.selected {
   font-size: 0.9rem;
 }
 
-.color-picks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-}
-
-.color-picks .chip {
-  min-width: 0;
-  padding: 0 4px;
-  font-size: 0.75rem;
-}
-
 .hint {
   font-size: 0.8rem;
   min-height: 1.2em;
@@ -280,7 +268,81 @@ button.face.selected {
   line-height: 1.3;
 }
 
-/* The repaint dialog's picker: the dice, then (Targeted only) the colors, then the hint,
+/* A paint's rarity tier (Issue #18): a small tag in the tier's color. The text stays --text on a
+   faint tint of the tier, so every tier keeps its contrast; the Secondary tag, the rare one,
+   also gets a soft static magenta glow. */
+.rarity-badge {
+  --rarity-color: var(--rarity-primary);
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--rarity-color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rarity-color) 18%, var(--surface-2));
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rarity-badge.rarity-cosmic {
+  --rarity-color: var(--rarity-cosmic);
+}
+
+.rarity-badge.rarity-secondary {
+  --rarity-color: var(--rarity-secondary);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rarity-secondary) 45%, transparent);
+}
+
+/* A Draft Repaint's rolled paints: one button each (drop, name, rarity), side by side. */
+.paint-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.paint-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.paint-pick:hover {
+  border-color: var(--muted);
+}
+
+.paint-pick.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.paint-pick .paint-pick-name {
+  line-height: 1.2;
+}
+
+/* At phone width a long tier name (or a ~40% longer translation) wraps inside its button. */
+.paint-pick .rarity-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The repaint dialog's picker: the dice, then (Draft only) the rolled paints, then the hint,
    centered like the dialog. It sits in the dialog's own frame, so only the face boxes are panels. */
 .confirm:has(.repaint-picker) {
   max-width: 440px;
@@ -325,10 +387,6 @@ button.face.selected {
   display: block;
   padding: 4px;
   line-height: 0;
-}
-
-.repaint-picker .color-picks {
-  grid-template-columns: repeat(6, 1fr);
 }
 
 .repaint-picker .hint {
@@ -431,10 +489,6 @@ button.face.face-drop:hover {
 
 button.face.face-drop.selected {
   background: var(--surface-2);
-}
-
-.color-picks .chip.chip-drop {
-  min-height: 44px;
 }
 
 /* Shop columns are only real on desktop; on phones they're one column. */

@@ -331,13 +331,13 @@ describe('after the fight: reward and shop', () => {
   });
 
   it('quotes the win gold, the interest, and shop prices from the data', () => {
-    const { winGold, interestStep, loan, loanInterest, healPrice, spotlightRepaintPrice, targetedRepaintPrice } = TUTORIAL_NUMBERS;
+    const { winGold, interestStep, loan, loanInterest, healPrice, spotlightRepaintPrice, draftRepaintPrice } = TUTORIAL_NUMBERS;
     expect(step('victory').line).toContain(`${winGold}{coin} for the fight`);
     expect(step('victory').line).toContain(`every ${interestStep}{coin}`);
     expect(step('victory').line).toContain(`I lent you ${loan}{coin}, so that's +${loanInterest}{coin}`);
     expect(step('shop-services').line).toContain(`${healPrice}{coin}`);
     expect(step('shop-repaint').line).toContain(`${spotlightRepaintPrice}{coin}`);
-    expect(step('shop-repaint').line).toContain(`${targetedRepaintPrice}{coin}`);
+    expect(step('shop-repaint').line).toContain(`${draftRepaintPrice}{coin}`);
   });
 });
 

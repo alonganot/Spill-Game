@@ -187,6 +187,6 @@ describe('tutorial practice run', () => {
     expect(shops[0]!.shopStock).toEqual(shops[1]!.shopStock);
     expect(shops[0]!.shopUpgrades.spotlight).toBe(shops[1]!.shopUpgrades.spotlight);
     // Enough gold to actually buy something there.
-    expect(shops[0]!.gold).toBeGreaterThanOrEqual(ECONOMY.shop.targetedRepaintPrice);
+    expect(shops[0]!.gold).toBeGreaterThanOrEqual(ECONOMY.shop.draftRepaintPrice);
   });
 });

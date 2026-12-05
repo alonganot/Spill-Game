@@ -49,7 +49,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 8;
+  version: 9;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -66,8 +66,10 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice }: 
 // v7 (Issue #13): a run draws its fights from the run RNG and has a Floor and unlocked paints.
 // v8 (Milestone 14): Repaint became Spotlight/Targeted repaints and a reward paint tube, so the
 // repaint actions and the reward and shop draws changed.
+// v9 (Issue #18): paint colors are drawn by rarity tier (Secondary colors included), and the
+// Draft Repaint replaced Targeted, so the repaint actions and the reward and shop draws changed.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v8';
+export const SAVE_KEY = 'spill.run.v9';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -77,6 +79,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v5',
   'spill.run.v6',
   'spill.run.v7',
+  'spill.run.v8',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -100,7 +103,9 @@ const ACTION_TYPES = new Set<RunAction['type']>([
   'chooseReward',
   'buyDie',
   'buySpotlightRepaint',
-  'buyTargetedRepaint',
+  'buyDraftRepaint',
+  'pickDraftRepaint',
+  'cancelDraftRepaint',
   'buyHeal',
   'buyCapUpgrade',
   'buySpotlightUpgrade',
@@ -131,7 +136,7 @@ export function parseSave(text: string | null): RunSave | null {
   const { version, seed, seeded, characterId, floor, unlockedColors, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
-  if (version !== 8) return null;
+  if (version !== 9) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.

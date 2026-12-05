@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import {
   capUpgradePrice,
-  targetedRepaintPrice,
+  draftRepaintPrice,
+  paintTier,
   targetedUpgradePrice,
   upgradableSpells,
   type AttackDefinition,
+  type Color,
   type RunAction,
   type RunConfig,
   type RunState,
@@ -16,6 +18,7 @@ import { tRich } from './rich';
 import { colorName, dieName, spellName } from './names';
 import { DieFaces } from './DieFaces';
 import { PaintDrop } from './PaintDrop';
+import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { UpgradePreview } from './SpellUpgrade';
 
@@ -27,11 +30,17 @@ interface ShopScreenProps {
 
 export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const { healPrice, healAmount } = config.economy.shop;
-  const targetedRepaint = targetedRepaintPrice(run, config);
-  const { spotlightRepaintPrice } = config.economy.shop;
-  const { spotlight: spotlightColor, spotlightSold: spotlightRepaintSold } = run.shopRepaint;
-  // The repaint dialog that's open, if any.
-  const [repainting, setRepainting] = useState<'spotlight' | 'targeted' | null>(null);
+  const draftRepaint = draftRepaintPrice(run, config);
+  const { spotlightRepaintPrice, draftRepaintChoices } = config.economy.shop;
+  const {
+    spotlight: spotlightColor,
+    spotlightSold: spotlightRepaintSold,
+    draftSold: draftRepaintSold,
+    draftChoices: draftPaints,
+  } = run.shopRepaint;
+  const tierOf = (c: Color) => paintTier(c, config);
+  // The Spotlight repaint dialog is open. (A Draft's opens by itself while its paints wait.)
+  const [repainting, setRepainting] = useState(false);
   const cap = capUpgradePrice(run, config);
   const slotsFull = run.dice.length >= run.diceCap;
   const capMaxed = run.diceCap >= config.maxDiceCap;
@@ -134,6 +143,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                 <span className="repaint-paint muted small">
                   <PaintDrop color={spotlightColor} size={24} />
                   <span>{t('repaint.colorPaint', { color: colorName(spotlightColor) })}</span>
+                  <RarityBadge tier={tierOf(spotlightColor)} />
                 </span>
               </span>
               <BuyButton
@@ -143,19 +153,19 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                     ? t('repaint.everyFace', { color: colorName(spotlightColor) })
                     : priceReason(spotlightRepaintSold, spotlightRepaintPrice)
                 }
-                onClick={() => setRepainting('spotlight')}
+                onClick={() => setRepainting(true)}
               />
             </li>
           )}
           <li className="shop-item">
             <span className="item-main">
-              <span className="item-title">{t('shop.targetedRepaint')}</span>
-              <span className="muted small">{t('shop.targetedRepaintNote')}</span>
+              <span className="item-title">{t('shop.draftRepaint')}</span>
+              <span className="muted small">{t('shop.draftRepaintNote', { count: draftRepaintChoices })}</span>
             </span>
             <BuyButton
-              label={<GoldPrice amount={targetedRepaint} />}
-              reason={priceReason(false, targetedRepaint)}
-              onClick={() => setRepainting('targeted')}
+              label={draftRepaintSold ? t('shop.sold') : <GoldPrice amount={draftRepaint} />}
+              reason={priceReason(draftRepaintSold, draftRepaint)}
+              onClick={() => onAction({ type: 'buyDraftRepaint' })}
             />
           </li>
         </ul>
@@ -254,31 +264,34 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </ConfirmDialog>
       )}
 
-      {repainting === 'spotlight' && spotlightColor && (
+      {repainting && spotlightColor && (
         <RepaintDialog
           title={t('shop.spotlightRepaint')}
           dice={run.dice}
           paint={{ given: spotlightColor }}
+          tierOf={tierOf}
           confirmLabel={tRich('shop.repaintButton', { price: <GoldPrice amount={spotlightRepaintPrice} /> })}
           onConfirm={({ dieIndex, faceIndex }) => {
             onAction({ type: 'buySpotlightRepaint', face: { dieIndex, faceIndex } });
-            setRepainting(null);
+            setRepainting(false);
           }}
-          onCancel={() => setRepainting(null)}
+          onCancel={() => setRepainting(false)}
         />
       )}
 
-      {repainting === 'targeted' && (
+      {/* A bought Draft Repaint: pick a paint and a face, or discard them (no refund). It comes back after a reload. */}
+      {draftPaints && (
         <RepaintDialog
-          title={t('shop.targetedRepaint')}
+          title={t('shop.draftRepaintTitle')}
+          body={t('shop.draftRepaintBody')}
           dice={run.dice}
-          paint={{ choices: config.repaintColors }}
-          confirmLabel={tRich('shop.repaintButton', { price: <GoldPrice amount={targetedRepaint} /> })}
-          onConfirm={(target) => {
-            onAction({ type: 'buyTargetedRepaint', target });
-            setRepainting(null);
-          }}
-          onCancel={() => setRepainting(null)}
+          paint={{ choices: draftPaints }}
+          tierOf={tierOf}
+          confirmLabel={t('shop.draftRepaintPick')}
+          cancelLabel={t('shop.draftRepaintDiscard')}
+          onConfirm={(target) => onAction({ type: 'pickDraftRepaint', target })}
+          onCancel={() => onAction({ type: 'cancelDraftRepaint' })}
+          lastingCancel
         />
       )}
 
@@ -321,7 +334,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           type="button"
           className="btn btn-primary"
           data-tutorial="leave-shop"
-          disabled={draftChoices !== null}
+          disabled={draftChoices !== null || draftPaints !== null}
           onClick={() => onAction({ type: 'leaveShop' })}
         >
           {t('shop.leave')}

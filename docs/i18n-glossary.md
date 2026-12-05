@@ -70,7 +70,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Shop | Tienda | Loja | Лавка | 商店 |
 | Repaint | Repintar | Repintar | Перекрасить | 重涂 |
 | Spotlight Repaint | Repintado destacado | Repintura em destaque | Перекраска дня | 特惠重涂 |
-| Targeted Repaint | Repintado dirigido | Repintura direcionada | Точная перекраска | 指定重涂 |
+| Draft Repaint | Repintado a elegir | Repintura sorteada | Перекраска на выбор | 抽选重涂 |
+| paint rarity: Primary / Cosmic / Secondary (badge, feminine to match "paint") | Primaria / Cósmica / Secundaria | Primária / Cósmica / Secundária | Основная / Космическая / Смешанная | 原色 / 宇宙色 / 调和色 |
 | (Free) {color} paint (reward) | Pintura gratis: {color} | Tinta grátis: {color} | Бесплатная краска: «{color}» | 免费{color}色颜料 |
 | Spotlight Upgrade | Mejora destacada | Aprimoramento em destaque | Улучшение дня | 特惠升级 |
 | Draft Upgrade | Mejora a elegir | Aprimoramento sorteado | Улучшение на выбор | 抽选升级 |

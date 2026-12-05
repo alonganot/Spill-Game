@@ -41,7 +41,7 @@ Record each beat a few times. A good take is a cut, so the beats don't have to p
 | 0:22–0:28 | **Cast** | `mixing` | Cast Wildfire+ on the Gnat Swarm: burn and poison land. | *Cast spells with what you made.* |
 | 0:28–0:33 | **Carry over** | `mixing` | End the turn with drops still in the pool. They stay for the next turn. | *Unused paint carries over. Cast now, or mix bigger?* |
 | 0:33–0:39 | **Statuses** | `statuses` | Spore Cloud poisons all three enemies, and the poison ticks at the end of the turn. | *Poison, Burn, Curse, Chill…* |
-| 0:39–0:43 | **Shop** | `shop` | Buy a Targeted Repaint and repaint one face of a die. | *Repaint your dice. Upgrade your spells.* |
+| 0:39–0:43 | **Shop** | `shop` | Buy a Draft Repaint, pick one of the rolled paints, and repaint one face of a die. | *Repaint your dice. Upgrade your spells.* |
 | 0:43–0:47 | **Characters** | (main menu) | New run: swipe through the carousel, past Venom, Pyro, and Demon. | *9 characters. 5 Floors.* |
 | 0:47–0:53 | **Boss finish** | `boss` | Switch to the `boss` track. Finish Grand Smudge, then the victory screen. | — |
 | 0:53–0:57 | **End card** | — | The logo, then "Wishlist now on Steam" (later: "Available now"). Hold for 3–4 seconds. | **Wishlist on Steam** |

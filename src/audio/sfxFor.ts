@@ -73,7 +73,7 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
   switch (action.type) {
     case 'buyDie':
     case 'buySpotlightRepaint':
-    case 'buyTargetedRepaint':
+    case 'buyDraftRepaint':
     case 'buyHeal':
     case 'buyCapUpgrade':
     case 'buySpotlightUpgrade':
@@ -82,9 +82,11 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
       return 'buy';
     case 'chooseReward':
     case 'pickDraftUpgrade':
+    case 'pickDraftRepaint':
       return 'reward';
     case 'battle':
     case 'continue':
+    case 'cancelDraftRepaint':
     case 'leaveShop':
       return null;
   }

@@ -23,6 +23,8 @@ interface ConfirmDialogProps {
   onEscape?: () => void;
   /** Focus the confirm button first instead of Cancel (when Cancel is the choice not to make by accident). */
   focusConfirm?: boolean;
+  /** Focus the first button of the content (a picker) first, when Cancel is a lasting choice and confirm starts disabled. */
+  focusContent?: boolean;
 }
 
 /** A yes/no question over the screen. Cancel (or the first button) has focus first; Escape cancels. */
@@ -38,6 +40,7 @@ export function ConfirmDialog({
   onCancel,
   onEscape,
   focusConfirm = false,
+  focusContent = false,
 }: ConfirmDialogProps) {
   const titleId = useId();
   const bodyId = useId();
@@ -48,11 +51,16 @@ export function ConfirmDialog({
   const onEscapeRef = useRef(onEscape ?? onCancel);
   onEscapeRef.current = onEscape ?? onCancel;
   const focusConfirmRef = useRef(focusConfirm);
+  const focusContentRef = useRef(focusContent);
 
   // Runs once while the dialog is open: focus moves in, and back to the opener when it closes.
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const first = focusConfirmRef.current ? confirmRef.current : cancelRef.current;
+    const first = focusContentRef.current
+      ? boxRef.current?.querySelector<HTMLElement>('button')
+      : focusConfirmRef.current
+        ? confirmRef.current
+        : cancelRef.current;
     (first ?? boxRef.current?.querySelector<HTMLElement>('button'))?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

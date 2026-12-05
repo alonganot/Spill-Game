@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { FaceTarget, RewardOption, RunConfig, RunState } from '../engine';
+import { paintTier, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
 import { t } from '../i18n';
 import { colorName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
@@ -31,9 +32,14 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
       return {
         icon: <PaintDrop color={option.color} size={36} />,
         title: t('reward.paintTube', { color: colorName(option.color) }),
-        detail: canPaintSomewhere(run.dice, option.color)
-          ? t('reward.paintTubeDetail')
-          : t('repaint.everyFace', { color: colorName(option.color) }),
+        detail: (
+          <>
+            <RarityBadge tier={paintTier(option.color, config)} />{' '}
+            {canPaintSomewhere(run.dice, option.color)
+              ? t('reward.paintTubeDetail')
+              : t('repaint.everyFace', { color: colorName(option.color) })}
+          </>
+        ),
       };
     case 'upgrade': {
       const attack = config.battle.attacks.find((a) => a.id === option.attackId);
@@ -87,6 +93,7 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
           title={t('reward.paintTube', { color: colorName(tube.color) })}
           dice={run.dice}
           paint={{ given: tube.color }}
+          tierOf={(c) => paintTier(c, config)}
           confirmLabel={t('reward.repaintFree')}
           onConfirm={({ dieIndex, faceIndex }) => {
             setRepainting(null); // closes the dialog, so a fast second click can't send the reward twice
