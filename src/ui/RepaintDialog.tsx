@@ -1,30 +1,52 @@
 import { useState, type ReactNode } from 'react';
-import type { BaseColor, DieDefinition, RepaintTarget } from '../engine';
+import type { Color, DieDefinition, PaintTier, RepaintTarget } from '../engine';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DieFaces';
 import { colorName, dieName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { RarityBadge } from './RarityBadge';
 
 interface RepaintDialogProps {
   title: string;
+  /** The line under the title, if any. */
+  body?: string;
   dice: readonly DieDefinition[];
   /**
    * `{ given }`: the paint is given (a Spotlight Repaint or a reward paint tube), so only a face is picked.
-   * `{ choices }`: a Targeted Repaint, where the color is picked from these too.
+   * `{ choices }`: a Draft Repaint's rolled paints, where the paint is picked from these too.
    */
-  paint: { given: BaseColor } | { choices: readonly BaseColor[] };
+  paint: { given: Color } | { choices: readonly Color[] };
+  /** Each paint's rarity tier, for its badge. */
+  tierOf: (color: Color) => PaintTier | null;
   confirmLabel: ReactNode;
+  cancelLabel?: string;
   onConfirm: (target: RepaintTarget) => void;
   onCancel: () => void;
+  /**
+   * Cancel is a lasting choice (a Draft's Discard drops its paints): Escape does nothing, and
+   * focus starts on the first face instead of Cancel, so a stray Enter can't discard.
+   */
+  lastingCancel?: boolean;
 }
 
-/** Repaint one face (RULES.md §4): tap a face, pick a color if the paint isn't given, then confirm. */
-export function RepaintDialog({ title, dice, paint, confirmLabel, onConfirm, onCancel }: RepaintDialogProps) {
+/** Repaint one face (RULES.md §4): tap a face, pick a paint if it isn't given, then confirm. */
+export function RepaintDialog({
+  title,
+  body,
+  dice,
+  paint,
+  tierOf,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+  lastingCancel = false,
+}: RepaintDialogProps) {
   const given = 'given' in paint ? paint.given : null;
   const choices = 'choices' in paint ? paint.choices : [];
   const [face, setFace] = useState<{ dieIndex: number; faceIndex: number } | null>(null);
-  const [picked, setPicked] = useState<BaseColor | null>(null);
+  const [picked, setPicked] = useState<Color | null>(null);
   const color = given ?? picked;
 
   const current = face ? dice[face.dieIndex]?.faces[face.faceIndex] : undefined;
@@ -39,18 +61,23 @@ export function RepaintDialog({ title, dice, paint, confirmLabel, onConfirm, onC
   return (
     <ConfirmDialog
       title={title}
+      body={body}
       confirmLabel={confirmLabel}
+      cancelLabel={cancelLabel}
       confirmDisabled={!ready}
       onConfirm={() => {
         if (face && color) onConfirm({ ...face, color });
       }}
       onCancel={onCancel}
+      onEscape={lastingCancel ? () => {} : undefined}
+      focusContent={lastingCancel}
     >
       <div className="repaint-picker">
         {given && (
           <span className="repaint-paint">
             <PaintDrop color={given} size={26} />
             <span>{t('repaint.colorPaint', { color: colorName(given) })}</span>
+            <RarityBadge tier={tierOf(given)} />
           </span>
         )}
         <ul className="dice-list">
@@ -68,17 +95,18 @@ export function RepaintDialog({ title, dice, paint, confirmLabel, onConfirm, onC
           ))}
         </ul>
         {!given && (
-          <div className="color-picks" role="group" aria-label={t('repaint.newColor')}>
+          <div className="paint-picks" role="group" aria-label={t('repaint.newColor')}>
             {choices.map((c) => (
               <button
                 key={c}
                 type="button"
-                className={`chip chip-drop${picked === c ? ' selected' : ''}`}
+                className={`paint-pick${picked === c ? ' selected' : ''}`}
                 aria-pressed={picked === c}
-                aria-label={colorName(c)}
                 onClick={() => setPicked(c)}
               >
                 <PaintDrop color={c} size={26} />
+                <span className="paint-pick-name">{colorName(c)}</span>
+                <RarityBadge tier={tierOf(c)} />
               </button>
             ))}
           </div>
@@ -92,6 +120,6 @@ export function RepaintDialog({ title, dice, paint, confirmLabel, onConfirm, onC
 }
 
 /** Whether `color` can go on some face of these dice (a face that isn't that color already). */
-export function canPaintSomewhere(dice: readonly DieDefinition[], color: BaseColor): boolean {
+export function canPaintSomewhere(dice: readonly DieDefinition[], color: Color): boolean {
   return dice.some((die) => die.faces.some((f) => f !== color));
 }

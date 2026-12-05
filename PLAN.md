@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Issue #18 (Repaint follow-up)** is built and balanced on `issue-18`, waiting for your review of its translated strings. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -181,10 +181,10 @@ Tasks, in order:
   - **`store-page.md`:** the short description (≤ 300 characters), the "About This Game" text in Steam BBCode, genres, 20 tags, the feature checkboxes, the languages, and the system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The four translations are drafts for your review. The facts (9 characters, 5 Floors, 27 spells with `+` forms, 28 enemies, 6 paints, and 8 mixes) were checked against `src/data/`.
   - **Capsule art** (`docs/steam/art/`, `npm run store:art`): a dev-only page (`store-art.html`, `src/storeArt/`, never in the build) lays out the eight capsules at Steam's sizes from the game's own sprites, nebula, and stone floor. `scripts/store-art.mjs` serves it with Vite and captures each one in an offscreen Electron window over the DevTools protocol, so the 3840×1240 library hero isn't clamped to the screen. The library logo keeps its transparency. The logo is the word "Spill", so one set serves every language.
   - **Screenshots** (`docs/steam/screenshots/`, `npm run store:screenshots`): six at 1920×1080 from the real built game:
-    1. mixing Red and Green in a fight
+    1. mixing two paints in a fight
     2. Poison on three enemies
     3. the Floor 2 boss
-    4. the shop with both Repaints
+    4. the shop with both Repaints (Spotlight and Draft since Issue #18)
     5. the New run carousel
     6. the Vault
     - The game runs on a throwaway profile, so your saves are never touched. Each shot loads `docs/steam/saves/meta.json` and a seeded run save made by the game's own bot (seed 1000; a run replays from its seed and actions), then gets driven like a player. The screenshots are English only. Localized sets can come later if you want them.
@@ -194,6 +194,34 @@ Tasks, in order:
 - [x] **Docs:** `CLAUDE.md` has the Steam commands (`dist:steam`, `steam:vdf`, `store:art`, `store:screenshots`), `electron/steam.cjs`, the save mirror (`src/desktop/saves.ts`), `SPILL_FLAVOR` / `SPILL_USER_DATA`, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches, and `docs/steam/` as a source of truth. The README has the Steam build.
 - **Guide:** `docs/steam/README.md` explains all of the above in plain language, for reading again later.
 - **When the App ID arrives:** set `STEAM_APP_ID` in `electron/steam.cjs` (and `STEAM_DEPOT_ID` if the depot isn't App ID + 1). Then do a manual upload, the overlay check (Shift+Tab), and a two-PC Steam Cloud test.
+
+### Issue #18: Repaint Follow-up
+What Milestone 14 left out: weighted paint draws, Secondary colors on faces, and a Draft Repaint.
+
+Decided:
+- **Draft Repaint replaces Targeted Repaint.** The shop sells only Spotlight and Draft, so you can't pick any color you like any more.
+- **Draft Repaint** costs 15g, +5g for each repaint bought in a shop earlier in the run (Spotlight included), and can be bought **once per visit**. You pay, the run RNG draws 3 distinct paints, and you pick one and a face. Unlike Draft Upgrade, you can **discard** the paints (no refund).
+- **Paint rarity:** weights Primary 60 (Red, Blue, Green), Cosmic 30 (unlocked White, Black, Gold), and Secondary 5 (mixes whose base paints are unlocked; the issue said 10, cut in the balance pass). An empty tier's weight is shared out among the others in proportion. This covers the paint tube, the Spotlight, and every Draft paint.
+- One PR on `issue-18`. The repaint actions and RNG draws change, so `SAVE_KEY` moves to `spill.run.v9`: a **major** release.
+
+Tasks:
+- [x] **Data and engine** (`src/data/colors.ts` `PAINT_TIERS` / `paintTiersFor`, `RunConfig.paintTiers`, `src/engine/run.ts` `drawPaints` / `paintTier` / `draftRepaintPrice`, and the `buyDraftRepaint` / `pickDraftRepaint` / `cancelDraftRepaint` actions): `repaintDice` takes any color in a tier, so Secondary colors can go on faces. Tests are in `run.test.ts` and `vaultDice.test.ts`.
+- [x] **Bot** (`testBot.ts`): buys a Draft when a Primary repaint would clear the bar, then picks the best of the drawn paints or discards them. `diceWorth` already counts a mixed face as its recipe's paints.
+- [x] **UI:** `RarityBadge` (`--rarity-*` tokens, `DESIGN.md` §2.1) on the paint tube, the Spotlight, and the Draft paints. The Draft card and pick dialog are in `ShopScreen` / `RepaintDialog`: Escape does nothing, Discard drops the paints, the dialog comes back after a reload, and Leave is blocked while it's open. The Targeted card is gone.
+- [x] **Save, sound, and tutorial:** `spill.run.v9`, the new actions in `ACTION_TYPES` and `runActionSfx`, and the tutorial's shop-repaint line.
+- [x] **Text:** new keys in all five catalogs, the Targeted keys removed, glossary rows, and `npm run font:subset`. *The es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
+- [x] **Docs:** `RULES.md` §4 (Repaint, paint rarity, the tutorial line), and `docs/steam/trailer-plan.md`.
+- [x] **Balance pass** (`npm run test:balance`, all 20 pass):
+  - With the issue's numbers (Spotlight 8g, Secondary weight 10), the Healer (49.5% / 52%) and Demon (47.5% / 53%) went over the 40% ceiling. They unlock White and Black, so a cheap Spotlight often handed them Crimson, Pink, or Grey, and a Secondary face is two paints in one roll. Without Secondary paints the Demon was back at 31.5%. The Draft's price barely mattered.
+  - Fixed, by your call, with the **Spotlight at 12g** and the **Secondary weight at 5**.
+  - Floor 1, bot win % without / with vault dice, Milestone 14 → Issue #18: Apprentice 20.0/15.5 → 17.5/14.0, Warrior 16.5/17.5 → 13.0/16.5, Tank 18.0/23.5 → 21.0/17.5, Venom 18.5/18.0 → 15.5/19.5, Pyro 24.5/29.0 → 21.0/27.5, Demon 31.0/35.5 → 27.0/34.0, Healer 31.0/34.5 → 39.5/36.5, Support 97.0/99.5 → 97.5/99.0, Plaguemancer 86.5/92.5 → 81.0/86.0. The Healer is the closest to the ceiling.
+- [x] **Steam saves and screenshots:** all four saves stopped replaying, so the bot rerecorded them for v9 from the same setups (seed 1000, and seed 1001 for the statuses one, which ends on an area Spore Cloud so all three enemies show Poison). `RUN_KEY` in `scripts/store-screenshots.mjs` is v9, and `npm run store:screenshots` retook the six shots. The shop shot shows Spotlight and Draft Repaint.
+- [x] Checked in the browser at desktop and 375×812, and with the pseudo-locale:
+  - a Secondary paint tube (Blight) with its badge, painted onto a face
+  - the Spotlight's Cosmic badge
+  - a Draft: bought, 3 badged paints, Crimson picked onto a face, the dialog back after a reload, then Sold
+  - a later Draft at 25g: Escape does nothing, and Discard keeps the gold spent and frees Leave shop
+  - at phone width the 3 paints sit in one row, and a long translated tier name wraps inside its button
 
 ### Milestone 16: Achievements
 Before Pets, because pets are unlocked from achievements.

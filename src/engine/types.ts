@@ -259,9 +259,11 @@ export interface EconomyConfig {
   shop: {
     /** Repaint (RULES.md §4): the Spotlight color's flat price (once per visit). */
     spotlightRepaintPrice: number;
-    /** Targeted Repaint (any color, repeatable): base price, plus the step per repaint bought in a shop. */
-    targetedRepaintPrice: number;
-    targetedRepaintPriceStep: number;
+    /** Draft Repaint (once per visit): base price, plus the step per repaint bought in a shop. */
+    draftRepaintPrice: number;
+    draftRepaintPriceStep: number;
+    /** How many distinct colors a Draft Repaint rolls to pick from. */
+    draftRepaintChoices: number;
     healPrice: number;
     healAmount: number;
     capPrice: number;
@@ -331,15 +333,26 @@ export interface RunConfig {
   floor: number;
   /** The run's Essence is multiplied by this, rounded down. */
   essenceMultiplier: number;
-  /** Colors a repaint (reward or shop) may use. */
+  /** The unlocked base paints: they gate shop dice, and Repaint's colors come from them. */
   repaintColors: readonly BaseColor[];
+  /** The colors a repaint (reward or shop) may paint, by rarity tier, with each tier's draw weight. */
+  paintTiers: readonly PaintTierPool[];
+}
+
+/** Repaint's rarity tiers (RULES.md §4). */
+export type PaintTier = 'primary' | 'cosmic' | 'secondary';
+
+export interface PaintTierPool {
+  tier: PaintTier;
+  weight: number;
+  colors: readonly Color[];
 }
 
 export type RewardOption =
   | { type: 'gold'; amount: number }
   | { type: 'heal'; amount: number }
   /** A paint tube: paints one face to this color for free. */
-  | { type: 'repaint'; color: BaseColor }
+  | { type: 'repaint'; color: Color }
   /** Upgrades the named spell to its `+` form for free. */
   | { type: 'upgrade'; attackId: string };
 
@@ -361,8 +374,11 @@ export interface ShopUpgrades {
 /** This shop visit's Repaint options (RULES.md §4). Reset on every shop arrival. */
 export interface ShopRepaint {
   /** The Spotlight color, drawn on arrival; null outside a shop. */
-  spotlight: BaseColor | null;
+  spotlight: Color | null;
   spotlightSold: boolean;
+  draftSold: boolean;
+  /** A bought Draft Repaint's rolled colors, waiting for the pick (or a cancel); null when none is pending. */
+  draftChoices: Color[] | null;
 }
 
 export type RunPhase = 'battle' | 'reward' | 'shop' | 'victory' | 'defeat';
@@ -409,7 +425,7 @@ export interface FaceTarget {
 }
 
 export interface RepaintTarget extends FaceTarget {
-  color: BaseColor;
+  color: Color;
 }
 
 export type RunAction =
@@ -422,8 +438,12 @@ export type RunAction =
   | { type: 'buyDie'; offerIndex: number; replaceIndex?: number }
   /** Paints one face to this visit's Spotlight color. */
   | { type: 'buySpotlightRepaint'; face: FaceTarget }
-  /** Paints one face to any unlocked base color. */
-  | { type: 'buyTargetedRepaint'; target: RepaintTarget }
+  /** Pays for a Draft Repaint: the run RNG rolls colors, and `pickDraftRepaint` or `cancelDraftRepaint` must follow. */
+  | { type: 'buyDraftRepaint' }
+  /** Paints one face to one of the Draft's rolled colors. */
+  | { type: 'pickDraftRepaint'; target: RepaintTarget }
+  /** Drops a bought Draft Repaint without painting (no refund). */
+  | { type: 'cancelDraftRepaint' }
   | { type: 'buyHeal' }
   | { type: 'buyCapUpgrade' }
   /** Upgrades this visit's Spotlight spell. */

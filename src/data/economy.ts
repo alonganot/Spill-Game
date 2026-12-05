@@ -28,11 +28,13 @@ export const ECONOMY: EconomyConfig = {
   },
   upgradeRewardChance: 0.5,
   shop: {
-    // Milestone 14: Repaint works like spell upgrades. A cheap Spotlight color once per
-    // visit, and a Targeted repaint (any color) whose price climbs per shop repaint.
-    spotlightRepaintPrice: 8,
-    targetedRepaintPrice: 15,
-    targetedRepaintPriceStep: 5,
+    // Repaint works like spell upgrades (Milestone 14, Issue #18): a cheap Spotlight color,
+    // and a Draft of rolled colors whose price climbs per shop repaint. Each once per visit.
+    // Spotlight 8 -> 12 once it could draw Secondary paints (Healer and Demon ran ~50% at 8).
+    spotlightRepaintPrice: 12,
+    draftRepaintPrice: 15,
+    draftRepaintPriceStep: 5,
+    draftRepaintChoices: 3,
     healPrice: 14,
     healAmount: 6,
     capPrice: 50,

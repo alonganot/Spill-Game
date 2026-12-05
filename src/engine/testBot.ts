@@ -4,10 +4,9 @@ import { attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from '
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { canAfford } from './pool';
-import { battleConfigFor, capUpgradePrice, repaintDice, targetedRepaintPrice } from './run';
+import { battleConfigFor, capUpgradePrice, draftRepaintPrice, repaintDice } from './run';
 import type {
   AttackDefinition,
-  BaseColor,
   BattleConfig,
   BattleState,
   Color,
@@ -382,7 +381,7 @@ function diceWorth(dice: readonly DieDefinition[], spells: ReturnType<typeof spe
 }
 
 /** The repaint (any face, one of `colors`) that raises `diceWorth` the most, with its gain. */
-function bestRepaint(run: RunState, cfg: RunConfig, colors: readonly BaseColor[]): { target: RepaintTarget; gain: number } | null {
+function bestRepaint(run: RunState, cfg: RunConfig, colors: readonly Color[]): { target: RepaintTarget; gain: number } | null {
   const spells = spellNeeds(run, cfg);
   const before = diceWorth(run.dice, spells, cfg);
   let best: { target: RepaintTarget; gain: number } | null = null;
@@ -404,10 +403,10 @@ function bestRepaint(run: RunState, cfg: RunConfig, colors: readonly BaseColor[]
   return best;
 }
 
-/** A repaint the bot takes only when it raises `diceWorth` by this much (Targeted needs twice as much). */
+/** A repaint the bot takes only when it raises `diceWorth` by this much (a Draft needs twice as much). */
 const MIN_REPAINT_GAIN = 0.5;
 
-/** The shop repaint the bot wants to buy now, if any: the Spotlight first, then Targeted. */
+/** The shop repaint the bot wants to buy now, if any: the Spotlight first, then a Draft. */
 function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
   const reserve = run.diceCap < cfg.maxDiceCap ? capUpgradePrice(run, cfg) : 0;
   const affords = (price: number) => run.gold - price >= reserve;
@@ -420,10 +419,12 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
       return { type: 'buySpotlightRepaint', face: { dieIndex, faceIndex } };
     }
   }
-  // Targeted repeats while it's worth it: its rising price and the gain bar stop it.
-  if (affords(targetedRepaintPrice(run, cfg))) {
-    const best = bestRepaint(run, cfg, cfg.repaintColors);
-    if (best && best.gain >= MIN_REPAINT_GAIN * 2) return { type: 'buyTargetedRepaint', target: best.target };
+  // A Draft's colors aren't known before paying, so the bot judges it by the Primary colors,
+  // the tier most draws land in: it buys when even one of those would clear the bar.
+  if (!run.shopRepaint.draftSold && affords(draftRepaintPrice(run, cfg))) {
+    const primary = cfg.paintTiers.find((t) => t.tier === 'primary')?.colors ?? [];
+    const best = bestRepaint(run, cfg, primary);
+    if (best && best.gain >= MIN_REPAINT_GAIN * 2) return { type: 'buyDraftRepaint' };
   }
   return null;
 }
@@ -433,7 +434,7 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
  * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then die, cap, repaints, heal, and upgrades.
  */
 export interface BotOptions {
-  /** Whether the bot repaints (paint tubes, Spotlight and Targeted repaints). Default true. */
+  /** Whether the bot repaints (paint tubes, Spotlight and Draft repaints). Default true. */
   repaint?: boolean;
 }
 
@@ -449,7 +450,7 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
       (o) => o.type === 'upgrade' && (bestUpgrade([o.attackId], run, cfg)?.gain ?? 0) >= MIN_UPGRADE_GAIN,
     );
     if (upgrade >= 0) return { type: 'chooseReward', index: upgrade };
-    // A paint tube beats the gold only when it's worth what a Targeted repaint would be.
+    // A paint tube beats the gold only when it's worth what a Draft repaint would be.
     const tube = run.rewardOffers.findIndex((o) => o.type === 'repaint');
     const offer = run.rewardOffers[tube];
     if (repaints && offer?.type === 'repaint') {
@@ -461,7 +462,12 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     }
     return { type: 'chooseReward', index: 0 };
   }
-  // Shop: a bought Draft is always picked first.
+  // Shop: a bought Draft is always settled first (a Draft Repaint with no gain is cancelled).
+  const paints = run.shopRepaint.draftChoices;
+  if (paints) {
+    const best = bestRepaint(run, cfg, paints);
+    return best && best.gain > 0 ? { type: 'pickDraftRepaint', target: best.target } : { type: 'cancelDraftRepaint' };
+  }
   const draft = run.shopUpgrades.draftChoices;
   if (draft) return { type: 'pickDraftUpgrade', attackId: bestUpgrade(draft, run, cfg)!.id };
   if (run.hp < run.maxHp * 0.4 && run.gold >= cfg.economy.shop.healPrice) return { type: 'buyHeal' };

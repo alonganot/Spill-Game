@@ -9,7 +9,7 @@ import { findMixPlan } from './mixing';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { DUMMY, fixedDie, sequenceRng, testConfig, withState } from './testUtils';
-import type { BattleConfig, BattleState, Rng, RunAction, RunConfig, RunState } from './types';
+import type { BattleConfig, BattleState, Color, Rng, RunAction, RunConfig, RunState } from './types';
 
 /** A battle with the real spells and mixes, rolling `dice`, against a sturdy dummy. */
 function realBattle(dice: BattleConfig['dice'], rng: Rng = () => 0): { config: BattleConfig; state: BattleState } {
@@ -164,7 +164,7 @@ describe('vault dice in the shop', () => {
     expect(ids([...BASE_PALETTE, 'white', 'black', 'gold'])).toEqual(all);
   });
 
-  it('a bought vault die can replace one of yours, and its faces can be repainted to base colors only', () => {
+  it('a bought vault die can replace one of yours, and its faces can be repainted to any unlocked paint or mix', () => {
     const config = runConfigFor('apprentice', 1, BASE_PALETTE, ['alchemist']);
     const shop = { ...toFirstShop(config, createSeededRng(1)), shopStock: [{ ...config.shopDice.at(-1)!, sold: false }] };
     expect(shop.shopStock[0]!.die.id).toBe('alchemist');
@@ -172,11 +172,20 @@ describe('vault dice in the shop', () => {
     const bought = act(shop, { type: 'buyDie', offerIndex: 0, replaceIndex: 1 });
     expect(bought.ok && bought.state.dice[1]!.id).toBe('alchemist');
     if (!bought.ok) return;
-    // Purple face -> Red is fine.
-    const painted = act(bought.state, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 0, color: 'red' } });
+    /** A pending Draft Repaint of these colors, then the pick. */
+    const pick = (color: Color, faceIndex: number) =>
+      act(
+        { ...bought.state, shopRepaint: { ...bought.state.shopRepaint, draftSold: true, draftChoices: [color] } },
+        { type: 'pickDraftRepaint', target: { dieIndex: 1, faceIndex, color } },
+      );
+    // Purple face -> Red, and Red face -> Cyan (a mix of unlocked paints) are fine.
+    const painted = pick('red', 0);
     expect(painted.ok && painted.state.dice[1]!.faces[0]).toBe('red');
-    // A locked paint (White on a base-palette run) is refused, and secondary colors are never repaint colors.
+    const mixed = pick('cyan', 3);
+    expect(mixed.ok && mixed.state.dice[1]!.faces[3]).toBe('cyan');
+    // A locked paint (White on a base-palette run), or a mix that needs one (Pink), is refused.
     expect(config.repaintColors).toEqual(['red', 'blue', 'green']);
-    expect(act(bought.state, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 3, color: 'white' } })).toMatchObject({ ok: false });
+    expect(pick('white', 3)).toMatchObject({ ok: false });
+    expect(pick('pink', 3)).toMatchObject({ ok: false });
   });
 });

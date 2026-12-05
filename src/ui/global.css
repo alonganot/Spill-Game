@@ -76,6 +76,10 @@
   --medal-gold: var(--paint-gold);
   --medal-emerald: #45c95a;
   --medal-chroma: #ff6ad5;
+  /* Repaint rarity tiers (Issue #18, DESIGN.md §2.2): the badge's frame and tint. */
+  --rarity-primary: var(--muted);
+  --rarity-cosmic: var(--accent);
+  --rarity-secondary: var(--chroma-magenta);
   /* Chroma Aura: upgraded (+) spells, DESIGN.md §6.6 */
   --chroma-magenta: #ff6ad5;
   --chroma-cyan: #6be6ff;

@@ -188,7 +188,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
   // Escape skips, before the screen flow's own back action (which would leave the tutorial unfinished).
   // It always leaves through Skip, so the tutorial counts as done and a first-time player goes on to
   // New run, also from the result popup and the closing words. An open Spellbook or dialog (the shop's
-  // Swap a die, Targeted, and Draft pickers) keeps Escape: it closes (or ignores it) first.
+  // Swap a die, Targeted Upgrade, Draft Upgrade, and Draft Repaint pickers) keeps Escape: it closes (or ignores it) first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;

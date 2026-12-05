@@ -2,7 +2,7 @@ import type { AttackDefinition, BaseColor, Color, DieDefinition, EncounterSlot, 
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
-import { BASE_COLORS, MIX_RECIPES } from './colors';
+import { BASE_COLORS, MIX_RECIPES, paintTiersFor } from './colors';
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
@@ -33,6 +33,7 @@ export function defaultRunConfig(): RunConfig {
     floor: DEFAULT_FLOOR,
     essenceMultiplier: FLOORS[DEFAULT_FLOOR].essenceMultiplier,
     repaintColors: BASE_COLORS,
+    paintTiers: paintTiersFor(BASE_COLORS),
   };
 }
 
@@ -102,5 +103,6 @@ export function runConfigFor(
     floor,
     essenceMultiplier: FLOORS[floor].essenceMultiplier,
     repaintColors,
+    paintTiers: paintTiersFor(repaintColors),
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../data/characters';
+import { paintTiersFor } from '../data/colors';
 import { defaultRunConfig, runConfigFor } from '../data/run';
 import { createSeededRng } from './rng';
 import {
@@ -8,8 +9,10 @@ import {
   calculateGoldInterest,
   capUpgradePrice,
   createRun,
+  draftRepaintPrice,
+  drawPaints,
   goldFromEvents,
-  targetedRepaintPrice,
+  paintTier,
   victoryGold,
 } from './run';
 import { botAction } from './testBot';
@@ -47,8 +50,9 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       upgradeRewardChance: 0.5,
       shop: {
         spotlightRepaintPrice: 4,
-        targetedRepaintPrice: 10,
-        targetedRepaintPriceStep: 5,
+        draftRepaintPrice: 10,
+        draftRepaintPriceStep: 5,
+        draftRepaintChoices: 3,
         healPrice: 8,
         healAmount: 6,
         capPrice: 20,
@@ -64,6 +68,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     floor: 1,
     essenceMultiplier: 1,
     repaintColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
+    paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
     ...overrides,
   };
 }
@@ -328,15 +333,17 @@ describe('rewards', () => {
     ]);
   });
 
-  it("draws the paint tube's color from the unlocked colors", () => {
+  it("draws the paint tube's color from the unlocked colors, Secondary ones included", () => {
     const run = winFight(start());
     const offers = (roll: number) =>
       applyRunAction(run, { type: 'continue' }, config, () => roll).state.rewardOffers;
-    expect(offers(0.99)[2]).toEqual({ type: 'repaint', color: 'gold' });
+    // 0.99 rolls the Secondary tier, then its last color.
+    expect(offers(0.99)[2]).toEqual({ type: 'repaint', color: 'frost' });
+    // With only Red/Blue/Green, the Secondary tier holds only their mixes.
     const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
     expect(applyRunAction(run, { type: 'continue' }, basePalette, () => 0.99).state.rewardOffers[2]).toEqual({
       type: 'repaint',
-      color: 'green',
+      color: 'orange',
     });
   });
 
@@ -369,7 +376,7 @@ describe('rewards', () => {
   });
 
   /** The reward with a paint tube of this color as its third offer. */
-  const withTube = (color: 'green' | 'gold' | 'red'): RunState => {
+  const withTube = (color: Color): RunState => {
     const run = atReward();
     return { ...run, rewardOffers: [...run.rewardOffers.slice(0, 2), { type: 'repaint', color }] };
   };
@@ -378,9 +385,11 @@ describe('rewards', () => {
     const repainted = act(withTube('green'), { type: 'chooseReward', index: 2, repaint: { dieIndex: 0, faceIndex: 0 } });
     expect(repainted.dice.map((d) => d.faces)).toEqual([['green'], ['blue']]);
     expect(repainted.gold).toBe(10);
-    expect(repainted.purchases.repaint).toBe(0); // a free tube doesn't raise the Targeted price
+    expect(repainted.purchases.repaint).toBe(0); // a free tube doesn't raise the Draft price
     const gold = act(withTube('gold'), { type: 'chooseReward', index: 2, repaint: { dieIndex: 1, faceIndex: 0 } });
     expect(gold.dice[1]?.faces).toEqual(['gold']);
+    const purple = act(withTube('purple'), { type: 'chooseReward', index: 2, repaint: { dieIndex: 1, faceIndex: 0 } });
+    expect(purple.dice[1]?.faces).toEqual(['purple']);
   });
 
   it('a paint tube needs a valid face that is not already its color', () => {
@@ -402,6 +411,54 @@ describe('rewards', () => {
   });
 });
 
+describe('paint draws', () => {
+  const dice = [fixedDie('red'), fixedDie('blue')];
+  /** The tier the first draw lands in for this roll. */
+  const tierOf = (roll: number, cfg: RunConfig = config) => paintTier(drawPaints(dice, cfg, 1, () => roll)[0]!, cfg);
+
+  it('rolls Primary, Cosmic, and Secondary by their weights (60 / 30 / 5, out of 95)', () => {
+    expect(tierOf(0)).toBe('primary');
+    expect(tierOf(0.63)).toBe('primary');
+    expect(tierOf(0.64)).toBe('cosmic');
+    expect(tierOf(0.94)).toBe('cosmic');
+    expect(tierOf(0.95)).toBe('secondary');
+    expect(tierOf(0.999)).toBe('secondary');
+  });
+
+  it('shares an empty tier\'s weight out among the others', () => {
+    // No Cosmic paint unlocked: Primary 60 / Secondary 5, out of 65.
+    const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
+    expect(tierOf(0.92, basePalette)).toBe('primary');
+    expect(tierOf(0.93, basePalette)).toBe('secondary');
+  });
+
+  it('only draws colors that fit some face', () => {
+    const allRed = [fixedDie('red')];
+    const onlyRed = testRunConfig({ paintTiers: [{ tier: 'primary', weight: 60, colors: ['red', 'blue'] }] });
+    for (const roll of [0, 0.3, 0.6, 0.99]) expect(drawPaints(allRed, onlyRed, 1, () => roll)).toEqual(['blue']);
+  });
+
+  it('draws distinct colors, and stops when none are left', () => {
+    const rng = createSeededRng(7);
+    for (let i = 0; i < 50; i++) {
+      const drawn = drawPaints(dice, config, 3, rng);
+      expect(drawn).toHaveLength(3);
+      expect(new Set(drawn).size).toBe(3);
+    }
+    const two = testRunConfig({ paintTiers: [{ tier: 'primary', weight: 60, colors: ['red', 'green'] }] });
+    expect(drawPaints(dice, two, 3, rng).sort()).toEqual(['green', 'red']);
+  });
+
+  it('lands near its weights over many seeded draws', () => {
+    const rng = createSeededRng(11);
+    const counts = { primary: 0, cosmic: 0, secondary: 0 };
+    for (let i = 0; i < 4000; i++) counts[paintTier(drawPaints(dice, config, 1, rng)[0]!, config)!]++;
+    expect(counts.primary / 4000).toBeCloseTo(60 / 95, 1);
+    expect(counts.cosmic / 4000).toBeCloseTo(30 / 95, 1);
+    expect(counts.secondary / 4000).toBeCloseTo(5 / 95, 1);
+  });
+});
+
 describe('shop', () => {
   it('stocks 2 distinct dice', () => {
     const stock = toFirstShop().shopStock;
@@ -411,11 +468,11 @@ describe('shop', () => {
   });
 
   it('draws a Spotlight color on arrival from the unlocked colors', () => {
-    expect(toFirstShop().shopRepaint).toEqual({ spotlight: 'red', spotlightSold: false });
+    expect(toFirstShop().shopRepaint).toEqual({ spotlight: 'red', spotlightSold: false, draftSold: false, draftChoices: null });
     const reward = act(winFight(start()), { type: 'continue' });
     const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
     const shop = applyRunAction(reward, { type: 'chooseReward', index: 0 }, basePalette, () => 0.99).state;
-    expect(shop.shopRepaint.spotlight).toBe('green');
+    expect(shop.shopRepaint.spotlight).toBe('orange');
   });
 
   it('never draws a Spotlight color that every face already has', () => {
@@ -429,7 +486,7 @@ describe('shop', () => {
     const allGreen: RunState = {
       ...withGold(shop, 100),
       dice: shop.dice.map((d) => ({ ...d, faces: ['green'] })),
-      shopRepaint: { spotlight: 'green', spotlightSold: false },
+      shopRepaint: { spotlight: 'green', spotlightSold: false, draftSold: false, draftChoices: null },
     };
     const result = applyRunAction(allGreen, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } }, config, noopRng);
     expect(result).toMatchObject({ ok: false, error: 'invalid_target' });
@@ -440,7 +497,7 @@ describe('shop', () => {
   /** The first shop with this Spotlight color and gold. */
   const spotlightShop = (gold: number, spotlight: 'green' | 'red' = 'green'): RunState => ({
     ...withGold(toFirstShop(), gold),
-    shopRepaint: { spotlight, spotlightSold: false },
+    shopRepaint: { spotlight, spotlightSold: false, draftSold: false, draftChoices: null },
   });
 
   it('Spotlight Repaint paints the chosen face its color, once per visit', () => {
@@ -453,7 +510,7 @@ describe('shop', () => {
     ).toMatchObject({ ok: false, error: 'sold_out' });
     // Leaving resets it; the next shop draws a new one.
     run = act(run, { type: 'leaveShop' });
-    expect(run.shopRepaint).toEqual({ spotlight: null, spotlightSold: false });
+    expect(run.shopRepaint).toEqual({ spotlight: null, spotlightSold: false, draftSold: false, draftChoices: null });
   });
 
   it('Spotlight Repaint fails without gold, on a bad face, or on a face already its color', () => {
@@ -468,45 +525,81 @@ describe('shop', () => {
     }
   });
 
-  it('Targeted Repaint takes any color, repeats, and climbs with every shop repaint', () => {
-    let run = spotlightShop(100);
-    expect(targetedRepaintPrice(run, config)).toBe(10);
-    run = act(run, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 0, color: 'red' } });
-    expect(run.dice.map((d) => d.faces)).toEqual([['red'], ['red']]);
+  /** A Draft Repaint bought in the first shop with these colors rolled (the run RNG is bypassed). */
+  const drafted = (gold: number, choices: Color[]): RunState => {
+    const bought = act(spotlightShop(gold), { type: 'buyDraftRepaint' });
+    return { ...bought, shopRepaint: { ...bought.shopRepaint, draftChoices: choices } };
+  };
+
+  it('Draft Repaint charges first, rolls distinct colors, and paints one of them, once per visit', () => {
+    const shop = spotlightShop(100);
+    expect(draftRepaintPrice(shop, config)).toBe(10);
+    let run = act(shop, { type: 'buyDraftRepaint' });
     expect(run.gold).toBe(90);
-    expect(targetedRepaintPrice(run, config)).toBe(15);
-    run = act(run, { type: 'buyTargetedRepaint', target: { dieIndex: 1, faceIndex: 0, color: 'gold' } });
-    expect(run.gold).toBe(75);
-    // The Spotlight counts toward the climb too.
-    run = act(run, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } });
-    expect(run.gold).toBe(71);
-    expect(targetedRepaintPrice(run, config)).toBe(25);
+    expect(run.purchases.repaint).toBe(1);
+    const choices = run.shopRepaint.draftChoices!;
+    expect(choices).toHaveLength(3);
+    expect(new Set(choices).size).toBe(3);
+    run = act(run, { type: 'pickDraftRepaint', target: { dieIndex: 1, faceIndex: 0, color: choices[0]! } });
+    expect(run.dice[1]?.faces).toEqual([choices[0]]);
+    expect(run.shopRepaint).toMatchObject({ draftSold: true, draftChoices: null });
+    expect(applyRunAction(run, { type: 'buyDraftRepaint' }, config, noopRng)).toMatchObject({ error: 'sold_out' });
   });
 
-  it('Targeted Repaint fails without enough gold or with a bad target', () => {
-    const shop = toFirstShop();
-    const target = { dieIndex: 0, faceIndex: 0, color: 'green' } as const;
-    expect(applyRunAction(withGold(shop, 9), { type: 'buyTargetedRepaint', target }, config, noopRng)).toMatchObject({
+  it('a pending Draft Repaint blocks the shop until it is picked or cancelled, with no refund', () => {
+    const run = drafted(100, ['purple', 'gold', 'green']);
+    expect(applyRunAction(run, { type: 'leaveShop' }, config, noopRng)).toMatchObject({ error: 'draft_pending' });
+    expect(applyRunAction(run, { type: 'buyHeal' }, config, noopRng)).toMatchObject({ error: 'draft_pending' });
+    const cancelled = act(run, { type: 'cancelDraftRepaint' });
+    expect(cancelled).toMatchObject({ gold: 90, dice: run.dice });
+    expect(cancelled.shopRepaint).toMatchObject({ draftSold: true, draftChoices: null });
+    expect(applyRunAction(cancelled, { type: 'cancelDraftRepaint' }, config, noopRng)).toMatchObject({
+      error: 'no_draft_pending',
+    });
+    expect(act(cancelled, { type: 'leaveShop' }).phase).toBe('battle');
+  });
+
+  it('a Draft pick must be one of its colors, on a valid face that is not already that color', () => {
+    const run = drafted(100, ['purple', 'gold', 'green']);
+    const pick = (state: RunState, target: { dieIndex: number; faceIndex: number; color: Color }) =>
+      applyRunAction(state, { type: 'pickDraftRepaint', target }, config, noopRng);
+    expect(pick(run, { dieIndex: 0, faceIndex: 0, color: 'white' })).toMatchObject({ error: 'invalid_target' });
+    expect(pick(run, { dieIndex: 0, faceIndex: 3, color: 'gold' })).toMatchObject({ error: 'invalid_target' });
+    expect(pick(run, { dieIndex: 1, faceIndex: 0, color: 'green' }).ok).toBe(true);
+    const greenFaced: RunState = { ...run, dice: run.dice.map((d) => ({ ...d, faces: ['green'] })) };
+    expect(pick(greenFaced, { dieIndex: 0, faceIndex: 0, color: 'green' })).toMatchObject({ error: 'invalid_target' });
+    expect(pick(spotlightShop(100), { dieIndex: 0, faceIndex: 0, color: 'green' })).toMatchObject({
+      error: 'no_draft_pending',
+    });
+  });
+
+  it('Draft Repaint needs the gold, and its price climbs with every shop repaint, Spotlight included', () => {
+    expect(applyRunAction(spotlightShop(9), { type: 'buyDraftRepaint' }, config, noopRng)).toMatchObject({
       error: 'not_enough_gold',
     });
-    expect(
-      applyRunAction(withGold(shop, 99), { type: 'buyTargetedRepaint', target: { ...target, color: 'red' } }, config, noopRng),
-    ).toMatchObject({ error: 'invalid_target' });
+    let run = act(spotlightShop(100), { type: 'buySpotlightRepaint', face: { dieIndex: 1, faceIndex: 0 } });
+    expect(draftRepaintPrice(run, config)).toBe(15);
+    run = act(run, { type: 'buyDraftRepaint' });
+    expect(run.gold).toBe(100 - 4 - 15);
+    run = act(run, { type: 'cancelDraftRepaint' });
+    run = act(run, { type: 'leaveShop' });
+    expect(run.shopRepaint).toMatchObject({ draftSold: false, draftChoices: null });
+    expect(draftRepaintPrice(run, config)).toBe(20);
   });
 
-  it('repaint refuses a color that is still locked (not in repaintColors)', () => {
+  it('repaint refuses a color that is still locked, and a mix of a locked paint', () => {
     const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
     const shop = withGold(toFirstShop(), 99);
-    for (const color of ['white', 'black', 'gold'] as const) {
+    for (const color of ['white', 'black', 'gold', 'pink', 'grey'] as const) {
+      const run = { ...shop, shopRepaint: { ...shop.shopRepaint, draftSold: true, draftChoices: [color] } };
       const target = { dieIndex: 0, faceIndex: 0, color };
-      expect(applyRunAction(shop, { type: 'buyTargetedRepaint', target }, basePalette, noopRng)).toMatchObject({
+      expect(applyRunAction(run, { type: 'pickDraftRepaint', target }, basePalette, noopRng)).toMatchObject({
         ok: false,
         error: 'invalid_target',
       });
     }
-    expect(
-      applyRunAction(shop, { type: 'buyTargetedRepaint', target: { dieIndex: 0, faceIndex: 0, color: 'green' } }, basePalette, noopRng).ok,
-    ).toBe(true);
+    expect(paintTier('purple', basePalette)).toBe('secondary');
+    expect(paintTier('pink', basePalette)).toBeNull();
   });
 
   it('repaints are refused outside the shop', () => {
@@ -514,9 +607,7 @@ describe('shop', () => {
     expect(
       applyRunAction(reward, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } }, config, noopRng),
     ).toMatchObject({ error: 'wrong_phase' });
-    expect(
-      applyRunAction(reward, { type: 'buyTargetedRepaint', target: { dieIndex: 0, faceIndex: 0, color: 'green' } }, config, noopRng),
-    ).toMatchObject({ error: 'wrong_phase' });
+    expect(applyRunAction(reward, { type: 'buyDraftRepaint' }, config, noopRng)).toMatchObject({ error: 'wrong_phase' });
   });
 
   it('heal costs gold, caps at max HP, and is refused at full HP', () => {
@@ -596,7 +687,8 @@ describe('shop', () => {
 
   it('bought and repainted dice roll in the next fight', () => {
     let run = withGold(toFirstShop(), 200);
-    run = act(run, { type: 'buyTargetedRepaint', target: { dieIndex: 0, faceIndex: 0, color: 'green' } });
+    run = act(run, { type: 'buyDraftRepaint' });
+    run = act(run, { type: 'pickDraftRepaint', target: { dieIndex: 0, faceIndex: 0, color: 'green' } });
     run = act(run, { type: 'buyDie', offerIndex: 0 });
     run = act(run, { type: 'leaveShop' });
     expect(run.phase).toBe('battle');

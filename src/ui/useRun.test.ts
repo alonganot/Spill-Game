@@ -20,7 +20,7 @@ function playUntil(seed: number, cfg: RunConfig, stop: (run: RunState) => boolea
 
 describe('unconfirmedEssence', () => {
   it("pays a lost fight left at the defeat popup what See results would pay", () => {
-    const lost = playUntil(2, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
     expect(lost.battle?.phase).toBe('defeat');
     const confirmed = applyRunAction(lost, { type: 'continue' }, config, () => 0);
     if (!confirmed.ok) throw new Error(confirmed.error);
@@ -36,7 +36,7 @@ describe('unconfirmedEssence', () => {
     const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
     expect(wonFight1.battle?.phase).toBe('victory');
     expect(unconfirmedEssence(wonFight1, config, false)).toBeNull();
-    const lost = playUntil(2, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
     expect(unconfirmedEssence(lost, config, true)).toBeNull();
   });
 

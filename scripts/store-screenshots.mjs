@@ -17,7 +17,7 @@ const OUT = resolve(root, 'docs/steam/screenshots');
 const SIZE = { width: 1920, height: 1080 };
 // The save keys in src/ui/metaSave.ts and src/ui/runSave.ts.
 const META_KEY = 'spill.meta.v1';
-const RUN_KEY = 'spill.run.v8';
+const RUN_KEY = 'spill.run.v9';
 // Settings (src/ui/settings.ts): English and muted, whatever this PC's language, since the steps below
 // find buttons and drops by their English text.
 const SETTINGS_KEY = 'spill.settings.v1';
