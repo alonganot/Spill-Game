@@ -25,7 +25,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
   - `src/mobile/` — Capacitor adapters (haptics, app lifecycle/pause, device capabilities). Empty in V1.
   - `src/i18n/` — Player-facing text: the English source catalog (`catalogs/en.ts`), one catalog per translation, `t(key, params)` with plurals (`Intl.PluralRules`), the language list and system-language match, and the dev-only pseudo-locale (`en-XA`). No React; `src/ui/useLocale.ts` wires it to the page and the language setting. Term choices per language live in `docs/i18n-glossary.md`.
   - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
-  - `electron/` — Electron main process (`main.cjs`, incl. auto-updates and remembered fullscreen), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
+  - `electron/` — Electron main process (`main.cjs`, incl. auto-updates in the GitHub flavor only, and remembered fullscreen), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
 
 ## Commands
 - `npm run dev` — play in the browser (Vite dev server).
@@ -34,6 +34,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 - `npm run electron:dev` — the game in an Electron window, against the Vite dev server.
 - `npm run electron:start` — build, then run the production build in Electron.
 - `npm run dist:win` — build the versioned Windows installer (`release/Spill-Setup-<version>.exe`) locally, without publishing.
+- `npm run dist:steam` — build the Steam flavor (`electron-builder.steam.cjs`): an unpacked app in `release/steam/win-unpacked/` with no installer and no self-update, since Steam updates it. The page sees it as `window.spillDesktop.store === 'steam'`; `SPILL_FLAVOR=steam` makes any run (e.g. `electron:dev`) act as the Steam build.
 - `npm run icon` — redraw `electron/icon.png` from the hero sprite.
 - `npm run font:subset` — rebuild the Chinese pixel font from the characters `src/i18n/catalogs/zh-Hans.ts` uses (run it after changing that catalog).
 

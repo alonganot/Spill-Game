@@ -1,6 +1,6 @@
 /**
- * Update status from the Windows app. In a browser there are no update checks.
- * Nothing here imports Electron.
+ * Update status from the GitHub build of the Windows app. In a browser, and in the
+ * Steam build (Steam updates it), there are no update checks. Nothing here imports Electron.
  */
 import { desktopBridge, type DesktopBridge } from './bridge';
 
@@ -14,7 +14,8 @@ export type UpdateStatus =
   /** The download failed; it can be retried. */
   | { state: 'error'; version: string; message: string };
 
-/** The update half of the Windows app's bridge, or null in a browser. */
+/** The update half of the Windows app's bridge, or null in a browser or the Steam build. */
 export function desktopUpdates(): Pick<DesktopBridge, 'onUpdateStatus' | 'downloadUpdate'> | null {
-  return desktopBridge();
+  const bridge = desktopBridge();
+  return bridge && bridge.store !== 'steam' ? bridge : null;
 }

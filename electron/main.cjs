@@ -4,10 +4,16 @@ const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('ele
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { autoUpdater } = require('electron-updater');
 
 /** Set by `npm run electron:dev` to load the Vite dev server instead of the build. */
 const DEV_URL = process.env.SPILL_DEV_URL;
+
+/**
+ * Which store this build is for: 'github' (the self-updating installer from GitHub
+ * Releases) or 'steam' (Steam installs and updates it). `npm run dist:steam` writes
+ * `spillFlavor` into the packaged package.json; SPILL_FLAVOR overrides it for testing.
+ */
+const FLAVOR = (process.env.SPILL_FLAVOR ?? require('../package.json').spillFlavor) === 'steam' ? 'steam' : 'github';
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 
 // The build is served from app://spill/ rather than file://, so the page has a
@@ -34,10 +40,11 @@ function serveDist() {
 }
 
 // ---------- Updates ----------
-// The installed game checks GitHub Releases (build.publish in package.json) on
+// The GitHub build checks GitHub Releases (build.publish in package.json) on
 // launch. The main menu shows what it found (src/ui/UpdateNotice.tsx); the
 // download only starts when the player clicks Update, then it installs and restarts.
 // SPILL_UPDATE_URL points the check at another folder of builds, for testing.
+// The Steam build never checks: Steam updates it, so its status stays 'none'.
 
 /** The latest update status, also sent to a page that loads (or reloads) later. */
 let updateStatus = { state: 'none' };
@@ -49,6 +56,13 @@ function setUpdateStatus(status) {
 
 function setUpUpdates() {
   ipcMain.handle('updates:status', () => updateStatus);
+  if (FLAVOR === 'steam') {
+    ipcMain.handle('updates:download', () => {});
+    return;
+  }
+
+  // Loaded only here, so the Steam build never touches it.
+  const { autoUpdater } = require('electron-updater');
   ipcMain.handle('updates:download', () => {
     if (updateStatus.state !== 'available' && updateStatus.state !== 'error') return;
     setUpdateStatus({ state: 'downloading', version: updateStatus.version, percent: 0 });
@@ -149,6 +163,8 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
+      // The page learns which store it's in (window.spillDesktop.store).
+      additionalArguments: [`--spill-flavor=${FLAVOR}`],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

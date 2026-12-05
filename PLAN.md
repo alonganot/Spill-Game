@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 14: Repaint Rework.** Built and balanced; left: your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor is done; next is the Steamworks integration. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -110,13 +110,51 @@ Tasks, in order:
 - [x] Checked in the browser at 1280×768 and 375×812, and with the pseudo-locale: paint tube, Spotlight (once, then Sold), Targeted (price climbs), the repaint dialog at phone width.
 
 ### Milestone 15: Steam Store Setup
-- [ ] **Store page early:** set up the Steamworks app and a "Coming soon" page well before launch, so it collects wishlists while Milestones 16–18 are built. Your own steps: the Steamworks partner account, tax and bank details, and the app fee.
-- [ ] **Store assets:** capsule images, screenshots, a trailer, and the description, in each supported language.
-- [ ] **Steam build:** a build flavor without `electron-updater` (Steam updates the game itself) and without the GitHub update notice; the GitHub-released installer keeps working as today.
-- [ ] **Steamworks integration** in `electron/` (e.g. `steamworks.js`), exposed through the `window.spillDesktop` bridge (`src/desktop/`): ready for Milestone 16's achievements; the game still runs without Steam (browser, GitHub build).
-- [ ] **Upload pipeline:** SteamPipe uploads (`steamcmd`) from the release workflow, or by hand at first.
-- [ ] Steam Deck check: controller and resolution (optional).
-- Open questions: launch price; keep releasing free on GitHub after the Steam launch or not; Steam Cloud for the meta save (it needs no backend of our own).
+A "Coming soon" page goes up early, so it collects wishlists while Milestones 16–18 are built. Alongside it come a Steam build of the app, Steamworks ready for Milestone 16's achievements, and SteamPipe uploads.
+
+Decided:
+- **GitHub releases continue until Steam launch day, then stop.** The repo and its tags stay public. A repo variable `GITHUB_RELEASES` (on by default) gates the publish step, ready for that day.
+- **Steam Cloud syncs the meta save and the run save.** Saves stay in `localStorage`, so the browser is unchanged. The desktop app mirrors them to `userData/saves/meta.json` and `run.json`, and Steam Auto-Cloud syncs that folder. Settings stay per machine.
+- **Testing uses Spacewar (App ID 480)** until the real App ID exists. Your partner account is done; the app fee and App ID are not.
+- **Claude drafts the store assets:** the description and tags in all five languages, screenshots, and capsule art, plus a trailer plan. You record the trailer.
+- One PR on `milestone-15`. New `src/` and `electron/` files make it a **minor** release. **No save-format change:** the save files are only a mirror, so `SAVE_KEY` stays `spill.run.v8`. No new player-facing text is expected.
+- Still open: **the launch price** (the "Coming soon" page doesn't need one).
+
+Your own steps:
+- [ ] Pay the Steam Direct fee to get the App ID. Create the Windows depot, a `beta` branch, and the store page basics. Send Claude the App ID and depot ID.
+- [ ] Turn on Steam Cloud Auto-Cloud: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`, quota ~1 MB.
+- [ ] Add the store text and art from `docs/steam/`, then submit "Coming soon" for review.
+- [ ] Before the CI upload: a Steam build account with only upload rights, the repo secrets `STEAM_USERNAME` and `STEAM_CONFIG_VDF`, and the repo variable `STEAM_UPLOAD=true`.
+
+Tasks, in order:
+- [x] **Steam build flavor:**
+  - `electron-builder.steam.cjs` extends `package.json`'s `build` with target `dir`, no publish, and `extraMetadata.spillFlavor = 'steam'`, writing to `release/steam/`. Run it with `npm run dist:steam`.
+  - `electron/main.cjs` reads the flavor. In the Steam flavor it skips `electron-updater` (loaded lazily, GitHub flavor only), and the update status is always `none`, so `UpdateNotice` shows nothing.
+  - The page gets the flavor through `additionalArguments` → `preload.cjs` → `spillDesktop.store` (typed in `src/desktop/bridge.ts`).
+  - `dist:win` and the GitHub installer are unchanged.
+  - `desktopUpdates()` also returns null in the Steam build (`src/desktop/updates.test.ts`). Checked by launching `release/steam/win-unpacked/Spill.exe`: `store` is `steam`, the update status stays `none`, and there's no notice. `electron-updater` is still in the Steam build's files but never loaded.
+- [ ] **Steamworks integration** (`electron/steam.cjs`):
+  - Spike first: `steamworks.js` (N-API, so it doesn't depend on the Electron ABI) in Electron 45 with App ID 480; `steamworks-ffi-node` is the fallback. Record the choice here.
+  - Start up inside try/catch, so the game always runs without Steam. Turn on the overlay.
+  - `activateAchievement` / `isAchievementUnlocked` are ready for Milestone 16.
+  - Packaging: `asarUnpack` the native module and `steam_api64.dll`. `steam_appid.txt` is for dev runs only.
+  - Bridge: `spillDesktop.steam` and `unlockAchievement(id)`, with a no-op wrapper in `src/desktop/steam.ts` and tests.
+- [ ] **Steam Cloud saves:**
+  - `saveMeta` / `saveRun` / `clearRun` also write or remove the mirror file through the bridge (temp file, then rename).
+  - Before React mounts, `src/desktop/saves.ts` `adoptDesktopSaves()` copies a mirror file that differs into `localStorage`; the file wins, since Steam settles cloud conflicts before launch. If no file exists, it writes the local copy out, so GitHub players' progress carries over.
+  - Tests: a pure reconcile function, the no-bridge path, and that bad files are rejected by `parseMeta` / `parseSave`.
+- [ ] **Upload pipeline:**
+  - `steam/app_build.vdf` and `depot_build_windows.vdf` upload to the `beta` branch, never the default branch.
+  - `docs/steam/uploading.md` covers the manual first upload with `steamcmd`.
+  - A `steam` job in `release.yml` builds the same version (music included) and uploads to `beta`. It runs only when `STEAM_UPLOAD == 'true'` and the secrets exist. Going live stays a manual click in Steamworks.
+- [ ] **Store assets** (`docs/steam/`):
+  - `store-page.md`: the short description (≤ 300 characters), the long description (BBCode), feature bullets, tags, and system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The translations are drafts for your review.
+  - Capsule art: a dev-only `store-art.html` lays out each capsule at Steam's sizes (header 920×430, small 462×174, main 1232×706, vertical 748×896, library 600×900, library hero 3840×1240, library logo 1280×720, page background 1438×810). The pages are captured to `docs/steam/art/`.
+  - At least five screenshots at 1920×1080, from seeded runs: mixing in a fight, statuses on multiple enemies, a boss, the shop's repaint, and the Vault or character select.
+  - `trailer-plan.md`: a 45–60 s shot list with seeds, beat timing, and text cards.
+  - A small check that every image is at Steam's size.
+- [ ] Steam Deck check (optional): runs at 1280×800, touch works, controller limits noted.
+- [ ] **Docs:** `CLAUDE.md` (the Steam commands, `electron/steam.cjs`, the save mirror, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches).
 
 ### Milestone 16: Achievements
 Before Pets, because pets are unlocked from achievements.

@@ -4,7 +4,12 @@
  */
 import type { UpdateStatus } from './updates';
 
+/** Which store a desktop build is for: Steam updates its build; the GitHub build updates itself. */
+export type DesktopStore = 'steam' | 'github';
+
 export interface DesktopBridge {
+  /** Which store this build is for (`electron-builder.steam.cjs` makes the Steam build). */
+  store: DesktopStore;
   /** Calls `listener` with the current update status, then on every change. Returns an unsubscribe. */
   onUpdateStatus(listener: (status: UpdateStatus) => void): () => void;
   /** Starts downloading the available update; it installs and restarts the game when done. */
@@ -25,4 +30,9 @@ declare global {
 /** The bridge in the Windows app, or null in a browser. */
 export function desktopBridge(): DesktopBridge | null {
   return typeof window !== 'undefined' && window.spillDesktop ? window.spillDesktop : null;
+}
+
+/** Which store the desktop build is for, or null in a browser. */
+export function desktopStore(): DesktopStore | null {
+  return desktopBridge()?.store ?? null;
 }
