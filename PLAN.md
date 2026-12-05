@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, and the upload pipeline are done; next are the store assets. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, and the store assets are done; next are the optional Steam Deck check and the docs. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -36,7 +36,7 @@ Decided: **sound effects are generated retro sounds,** synthesized at runtime wi
 - [x] **Settings:** master, music, and SFX volume sliders and a Sound on/off toggle (`settings.ts` stays `spill.settings.v1`, missing fields fall back to defaults); a new `.slider` utility.
 - [x] **Hooks:** combat beats in `BattleScreen.tsx`; button clicks through one delegated listener (`data-sfx` to change or silence one); buy, reward, and error sounds from `dispatch` in `useRun.ts`; Vault unlocks.
 - [x] **Music:** menu, fight, elite, boss, calm (shop and reward), and run end, crossfaded; a missing track plays silence, so the code works before the tracks land.
-- [ ] **Music tracks:** pick licensed loops (each approved before download), ≤ ~6 MB total, list them in `CREDITS.md`.
+- [x] **Music tracks:** *Buzzy Bits* by Dylann Taylor (the six loop versions, one per mood), under the Dylann Taylor Standard License, listed in `CREDITS.md` and `src/audio/credits.ts`. The files live in the private `alonganot/Spill-Music` repo (`src/assets/music/README.md`).
 - [x] **Its few new strings** (Settings labels) are written in English for now; Milestone 13 moves them into the catalogs with the rest.
 - [x] **`DESIGN.md` §11 Audio:** tone, loudness, which events get sounds, and the music map.
 
@@ -177,12 +177,19 @@ Tasks, in order:
     - The Steamworks DLL comes from the private `alonganot/Spill-Music` repo, next to the music (`steamworks_sdk/redistributable_bin/win64/steam_api64.dll` there).
   - **Launch-day switch:** the repo variable `GITHUB_RELEASES` = `off` skips the GitHub Release and installer. Tagging and the Steam upload still run.
   - Checked: the workflow parses and each step runs under the right switches, and a sample `app_build.vdf` is well-formed. **Not yet run:** an actual upload, which needs the App ID, steamcmd, and (for CI) the build account.
-- [ ] **Store assets** (`docs/steam/`):
-  - `store-page.md`: the short description (≤ 300 characters), the long description (BBCode), feature bullets, tags, and system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The translations are drafts for your review.
-  - Capsule art: a dev-only `store-art.html` lays out each capsule at Steam's sizes (header 920×430, small 462×174, main 1232×706, vertical 748×896, library 600×900, library hero 3840×1240, library logo 1280×720, page background 1438×810). The pages are captured to `docs/steam/art/`.
-  - At least five screenshots at 1920×1080, from seeded runs: mixing in a fight, statuses on multiple enemies, a boss, the shop's repaint, and the Vault or character select.
-  - `trailer-plan.md`: a 45–60 s shot list with seeds, beat timing, and text cards.
-  - A small check that every image is at Steam's size.
+- [x] **Store assets** (`docs/steam/`):
+  - **`store-page.md`:** the short description (≤ 300 characters), the "About This Game" text in Steam BBCode, genres, 20 tags, the feature checkboxes, the languages, and the system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The four translations are drafts for your review. The facts (9 characters, 5 Floors, 27 spells with `+` forms, 28 enemies, 6 paints, and 8 mixes) were checked against `src/data/`.
+  - **Capsule art** (`docs/steam/art/`, `npm run store:art`): a dev-only page (`store-art.html`, `src/storeArt/`, never in the build) lays out the eight capsules at Steam's sizes from the game's own sprites, nebula, and stone floor. `scripts/store-art.mjs` serves it with Vite and captures each one in an offscreen Electron window over the DevTools protocol, so the 3840×1240 library hero isn't clamped to the screen. The library logo keeps its transparency. The logo is the word "Spill", so one set serves every language.
+  - **Screenshots** (`docs/steam/screenshots/`, `npm run store:screenshots`): six at 1920×1080 from the real built game:
+    1. mixing Red and Green in a fight
+    2. Poison on three enemies
+    3. the Floor 2 boss
+    4. the shop with both Repaints
+    5. the New run carousel
+    6. the Vault
+    - The game runs on a throwaway profile, so your saves are never touched. Each shot loads `docs/steam/saves/meta.json` and a seeded run save made by the game's own bot (seed 1000; a run replays from its seed and actions), then gets driven like a player. The screenshots are English only. Localized sets can come later if you want them.
+  - **`trailer-plan.md`:** a ~55 s shot list (gameplay first, readable muted) built on the same saves, with beat timing against the `fight` and `boss` tracks and text cards in all five languages. Before the trailer is published, check that the music license covers promotional video.
+  - **Check:** `scripts/steam-assets.test.ts` covers every capsule's size, at least five 1920×1080 screenshots, and each language's short description against Steam's 300-character limit.
 - [ ] Steam Deck check (optional): runs at 1280×800, touch works, controller limits noted.
 - [ ] **Docs:** `CLAUDE.md` (the Steam commands, `electron/steam.cjs`, the save mirror, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches).
 

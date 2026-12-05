@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "essence": 1840,
+  "unlocked": [
+    "apprentice",
+    "warrior",
+    "tank",
+    "venom",
+    "pyro",
+    "healer",
+    "demon"
+  ],
+  "selected": "pyro",
+  "grantedRuns": [],
+  "highestFloorCleared": 3,
+  "selectedFloor": 3,
+  "unlockedDice": [
+    "alchemist",
+    "storm",
+    "magma",
+    "rose"
+  ],
+  "characterFloorClears": {
+    "apprentice": [
+      1,
+      2,
+      3
+    ],
+    "warrior": [
+      1,
+      2
+    ],
+    "pyro": [
+      1,
+      2
+    ],
+    "tank": [
+      1
+    ],
+    "healer": [
+      2
+    ],
+    "venom": [
+      1
+    ]
+  },
+  "tutorialCompleted": true
+}
