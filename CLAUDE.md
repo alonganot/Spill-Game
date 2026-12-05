@@ -24,7 +24,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
   - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor` mappings. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
   - `src/mobile/` — Capacitor adapters (haptics, app lifecycle/pause, device capabilities). Empty in V1.
   - `src/i18n/` — Player-facing text: the English source catalog (`catalogs/en.ts`), one catalog per translation, `t(key, params)` with plurals (`Intl.PluralRules`), the language list and system-language match, and the dev-only pseudo-locale (`en-XA`). No React; `src/ui/useLocale.ts` wires it to the page and the language setting. Term choices per language live in `docs/i18n-glossary.md`.
-  - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `steam.ts`: Steam achievements, null outside Steam; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
+  - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `steam.ts`: Steam achievements, null outside Steam; `saves.ts`: the save files Steam Cloud syncs, written alongside localStorage and adopted on launch; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
   - `electron/` — Electron main process (`main.cjs`, incl. auto-updates in the GitHub flavor only, and remembered fullscreen), Steamworks in the Steam flavor only (`steam.cjs`, `steamworks-ffi-node` over the Steamworks SDK 1.65 DLL; the App ID is `STEAM_APP_ID` there), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
 
 ## Commands
@@ -32,7 +32,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 - `npm test` / `npm run typecheck` / `npm run build` — Vitest, `tsc -b`, and the production web build (`dist/`).
 - `npm run test:balance` — the slow balance simulation (greedy bot over 200 seeded runs for each character).
 - `npm run electron:dev` — the game in an Electron window, against the Vite dev server.
-- `npm run electron:start` — build, then run the production build in Electron.
+- `npm run electron:start` — build, then run the production build in Electron. Set `SPILL_USER_DATA=<folder>` to run on a throwaway profile, so tests don't touch your own saves (which the installed game shares).
 - `npm run dist:win` — build the versioned Windows installer (`release/Spill-Setup-<version>.exe`) locally, without publishing.
 - `npm run dist:steam` — build the Steam flavor (`electron-builder.steam.cjs`): an unpacked app in `release/steam/win-unpacked/` with no installer and no self-update, since Steam updates it. The page sees it as `window.spillDesktop.store === 'steam'`; `SPILL_FLAVOR=steam` makes any run (e.g. `electron:dev`) act as the Steam build, and starts Steamworks if Steam is running. It needs the Steamworks SDK's `sdk/redistributable_bin/win64/steam_api64.dll` copied to `steamworks_sdk/redistributable_bin/win64/` (git-ignored: Valve's license keeps it out of this public repo); `dist:steam` fails without it, and Steam must be recent enough for SDK 1.65.
 - `npm run icon` — redraw `electron/icon.png` from the hero sprite.

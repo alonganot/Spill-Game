@@ -1,5 +1,5 @@
 // The only bridge between the game page and Electron: which store the build is
-// for, Steam achievements, update status, the Update button, and fullscreen. The page gets no Node or
+// for, Steam achievements, save files, update status, the Update button, and fullscreen. The page gets no Node or
 // Electron access beyond this.
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -40,6 +40,14 @@ contextBridge.exposeInMainWorld('spillDesktop', {
   },
   setFullScreen(fullscreen) {
     return ipcRenderer.invoke('window:setFullScreen', fullscreen);
+  },
+  /** The save files (Steam Cloud's copy), by slot: their contents, or null where there's none. */
+  readSaves() {
+    return ipcRenderer.sendSync('saves:read');
+  },
+  /** Replaces one save file; resolves false if it couldn't be written. */
+  writeSave(slot, contents) {
+    return ipcRenderer.invoke('saves:write', slot, contents);
   },
   /** Closes the app. */
   quit() {

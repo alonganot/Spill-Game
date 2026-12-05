@@ -1,4 +1,5 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
+import { mirrorSave } from '../desktop/saves';
 import { BASE_COLORS } from '../data/colors';
 import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
@@ -182,11 +183,14 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
 // is a convenience, so every failure is swallowed and the game carries on.
 
 export function saveRun(save: RunSave): void {
+  const json = JSON.stringify(save);
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    localStorage.setItem(SAVE_KEY, json);
   } catch {
     // Ignore: the run just won't survive a reload.
   }
+  // The Windows app's save file, which Steam Cloud syncs (src/desktop/saves.ts).
+  mirrorSave('run', SAVE_KEY, json);
 }
 
 export function loadRun(): RunSave | null {
@@ -204,4 +208,6 @@ export function clearRun(): void {
   } catch {
     // Ignore.
   }
+  // Written as cleared rather than deleted, so another PC drops its copy of this run too.
+  mirrorSave('run', SAVE_KEY, null);
 }

@@ -8,6 +8,8 @@ function stubBridge(store: DesktopStore): DesktopBridge {
     steam: { available: store === 'steam' },
     unlockAchievement: async () => false,
     isAchievementUnlocked: async () => false,
+    readSaves: () => ({ meta: null, run: null }),
+    writeSave: async () => true,
     onUpdateStatus: () => () => {},
     downloadUpdate: async () => {},
     onFullScreenChange: () => () => {},

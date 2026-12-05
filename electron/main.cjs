@@ -17,6 +17,10 @@ const DEV_URL = process.env.SPILL_DEV_URL;
 const FLAVOR = (process.env.SPILL_FLAVOR ?? require('../package.json').spillFlavor) === 'steam' ? 'steam' : 'github';
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 
+// SPILL_USER_DATA runs the game on another profile folder (saves, settings, save
+// files), so testing never touches the player's own progress.
+if (process.env.SPILL_USER_DATA) app.setPath('userData', path.resolve(process.env.SPILL_USER_DATA));
+
 // The build is served from app://spill/ rather than file://, so the page has a
 // stable, secure origin of its own: localStorage (the run save, `spill.run.v2`)
 // persists across launches, and Vite's absolute /assets/ paths resolve.
@@ -107,6 +111,46 @@ let steam = null;
 function setUpSteam() {
   ipcMain.handle('steam:unlockAchievement', async (_event, id) => (await steam?.activateAchievement(id)) ?? false);
   ipcMain.handle('steam:isAchievementUnlocked', async (_event, id) => (await steam?.isAchievementUnlocked(id)) ?? false);
+}
+
+// ---------- Save files (Steam Cloud) ----------
+// The page keeps its saves in localStorage and mirrors them here, one file per slot, so
+// Steam Auto-Cloud can sync them (root WinAppDataRoaming, path Spill/saves, *.json).
+// On launch the page adopts these files (src/desktop/saves.ts). The contents are the
+// page's own JSON; this side only checks the slot and size, and writes atomically.
+
+const SAVE_SLOTS = new Set(['meta', 'run']);
+const MAX_SAVE_BYTES = 4 * 1024 * 1024;
+const savesDir = () => path.join(app.getPath('userData'), 'saves');
+const saveFile = (slot) => path.join(savesDir(), `${slot}.json`);
+
+function setUpSaves() {
+  // Read once, synchronously, by the preload before the game starts.
+  ipcMain.on('saves:read', (event) => {
+    const saves = {};
+    for (const slot of SAVE_SLOTS) {
+      try {
+        saves[slot] = fs.readFileSync(saveFile(slot), 'utf8');
+      } catch {
+        saves[slot] = null;
+      }
+    }
+    event.returnValue = saves;
+  });
+  // Written synchronously, so a save made just before quitting isn't lost. A temp file
+  // and a rename mean a crash mid-write leaves the old save, never half of a new one.
+  ipcMain.handle('saves:write', (_event, slot, contents) => {
+    if (!SAVE_SLOTS.has(slot) || typeof contents !== 'string' || contents.length > MAX_SAVE_BYTES) return false;
+    try {
+      fs.mkdirSync(savesDir(), { recursive: true });
+      const file = saveFile(slot);
+      fs.writeFileSync(`${file}.tmp`, contents);
+      fs.renameSync(`${file}.tmp`, file);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 // ---------- Fullscreen ----------
@@ -232,6 +276,7 @@ if (!app.requestSingleInstanceLock()) {
     serveDist();
     setUpUpdates();
     setUpSteam();
+    setUpSaves();
     setUpFullScreen();
     setUpQuit();
     createWindow();

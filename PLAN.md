@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 15: Steam Store Setup.** The Steam build flavor and the Steamworks integration are done; next is Steam Cloud saves. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, and Steam Cloud saves are done; next is the upload pipeline. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -149,10 +149,21 @@ Tasks, in order:
     - The GitHub build carries none of the Steam modules.
     - A GitHub build stamped v7.0.0 still found v7.1.0 and showed the update notice.
   - **Not yet checked by eye:** the Steam overlay (Shift+Tab). The overlay usually needs the game launched from the Steam client, so it's best checked after the first upload.
-- [ ] **Steam Cloud saves:**
-  - `saveMeta` / `saveRun` / `clearRun` also write or remove the mirror file through the bridge (temp file, then rename).
-  - Before React mounts, `src/desktop/saves.ts` `adoptDesktopSaves()` copies a mirror file that differs into `localStorage`; the file wins, since Steam settles cloud conflicts before launch. If no file exists, it writes the local copy out, so GitHub players' progress carries over.
-  - Tests: a pure reconcile function, the no-bridge path, and that bad files are rejected by `parseMeta` / `parseSave`.
+- [x] **Steam Cloud saves** (`src/desktop/saves.ts`, the `saves:` IPC in `electron/main.cjs`), in both desktop builds, so the code path is the same:
+  - **Files:** `%APPDATA%\Spill\saves\meta.json` and `run.json`. Each holds `{ key, value }`: the `localStorage` key, which carries the save version, and its value. A file from another save version is ignored.
+  - **Writing:** `saveMeta` / `saveRun` / `clearRun` also send the save to the main process, which writes it synchronously (so a save just before quitting isn't lost), through a temp file and a rename. The temp file (`*.json.tmp`) doesn't match Steam's `*.json` pattern.
+  - **A finished run is written as `value: null`, not deleted.** If the file were deleted, a second PC that still had the old run would see no file and upload it again.
+  - **On launch** (`adoptDesktopSaves`, in `main.tsx` before anything reads a save), the file wins when it differs, since Steam settles cloud conflicts before launch. A PC with no file yet writes its saves out, so GitHub players' progress carries over.
+  - **The first time a file replaces a different local save,** that local save is kept in `localStorage` as `<key>.beforeSaveFiles`, in case two PCs each had progress from before. Nothing reads it yet; it can be recovered by hand.
+  - Settings stay per machine. No save-format change: `SAVE_KEY` stays `spill.run.v8`.
+  - **`SPILL_USER_DATA`** runs the app on another profile folder, so tests never touch the player's own saves.
+  - Tests: `src/desktop/saves.test.ts` (parsing, the launch decision, adopting, exporting, the backup, failures, the browser).
+  - Checked in the desktop app on two test profiles standing in for two PCs:
+    - Existing progress was written out on the first launch.
+    - PC 2 adopted PC 1's 777 Essence (shown on the Vault button) and kept its own as the backup.
+    - A real run start wrote `run.json`, and PC 2 then offered Continue.
+    - Abandoning on PC 1 wrote the cleared run, and PC 2 then dropped its copy.
+  - **Not yet checked:** real syncing through Steam, which needs the App ID and Steam Cloud turned on.
 - [ ] **Upload pipeline:**
   - `steam/app_build.vdf` and `depot_build_windows.vdf` upload to the `beta` branch, never the default branch.
   - `docs/steam/uploading.md` covers the manual first upload with `steamcmd`.

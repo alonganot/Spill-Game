@@ -1,3 +1,4 @@
+import { mirrorSave } from '../desktop/saves';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
@@ -276,9 +277,12 @@ export function loadMeta(): MetaSave {
 }
 
 export function saveMeta(meta: MetaSave): void {
+  const json = JSON.stringify(meta);
   try {
-    localStorage.setItem(META_KEY, JSON.stringify(meta));
+    localStorage.setItem(META_KEY, json);
   } catch {
     // Ignore.
   }
+  // The Windows app's save file, which Steam Cloud syncs (src/desktop/saves.ts).
+  mirrorSave('meta', META_KEY, json);
 }

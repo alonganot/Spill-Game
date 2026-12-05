@@ -2,6 +2,7 @@
  * The Windows app's bridge to Electron (`electron/preload.cjs` exposes it as
  * `window.spillDesktop`). In a browser it doesn't exist. Nothing here imports Electron.
  */
+import type { SaveSlot } from './saves';
 import type { UpdateStatus } from './updates';
 
 /** Which store a desktop build is for: Steam updates its build; the GitHub build updates itself. */
@@ -22,6 +23,10 @@ export interface DesktopBridge {
   /** Calls `listener` with whether the window is fullscreen, then on every change. Returns an unsubscribe. */
   onFullScreenChange(listener: (fullscreen: boolean) => void): () => void;
   setFullScreen(fullscreen: boolean): Promise<void>;
+  /** The save files (Steam Cloud's copy) by slot: their contents, or null where there's none. Synchronous. */
+  readSaves(): Record<SaveSlot, string | null>;
+  /** Replaces one save file; resolves false if it couldn't be written. */
+  writeSave(slot: SaveSlot, contents: string): Promise<boolean>;
   /** Closes the app (the main menu's Quit button). */
   quit(): Promise<void>;
 }
