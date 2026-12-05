@@ -18,13 +18,20 @@ const SIZE = { width: 1920, height: 1080 };
 // The save keys in src/ui/metaSave.ts and src/ui/runSave.ts.
 const META_KEY = 'spill.meta.v1';
 const RUN_KEY = 'spill.run.v8';
+// Settings (src/ui/settings.ts): English and muted, whatever this PC's language, since the steps below
+// find buttons and drops by their English text.
+const SETTINGS_KEY = 'spill.settings.v1';
+const SETTINGS = JSON.stringify({ language: 'en', muted: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readSave = (name) => JSON.stringify(JSON.parse(readFileSync(join(SAVES, `${name}.json`), 'utf8')));
 
-/** Clicks the first button whose text starts with `text` (the English catalog). */
-const clickText = (text) =>
-  `[...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(text)}))?.click()`;
+/** Clicks the first button whose text starts with `text` (the English catalog); throws if there's none. */
+const clickText = (text) => `(() => {
+  const button = [...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(text)}));
+  if (!button) throw new Error('no button ' + ${JSON.stringify(JSON.stringify(text))});
+  button.click();
+})()`;
 
 // Puts two drops that mix into the bowl the way a player taps them: a drop, then a bowl slot.
 const MIX = `(async () => {
@@ -104,6 +111,7 @@ async function shoot(shot, port, meta) {
     await sleep(1500);
     const run = shot.run ? readSave(shot.run) : null;
     await page.evaluate(`(() => {
+      localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(SETTINGS)});
       localStorage.setItem(${JSON.stringify(META_KEY)}, ${JSON.stringify(meta)});
       ${run ? `localStorage.setItem(${JSON.stringify(RUN_KEY)}, ${JSON.stringify(run)});` : `localStorage.removeItem(${JSON.stringify(RUN_KEY)});`}
       location.reload();
@@ -114,7 +122,9 @@ async function shoot(shot, port, meta) {
     for (const step of shot.steps) {
       if (step.startsWith('@wait')) await sleep(Number(step.split(' ')[1]));
       else if (step === '@mix') await page.evaluate(MIX);
-      else await page.evaluate(step);
+      else await page.evaluate(step).catch((error) => {
+        throw new Error(`${shot.name}: ${error.message}`);
+      });
       await sleep(300);
     }
     const { data } = await page.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, ...SIZE, scale: 1 } });

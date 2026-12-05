@@ -140,7 +140,7 @@ function setUpSaves() {
   // Written synchronously, so a save made just before quitting isn't lost. A temp file
   // and a rename mean a crash mid-write leaves the old save, never half of a new one.
   ipcMain.handle('saves:write', (_event, slot, contents) => {
-    if (!SAVE_SLOTS.has(slot) || typeof contents !== 'string' || contents.length > MAX_SAVE_BYTES) return false;
+    if (!SAVE_SLOTS.has(slot) || typeof contents !== 'string' || Buffer.byteLength(contents) > MAX_SAVE_BYTES) return false;
     try {
       fs.mkdirSync(savesDir(), { recursive: true });
       const file = saveFile(slot);

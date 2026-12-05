@@ -159,7 +159,7 @@ Tasks, in order:
   - **Writing:** `saveMeta` / `saveRun` / `clearRun` also send the save to the main process, which writes it synchronously (so a save just before quitting isn't lost), through a temp file and a rename. The temp file (`*.json.tmp`) doesn't match Steam's `*.json` pattern.
   - **A finished run is written as `value: null`, not deleted.** If the file were deleted, a second PC that still had the old run would see no file and upload it again.
   - **On launch** (`adoptDesktopSaves`, in `main.tsx` before anything reads a save), the file wins when it differs, since Steam settles cloud conflicts before launch. A PC with no file yet writes its saves out, so GitHub players' progress carries over.
-  - **The first time a file replaces a different local save,** that local save is kept in `localStorage` as `<key>.beforeSaveFiles`, in case two PCs each had progress from before. Nothing reads it yet; it can be recovered by hand.
+  - **A PC's first sync, when two PCs each had progress from before save files:** the one further along wins (`hasMoreProgress` in `metaSave.ts`: higher Floor cleared, then more unlocks, medals, and Essence). If this PC's meta is ahead it's written out instead of replaced; either way the other copy is kept in `localStorage` as `<key>.beforeSaveFiles`, to recover by hand. The run save just follows the file.
   - Settings stay per machine. No save-format change: `SAVE_KEY` stays `spill.run.v8`.
   - **`SPILL_USER_DATA`** runs the app on another profile folder, so tests never touch the player's own saves.
   - Tests: `src/desktop/saves.test.ts` (parsing, the launch decision, adopting, exporting, the backup, failures, the browser).

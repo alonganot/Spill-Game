@@ -121,6 +121,26 @@ describe('adoptDesktopSaves', () => {
     expect(storage.getItem(backupKey('spill.meta.v1'))).toBe('this PC meta');
   });
 
+  it("keeps this PC's save on the first sync when it's preferred, and backs up the file's", () => {
+    const writeSave = stubBridge({ meta: file('spill.meta.v1', 'cloud meta') });
+    const storage = memoryStorage({ 'spill.meta.v1': 'this PC meta' });
+    const keepLocal = vi.fn(() => true);
+    adoptDesktopSaves(KEYS, storage, keepLocal);
+    expect(keepLocal).toHaveBeenCalledWith('meta', 'this PC meta', 'cloud meta');
+    expect(storage.getItem('spill.meta.v1')).toBe('this PC meta');
+    expect(storage.getItem(backupKey('spill.meta.v1'))).toBe('cloud meta');
+    expect(writeSave).toHaveBeenCalledWith('meta', file('spill.meta.v1', 'this PC meta'));
+  });
+
+  it('asks which save to keep only on the first sync', () => {
+    stubBridge({ meta: file('spill.meta.v1', 'cloud meta') });
+    const storage = memoryStorage({ [MIRROR_MARKER_KEY]: '1', 'spill.meta.v1': 'this PC meta' });
+    const keepLocal = vi.fn(() => true);
+    adoptDesktopSaves(KEYS, storage, keepLocal);
+    expect(keepLocal).not.toHaveBeenCalled();
+    expect(storage.getItem('spill.meta.v1')).toBe('cloud meta');
+  });
+
   it('plays on with localStorage as it is when the bridge fails', () => {
     vi.stubGlobal('window', {
       spillDesktop: {

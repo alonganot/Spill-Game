@@ -72,10 +72,21 @@ export function mirrorSave(slot: SaveSlot, key: string, value: string | null): v
 }
 
 /**
- * Brings localStorage in line with the save files, before the game reads any save.
- * `keys` is the localStorage key each slot uses in this version.
+ * On a PC's first sync, says whether its own save should win over a different file
+ * (e.g. it holds more progress). The file's value is then kept as the backup instead.
  */
-export function adoptDesktopSaves(keys: Record<SaveSlot, string>, storage: Storage = localStorage): void {
+export type KeepLocal = (slot: SaveSlot, local: string, file: string) => boolean;
+
+/**
+ * Brings localStorage in line with the save files, before the game reads any save.
+ * `keys` is the localStorage key each slot uses in this version. On this PC's first
+ * sync, a save that `keepLocal` prefers is written out instead of replaced.
+ */
+export function adoptDesktopSaves(
+  keys: Record<SaveSlot, string>,
+  storage: Storage = localStorage,
+  keepLocal: KeepLocal = () => false,
+): void {
   const bridge = desktopBridge();
   if (!bridge?.readSaves) return;
   try {
@@ -88,6 +99,12 @@ export function adoptDesktopSaves(keys: Record<SaveSlot, string>, storage: Stora
       if (sync.kind === 'export') {
         mirrorSave(slot, key, sync.value);
       } else if (sync.kind === 'adopt') {
+        if (firstSync && local !== null && sync.value !== null && keepLocal(slot, local, sync.value)) {
+          // Two PCs each had progress from before save files, and this one has more: keep it.
+          storage.setItem(backupKey(key), sync.value);
+          mirrorSave(slot, key, local);
+          continue;
+        }
         if (firstSync && local !== null) storage.setItem(backupKey(key), local);
         if (sync.value === null) storage.removeItem(key);
         else storage.setItem(key, sync.value);

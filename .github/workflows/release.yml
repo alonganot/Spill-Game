@@ -164,4 +164,7 @@ jobs:
           .steamcmd/steamcmd.exe +quit || true
           mkdir -p .steamcmd/config
           echo "$STEAM_CONFIG_VDF" | base64 -d > .steamcmd/config/config.vdf
-          .steamcmd/steamcmd.exe +login "$STEAM_USERNAME" +run_app_build "$(cygpath -w "$PWD/release/steam/vdf/app_build.vdf")" +quit
+          # steamcmd's exit code doesn't always show a failed login or upload, so the step
+          # passes only if its output says the build finished.
+          .steamcmd/steamcmd.exe +login "$STEAM_USERNAME" +run_app_build "$(cygpath -w "$PWD/release/steam/vdf/app_build.vdf")" +quit | tee steamcmd.log || true
+          grep -q "Successfully finished AppID" steamcmd.log || { echo "::error::The Steam upload didn't finish (see the steamcmd output above)"; exit 1; }

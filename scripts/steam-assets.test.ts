@@ -23,7 +23,8 @@ describe('Steam store images (docs/steam/)', () => {
 });
 
 describe('Steam store text (docs/steam/store-page.md)', () => {
-  const page = readFileSync('docs/steam/store-page.md', 'utf8');
+  // Normalized: a Windows checkout (the release job) has CRLF line endings.
+  const page = readFileSync('docs/steam/store-page.md', 'utf8').replace(/\r\n/g, '\n');
   // Each language section: "## <language>", then "### Short description" and one paragraph.
   const shorts = [...page.matchAll(/^## (.+)\n+### Short description\n+(.+)\n/gm)].map(([, language, text]) => ({
     language: language!,

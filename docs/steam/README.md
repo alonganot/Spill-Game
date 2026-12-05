@@ -56,6 +56,7 @@ The same game builds in two flavors:
   - `run.json`: the run in progress.
 - **Steam syncs that folder.** You enter it once in Steamworks: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`.
 - **On launch, the file wins:** if it differs from browser storage, the game loads the file. Steam has already resolved any conflict between PCs before the game starts.
+- **One exception, the first sync:** if two PCs each had progress from before Steam Cloud, the one further along wins (higher Floor cleared, then more unlocks, medals, and Essence). The other copy is kept aside in the game's storage, so it can be recovered by hand.
 - **Existing progress carries over:** the first launch writes current progress out to the files. A GitHub player who later moves to Steam keeps their progress.
 - **A finished run is written as "empty", not deleted.** Otherwise a second PC would upload its old copy again.
 - **Settings stay per PC,** since volume and screen size differ between machines.

@@ -9,6 +9,7 @@ import {
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
   grantEssence,
+  hasMoreProgress,
   isFloorUnlocked,
   loadMeta,
   META_KEY,
@@ -288,6 +289,25 @@ describe('Floor medals and progression (Issue #26)', () => {
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
     });
+  });
+});
+
+describe('hasMoreProgress', () => {
+  const meta = (patch: Partial<MetaSave>): MetaSave => ({ ...DEFAULT_META, ...patch });
+
+  it('ranks the higher Floor cleared first, even over more Essence', () => {
+    expect(hasMoreProgress(meta({ highestFloorCleared: 2 }), meta({ highestFloorCleared: 1, essence: 5000 }))).toBe(true);
+    expect(hasMoreProgress(meta({ highestFloorCleared: 1, essence: 5000 }), meta({ highestFloorCleared: 2 }))).toBe(false);
+  });
+
+  it('then unlocks, then medals, then Essence', () => {
+    expect(hasMoreProgress(meta({ unlocked: ['apprentice', 'warrior'] }), meta({ essence: 900 }))).toBe(true);
+    expect(hasMoreProgress(meta({ characterFloorClears: { apprentice: [1] } }), meta({ essence: 900 }))).toBe(true);
+    expect(hasMoreProgress(meta({ essence: 901 }), meta({ essence: 900 }))).toBe(true);
+  });
+
+  it('is false for equal progress', () => {
+    expect(hasMoreProgress(DEFAULT_META, DEFAULT_META)).toBe(false);
   });
 });
 
