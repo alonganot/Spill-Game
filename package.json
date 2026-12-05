@@ -18,6 +18,10 @@
     "electron:dev": "node electron/dev.mjs",
     "electron:start": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:steam": "npm run build && electron-builder --win --config electron-builder.steam.cjs",
+    "steam:vdf": "node scripts/steam-vdf.mjs",
+    "store:art": "node scripts/store-art.mjs",
+    "store:screenshots": "npm run build && node scripts/store-screenshots.mjs",
     "icon": "node scripts/make-icon.mjs",
     "art": "node scripts/gen-art.mjs",
     "font:subset": "node scripts/font-subset.mjs"
@@ -27,7 +31,8 @@
     "@fontsource-variable/pixelify-sans": "^5.3.0",
     "electron-updater": "^6.8.11",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "steamworks-ffi-node": "0.12.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.1",
@@ -54,8 +59,12 @@
       "dist/**/*",
       "electron/main.cjs",
       "electron/preload.cjs",
+      "electron/steam.cjs",
       "electron/icon.png",
-      "package.json"
+      "package.json",
+      "!node_modules/steamworks-ffi-node/**",
+      "!node_modules/koffi/**",
+      "!node_modules/@koromix/**"
     ],
     "win": {
       "target": [

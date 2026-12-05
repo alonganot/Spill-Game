@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 14: Repaint Rework.** Built and balanced; left: your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations, and picking Milestone 12's licensed music tracks.
+**Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -36,7 +36,7 @@ Decided: **sound effects are generated retro sounds,** synthesized at runtime wi
 - [x] **Settings:** master, music, and SFX volume sliders and a Sound on/off toggle (`settings.ts` stays `spill.settings.v1`, missing fields fall back to defaults); a new `.slider` utility.
 - [x] **Hooks:** combat beats in `BattleScreen.tsx`; button clicks through one delegated listener (`data-sfx` to change or silence one); buy, reward, and error sounds from `dispatch` in `useRun.ts`; Vault unlocks.
 - [x] **Music:** menu, fight, elite, boss, calm (shop and reward), and run end, crossfaded; a missing track plays silence, so the code works before the tracks land.
-- [ ] **Music tracks:** pick licensed loops (each approved before download), ≤ ~6 MB total, list them in `CREDITS.md`.
+- [x] **Music tracks:** *Buzzy Bits* by Dylann Taylor (the six loop versions, one per mood), under the Dylann Taylor Standard License, listed in `CREDITS.md` and `src/audio/credits.ts`. The files live in the private `alonganot/Spill-Music` repo (`src/assets/music/README.md`).
 - [x] **Its few new strings** (Settings labels) are written in English for now; Milestone 13 moves them into the catalogs with the rest.
 - [x] **`DESIGN.md` §11 Audio:** tone, loudness, which events get sounds, and the music map.
 
@@ -110,13 +110,90 @@ Tasks, in order:
 - [x] Checked in the browser at 1280×768 and 375×812, and with the pseudo-locale: paint tube, Spotlight (once, then Sold), Targeted (price climbs), the repaint dialog at phone width.
 
 ### Milestone 15: Steam Store Setup
-- [ ] **Store page early:** set up the Steamworks app and a "Coming soon" page well before launch, so it collects wishlists while Milestones 16–18 are built. Your own steps: the Steamworks partner account, tax and bank details, and the app fee.
-- [ ] **Store assets:** capsule images, screenshots, a trailer, and the description, in each supported language.
-- [ ] **Steam build:** a build flavor without `electron-updater` (Steam updates the game itself) and without the GitHub update notice; the GitHub-released installer keeps working as today.
-- [ ] **Steamworks integration** in `electron/` (e.g. `steamworks.js`), exposed through the `window.spillDesktop` bridge (`src/desktop/`): ready for Milestone 16's achievements; the game still runs without Steam (browser, GitHub build).
-- [ ] **Upload pipeline:** SteamPipe uploads (`steamcmd`) from the release workflow, or by hand at first.
-- [ ] Steam Deck check: controller and resolution (optional).
-- Open questions: launch price; keep releasing free on GitHub after the Steam launch or not; Steam Cloud for the meta save (it needs no backend of our own).
+A "Coming soon" page goes up early, so it collects wishlists while Milestones 16–18 are built. Alongside it come a Steam build of the app, Steamworks ready for Milestone 16's achievements, and SteamPipe uploads.
+
+Decided:
+- **GitHub releases continue until Steam launch day, then stop.** The repo and its tags stay public. A repo variable `GITHUB_RELEASES` (on by default) gates the publish step, ready for that day.
+- **Steam Cloud syncs the meta save and the run save.** Saves stay in `localStorage`, so the browser is unchanged. The desktop app mirrors them to `userData/saves/meta.json` and `run.json`, and Steam Auto-Cloud syncs that folder. Settings stay per machine.
+- **Testing uses Spacewar (App ID 480)** until the real App ID exists. Your partner account is done; the app fee and App ID are not.
+- **Claude drafts the store assets:** the description and tags in all five languages, screenshots, and capsule art, plus a trailer plan. You record the trailer.
+- One PR on `milestone-15`. New `src/` and `electron/` files make it a **minor** release. **No save-format change:** the save files are only a mirror, so `SAVE_KEY` stays `spill.run.v8`. No new player-facing text is expected.
+- Still open: **the launch price** (the "Coming soon" page doesn't need one).
+
+Your own steps:
+- [ ] Pay the Steam Direct fee to get the App ID. Create the Windows depot, a `beta` branch, and the store page basics. Send Claude the App ID and depot ID.
+- [ ] Turn on Steam Cloud Auto-Cloud: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`, quota ~1 MB.
+- [ ] Add the store text and art from `docs/steam/`, then submit "Coming soon" for review.
+- [ ] Before the CI upload (`docs/steam/uploading.md`):
+  - a Steam build account with only upload rights, and its cached steamcmd login
+  - the repo secrets `STEAM_USERNAME` and `STEAM_CONFIG_VDF`
+  - `steam_api64.dll` added to `alonganot/Spill-Music` at `steamworks_sdk/redistributable_bin/win64/`
+  - the repo variable `STEAM_UPLOAD=true`
+- [ ] In Steamworks: the launch option `Spill.exe`. Upload once by hand first (`docs/steam/uploading.md`).
+
+Tasks, in order:
+- [x] **Steam build flavor:**
+  - `electron-builder.steam.cjs` extends `package.json`'s `build` with target `dir`, no publish, and `extraMetadata.spillFlavor = 'steam'`, writing to `release/steam/`. Run it with `npm run dist:steam`.
+  - `electron/main.cjs` reads the flavor. In the Steam flavor it skips `electron-updater` (loaded lazily, GitHub flavor only), and the update status is always `none`, so `UpdateNotice` shows nothing.
+  - The page gets the flavor through `additionalArguments` → `preload.cjs` → `spillDesktop.store` (typed in `src/desktop/bridge.ts`).
+  - `dist:win` and the GitHub installer are unchanged.
+  - `desktopUpdates()` also returns null in the Steam build (`src/desktop/updates.test.ts`). Checked by launching `release/steam/win-unpacked/Spill.exe`: `store` is `steam`, the update status stays `none`, and there's no notice. `electron-updater` is still in the Steam build's files but never loaded.
+- [x] **Steamworks integration** (`electron/steam.cjs`):
+  - **Library: `steamworks-ffi-node` 0.12.0** (pinned), calling **Steamworks SDK 1.65**'s `steam_api64.dll` through `koffi`. It's maintained, and it finds interface versions at runtime instead of hardcoding them. Tried first: `steamworks.js` 0.4.0. It worked, but its last release was August 2024, and it bundles an older SDK's DLL.
+  - **SDK 1.65 needs a recent Steam client.** On a Steam client from June 2026, init failed with "No SteamUtils011" (a version mismatch). After updating Steam (build 1794536281) it starts. A player whose Steam is older gets the same failure: the game runs, just without Steam.
+  - **The DLL isn't in the repo** (Valve's license). Copy the SDK's `sdk/redistributable_bin/win64/steam_api64.dll` to `steamworks_sdk/redistributable_bin/win64/`, which is git-ignored. `dist:steam` refuses to build without it. The Steam build carries it in `resources/steamworks_sdk/`; dev runs use the repo folder. CI fetches it in the upload-pipeline task.
+  - `startSteam` runs only in the Steam build. If the library or DLL won't load, or Steam is closed or out of date, it returns null and the game plays on. It runs Steam's callbacks at 30 Hz and shuts down on quit.
+  - The overlay uses our own `enableSteamOverlay`: in-process GPU, no direct composition, and repaints while idle, the same approach `steamworks.js` takes. The library's experimental OpenGL overlay addon is not used.
+  - `activateAchievement` / `isAchievementUnlocked` are ready for Milestone 16. They refuse anything but a short API-name id.
+  - **The App ID is `STEAM_APP_ID` in `electron/steam.cjs`** (480 for now; `SPILL_STEAM_APP_ID` overrides it). The library passes it through the `SteamAppId` variable, so no `steam_appid.txt` is needed.
+  - Packaging: the GitHub build leaves out `steamworks-ffi-node`, `koffi`, and `@koromix`. The Steam build unpacks them from `app.asar` (Windows x64 files only, 3.6 MB) and adds the DLL (312 KB).
+  - Bridge: `spillDesktop.steam.available`, `unlockAchievement(id)`, `isAchievementUnlocked(id)`, wrapped by `desktopSteam()` in `src/desktop/steam.ts` (null where Steam isn't running). Tests: `electron/steam.test.ts` (added to the Vitest include) and `src/desktop/steam.test.ts`.
+  - Checked by launching the builds:
+    - The Steam build reports Steam available and reads achievements.
+    - With its DLL removed, the Steam build reports Steam unavailable and the menu still loads.
+    - The GitHub build carries none of the Steam modules.
+    - A GitHub build stamped v7.0.0 still found v7.1.0 and showed the update notice.
+  - **Not yet checked by eye:** the Steam overlay (Shift+Tab). The overlay usually needs the game launched from the Steam client, so it's best checked after the first upload.
+- [x] **Steam Cloud saves** (`src/desktop/saves.ts`, the `saves:` IPC in `electron/main.cjs`), in both desktop builds, so the code path is the same:
+  - **Files:** `%APPDATA%\Spill\saves\meta.json` and `run.json`. Each holds `{ key, value }`: the `localStorage` key, which carries the save version, and its value. A file from another save version is ignored.
+  - **Writing:** `saveMeta` / `saveRun` / `clearRun` also send the save to the main process, which writes it synchronously (so a save just before quitting isn't lost), through a temp file and a rename. The temp file (`*.json.tmp`) doesn't match Steam's `*.json` pattern.
+  - **A finished run is written as `value: null`, not deleted.** If the file were deleted, a second PC that still had the old run would see no file and upload it again.
+  - **On launch** (`adoptDesktopSaves`, in `main.tsx` before anything reads a save), the file wins when it differs, since Steam settles cloud conflicts before launch. A PC with no file yet writes its saves out, so GitHub players' progress carries over.
+  - **A PC's first sync, when two PCs each had progress from before save files:** the one further along wins (`hasMoreProgress` in `metaSave.ts`: higher Floor cleared, then more unlocks, medals, and Essence). If this PC's meta is ahead it's written out instead of replaced; either way the other copy is kept in `localStorage` as `<key>.beforeSaveFiles`, to recover by hand. The run save just follows the file.
+  - Settings stay per machine. No save-format change: `SAVE_KEY` stays `spill.run.v8`.
+  - **`SPILL_USER_DATA`** runs the app on another profile folder, so tests never touch the player's own saves.
+  - Tests: `src/desktop/saves.test.ts` (parsing, the launch decision, adopting, exporting, the backup, failures, the browser).
+  - Checked in the desktop app on two test profiles standing in for two PCs:
+    - Existing progress was written out on the first launch.
+    - PC 2 adopted PC 1's 777 Essence (shown on the Vault button) and kept its own as the backup.
+    - A real run start wrote `run.json`, and PC 2 then offered Continue.
+    - Abandoning on PC 1 wrote the cleared run, and PC 2 then dropped its copy.
+  - **Not yet checked:** real syncing through Steam, which needs the App ID and Steam Cloud turned on.
+- [x] **Upload pipeline** (`docs/steam/uploading.md` is the guide):
+  - **`npm run steam:vdf`** (`scripts/steam-vdf.mjs`) writes `release/steam/vdf/app_build.vdf` instead of hand-kept `.vdf` files, so the App ID lives only in `STEAM_APP_ID`. The depot is App ID + 1 unless `STEAM_DEPOT_ID` says otherwise.
+  - The script uploads `release/steam/win-unpacked/` and makes it live on `beta`. It refuses the `default` branch and refuses App ID 480, so nothing can be uploaded before the real App ID is in. Tests: `scripts/steam-vdf.test.ts`.
+  - **`release.yml`** adds Steam steps to the release job, after the GitHub installer. They build the Steam app from the same version, with music. They fetch Valve's `steamcmd`, log in as an upload-only build account (its cached login in the `STEAM_CONFIG_VDF` secret), and upload to `beta`.
+    - They're off until the repo variable `STEAM_UPLOAD` is `true`, and fail with a clear error if the secrets are missing.
+    - The Steamworks DLL comes from the private `alonganot/Spill-Music` repo, next to the music (`steamworks_sdk/redistributable_bin/win64/steam_api64.dll` there).
+  - **Launch-day switch:** the repo variable `GITHUB_RELEASES` = `off` skips the GitHub Release and installer. Tagging and the Steam upload still run.
+  - Checked: the workflow parses and each step runs under the right switches, and a sample `app_build.vdf` is well-formed. **Not yet run:** an actual upload, which needs the App ID, steamcmd, and (for CI) the build account.
+- [x] **Store assets** (`docs/steam/`):
+  - **`store-page.md`:** the short description (≤ 300 characters), the "About This Game" text in Steam BBCode, genres, 20 tags, the feature checkboxes, the languages, and the system requirements, in en, es, pt-BR, ru, and zh-Hans from the glossary. The four translations are drafts for your review. The facts (9 characters, 5 Floors, 27 spells with `+` forms, 28 enemies, 6 paints, and 8 mixes) were checked against `src/data/`.
+  - **Capsule art** (`docs/steam/art/`, `npm run store:art`): a dev-only page (`store-art.html`, `src/storeArt/`, never in the build) lays out the eight capsules at Steam's sizes from the game's own sprites, nebula, and stone floor. `scripts/store-art.mjs` serves it with Vite and captures each one in an offscreen Electron window over the DevTools protocol, so the 3840×1240 library hero isn't clamped to the screen. The library logo keeps its transparency. The logo is the word "Spill", so one set serves every language.
+  - **Screenshots** (`docs/steam/screenshots/`, `npm run store:screenshots`): six at 1920×1080 from the real built game:
+    1. mixing Red and Green in a fight
+    2. Poison on three enemies
+    3. the Floor 2 boss
+    4. the shop with both Repaints
+    5. the New run carousel
+    6. the Vault
+    - The game runs on a throwaway profile, so your saves are never touched. Each shot loads `docs/steam/saves/meta.json` and a seeded run save made by the game's own bot (seed 1000; a run replays from its seed and actions), then gets driven like a player. The screenshots are English only. Localized sets can come later if you want them.
+  - **`trailer-plan.md`:** a ~55 s shot list (gameplay first, readable muted) built on the same saves, with beat timing against the `fight` and `boss` tracks and text cards in all five languages. Before the trailer is published, check that the music license covers promotional video.
+  - **Check:** `scripts/steam-assets.test.ts` covers every capsule's size, at least five 1920×1080 screenshots, and each language's short description against Steam's 300-character limit.
+- ~~Steam Deck check~~: skipped, by your call. The game isn't checked on the Deck, so don't tick Deck support in Steamworks yet.
+- [x] **Docs:** `CLAUDE.md` has the Steam commands (`dist:steam`, `steam:vdf`, `store:art`, `store:screenshots`), `electron/steam.cjs`, the save mirror (`src/desktop/saves.ts`), `SPILL_FLAVOR` / `SPILL_USER_DATA`, the `GITHUB_RELEASES` / `STEAM_UPLOAD` switches, and `docs/steam/` as a source of truth. The README has the Steam build.
+- **Guide:** `docs/steam/README.md` explains all of the above in plain language, for reading again later.
+- **When the App ID arrives:** set `STEAM_APP_ID` in `electron/steam.cjs` (and `STEAM_DEPOT_ID` if the depot isn't App ID + 1). Then do a manual upload, the overlay check (Shift+Tab), and a two-PC Steam Cloud test.
 
 ### Milestone 16: Achievements
 Before Pets, because pets are unlocked from achievements.

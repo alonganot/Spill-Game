@@ -1,3 +1,4 @@
+import { mirrorSave } from '../desktop/saves';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
@@ -264,6 +265,19 @@ export function grantEssence(meta: MetaSave, runKey: string, amount: number): Me
   };
 }
 
+/**
+ * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
+ * (characters and Vault dice), then more medals, then more Essence. Used when two PCs
+ * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
+ */
+export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
+  const medals = (m: MetaSave) => Object.values(m.characterFloorClears).reduce((n, floors) => n + (floors?.length ?? 0), 0);
+  const score = (m: MetaSave) => [m.highestFloorCleared, m.unlocked.length + m.unlockedDice.length, medals(m), m.essence];
+  const [sa, sb] = [score(a), score(b)];
+  for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sa[i]! > sb[i]!;
+  return false;
+}
+
 // Storage access can throw (private mode, blocked site data, full quota);
 // progress then lasts until the page closes.
 
@@ -276,9 +290,12 @@ export function loadMeta(): MetaSave {
 }
 
 export function saveMeta(meta: MetaSave): void {
+  const json = JSON.stringify(meta);
   try {
-    localStorage.setItem(META_KEY, JSON.stringify(meta));
+    localStorage.setItem(META_KEY, json);
   } catch {
     // Ignore.
   }
+  // The Windows app's save file, which Steam Cloud syncs (src/desktop/saves.ts).
+  mirrorSave('meta', META_KEY, json);
 }

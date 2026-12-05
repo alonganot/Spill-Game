@@ -4,11 +4,22 @@ const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('ele
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { autoUpdater } = require('electron-updater');
+const { enableSteamOverlay, startSteam } = require('./steam.cjs');
 
 /** Set by `npm run electron:dev` to load the Vite dev server instead of the build. */
 const DEV_URL = process.env.SPILL_DEV_URL;
+
+/**
+ * Which store this build is for: 'github' (the self-updating installer from GitHub
+ * Releases) or 'steam' (Steam installs and updates it). `npm run dist:steam` writes
+ * `spillFlavor` into the packaged package.json; SPILL_FLAVOR overrides it for testing.
+ */
+const FLAVOR = (process.env.SPILL_FLAVOR ?? require('../package.json').spillFlavor) === 'steam' ? 'steam' : 'github';
 const DIST_DIR = path.join(__dirname, '..', 'dist');
+
+// SPILL_USER_DATA runs the game on another profile folder (saves, settings, save
+// files), so testing never touches the player's own progress.
+if (process.env.SPILL_USER_DATA) app.setPath('userData', path.resolve(process.env.SPILL_USER_DATA));
 
 // The build is served from app://spill/ rather than file://, so the page has a
 // stable, secure origin of its own: localStorage (the run save, `spill.run.v2`)
@@ -34,10 +45,11 @@ function serveDist() {
 }
 
 // ---------- Updates ----------
-// The installed game checks GitHub Releases (build.publish in package.json) on
+// The GitHub build checks GitHub Releases (build.publish in package.json) on
 // launch. The main menu shows what it found (src/ui/UpdateNotice.tsx); the
 // download only starts when the player clicks Update, then it installs and restarts.
 // SPILL_UPDATE_URL points the check at another folder of builds, for testing.
+// The Steam build never checks: Steam updates it, so its status stays 'none'.
 
 /** The latest update status, also sent to a page that loads (or reloads) later. */
 let updateStatus = { state: 'none' };
@@ -49,6 +61,13 @@ function setUpdateStatus(status) {
 
 function setUpUpdates() {
   ipcMain.handle('updates:status', () => updateStatus);
+  if (FLAVOR === 'steam') {
+    ipcMain.handle('updates:download', () => {});
+    return;
+  }
+
+  // Loaded only here, so the Steam build never touches it.
+  const { autoUpdater } = require('electron-updater');
   ipcMain.handle('updates:download', () => {
     if (updateStatus.state !== 'available' && updateStatus.state !== 'error') return;
     setUpdateStatus({ state: 'downloading', version: updateStatus.version, percent: 0 });
@@ -80,6 +99,57 @@ function setUpUpdates() {
   });
   autoUpdater.checkForUpdates().catch(() => {
     // Offline or no releases yet: play on without an update notice.
+  });
+}
+
+// ---------- Steam ----------
+// Started in the Steam build only (electron/steam.cjs); null everywhere else.
+
+/** @type {import('./steam.cjs').Steam | null} */
+let steam = null;
+
+function setUpSteam() {
+  ipcMain.handle('steam:unlockAchievement', async (_event, id) => (await steam?.activateAchievement(id)) ?? false);
+  ipcMain.handle('steam:isAchievementUnlocked', async (_event, id) => (await steam?.isAchievementUnlocked(id)) ?? false);
+}
+
+// ---------- Save files (Steam Cloud) ----------
+// The page keeps its saves in localStorage and mirrors them here, one file per slot, so
+// Steam Auto-Cloud can sync them (root WinAppDataRoaming, path Spill/saves, *.json).
+// On launch the page adopts these files (src/desktop/saves.ts). The contents are the
+// page's own JSON; this side only checks the slot and size, and writes atomically.
+
+const SAVE_SLOTS = new Set(['meta', 'run']);
+const MAX_SAVE_BYTES = 4 * 1024 * 1024;
+const savesDir = () => path.join(app.getPath('userData'), 'saves');
+const saveFile = (slot) => path.join(savesDir(), `${slot}.json`);
+
+function setUpSaves() {
+  // Read once, synchronously, by the preload before the game starts.
+  ipcMain.on('saves:read', (event) => {
+    const saves = {};
+    for (const slot of SAVE_SLOTS) {
+      try {
+        saves[slot] = fs.readFileSync(saveFile(slot), 'utf8');
+      } catch {
+        saves[slot] = null;
+      }
+    }
+    event.returnValue = saves;
+  });
+  // Written synchronously, so a save made just before quitting isn't lost. A temp file
+  // and a rename mean a crash mid-write leaves the old save, never half of a new one.
+  ipcMain.handle('saves:write', (_event, slot, contents) => {
+    if (!SAVE_SLOTS.has(slot) || typeof contents !== 'string' || Buffer.byteLength(contents) > MAX_SAVE_BYTES) return false;
+    try {
+      fs.mkdirSync(savesDir(), { recursive: true });
+      const file = saveFile(slot);
+      fs.writeFileSync(`${file}.tmp`, contents);
+      fs.renameSync(`${file}.tmp`, file);
+      return true;
+    } catch {
+      return false;
+    }
   });
 }
 
@@ -149,6 +219,8 @@ function createWindow() {
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
+      // The page learns which store it's in and whether Steam is on (window.spillDesktop).
+      additionalArguments: [`--spill-flavor=${FLAVOR}`, `--spill-steam=${steam ? 'on' : 'off'}`],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -189,10 +261,22 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
+  // Before the app is ready: the Steam overlay needs its GPU switches set at startup.
+  // The Steam build carries the SDK's DLL in resources/ (electron-builder.steam.cjs);
+  // a dev run uses the repo's steamworks_sdk/ folder.
+  steam = startSteam({
+    flavor: FLAVOR,
+    sdkPath: app.isPackaged ? path.join(process.resourcesPath, 'steamworks_sdk') : path.join(__dirname, '..', 'steamworks_sdk'),
+  });
+  if (steam) enableSteamOverlay(app);
+  app.on('will-quit', () => steam?.shutdown());
+
   app.whenReady().then(() => {
     if (!DEV_URL) Menu.setApplicationMenu(null);
     serveDist();
     setUpUpdates();
+    setUpSteam();
+    setUpSaves();
     setUpFullScreen();
     setUpQuit();
     createWindow();

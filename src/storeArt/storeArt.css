@@ -1,0 +1,148 @@
+/* The dev-only store-art page (store-art.html): Steam capsules in the game's Arcane crystal look
+   (DESIGN.md §1, §5, §8). Colors come from the game's tokens in global.css. */
+
+html:has(.art-transparent),
+html:has(.art-transparent) body {
+  background: transparent;
+}
+
+body {
+  margin: 0;
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  isolation: isolate;
+}
+
+.art-transparent {
+  background: transparent;
+}
+
+/* Sky: the game's nebula under a light wash, so the paint and sprites read first. */
+.art-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(6 8 18 / 0.35), rgb(6 8 18 / 0.55)),
+    var(--bg) url('../assets/ui/nebula.png') 50% 40% / cover no-repeat;
+  image-rendering: pixelated;
+}
+
+.art-sky-dim {
+  background:
+    linear-gradient(rgb(6 8 18 / 0.7), rgb(6 8 18 / 0.85)),
+    var(--bg) url('../assets/ui/nebula.png') 50% 40% / cover no-repeat;
+}
+
+/* A cross-shaped pixel star, like the arena's sparkles. */
+.art-star {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  box-shadow:
+    6px 0 0 rgb(166 236 255 / 0.7),
+    -6px 0 0 rgb(166 236 255 / 0.7),
+    0 6px 0 rgb(166 236 255 / 0.7),
+    0 -6px 0 rgb(166 236 255 / 0.7),
+    0 0 12px rgb(166 236 255 / 0.8);
+}
+
+/* The arena's stone floor in perspective, fading into the sky at its top. */
+.art-floor {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: 0;
+  height: 46%;
+  background: url('../assets/ui/floor-stone.png') 0 0 / 144px 108px repeat;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+  transform: perspective(600px) rotateX(58deg);
+  mask-image: linear-gradient(transparent, #000 45%);
+  z-index: 0;
+}
+
+.art-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgb(3 4 10 / 0.7) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Bottom-center anchored. */
+.art-at {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  line-height: 0;
+}
+
+.art-top {
+  position: absolute;
+  transform: translateX(-50%);
+  line-height: 0;
+}
+
+.art-at .sprite,
+.art-top .sprite {
+  display: block;
+}
+
+.art-fighter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.art-fighter .sprite {
+  position: relative;
+  z-index: 1;
+}
+
+.art-shadow {
+  width: 80%;
+  height: calc(var(--p) * 3);
+  margin-top: calc(var(--p) * -2);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+}
+
+/* The logo: a hard pixel drop shadow, then a soft cyan crystal glow. */
+.art-logo .sprite {
+  filter: drop-shadow(0 calc(var(--p) * 0.75) 0 #05060c)
+    drop-shadow(0 0 calc(var(--p) * 2) rgb(107 230 255 / 0.45));
+}
+
+.art-drop .sprite,
+.art-die .sprite {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--glow, var(--accent)) 70%, transparent));
+}
+
+/* The dev gallery: every capsule scaled down, for a look before `npm run store:art`. */
+.art-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 24px;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.art-gallery figure {
+  margin: 0;
+}
+
+.art-gallery-frame {
+  overflow: hidden;
+  outline: 1px solid var(--border);
+  background: repeating-conic-gradient(#222 0 25%, #333 0 50%) 0 0 / 16px 16px;
+}
+
+.art-gallery-frame > .art {
+  transform-origin: 0 0;
+}
