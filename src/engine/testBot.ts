@@ -4,19 +4,22 @@ import { attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from '
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { canAfford } from './pool';
-import { battleConfigFor, capUpgradePrice } from './run';
+import { battleConfigFor, capUpgradePrice, repaintDice, targetedRepaintPrice } from './run';
 import type {
   AttackDefinition,
+  BaseColor,
   BattleConfig,
   BattleState,
   Color,
+  DieDefinition,
   Effect,
   RunAction,
   RunConfig,
+  RepaintTarget,
   RunState,
   StatusConfig,
 } from './types';
-import { targetedUpgradePrice, upgradableSpells } from './upgrades';
+import { runAttacks, targetedUpgradePrice, upgradableSpells } from './upgrades';
 
 /** Damage enemy `i` will deal when the turn ends (block ignored, Chill and Silence counted). */
 function enemyThreat(state: BattleState, config: BattleConfig, i: number): number {
@@ -315,11 +318,126 @@ function shopUpgradeAction(run: RunState, cfg: RunConfig): RunAction | null {
   return null;
 }
 
+// ---------- Repaint ----------
+
+/** The base paints a color is mixed from (itself, for a base color). */
+function baseColorsOf(color: Color, cfg: RunConfig): Color[] {
+  const recipe = cfg.battle.recipes.find((r) => r.output === color);
+  return recipe ? recipe.inputs.flatMap((c) => baseColorsOf(c, cfg)) : [color];
+}
+
+/**
+ * A spell's worth for choosing paint. Unlike `effectsWorth` (which compares a spell with its
+ * `+` form), it weighs Block above damage and Poison lower: measured with one repaint in the
+ * Warrior's first shop, turning a Blue face Red cut its wins from 19.5% to 11%, and a Red
+ * face Green to 11.5% (Milestone 14).
+ */
+function paintWorth(effects: readonly Effect[], status: StatusConfig): number {
+  return effects.reduce((sum, e) => {
+    if (e.type === 'block') return sum + (e.cleanAmount ?? e.amount) * BLOCK_PAINT_WORTH;
+    if (e.type === 'poison') return sum + e.stacks * POISON_PAINT_WORTH * (isAreaEffect(e) ? 2 : 1);
+    return sum + effectsWorth([e], status);
+  }, 0);
+}
+const BLOCK_PAINT_WORTH = 1.3;
+const POISON_PAINT_WORTH = 1;
+
+/** The run's spells as worth per cast and the base colors one cast needs (mixes expanded), best per drop first. */
+function spellNeeds(run: RunState, cfg: RunConfig): { worth: number; needed: Color[] }[] {
+  const baseColors = (color: Color) => baseColorsOf(color, cfg);
+  return runAttacks(run, cfg)
+    .map((a) => ({
+      worth: paintWorth(a.effects, cfg.battle.status),
+      needed: Object.entries(a.cost).flatMap(([color, n]) =>
+        Array.from({ length: n ?? 0 }, () => baseColors(color as Color)).flat(),
+      ),
+    }))
+    .filter((s) => s.needed.length > 0)
+    .sort((a, b) => b.worth / b.needed.length - a.worth / a.needed.length);
+}
+
+/**
+ * Rough worth of these dice per roll: the roll's expected paint (each face counts, so a die's
+ * fourth Red is worth something) spent greedily on the spells that pay the most per drop,
+ * fractional casts allowed. Mixed spells need their recipe's base colors.
+ */
+function diceWorth(dice: readonly DieDefinition[], spells: ReturnType<typeof spellNeeds>, cfg: RunConfig): number {
+  // A pre-mixed face (a vault die's Pink, Orange, ...) counts as the base paints of its recipe.
+  const pool = new Map<Color, number>();
+  for (const die of dice) {
+    for (const face of die.faces) {
+      for (const c of baseColorsOf(face, cfg)) pool.set(c, (pool.get(c) ?? 0) + 1 / die.faces.length);
+    }
+  }
+  let total = 0;
+  for (const { worth, needed } of spells) {
+    const need = new Map<Color, number>();
+    for (const c of needed) need.set(c, (need.get(c) ?? 0) + 1);
+    const casts = Math.min(...[...need].map(([c, n]) => (pool.get(c) ?? 0) / n));
+    if (casts <= 0) continue;
+    for (const [c, n] of need) pool.set(c, pool.get(c)! - casts * n);
+    total += worth * casts;
+  }
+  return total;
+}
+
+/** The repaint (any face, one of `colors`) that raises `diceWorth` the most, with its gain. */
+function bestRepaint(run: RunState, cfg: RunConfig, colors: readonly BaseColor[]): { target: RepaintTarget; gain: number } | null {
+  const spells = spellNeeds(run, cfg);
+  const before = diceWorth(run.dice, spells, cfg);
+  let best: { target: RepaintTarget; gain: number } | null = null;
+  run.dice.forEach((die, dieIndex) => {
+    // Faces of one color on one die repaint the same way, so try each color once.
+    const tried = new Set<Color>();
+    die.faces.forEach((face, faceIndex) => {
+      if (tried.has(face)) return;
+      tried.add(face);
+      for (const color of colors) {
+        const target = { dieIndex, faceIndex, color };
+        const dice = repaintDice(run.dice, target, cfg);
+        if (!dice) continue;
+        const gain = diceWorth(dice, spells, cfg) - before;
+        if (!best || gain > best.gain) best = { target, gain };
+      }
+    });
+  });
+  return best;
+}
+
+/** A repaint the bot takes only when it raises `diceWorth` by this much (Targeted needs twice as much). */
+const MIN_REPAINT_GAIN = 0.5;
+
+/** The shop repaint the bot wants to buy now, if any: the Spotlight first, then Targeted. */
+function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
+  const reserve = run.diceCap < cfg.maxDiceCap ? capUpgradePrice(run, cfg) : 0;
+  const affords = (price: number) => run.gold - price >= reserve;
+  const { spotlight, spotlightSold } = run.shopRepaint;
+  // The Spotlight is cheap enough to buy without keeping gold back for the next dice slot.
+  if (spotlight && !spotlightSold && run.gold >= cfg.economy.shop.spotlightRepaintPrice) {
+    const best = bestRepaint(run, cfg, [spotlight]);
+    if (best && best.gain >= MIN_REPAINT_GAIN) {
+      const { dieIndex, faceIndex } = best.target;
+      return { type: 'buySpotlightRepaint', face: { dieIndex, faceIndex } };
+    }
+  }
+  // Targeted repeats while it's worth it: its rising price and the gain bar stop it.
+  if (affords(targetedRepaintPrice(run, cfg))) {
+    const best = bestRepaint(run, cfg, cfg.repaintColors);
+    if (best && best.gain >= MIN_REPAINT_GAIN * 2) return { type: 'buyTargetedRepaint', target: best.target };
+  }
+  return null;
+}
+
 /**
  * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a worthwhile
- * upgrade, else gold. Shops: heal when low, then die, cap, upgrades, and heal.
+ * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then die, cap, repaints, heal, and upgrades.
  */
-export function botAction(run: RunState, cfg: RunConfig): RunAction {
+export interface BotOptions {
+  /** Whether the bot repaints (paint tubes, Spotlight and Targeted repaints). Default true. */
+  repaint?: boolean;
+}
+
+export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = true }: BotOptions = {}): RunAction {
   if (run.phase === 'battle') {
     const battle = run.battle!;
     if (battle.phase !== 'player') return { type: 'continue' };
@@ -330,7 +448,18 @@ export function botAction(run: RunState, cfg: RunConfig): RunAction {
     const upgrade = run.rewardOffers.findIndex(
       (o) => o.type === 'upgrade' && (bestUpgrade([o.attackId], run, cfg)?.gain ?? 0) >= MIN_UPGRADE_GAIN,
     );
-    return { type: 'chooseReward', index: upgrade >= 0 ? upgrade : 0 };
+    if (upgrade >= 0) return { type: 'chooseReward', index: upgrade };
+    // A paint tube beats the gold only when it's worth what a Targeted repaint would be.
+    const tube = run.rewardOffers.findIndex((o) => o.type === 'repaint');
+    const offer = run.rewardOffers[tube];
+    if (repaints && offer?.type === 'repaint') {
+      const best = bestRepaint(run, cfg, [offer.color]);
+      if (best && best.gain >= MIN_REPAINT_GAIN * 2) {
+        const { dieIndex, faceIndex } = best.target;
+        return { type: 'chooseReward', index: tube, repaint: { dieIndex, faceIndex } };
+      }
+    }
+    return { type: 'chooseReward', index: 0 };
   }
   // Shop: a bought Draft is always picked first.
   const draft = run.shopUpgrades.draftChoices;
@@ -341,6 +470,8 @@ export function botAction(run: RunState, cfg: RunConfig): RunAction {
   if (run.dice.length >= run.diceCap && run.diceCap < cfg.maxDiceCap && capUpgradePrice(run, cfg) <= run.gold) {
     return { type: 'buyCapUpgrade' };
   }
+  const repaint = repaints ? shopRepaintAction(run, cfg) : null;
+  if (repaint) return repaint;
   if (run.hp < run.maxHp && run.gold >= cfg.economy.shop.healPrice) return { type: 'buyHeal' };
   return shopUpgradeAction(run, cfg) ?? { type: 'leaveShop' };
 }

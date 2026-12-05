@@ -2,7 +2,7 @@ import type { EssenceReward, RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
-import { DieFaces } from './DiceEditor';
+import { DieFaces } from './DieFaces';
 import { formatEssence, formatMultiplier } from './format';
 import { colorName, dieName, enemyName, floorName } from './names';
 import { tRich } from './rich';

@@ -4,7 +4,7 @@ import type { FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
-import { DieFaces } from './DiceEditor';
+import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
 import { dieTip, formatEssence } from './format';

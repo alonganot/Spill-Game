@@ -72,7 +72,8 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
   if (!ok) return 'error';
   switch (action.type) {
     case 'buyDie':
-    case 'repaint':
+    case 'buySpotlightRepaint':
+    case 'buyTargetedRepaint':
     case 'buyHeal':
     case 'buyCapUpgrade':
     case 'buySpotlightUpgrade':

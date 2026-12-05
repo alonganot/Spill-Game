@@ -3,7 +3,7 @@ import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from
 import { floorBoss } from '../data/encounters';
 import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { HERO_SPRITES } from '../data/sprites';
-import { DieFaces } from './DiceEditor';
+import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
 import { formatEssence, formatMultiplier } from './format';

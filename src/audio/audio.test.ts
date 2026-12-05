@@ -61,7 +61,8 @@ describe('sfxFor', () => {
 describe('runActionSfx', () => {
   it('rings purchases, reward picks, and refusals', () => {
     expect(runActionSfx({ type: 'buyHeal' }, true)).toBe('buy');
-    expect(runActionSfx({ type: 'repaint', target: { dieIndex: 0, faceIndex: 0, color: 'red' } } as never, true)).toBe('buy');
+    expect(runActionSfx({ type: 'buyTargetedRepaint', target: { dieIndex: 0, faceIndex: 0, color: 'red' } }, true)).toBe('buy');
+    expect(runActionSfx({ type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } }, true)).toBe('buy');
     expect(runActionSfx({ type: 'chooseReward', index: 0 }, true)).toBe('reward');
     expect(runActionSfx({ type: 'buyHeal' }, false)).toBe('error');
   });

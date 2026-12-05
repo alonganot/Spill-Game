@@ -28,8 +28,11 @@ export const ECONOMY: EconomyConfig = {
   },
   upgradeRewardChance: 0.5,
   shop: {
-    repaintPrice: 20,
-    repaintPriceStep: 10,
+    // Milestone 14: Repaint works like spell upgrades. A cheap Spotlight color once per
+    // visit, and a Targeted repaint (any color) whose price climbs per shop repaint.
+    spotlightRepaintPrice: 8,
+    targetedRepaintPrice: 15,
+    targetedRepaintPriceStep: 5,
     healPrice: 14,
     healAmount: 6,
     capPrice: 50,

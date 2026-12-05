@@ -13,6 +13,7 @@ import type {
   BattleEvent,
   DieDefinition,
   EncounterSlot,
+  BaseColor,
   InterestRule,
   RepaintTarget,
   RewardOption,
@@ -23,12 +24,16 @@ import type {
   RunError,
   RunState,
   ShopDieOffer,
+  ShopRepaint,
   ShopUpgrades,
   StageDefinition,
   VictoryGold,
 } from './types';
 
 type Started = { state: RunState; events: BattleEvent[] };
+
+/** No Spotlight color: the state outside a shop. */
+export const NO_SHOP_REPAINT: ShopRepaint = { spotlight: null, spotlightSold: false };
 
 /**
  * Picks the run's fights: one enemy group from each slot, drawn from the run RNG
@@ -59,6 +64,7 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     rewardOffers: [],
     shopStock: [],
     shopUpgrades: NO_SHOP_UPGRADES,
+    shopRepaint: NO_SHOP_REPAINT,
   };
   return startStage(initial, 0, config, rng);
 }
@@ -81,8 +87,9 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
   };
 }
 
-export function repaintPrice(run: RunState, config: RunConfig): number {
-  const { repaintPrice: base, repaintPriceStep: step } = config.economy.shop;
+/** Targeted Repaint's price: it climbs with every repaint bought in a shop (Spotlight included). */
+export function targetedRepaintPrice(run: RunState, config: RunConfig): number {
+  const { targetedRepaintPrice: base, targetedRepaintPriceStep: step } = config.economy.shop;
   return base + step * run.purchases.repaint;
 }
 
@@ -165,26 +172,28 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
         next = upgrade(run, offer.attackId);
       } else {
         if (!action.repaint) return fail('invalid_target');
-        const dice = repaintDice(run.dice, action.repaint, config);
+        const dice = repaintDice(run.dice, { ...action.repaint, color: offer.color }, config);
         if (!dice) return fail('invalid_target');
         next = { ...run, dice };
       }
+      // Shop draws, in order: dice for sale, the Spotlight spell, the Spotlight color.
       const shopStock = rollShopStock(config, rng);
-      return done({ ...next, phase: 'shop', rewardOffers: [], shopStock, shopUpgrades: rollShopUpgrades(next, config, rng) });
+      const shopUpgrades = rollShopUpgrades(next, config, rng);
+      const shopRepaint: ShopRepaint = { spotlight: drawPaint(next.dice, config, rng), spotlightSold: false };
+      return done({ ...next, phase: 'shop', rewardOffers: [], shopStock, shopUpgrades, shopRepaint });
     }
 
-    case 'repaint': {
+    case 'buySpotlightRepaint': {
       if (run.phase !== 'shop') return fail('wrong_phase');
-      const price = repaintPrice(run, config);
-      if (run.gold < price) return fail('not_enough_gold');
-      const dice = repaintDice(run.dice, action.target, config);
-      if (!dice) return fail('invalid_target');
-      return done({
-        ...run,
-        dice,
-        gold: run.gold - price,
-        purchases: { ...run.purchases, repaint: run.purchases.repaint + 1 },
-      });
+      const { spotlight, spotlightSold } = run.shopRepaint;
+      if (spotlightSold) return fail('sold_out');
+      if (!spotlight) return fail('invalid_target');
+      return buyRepaint(config.economy.shop.spotlightRepaintPrice, { ...action.face, color: spotlight }, { spotlightSold: true });
+    }
+
+    case 'buyTargetedRepaint': {
+      if (run.phase !== 'shop') return fail('wrong_phase');
+      return buyRepaint(targetedRepaintPrice(run, config), action.target, {});
     }
 
     case 'buyHeal': {
@@ -271,9 +280,28 @@ export function applyRunAction(run: RunState, action: RunAction, config: RunConf
 
     case 'leaveShop': {
       if (run.phase !== 'shop') return fail('wrong_phase');
-      const started = startStage({ ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES }, run.stageIndex + 1, config, rng);
+      const started = startStage(
+        { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT },
+        run.stageIndex + 1,
+        config,
+        rng,
+      );
       return done(started.state, started.events);
     }
+  }
+
+  /** Pays for a shop repaint, paints the face, and counts it toward the Targeted price. */
+  function buyRepaint(price: number, target: RepaintTarget, sold: Partial<ShopRepaint>): RunActionResult {
+    if (run.gold < price) return fail('not_enough_gold');
+    const dice = repaintDice(run.dice, target, config);
+    if (!dice) return fail('invalid_target');
+    return done({
+      ...run,
+      dice,
+      gold: run.gold - price,
+      purchases: { ...run.purchases, repaint: run.purchases.repaint + 1 },
+      shopRepaint: { ...run.shopRepaint, ...sold },
+    });
   }
 
   /** Pays for a shop upgrade, upgrades the spell, and marks that option sold for this visit. */
@@ -296,7 +324,7 @@ function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: R
   return { state: { ...next, phase: 'battle', battle }, events };
 }
 
-/** Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left) or a Free repaint. */
+/** Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left) or a Free paint tube of a drawn color. */
 function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfig, rng: Rng): RewardOption[] {
   const amounts = config.economy.rewards[stage.kind];
   const offers: RewardOption[] = [{ type: 'gold', amount: amounts.gold }, { type: 'heal', amount: amounts.heal }];
@@ -305,7 +333,23 @@ function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfi
     const [spell] = drawDistinct(spells, 1, rng);
     return [...offers, { type: 'upgrade', attackId: spell!.id }];
   }
-  return [...offers, { type: 'repaint' }];
+  return [...offers, { type: 'repaint', color: drawPaint(run.dice, config, rng) }];
+}
+
+/**
+ * A paint color for a Spotlight Repaint or a paint tube: an unlocked base color that some face
+ * lacks, so it can always be used (any unlocked color if every one already covers every face).
+ */
+function drawPaint(dice: readonly DieDefinition[], config: RunConfig, rng: Rng): BaseColor {
+  const usable = config.repaintColors.filter((c) => dice.some((die) => die.faces.some((f) => f !== c)));
+  return drawColor(usable.length > 0 ? usable : config.repaintColors, rng);
+}
+
+/** One of the given colors, drawn from the run RNG. */
+function drawColor(colors: readonly BaseColor[], rng: Rng): BaseColor {
+  const color = colors[Math.floor(rng() * colors.length)];
+  if (!color) throw new Error('A run needs at least one repaint color');
+  return color;
 }
 
 /** Picks distinct random dice for sale. */
@@ -325,7 +369,7 @@ function heal(run: RunState, amount: number): RunState {
  * Returns new dice with one face repainted, or null if the target is invalid, the color
  * is still locked (not in `repaintColors`), or it wouldn't change anything.
  */
-function repaintDice(
+export function repaintDice(
   dice: readonly DieDefinition[],
   { dieIndex, faceIndex, color }: RepaintTarget,
   config: RunConfig,

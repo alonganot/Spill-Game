@@ -94,7 +94,7 @@ describe('battles use upgraded spells', () => {
 });
 
 describe('Free Spell Upgrade reward', () => {
-  it('a low roll offers an upgrade of a named spell instead of the repaint', () => {
+  it('a low roll offers an upgrade of a named spell instead of the paint tube', () => {
     // 0 → upgrade (0 < 0.5), then 0 → the first upgradable spell.
     const run = toReward(sequenceRng([0]));
     expect(run.rewardOffers[2]).toEqual({ type: 'upgrade', attackId: 'ember' });
@@ -103,16 +103,16 @@ describe('Free Spell Upgrade reward', () => {
     expect(after.purchases.upgrade).toBe(0);
   });
 
-  it('a high roll keeps the repaint', () => {
-    expect(toReward(sequenceRng([0.9]))!.rewardOffers[2]).toEqual({ type: 'repaint' });
+  it('a high roll keeps the paint tube', () => {
+    expect(toReward(sequenceRng([0.9]))!.rewardOffers[2]).toMatchObject({ type: 'repaint' });
   });
 
-  it('never names an upgraded spell, and is a repaint once none are left', () => {
+  it('never names an upgraded spell, and is a paint tube once none are left', () => {
     let run = winFight(createRun(config, noopRng).state);
     run = { ...run, upgradedSpells: ['ember'] };
     expect(act(run, { type: 'continue' }, sequenceRng([0]))!.rewardOffers[2]).toEqual({ type: 'upgrade', attackId: 'ripple' });
     const allDone = { ...run, upgradedSpells: STARTING_ATTACKS.map((a) => a.id) };
-    expect(act(allDone, { type: 'continue' }, sequenceRng([0]))!.rewardOffers[2]).toEqual({ type: 'repaint' });
+    expect(act(allDone, { type: 'continue' }, sequenceRng([0]))!.rewardOffers[2]).toMatchObject({ type: 'repaint' });
   });
 });
 

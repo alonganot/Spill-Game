@@ -54,7 +54,8 @@ export const TUTORIAL_NUMBERS = {
   healPrice: ECONOMY.shop.healPrice,
   healAmount: ECONOMY.shop.healAmount,
   capPrice: ECONOMY.shop.capPrice,
-  repaintPrice: ECONOMY.shop.repaintPrice,
+  spotlightRepaintPrice: ECONOMY.shop.spotlightRepaintPrice,
+  targetedRepaintPrice: ECONOMY.shop.targetedRepaintPrice,
   spotlightPrice: ECONOMY.shop.spotlightPrice,
   draftPrice: ECONOMY.shop.draftPrice,
   draftChoices: ECONOMY.shop.draftChoices,
@@ -400,7 +401,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
     {
       id: 'shop-repaint',
       kind: 'info',
-      get line() { return t('tutorial.shopRepaint.line', { price: N.repaintPrice }); },
+      get line() { return t('tutorial.shopRepaint.line', { spotlightPrice: N.spotlightRepaintPrice, targetedPrice: N.targetedRepaintPrice }); },
       get nudge() { return t('tutorial.shopRepaint.nudge'); },
       targets: () => ({ click: null, lit: ['shop-repaint'] }),
     },

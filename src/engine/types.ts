@@ -254,11 +254,14 @@ export interface EconomyConfig {
   interest: InterestRule;
   /** Reward pick amounts by the kind of fight just won. */
   rewards: Record<StageKind, RewardAmounts>;
-  /** Chance that a reward's third offer is a Free Spell Upgrade instead of a Free repaint. */
+  /** Chance that a reward's third offer is a Free Spell Upgrade instead of a Free paint tube. */
   upgradeRewardChance: number;
   shop: {
-    repaintPrice: number;
-    repaintPriceStep: number;
+    /** Repaint (RULES.md §4): the Spotlight color's flat price (once per visit). */
+    spotlightRepaintPrice: number;
+    /** Targeted Repaint (any color, repeatable): base price, plus the step per repaint bought in a shop. */
+    targetedRepaintPrice: number;
+    targetedRepaintPriceStep: number;
     healPrice: number;
     healAmount: number;
     capPrice: number;
@@ -335,7 +338,8 @@ export interface RunConfig {
 export type RewardOption =
   | { type: 'gold'; amount: number }
   | { type: 'heal'; amount: number }
-  | { type: 'repaint' }
+  /** A paint tube: paints one face to this color for free. */
+  | { type: 'repaint'; color: BaseColor }
   /** Upgrades the named spell to its `+` form for free. */
   | { type: 'upgrade'; attackId: string };
 
@@ -352,6 +356,13 @@ export interface ShopUpgrades {
   targetedSold: boolean;
   /** A bought Draft's drawn spells, waiting for the pick; null when no pick is pending. */
   draftChoices: string[] | null;
+}
+
+/** This shop visit's Repaint options (RULES.md §4). Reset on every shop arrival. */
+export interface ShopRepaint {
+  /** The Spotlight color, drawn on arrival; null outside a shop. */
+  spotlight: BaseColor | null;
+  spotlightSold: boolean;
 }
 
 export type RunPhase = 'battle' | 'reward' | 'shop' | 'victory' | 'defeat';
@@ -379,7 +390,7 @@ export interface RunState {
   gold: number;
   dice: DieDefinition[];
   diceCap: number;
-  /** How many times each repeatable shop service was bought (drives price increases). `upgrade`: spell upgrades bought in shops. */
+  /** How many times each shop service was bought (drives price increases). `repaint`: repaints bought in shops; `upgrade`: spell upgrades bought in shops. */
   purchases: { repaint: number; cap: number; upgrade: number };
   /** Ids of the spells upgraded to their `+` form this run, in the order they were upgraded. */
   upgradedSpells: string[];
@@ -388,11 +399,16 @@ export interface RunState {
   rewardOffers: RewardOption[];
   shopStock: ShopDieOffer[];
   shopUpgrades: ShopUpgrades;
+  shopRepaint: ShopRepaint;
 }
 
-export interface RepaintTarget {
+/** One face of one of the run's dice. */
+export interface FaceTarget {
   dieIndex: number;
   faceIndex: number;
+}
+
+export interface RepaintTarget extends FaceTarget {
   color: BaseColor;
 }
 
@@ -400,10 +416,14 @@ export type RunAction =
   | { type: 'battle'; action: BattleAction }
   /** Leaves a finished fight: collects gold and moves to the reward pick (or ends the run). */
   | { type: 'continue' }
-  | { type: 'chooseReward'; index: number; repaint?: RepaintTarget }
+  /** `repaint`: the face a paint tube reward paints (its color comes from the offer). */
+  | { type: 'chooseReward'; index: number; repaint?: FaceTarget }
   /** With `replaceIndex`, the bought die takes the place of that die; without it, it needs a free slot. */
   | { type: 'buyDie'; offerIndex: number; replaceIndex?: number }
-  | { type: 'repaint'; target: RepaintTarget }
+  /** Paints one face to this visit's Spotlight color. */
+  | { type: 'buySpotlightRepaint'; face: FaceTarget }
+  /** Paints one face to any unlocked base color. */
+  | { type: 'buyTargetedRepaint'; target: RepaintTarget }
   | { type: 'buyHeal' }
   | { type: 'buyCapUpgrade' }
   /** Upgrades this visit's Spotlight spell. */

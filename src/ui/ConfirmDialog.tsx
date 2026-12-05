@@ -4,7 +4,8 @@ import { FrameGems } from './components';
 
 interface ConfirmDialogProps {
   title: string;
-  body: string;
+  /** The line under the title; left out when the content explains itself. */
+  body?: string;
   confirmLabel: string;
   /** The Cancel button's label (default "Cancel"). */
   cancelLabel?: string;
@@ -87,13 +88,15 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={bodyId}
+        aria-describedby={body ? bodyId : undefined}
       >
         <FrameGems />
         <h2 id={titleId}>{title}</h2>
-        <p id={bodyId} className="muted">
-          {body}
-        </p>
+        {body && (
+          <p id={bodyId} className="muted">
+            {body}
+          </p>
+        )}
         {children}
         <div className="confirm-actions">
           {onCancel && (
