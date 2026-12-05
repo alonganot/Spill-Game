@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, SECONDARY_COLORS } from '../data/colors';
@@ -51,6 +52,8 @@ describe('the English catalog', () => {
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
       ...CHARACTER_ORDER.flatMap((id) => [`character.${id}.name`, `character.${id}.description`]),
       ...FLOOR_ORDER.flatMap((id) => [`floor.${id}.description`, `medal.${id}`]),
+      ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
+      ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),
     ];
     const missing = keys.filter((key) => !(key in english));
     expect(missing).toEqual([]);

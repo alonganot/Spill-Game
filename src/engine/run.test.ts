@@ -13,6 +13,7 @@ import {
   drawPaints,
   goldFromEvents,
   paintTier,
+  runFoe,
   victoryGold,
 } from './run';
 import { botAction } from './testBot';
@@ -238,6 +239,20 @@ describe('stage progression', () => {
     expect(applyRunAction(shop, { type: 'battle', action: { type: 'endTurn' } }, config, noopRng)).toMatchObject({
       error: 'wrong_phase',
     });
+  });
+});
+
+describe('runFoe (the main menu enemy)', () => {
+  it('is the fight being fought, the next one between fights, and the one a run ended on', () => {
+    const run = start();
+    expect(runFoe(run)).toBe('n1');
+    const reward = act(winFight(run), { type: 'continue' });
+    expect(reward.phase).toBe('reward');
+    // In Reward and the shop it's the next fight; of a group, the toughest (the elite, not its minion).
+    expect(runFoe(reward)).toBe('elite');
+    expect(runFoe({ ...reward, phase: 'shop' })).toBe('elite');
+    expect(runFoe({ ...reward, phase: 'defeat', stageIndex: 1 })).toBe('elite');
+    expect(runFoe({ ...reward, phase: 'victory', stageIndex: 2 })).toBe('boss');
   });
 });
 

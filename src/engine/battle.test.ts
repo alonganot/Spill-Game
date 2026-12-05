@@ -208,6 +208,33 @@ describe('end of turn', () => {
   });
 });
 
+describe('how an enemy is defeated (read by achievements, RULES.md §4)', () => {
+  it('records a Poison tick kill, with the Poison it had', () => {
+    const dying = patchEnemy(start(), { hp: 3, statuses: { poison: 3, burn: 0 } });
+    const { state } = act(dying, { type: 'endTurn' });
+    expect(state.enemies[0]!.defeat).toEqual({ by: 'poison', poison: 3, bounty: 0 });
+  });
+
+  it('credits Burn when the Poison tick left the enemy standing', () => {
+    // Poison ticks first (2 damage: 5 -> 3), then Burn's 4 finishes it.
+    const dying = patchEnemy(start(), { hp: 5, statuses: { poison: 2, burn: 1 } });
+    const { state } = act(dying, { type: 'endTurn' });
+    expect(state.enemies[0]!.defeat).toEqual({ by: 'burn', poison: 2, bounty: 0 });
+  });
+
+  it('records an attack kill with the Bounty it carried, and pays the Bounty once', () => {
+    const marked = patchEnemy(start(), { hp: 5, bounty: 2 });
+    const { state, events } = act(marked, { type: 'trigger', attackId: 'hit' });
+    expect(state.enemies[0]).toMatchObject({ defeat: { by: 'attack', poison: 0, bounty: 2 }, bounty: 0 });
+    expect(events).toContainEqual({ type: 'goldGained', amount: 6, source: 'bounty', enemy: 0 });
+  });
+
+  it('leaves an enemy still standing without one', () => {
+    const { state } = act(start(), { type: 'trigger', attackId: 'hit' });
+    expect(state.enemies[0]!.defeat).toBeUndefined();
+  });
+});
+
 describe('victory and defeat', () => {
   it('wins immediately when an attack drops the enemy to 0', () => {
     const s = start();

@@ -9,7 +9,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 - `PLAN.md` — Milestones, scope, and current progress for the current phase (Phase 2).
 - `docs/history/PLAN-v1.md` — The finished V1 roadmap (Milestones 0–11), archived as a record. Read it only to see why a past decision was made; don't edit it.
 - `RULES.md` — Core combat rules, color pool behavior, turn structure, and status mechanics.
-- `docs/steam/` — Start with `docs/steam/README.md`, a plain-language guide to Steam and how Spill uses it (flavors, Steamworks, Cloud saves, uploads, GitHub releases, the steps left). Also the Steam store page text in five languages (`store-page.md`), capsule art, screenshots, the trailer plan, and the upload guide (`uploading.md`). The store page must stay true: update it when a feature lands (e.g. achievements) or a count changes.
+- `docs/steam/` — Start with `docs/steam/README.md`, a plain-language guide to Steam and how Spill uses it (flavors, Steamworks, Cloud saves, uploads, GitHub releases, the steps left). Also the Steam store page text in five languages (`store-page.md`), capsule art, screenshots, the achievements to create in Steamworks with their icons (`achievements.md`), the trailer plan, and the upload guide (`uploading.md`). The store page must stay true: update it when a feature lands (e.g. achievements) or a count changes.
 - `DESIGN.md` — Visual design system ("Cosmic Paint Workshop"): color tokens, typography, borders, screen layouts, and sprite rules for `src/ui/` and UI sprites.
 
 ## Tech Stack & Architecture Rules
@@ -25,7 +25,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
   - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor` mappings. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
   - `src/mobile/` — Capacitor adapters (haptics, app lifecycle/pause, device capabilities). Empty in V1.
   - `src/i18n/` — Player-facing text: the English source catalog (`catalogs/en.ts`), one catalog per translation, `t(key, params)` with plurals (`Intl.PluralRules`), the language list and system-language match, and the dev-only pseudo-locale (`en-XA`). No React; `src/ui/useLocale.ts` wires it to the page and the language setting. Term choices per language live in `docs/i18n-glossary.md`.
-  - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `steam.ts`: Steam achievements, null outside Steam; `saves.ts`: the save files Steam Cloud syncs, written alongside localStorage and adopted on launch; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
+  - `src/desktop/` — The game's side of the Electron bridge (`bridge.ts`: `window.spillDesktop`; `updates.ts`; `steam.ts`: the Steam bridge, null outside Steam; `achievements.ts`: mirrors unlocked achievements to Steam and adopts the ones Steam already has; `saves.ts`: the save files Steam Cloud syncs, written alongside localStorage and adopted on launch; `display.ts`: fullscreen via Electron or the browser Fullscreen API). No Electron imports; works without the bridge in a browser.
   - `electron/` — Electron main process (`main.cjs`, incl. auto-updates in the GitHub flavor only, and remembered fullscreen), Steamworks in the Steam flavor only (`steam.cjs`, `steamworks-ffi-node` over the Steamworks SDK 1.65 DLL; the App ID is `STEAM_APP_ID` there), preload bridge (`preload.cjs`), dev launcher (`dev.mjs`), and app icon. No game rules here.
 
 ## Commands
@@ -39,6 +39,7 @@ Players roll colored dice each turn, mix colors to create new colors, and combin
 - `npm run icon` — redraw `electron/icon.png` from the hero sprite.
 - `npm run font:subset` — rebuild the Chinese pixel font from the characters `src/i18n/catalogs/zh-Hans.ts` uses (run it after changing that catalog).
 - `npm run store:art` / `npm run store:screenshots` — redraw the Steam capsule art (`docs/steam/art/`, from the dev-only `store-art.html` page in `src/storeArt/`, never part of the build) and recapture the 1920×1080 store screenshots (`docs/steam/screenshots/`, the built game on a throwaway profile, driven from the seeded saves in `docs/steam/saves/`). Rerun them after a visual change, and commit the PNGs; `scripts/steam-assets.test.ts` checks the sizes. The store text is `docs/steam/store-page.md`.
+- `npm run achievement:art` — redraw the Steam achievement icons (`docs/steam/achievements/<id>.png` and `<id>_locked.png`, 256×256, from `AchievementIcon` on the same dev-only page). Rerun it after an icon or sprite it uses changes, and commit the PNGs.
 
 ## Releases (automatic)
 Every push to `main` (a merged PR) runs `.github/workflows/release.yml`: it picks the next version, runs the tests, builds, tags `vX.Y.Z`, and publishes the Windows installer to GitHub Releases. Installed games see it on their next launch (update notice on the main menu, `src/ui/UpdateNotice.tsx`); the menu also shows the running version (`APP_VERSION`, injected from `package.json` by `vite.config.ts`).

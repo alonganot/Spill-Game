@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
 import { FLOOR_ORDER, unlockedColorsFor, type FloorId } from '../data/floors';
 import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
+import { runAchievements, type RunStep } from './achievements';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
-import type { RunConfig } from './types';
+import type { AchievementId, RunConfig } from './types';
 
 const SEEDS = 200;
 
@@ -16,13 +18,15 @@ interface Outcome {
   fight: number;
 }
 
-function playRun(seed: number, cfg: RunConfig): Outcome {
+/** Plays one run with the bot; `onStep` sees every action that went through. */
+function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void): Outcome {
   const rng = createSeededRng(seed);
   let { state: run } = createRun(cfg, rng);
   for (let guard = 0; guard < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
     const action = botAction(run, cfg);
     const result = applyRunAction(run, action, cfg, rng);
     if (!result.ok) throw new Error(`seed ${seed}: ${JSON.stringify(action)} failed with ${result.error}`);
+    onStep?.({ before: run, after: result.state, action, events: result.events });
     run = result.state;
   }
   if (run.phase !== 'victory' && run.phase !== 'defeat') throw new Error(`seed ${seed}: run never ended`);
@@ -94,4 +98,54 @@ describe('Floors (greedy bot as the Apprentice)', () => {
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.03);
     expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);
   }, 120_000);
+});
+
+// Not a balance band: a report of how often the bot earns each in-run achievement (Milestone 16),
+// so one nobody can earn is caught before it ships to Steam. Progress achievements come from the
+// meta save, not a run, so they aren't here. The bot plays greedily and never aims for a feat, so
+// a rare one here may still be easy on purpose; only one that never fires gets a closer look.
+// Milestone 16 (7,200 runs): the bot never earns the run-long "without" goals (it always shops,
+// mixes, spends every paint, and gains Block), Penny Pincher (it spends its gold), One-Color Wonder,
+// or Fortress (it casts Block a spell at a time; Prism 20 + Aegis+ 20 + Tidal Wall+ 14 is one
+// turn's way to 50). All of them need a player who plays for them, which is the point.
+describe('achievement reachability (greedy bot, report only)', () => {
+  it('counts the runs that earn each run achievement, over every character', () => {
+    const runs = new Map<AchievementId, number>();
+    let total = 0;
+    // Floor 1 for every character, plus Floor 5 (every paint, Gold's Bounty included).
+    const floors: FloorId[] = [1, 5];
+    for (const id of CHARACTER_ORDER) {
+      for (const [vault, floor] of floors.flatMap((f) => [[false, f], [true, f]] as const)) {
+        const cfg = realConfig(id, floor, vault);
+        for (let seed = 1; seed <= SEEDS; seed++) {
+          const earned = new Set<AchievementId>();
+          playRun(seed, cfg, (step) => {
+            for (const a of runAchievements(step, cfg, ACHIEVEMENT_GOALS)) earned.add(a);
+          });
+          for (const a of earned) runs.set(a, (runs.get(a) ?? 0) + 1);
+          total++;
+        }
+      }
+    }
+    const progress = new Set<AchievementId>([
+      'tower_climber',
+      'pure_light',
+      'dark_abyss',
+      'golden_touch',
+      'master_of_the_spectrum',
+      'full_roster',
+      'workshop_completionist',
+      'chroma_champion',
+      'essence_millionaire',
+    ]);
+    const inRun = ACHIEVEMENT_ORDER.filter((a) => !progress.has(a));
+    const never = inRun.filter((a) => !runs.has(a));
+    console.log(
+      `Achievements (bot runs out of ${total}): ` + inRun.map((a) => `${a} ${runs.get(a) ?? 0}`).join(', ') +
+        (never.length > 0 ? `
+Never earned by the bot: ${never.join(', ')}` : ''),
+    );
+    // A sanity check on the wiring only: the bot wins runs, so some achievements must fire.
+    expect(runs.size).toBeGreaterThan(0);
+  }, 600_000);
 });

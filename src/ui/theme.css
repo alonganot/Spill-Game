@@ -1048,8 +1048,10 @@ button.face.selected,
 }
 
 /* The floor: the arena's stone tiles laid in the same perspective, shaded like the arena's
-   front, and faded into the galaxy on every side, so there is no strip or hard edge. */
-.title-scene::after {
+   front, and faded into the galaxy on every side, so there is no strip or hard edge. On
+   desktop the two fighters stand apart, at the sides, each on a patch of its own. */
+.title-scene::after,
+.title-fighter::after {
   content: '';
   position: absolute;
   left: -30%;
@@ -1065,6 +1067,25 @@ button.face.selected,
   transform: perspective(240px) rotateX(55deg);
   -webkit-mask-image: radial-gradient(ellipse 42% 100% at 50% 100%, #000 45%, transparent 100%);
   mask-image: radial-gradient(ellipse 42% 100% at 50% 100%, #000 45%, transparent 100%);
+}
+
+.title-fighter::after {
+  content: none;
+}
+
+@media (min-width: 900px) {
+  .title-scene::after {
+    content: none;
+  }
+
+  .title-fighter {
+    position: relative;
+    padding-bottom: 30px;
+  }
+
+  .title-fighter::after {
+    content: '';
+  }
 }
 
 /* The Spellbook's toggle and the log panel follow the square crystal look. */

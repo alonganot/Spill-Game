@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { desktopBridge } from '../desktop/bridge';
-import { enemySprite, TITLE_SPRITE, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import type { ProgressionSummary } from '../engine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
@@ -10,7 +10,7 @@ import { formatEssence } from './format';
 import { tRich } from './rich';
 import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
-import { useDesktop } from './useMediaQuery';
+import { useDesktop, useWindowSize } from './useMediaQuery';
 
 interface MainMenuProps {
   /** A run is in progress and hasn't ended, so it can be continued. */
@@ -21,42 +21,130 @@ interface MainMenuProps {
   progress: ProgressionSummary;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** The enemy it faces: the run's current fight, or the one the last run ended on (`menuFoe`). */
+  foeSprite: SpriteSheet<EnemyFrame> | undefined;
   /** Opens New run (a new player is first offered the tutorial, by the app). */
   onNewRun: () => void;
   onContinue: () => void;
   /** Opens the Vault: characters and dice to unlock with Essence. */
   onVault: () => void;
+  /** Achievements unlocked, of all of them. */
+  achievements: { done: number; total: number };
+  /** Opens the Trophy Room. */
+  onAchievements: () => void;
   onSettings: () => void;
 }
 
-const SLIME = enemySprite('puddleSlime');
+/** Pixels per sprite pixel for the desktop logo (12 sprite pixels tall): a quarter of the window's height, 8 to 20. */
+export function titleLogoPixel(height: number): number {
+  return Math.max(8, Math.min(20, Math.floor((height * 0.25) / 12)));
+}
 
-/** The title scene: the pixel logo, the hero facing a slime, and the main buttons. */
-export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun, onContinue, onVault, onSettings }: MainMenuProps) {
+/** The smallest the desktop logo shrinks to (pixels per sprite pixel) when the menu wouldn't fit otherwise. */
+const MIN_LOGO_PIXEL = 4;
+
+/**
+ * How many pixel steps the desktop logo gives up so the whole menu fits the window: starts at
+ * 0 for each window size, then grows while the menu is taller than the window. It re-checks
+ * when a child comes or goes (the update notice) or the buttons change height (a longer
+ * translation wrapping). On phones the menu flows normally, so it stays 0. It stops at
+ * `maxShrink` (the smallest logo); past that the menu may scroll rather than cut a button off.
+ */
+function useLogoShrink(
+  menuRef: RefObject<HTMLElement | null>,
+  active: boolean,
+  width: number,
+  height: number,
+  maxShrink: number,
+): number {
+  const [shrink, setShrink] = useState(0);
+  // A new window size starts over from the full size (layout effects run before the paint).
+  useLayoutEffect(() => setShrink(0), [width, height]);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!active || !menu) return;
+    const fit = () => {
+      if (menu.scrollHeight > menu.clientHeight + 1) setShrink((s) => Math.min(maxShrink, s + 1));
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const resized = new ResizeObserver(fit);
+    for (const child of menu.children) resized.observe(child);
+    const changed = new MutationObserver(() => {
+      resized.disconnect();
+      for (const child of menu.children) resized.observe(child);
+      fit();
+    });
+    changed.observe(menu, { childList: true });
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+    };
+  });
+  return active ? Math.min(shrink, maxShrink) : 0;
+}
+
+/** Pixels per sprite pixel for the desktop fighters, which stand in the side columns. */
+export function titleFighterPixel(width: number, height: number): number {
+  // Each side column: half of what the 360px button column and the gaps leave.
+  const side = (width - 360 - 96) / 2;
+  // A fighter (22 sprite pixels) takes at most 70% of its column and 40% of the window's height.
+  return Math.max(4, Math.min(12, Math.floor((side * 0.7) / 22), Math.floor((height * 0.4) / 22)));
+}
+
+/**
+ * The title scene: the pixel logo, the hero facing an enemy, and the main buttons. On phones
+ * the two face off between the tagline and the buttons; on desktop they stand at the sides,
+ * so the middle holds only the buttons.
+ */
+export function MainMenu({
+  canContinue,
+  essence,
+  progress,
+  heroSprite,
+  foeSprite,
+  onNewRun,
+  onContinue,
+  onVault,
+  achievements,
+  onAchievements,
+  onSettings,
+}: MainMenuProps) {
   const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // The balance for the Vault button's spoken name and tooltip: the number without the ✦
   // glyph, which some screen readers read as "four pointed star".
   const essenceLabel = formatNumber(essence);
-  // Twice as big on desktop, still in whole pixels (27px logo, 16px hero, 22px slime).
-  const scale = useDesktop() ? 2 : 1;
+  // On desktop the logo and the fighters scale with the window, in whole pixels, so the menu
+  // always fits without scrolling (on phones: a 270px logo and 88px fighters).
+  const desktop = useDesktop();
+  const { width, height } = useWindowSize();
+  const menuRef = useRef<HTMLElement>(null);
+  const fullLogo = titleLogoPixel(height);
+  const shrink = useLogoShrink(menuRef, desktop, width, height, Math.max(0, fullLogo - MIN_LOGO_PIXEL));
+  const logoSize = desktop ? 27 * (fullLogo - shrink) : 270;
+  const fighterSize = desktop ? 22 * titleFighterPixel(width, height) : 88;
   // Only the Windows app can close itself; a browser tab can't, so there's no Quit there.
   const bridge = desktopBridge();
   const quit = bridge && typeof bridge.quit === 'function' ? () => void bridge.quit() : null;
 
   return (
-    <main className="screen main-menu">
+    <main ref={menuRef} className="screen main-menu">
       <h1 className="title-logo">
-        <PixelSprite sprite={TITLE_SPRITE} frame="logo" size={270 * scale} label="Spill" />
+        <PixelSprite sprite={TITLE_SPRITE} frame="logo" size={logoSize} label="Spill" />
       </h1>
       <p className="title-tagline muted">{t('menu.tagline')}</p>
 
       <div className="title-scene" aria-hidden="true">
-        <div className="bob bob-slow">
-          <PixelSprite sprite={heroSprite} frame="idle" size={88 * scale} label="" />
+        <div className="title-fighter title-hero">
+          <div className="bob bob-slow">
+            <PixelSprite sprite={heroSprite} frame="idle" size={fighterSize} label="" />
+          </div>
         </div>
-        {SLIME && (
-          <div className="bob">
-            <PixelSprite sprite={SLIME} frame="idle" size={88 * scale} label="" />
+        {foeSprite && (
+          <div className="title-fighter title-foe">
+            <div className="bob">
+              <PixelSprite sprite={foeSprite} frame="idle" size={fighterSize} label="" />
+            </div>
           </div>
         )}
       </div>
@@ -84,6 +172,14 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
           onClick={onVault}
         >
           {t('menu.vault')} <span className="menu-btn-note">{formatEssence(essence)}</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-menu menu-btn-achievements"
+          aria-label={t('menu.achievementsLabel', achievements)}
+          onClick={onAchievements}
+        >
+          {t('menu.achievements')} <span className="menu-btn-note">{t('achievements.count', achievements)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
           {t('menu.settings')}
@@ -119,15 +215,16 @@ export function MainMenu({ canContinue, essence, progress, heroSprite, onNewRun,
   );
 }
 
-/** The breakdown under the Completion bar's tooltip. */
-function progressBreakdown({ breakdown }: ProgressionSummary): string {
-  const { floors, characters, dice, medals } = breakdown;
+/** The Completion bar's tooltip: one line per kind of item. */
+function progressBreakdown({ breakdown }: ProgressionSummary): string[] {
+  const { floors, characters, dice, medals, achievements } = breakdown;
   return [
     t('menu.progressFloors', { ...floors }),
     t('menu.progressCharacters', { ...characters }),
     t('menu.progressDice', { ...dice }),
     t('menu.progressMedals', { ...medals }),
-  ].join(' · ');
+    t('menu.progressAchievements', { ...achievements }),
+  ];
 }
 
 /**

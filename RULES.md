@@ -190,11 +190,37 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - A run keeps the vault dice that were unlocked when it started (like its paints), so its save replays the same. Runs from a typed seed have none.
 
 ### Progression (Issue #26)
-- **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 5), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), and each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today). That's 64 items today, and the total grows on its own when characters, dice, or Floors are added.
-  - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals included. Example: 3 Floors, 2 characters, 1 die, and 8 medals = 14/64 = **21%**.
-  - Its tooltip breaks it down: Floors cleared X/5 · Characters unlocked Y/8 · Dice unlocked Z/6 · Medals earned W/45.
+- **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 5), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today), and each **achievement earned** (every one but Workshop Completionist, which is earned by reaching 100% and so can't count toward it: 28 today; Milestone 16). That's 92 items today, and the total grows on its own when characters, dice, or Floors are added.
+  - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals and every achievement included. Example: 3 Floors, 2 characters, 1 die, 8 medals, and 4 achievements = 18/92 = **19%**.
+  - Its tooltip breaks it down, one line each: Floors cleared X/5, Characters unlocked Y/8, Dice unlocked Z/6, Medals earned W/45, Achievements earned V/28.
 - **Floor medals:** every character has five medals, one per Floor (I Bronze, II Silver, III Gold, IV Cosmic Emerald, V Prismatic). Winning a run on Floor N as a character earns that character's Floor N medal for good; winning there again changes nothing. Like Floor clears, only random (not seeded) runs count, and a run whose final fight is won counts even if it's left before Finish run is pressed. Medals show on the New run carousel and the Vault's character cards; Floors not yet won with that character are empty rings. The final fight's Victory popup shows the medal the win earns (marked **New** the first time, "already earned" after that); seeded runs show none.
 - Medals are kept in `spill.meta.v1` (`characterFloorClears`). Saves from before medals keep everything else and start with **no medals**: the game can't tell which character cleared those Floors.
+
+### Achievements (Milestone 16)
+- **29 achievements in 7 categories** (`src/data/achievements.ts`), all shown from the start, name and goal included: none are hidden. Each one, once earned, is kept for good in `spill.meta.v1` (`achievements`: id → when it was earned), and an unlock shows a short toast. The main menu's **Achievements** button opens the Trophy Room (earned X / 29, a filter per category, the date each was earned).
+- **Seeded runs unlock nothing,** like Essence, Floor clears, and medals. A random run's replayed or restarted seed still counts. The tutorial counts for nothing either.
+- The goals (the numbers below) live in `ACHIEVEMENT_GOALS`. The ids are also the Steam API names, so they never change. In the Steam version each unlock is mirrored to Steam (`docs/steam/achievements.md`).
+- **Progress** (checked after every change to the meta save, and once on launch, so progress from before achievements counts):
+  - **Tower Climber:** clear Floor 1. **Pure Light / Dark Abyss / Golden Touch:** unlock White / Black / Gold paint (clearing Floors 2 / 3 / 4). **Master of the Spectrum:** clear Floor 5.
+  - **Full Roster:** every character unlocked (all 9). **Workshop Completionist:** Completion at 100%, which takes every other achievement too (they count toward Completion); it comes in the same change as the last of them. **Chroma Champion:** all five Floor medals on one character.
+  - **Essence Millionaire** (Extreme): 25,000 **lifetime Essence**, every Essence a run has paid, before any is spent. Saves from before achievements start it at their Essence plus the cost of the characters and vault dice they've bought.
+- **In a fight** (checked after every action of a random run):
+  - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size.
+  - **Trial by Fire:** 5 or more Burn stacks put on one enemy in one turn (counted from your casts since the last roll).
+  - **Toxic Overload:** an enemy dies to a Poison tick while it had 40 or more Poison. A Burn tick that finishes it doesn't count.
+  - **Double Trouble:** one cast of an area spell defeats 3 or more enemies.
+  - **Clean Slate:** one spell removes 5 or more Poison and Burn, combined, from you.
+  - **Fortress:** 50 or more Block at once.
+  - **Wanted Dead:** an enemy is defeated with 4 or more Bounty on it.
+  - **By a Thread:** a fight is won with exactly 1 HP.
+  - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, or Burn; Block soaking a hit is fine), **One-Color Wonder** (every face of every die is one and the same color), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight).
+  - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count.
+- **On winning a run** (the final fight won), from the run's own stats:
+  - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.
+  - **Crimson / Sapphire / Emerald Abstinence:** not one Red / Blue / Green paint spent on a spell or put into a mix all run. **Primary Purist:** no mix all run.
+  - Extreme: **Glass Cannon** (no Block gained all run, from any source) and **Broke Champion** (no gold spent in shops; free rewards are fine).
+- **Run stats** (`src/engine/stats.ts`) are kept in the run state and built from each action, so a reloaded run rebuilds them exactly from its seed and actions (the run save format is unchanged). Per run: paint spent by color (spells and mix inputs), mixes, Block gained, shop gold spent, dice and dice slots bought. Per fight (reset when a fight starts): HP lost, mixes, `+` casts, and Burn put on each enemy this turn.
+- Earning an achievement again changes nothing. An achievement can be earned in a fight that's later lost: it was still done.
 
 ### Tutorial (Issue #23)
 - A new player is offered a short practice run (Play tutorial or Skip) the first time they start a new run, from wherever they start it: the main menu's **New run**, Run End's **New run**, or a typed seed in Settings. Afterwards they carry on to what they were starting. Play or Skip marks it done for good; Escape only closes the question (`tutorialCompleted` in `spill.meta.v1`; saves from players who already have Essence, a cleared Floor, a bought character, or a paid-out run count as done). **Settings → Replay tutorial** plays it again any time, even over a paused run.

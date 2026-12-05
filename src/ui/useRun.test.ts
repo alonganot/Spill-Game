@@ -4,7 +4,8 @@ import { applyRunAction, createRun, createSeededRng, type RunConfig, type RunSta
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, META_KEY } from './metaSave';
 import { getMeta, resetMetaStore } from './useMeta';
-import { payUnconfirmedEnd, pendingMedal, recordFloorClear, settleFinishedRun, unconfirmedEssence, unconfirmedVictory, type RunView } from './useRun';
+import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
+import { grantRunAchievements, payUnconfirmedEnd, pendingMedal, recordFloorClear, settleFinishedRun, unconfirmedEssence, unconfirmedVictory, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -156,6 +157,18 @@ describe('Floor clears', () => {
       expect(settled.essence?.total).toBeGreaterThan(0);
     });
 
+    it('remembers the enemy the run ended on, for the main menu, whether or not the end is confirmed', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView());
+      expect(getMeta().lastFoe).toBe('puddleSlime');
+      stubStorage({ ...DEFAULT_META, lastFoe: 'theBlot' });
+      const view = wonView();
+      const finished = applyRunAction(view.run, { type: 'continue' }, one, () => 0);
+      if (!finished.ok) throw new Error(finished.error);
+      settleFinishedRun({ ...view, run: finished.state });
+      expect(getMeta().lastFoe).toBe('puddleSlime');
+    });
+
     it('a seeded run gives no medal either way', () => {
       stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
       payUnconfirmedEnd(wonView(true));
@@ -165,5 +178,53 @@ describe('Floor clears', () => {
       settleFinishedRun({ ...view, run: finished.state });
       expect(getMeta().characterFloorClears).toEqual({});
     });
+  });
+});
+
+describe('run achievements (Milestone 16)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function stubStorage() {
+    // Earlier tests' Floor clears queued toasts of their own.
+    resetAchievementToasts();
+    const items = new Map<string, string>([[META_KEY, JSON.stringify(DEFAULT_META)]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+  }
+
+  /** A fight where the next End turn fills the pool (Palette Overflow). */
+  function overflowStep() {
+    const run = createRun(config, createSeededRng(4)).state;
+    const full = { ...run, battle: { ...run.battle!, pool: Array(config.battle.maxPoolSize).fill('red') } };
+    const action = { type: 'battle', action: { type: 'endTurn' } } as const;
+    const result = applyRunAction(full, action, config, createSeededRng(4));
+    if (!result.ok) throw new Error(result.error);
+    return { full, action, result };
+  }
+
+  it('grants what an action earns, once, and queues its toast', () => {
+    stubStorage();
+    const { full, action, result } = overflowStep();
+    grantRunAchievements({ seeded: false, config }, full, action, result);
+    const at = getMeta().achievements.palette_overflow;
+    expect(at).toBeTypeOf('number');
+    expect(currentAchievementToast()).toBe('palette_overflow');
+    grantRunAchievements({ seeded: false, config }, full, action, result);
+    expect(getMeta().achievements.palette_overflow).toBe(at);
+  });
+
+  it('a seeded run earns nothing', () => {
+    stubStorage();
+    const { full, action, result } = overflowStep();
+    grantRunAchievements({ seeded: true, config }, full, action, result);
+    expect(getMeta().achievements).toEqual({});
+    expect(currentAchievementToast()).toBeNull();
   });
 });

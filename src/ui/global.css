@@ -80,6 +80,8 @@
   --rarity-primary: var(--muted);
   --rarity-cosmic: var(--accent);
   --rarity-secondary: var(--chroma-magenta);
+  /* Achievements (Milestone 16, DESIGN.md §7): the Extreme feats' frame accent and tag. */
+  --extreme: #ff7a4d;
   /* Chroma Aura: upgraded (+) spells, DESIGN.md §6.6 */
   --chroma-magenta: #ff6ad5;
   --chroma-cyan: #6be6ff;
