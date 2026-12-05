@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Issue #18 (Repaint follow-up)** is built and balanced on `issue-18`, waiting for your review of its translated strings. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -224,12 +224,53 @@ Tasks:
   - at phone width the 3 paints sit in one row, and a long translated tier name wraps inside its button
 
 ### Milestone 16: Achievements
-Before Pets, because pets are unlocked from achievements.
-- [ ] **Achievement definitions** in `src/data/` (id, name and description keys, condition, hidden or not), checked by pure engine functions from run and meta events, so they're unit-tested.
-- [ ] **Progress in the meta save** (`metaSave.ts`), next to Essence, unlocks, and medals. Like Floor clears, decide whether seeded runs count.
-- [ ] **Achievements screen** (from the main menu, in the Arcane crystal style), and an unlock toast in-game.
-- [ ] **Steam achievements:** each one mirrored to a Steam achievement one-to-one (stable ids), through the Steamworks integration from Milestone 15; outside Steam they still work in-game.
-- Open questions: how many for the first set, and which ones unlock pets?
+Before Pets, because pets are unlocked from achievements. The spec is issue #41: 29 achievements in 7 categories.
+
+Decided:
+- **Seeded runs unlock no achievements**, the same rule as Essence, Floor clears, and medals.
+- **Fixes to the issue's text:**
+  - Pure Light, Dark Abyss, and Golden Touch trigger on the paint unlock (the first clear of Floors 2, 3, and 4).
+  - Full Roster means all 9 characters (there's no Spillmaster).
+  - Monochrome Obsession counts only when a repaint completes a one-color die, since the Vault's Golden die starts all Gold.
+  - Double Trouble means 3 or more kills.
+- **None are hidden**, Category 7 (Extreme Challenge Feats) included. Its cards get an "Extreme" accent instead.
+- **Run stats live in `RunState`**, built by the engine from each action, so a replay rebuilds them. **No save-format change:** `SAVE_KEY` stays `spill.run.v9`. New `src/` files make it a **minor** release.
+- **The meta save gets two fields:** `achievements` (id → unlock time) and `lifetimeEssence`. It stays `spill.meta.v1`, and old saves are migrated.
+- **Claude draws the icons:** the Trophy Room cards, and the Steam PNGs (unlocked and locked).
+- **Achievements count toward Completion** on the main menu (28 of them: Workshop Completionist, earned by reaching 100%, can't count itself). Completion goes from 64 items to 92.
+- **Which achievements unlock pets** is left to Milestone 17.
+- **The main menu makes room for its buttons:** on desktop the hero and the enemy stand at the sides, so the middle holds only the buttons, and the menu never scrolls. The enemy is the run's current fight, else the one the last run ended on (`lastFoe` in the meta save). Phones keep their layout.
+- One PR on `milestone-16`.
+
+Your own steps (once the App ID exists):
+- [ ] In Steamworks, create the 29 achievements with the API names, names, descriptions, and icons in `docs/steam/achievements.md` (none hidden), then publish.
+- [ ] Check a real unlock in the Steam build, and that it shows in the overlay.
+
+Tasks, in order:
+- [x] **Data** (`src/data/achievements.ts`): ids, categories, icons, and `ACHIEVEMENT_GOALS` thresholds. Every id must be a valid Steam API name.
+- [x] **Engine:**
+  - how each enemy fell, kept on the enemy (`EnemyState.defeat`: by attack, Poison, or Burn, with its Poison and Bounty), not as a new event, so combat playback's beats stay aligned
+  - run and battle stats (`src/engine/stats.ts`, folded in `applyRunAction`)
+  - pure checks (`src/engine/achievements.ts`): `runAchievements` for feats during a run, and `metaAchievements` for progress
+  - tests
+- [x] **Meta save** (`metaSave.ts`):
+  - `achievements` and `lifetimeEssence`, with migration
+  - grant through `changeMeta`, so progress achievements are checked on every meta change and on launch
+  - Reset progress in DevTools clears them
+- [x] **Hooking it up:**
+  - `useRun.dispatch` grants run achievements, for non-seeded runs only
+  - `src/desktop/achievements.ts` mirrors unlocks to Steam, sends any Steam lacks on launch, and adopts unlocks Steam already has
+- [x] **UI:**
+  - `AchievementToast` queues unlocks and waits for combat playback
+  - the Trophy Room screen comes from the main menu, with category filters and `X / 29`
+  - `AchievementIcon`
+- [x] **Text:** keys in all five catalogs (translations are drafts for your review), and `npm run font:subset`. *The es, pt-BR, ru, and zh-Hans achievement names and descriptions, and the store page's new line, wait for your review.*
+- [x] **Steam assets and docs:**
+  - `npm run achievement:art` (256×256 PNGs in `docs/steam/achievements/`) and `docs/steam/achievements.md`
+  - `store-page.md` (achievements ticked)
+  - `RULES.md`, `DESIGN.md`, `CLAUDE.md`
+- [x] **Reachability report** in the balance simulation: how often the bot earns each run achievement, to catch an impossible one before Steam. *Over 7,200 bot runs (every character, Floors 1 and 5, with and without vault dice) the bot earns 10 of the 20 in-run ones, from Palette Overflow (1,267 runs) down to Wanted Dead (2). The other 10 are goals a player has to play for (the run-long "without" ones, Penny Pincher, One-Color Wonder, Fortress), which a greedy bot never does; each is possible by the rules (Fortress: Prism + Aegis+ + Tidal Wall+ in one turn is 54 Block). No goal was changed.*
+- [x] Checked in the browser at desktop and 375×812, and with the pseudo-locale. *Also in Chinese: the launch grant (Tower Climber, Pure Light from an old save), the toast queue, a real Palette Overflow whose toast waited for playback, and the Extreme filter.*
 
 ### Milestone 17: Pets
 A new concept, so it starts with rules.

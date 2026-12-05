@@ -69,6 +69,7 @@ import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
 import { CoinIcon, coinText } from './CoinIcon';
+import { holdAchievementToasts } from './achievementToasts';
 
 
 interface BattleScreenProps {
@@ -137,6 +138,11 @@ export function BattleScreen({
   const before = useMemo(() => prevBattle ?? beforeOpeningRoll(state, events), [prevBattle, state, events]);
   const steps = useMemo(() => buildTimeline(before, events, state, config.status), [before, events, state, config.status]);
   const { step, index, playing, skip } = usePlayback(steps, actionCount);
+  // Achievement toasts wait for the beats, so they never give away a hit before it lands.
+  useEffect(() => {
+    holdAchievementToasts(playing);
+    return () => holdAchievementToasts(false);
+  }, [playing]);
 
   // The tray shows the last roll through mixes and attacks, and keeps the
   // previous roll on screen until this action's roll beat comes up.

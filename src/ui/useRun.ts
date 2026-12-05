@@ -5,7 +5,8 @@ import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import type { VaultDieId } from '../data/vault';
-import { clearFloor, grantEssence, recordHeroClear, type FloorClear, type MetaSave } from './metaSave';
+import { ACHIEVEMENT_GOALS } from '../data/achievements';
+import { clearFloor, grantAchievements, grantEssence, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -23,7 +24,9 @@ import {
   applyRunAction,
   createRun,
   createSeededRng,
+  runAchievements,
   runEssence,
+  runFoe,
   type BattleEvent,
   type BattleState,
   type EssenceReward,
@@ -211,10 +214,24 @@ export function pendingMedal(
  * Returns the view with the Essence and what the clear opened.
  */
 export function settleFinishedRun(next: RunView): RunView {
+  // The main menu shows the enemy the run ended on (seeded runs too: it's only the title scene).
+  changeMeta((meta) => recordLastFoe(meta, runFoe(next.run)));
   const essence = runEssence(next.run, next.config, ESSENCE, next.seeded);
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
   const floorClear = next.run.phase === 'victory' ? recordFloorClear(next) : next.floorClear;
   return { ...next, essence, floorClear };
+}
+
+/** Grants the achievements one run action earned; a seeded run earns none (RULES.md §4, Achievements). */
+export function grantRunAchievements(
+  view: Pick<RunView, 'seeded' | 'config'>,
+  before: RunState,
+  action: RunAction,
+  result: { state: RunState; events: readonly BattleEvent[] },
+): void {
+  if (view.seeded) return;
+  const earned = runAchievements({ before, after: result.state, action, events: result.events }, view.config, ACHIEVEMENT_GOALS);
+  if (earned.length > 0) changeMeta((meta) => grantAchievements(meta, earned, Date.now()));
 }
 
 /** Pays a run that is being left (abandoned, restarted, replaced) after it was already lost or won. */
@@ -224,6 +241,9 @@ export function payUnconfirmedEnd(view: RunView | null): void {
   // Same key the confirming `continue` would use, so the run can never pay twice.
   const key = essenceGrantKey({ ...view, actionCount: view.actionCount + 1 });
   if (reward) changeMeta((meta) => grantEssence(meta, key, reward.total));
+  // A lost fight, or a won final one, ended the run even if it wasn't confirmed.
+  const ended = !isOver(view.run) && (view.run.battle?.phase === 'defeat' || unconfirmedVictory(view.run));
+  if (ended) changeMeta((meta) => recordLastFoe(meta, runFoe(view.run)));
   // A won final fight still clears its Floor (clearing twice changes nothing).
   if (unconfirmedVictory(view.run)) recordFloorClear(view);
 }
@@ -266,6 +286,7 @@ export function useRun(): RunControls {
       commit({ ...current, error: result.error });
       return;
     }
+    grantRunAchievements(current, current.run, action, result);
     const next: RunView = {
       ...current,
       run: result.state,

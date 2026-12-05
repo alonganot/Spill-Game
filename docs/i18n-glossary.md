@@ -79,6 +79,9 @@ Change a term here first, then in every message that uses it. English is the sou
 | character | personaje | personagem | персонаж | 角色 |
 | Starter / Tier | Inicial / Nivel | Inicial / Nível | Стартовый / Уровень | 初始 / 阶 |
 | medal | medalla | medalha | медаль | 奖章 |
+| achievement | logro | conquista | достижение | 成就 |
+| Achievement unlocked! | ¡Logro desbloqueado! | Conquista desbloqueada! | Достижение получено! | 成就已解锁！ |
+| Extreme (achievement tag) | Extremo | Extrema | Экстрим | 极限 |
 | Completion | Progreso | Progresso | Прогресс | 完成度 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 

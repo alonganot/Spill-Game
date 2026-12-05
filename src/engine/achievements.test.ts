@@ -1,0 +1,266 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
+import { paintTiersFor } from '../data/colors';
+import { metaAchievements, runAchievements, type MetaProgress } from './achievements';
+import { applyRunAction, createRun } from './run';
+import { fixedDie, noopRng, testConfig } from './testUtils';
+import type { AchievementId, BattleState, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
+
+function enemy(id: string, maxHp = 10): EnemyDefinition {
+  return { id, maxHp, intents: [{ type: 'attack', amount: 3 }] };
+}
+
+const { dice: _dice, enemies: _enemies, ...battle } = testConfig();
+const config: RunConfig = {
+  battle: {
+    ...battle,
+    attacks: [
+      ...battle.attacks,
+      { id: 'splash', cost: { blue: 1 }, effects: [{ type: 'damage', amount: 50, area: true }] },
+      { id: 'smite', cost: { blue: 1 }, effects: [{ type: 'damage', amount: 50 }] },
+      { id: 'wall', cost: { blue: 1 }, effects: [{ type: 'block', amount: 60 }] },
+      { id: 'purify', cost: { blue: 1 }, effects: [{ type: 'cleanse' }] },
+    ],
+  },
+  encounters: [
+    { kind: 'normal', act: 1, groups: [[enemy('a'), enemy('b'), enemy('c')]] },
+    { kind: 'boss', act: 1, groups: [[enemy('boss')]] },
+  ],
+  startingDice: [fixedDie('red'), fixedDie('blue')],
+  startingGold: 0,
+  startingDiceCap: 3,
+  maxDiceCap: 4,
+  shopDice: [{ die: fixedDie('green'), price: 30 }],
+  economy: {
+    goldPerWin: { normal: 10, elite: 20, boss: 0 },
+    leftoverColorGold: 0,
+    interest: { step: 5, max: 0 },
+    rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
+    upgradeRewardChance: 0,
+    shop: {
+      spotlightRepaintPrice: 4,
+      draftRepaintPrice: 10,
+      draftRepaintPriceStep: 5,
+      draftRepaintChoices: 3,
+      healPrice: 8,
+      healAmount: 6,
+      capPrice: 20,
+      capPriceStep: 10,
+      diceForSale: 1,
+      spotlightPrice: 5,
+      draftPrice: 7,
+      draftChoices: 2,
+      targetedPrice: 12,
+      targetedPriceStep: 3,
+    },
+  },
+  floor: 1,
+  essenceMultiplier: 1,
+  repaintColors: ['red', 'blue', 'green'],
+  paintTiers: paintTiersFor(['red', 'blue', 'green']),
+};
+
+/** Applies an action and returns what it earned. */
+function step(run: RunState, action: RunAction): { run: RunState; earned: AchievementId[] } {
+  const result = applyRunAction(run, action, config, noopRng);
+  if (!result.ok) throw new Error(`Run action failed: ${result.error}`);
+  return { run: result.state, earned: runAchievements({ before: run, after: result.state, action, events: result.events }, config, GOALS) };
+}
+
+const cast = (attackId: string, target?: number): RunAction => ({ type: 'battle', action: { type: 'trigger', attackId, target } });
+
+function withBattle(run: RunState, patch: (b: BattleState) => BattleState): RunState {
+  return { ...run, battle: patch(run.battle!) };
+}
+
+const start = () => createRun(config, noopRng).state;
+
+/** A run in its last (boss) fight, with a pool of blues. */
+function atBoss(patch: Partial<RunState> = {}): RunState {
+  const run = start();
+  return { ...run, stageIndex: 1, ...patch, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: ['blue', 'blue', 'blue'] } };
+}
+
+describe('fight feats', () => {
+  it('Double Trouble: an area spell that defeats 3 enemies at once, not a single-target one', () => {
+    const run = withBattle(start(), (b) => ({ ...b, pool: ['blue'] }));
+    expect(step(run, cast('splash')).earned).toContain('double_trouble');
+    const two = withBattle(run, (b) => ({ ...b, enemies: b.enemies.map((e, i) => (i === 2 ? { ...e, hp: 0, defeat: { by: 'attack', poison: 0, bounty: 0 } } : e)) }));
+    expect(step(two, cast('splash')).earned).not.toContain('double_trouble');
+    expect(step(run, cast('smite')).earned).not.toContain('double_trouble');
+  });
+
+  it('Toxic Overload: a Poison tick defeats an enemy with 40+ Poison', () => {
+    const poisoned = (poison: number, hp: number) =>
+      withBattle(start(), (b) => ({
+        ...b,
+        enemies: b.enemies.map((e, i) => (i === 0 ? { ...e, hp, statuses: { poison, burn: 0 } } : e)),
+      }));
+    expect(step(poisoned(GOALS.poisonKill, 10), { type: 'battle', action: { type: 'endTurn' } }).earned).toContain('toxic_overload');
+    expect(step(poisoned(GOALS.poisonKill - 1, 10), { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('toxic_overload');
+    // Burn, not Poison, finishing it off doesn't count.
+    const burnt = withBattle(start(), (b) => ({
+      ...b,
+      enemies: b.enemies.map((e, i) => (i === 0 ? { ...e, hp: 45, statuses: { poison: 40, burn: 2 } } : e)),
+    }));
+    expect(step(burnt, { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('toxic_overload');
+  });
+
+  it('Wanted Dead: defeating an enemy with 4+ Bounty', () => {
+    const run = withBattle(start(), (b) => ({ ...b, pool: ['blue'], enemies: b.enemies.map((e, i) => (i === 0 ? { ...e, bounty: GOALS.bounty } : e)) }));
+    expect(step(run, cast('smite', 0)).earned).toContain('wanted_dead');
+    const low = withBattle(run, (b) => ({ ...b, enemies: b.enemies.map((e, i) => (i === 0 ? { ...e, bounty: GOALS.bounty - 1 } : e)) }));
+    expect(step(low, cast('smite', 0)).earned).not.toContain('wanted_dead');
+  });
+
+  it('Fortress and Clean Slate', () => {
+    const run = withBattle(start(), (b) => ({ ...b, pool: ['blue'], player: { ...b.player, statuses: { poison: 3, burn: 2 } } }));
+    expect(step(run, cast('wall')).earned).toContain('fortress');
+    expect(step(run, cast('purify')).earned).toContain('clean_slate');
+    const light = withBattle(run, (b) => ({ ...b, player: { ...b.player, statuses: { poison: 2, burn: 2 } } }));
+    expect(step(light, cast('purify')).earned).not.toContain('clean_slate');
+  });
+
+  it('Trial by Fire: 5 Burn on one enemy in one turn', () => {
+    let run = withBattle(start(), (b) => ({ ...b, pool: ['red', 'red', 'red', 'red', 'red', 'red', 'red', 'red', 'red', 'red'] }));
+    const earned: AchievementId[] = [];
+    for (let i = 0; i < GOALS.burnInTurn; i++) {
+      const next = step(run, cast('scorch', 0));
+      run = next.run;
+      earned.push(...next.earned);
+    }
+    expect(earned).toEqual(['trial_by_fire']);
+  });
+
+  it('Palette Overflow: a turn starts with the pool full', () => {
+    const full = withBattle(start(), (b) => ({ ...b, pool: Array(config.battle.maxPoolSize).fill('green') }));
+    expect(step(full, { type: 'battle', action: { type: 'endTurn' } }).earned).toContain('palette_overflow');
+    expect(step(start(), { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('palette_overflow');
+  });
+});
+
+describe('boss feats', () => {
+  it('Untouchable: Block absorbing hits is fine, losing HP is not (Poison included)', () => {
+    expect(step(atBoss(), cast('smite')).earned).toContain('untouchable');
+    const hurt = atBoss();
+    const hit = { ...hurt, stats: { ...hurt.stats, battle: { ...hurt.stats.battle, hpLost: 1 } } };
+    expect(step(hit, cast('smite')).earned).not.toContain('untouchable');
+    // Only a boss counts.
+    const normal = withBattle(start(), (b) => ({ ...b, pool: ['blue'], enemies: [b.enemies[0]!] }));
+    expect(step(normal, cast('smite', 0)).earned).not.toContain('untouchable');
+  });
+
+  it('One-Color Wonder: every face of every die is the same color', () => {
+    expect(step(atBoss({ dice: [fixedDie('blue'), { id: 'b6', faces: Array(6).fill('blue') }] }), cast('smite')).earned).toContain(
+      'one_color_wonder',
+    );
+    expect(step(atBoss(), cast('smite')).earned).not.toContain('one_color_wonder');
+  });
+
+  it('The Hard Way: no + spells and no mixes in that fight', () => {
+    expect(step(atBoss(), cast('smite')).earned).toContain('the_hard_way');
+    const upgraded = atBoss({ upgradedSpells: ['smite'] });
+    expect(step(upgraded, cast('smite')).earned).not.toContain('the_hard_way');
+  });
+
+  it('By a Thread: winning with exactly 1 HP', () => {
+    const run = withBattle(atBoss(), (b) => ({ ...b, player: { ...b.player, hp: 1 } }));
+    expect(step(run, cast('smite')).earned).toContain('by_a_thread');
+    expect(step(atBoss(), cast('smite')).earned).not.toContain('by_a_thread');
+  });
+});
+
+describe('run victory', () => {
+  const won = (patch: Partial<RunState['stats']> = {}, gold = 0) => {
+    const run = step(atBoss(), cast('smite')).run;
+    return step({ ...run, gold, stats: { ...run.stats, colorsSpent: {}, ...patch } }, { type: 'continue' }).earned;
+  };
+
+  it('a clean win earns every challenge', () => {
+    expect(won()).toEqual(
+      expect.arrayContaining(['minimalist', 'crimson_abstinence', 'sapphire_abstinence', 'emerald_abstinence', 'primary_purist', 'glass_cannon', 'broke_champion']),
+    );
+  });
+
+  it('each paint abstinence fails once that paint is spent or mixed', () => {
+    const earned = won({ colorsSpent: { red: 1 } });
+    expect(earned).not.toContain('crimson_abstinence');
+    expect(earned).toContain('sapphire_abstinence');
+    // `blue` is the boss-killing spell's cost: the real fold counts it.
+    const real = step(step(atBoss(), cast('smite')).run, { type: 'continue' }).earned;
+    expect(real).not.toContain('sapphire_abstinence');
+    expect(real).toContain('emerald_abstinence');
+  });
+
+  it('Glass Cannon, Broke Champion, Minimalist, Primary Purist, Penny Pincher', () => {
+    expect(won({ blockGained: 1 })).not.toContain('glass_cannon');
+    expect(won({ shopGoldSpent: 1 })).not.toContain('broke_champion');
+    expect(won({ diceBought: 1 })).not.toContain('minimalist');
+    expect(won({ capUpgrades: 1 })).not.toContain('minimalist');
+    expect(won({ mixes: 1 })).not.toContain('primary_purist');
+    expect(won({}, GOALS.goldAtVictory)).toContain('penny_pincher');
+    expect(won({}, GOALS.goldAtVictory - 1)).not.toContain('penny_pincher');
+  });
+});
+
+describe('Monochrome Obsession', () => {
+  it('counts only a repaint that finishes a one-color die', () => {
+    const shop: RunState = {
+      ...start(),
+      phase: 'shop',
+      battle: null,
+      gold: 100,
+      dice: [{ id: 'almost', faces: ['red', 'red', 'red', 'red', 'red', 'blue'] }, { id: 'golden', faces: Array(6).fill('gold') }],
+      shopRepaint: { spotlight: 'red', spotlightSold: false, draftSold: false, draftChoices: null },
+    };
+    expect(step(shop, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 5 } }).earned).toEqual(['monochrome_obsession']);
+    // A repaint that leaves a die mixed doesn't count the already one-color Golden die.
+    const twoBlue = { ...shop, dice: [{ id: 'mixed', faces: ['red', 'red', 'red', 'red', 'blue', 'blue'] as const }, shop.dice[1]!] };
+    expect(step(twoBlue, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 5 } }).earned).toEqual([]);
+  });
+});
+
+describe('metaAchievements', () => {
+  const none: MetaProgress = {
+    floorsCleared: 0,
+    floors: [1, 2, 3],
+    unlockedColors: ['red', 'blue', 'green'],
+    characters: ['a', 'b'],
+    unlocked: ['a'],
+    floorClears: {},
+    progressPercent: 0,
+    lifetimeEssence: 0,
+  };
+
+  it('a new player has none', () => {
+    expect(metaAchievements(none, GOALS)).toEqual([]);
+  });
+
+  it('reads each kind of progress', () => {
+    expect(
+      metaAchievements(
+        {
+          ...none,
+          floorsCleared: 3,
+          unlockedColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
+          unlocked: ['a', 'b'],
+          floorClears: { b: [1, 2, 3] },
+          progressPercent: 100,
+          lifetimeEssence: GOALS.lifetimeEssence,
+        },
+        GOALS,
+      ),
+    ).toEqual([
+      'tower_climber',
+      'pure_light',
+      'dark_abyss',
+      'golden_touch',
+      'master_of_the_spectrum',
+      'full_roster',
+      'workshop_completionist',
+      'chroma_champion',
+      'essence_millionaire',
+    ]);
+    expect(metaAchievements({ ...none, floorClears: { a: [1, 3], b: [2] } }, GOALS)).not.toContain('chroma_champion');
+  });
+});

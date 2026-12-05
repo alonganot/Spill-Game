@@ -1,5 +1,7 @@
-import { t, tId } from '../i18n';
-import type { AttackDefinition, Color, DieDefinition, EnemyDefinition } from '../engine';
+import { formatNumber, t, tId } from '../i18n';
+import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
+import { FLOOR_ORDER, floorUnlocking } from '../data/floors';
+import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP } from '../data/balance';
@@ -52,4 +54,47 @@ export function floorDescription(id: FloorId): string {
 
 export function colorName(color: Color): string {
   return tId(`color.${color}`);
+}
+
+export function achievementName(id: AchievementId): string {
+  return tId(`achievement.${id}.name`);
+}
+
+/** The numbers an achievement's goal names, from the data (so a balance change shows the right one). */
+function achievementParams(id: AchievementId): Record<string, string | number> {
+  switch (id) {
+    case 'pure_light':
+      return { floor: floorUnlocking('white') };
+    case 'dark_abyss':
+      return { floor: floorUnlocking('black') };
+    case 'golden_touch':
+      return { floor: floorUnlocking('gold') };
+    case 'master_of_the_spectrum':
+      return { floor: FLOOR_ORDER[FLOOR_ORDER.length - 1]! };
+    case 'trial_by_fire':
+      return { count: GOALS.burnInTurn };
+    case 'toxic_overload':
+      return { count: GOALS.poisonKill };
+    case 'double_trouble':
+      return { count: GOALS.areaKills };
+    case 'clean_slate':
+      return { count: GOALS.cleansed };
+    case 'by_a_thread':
+      return { count: GOALS.hpAtVictory };
+    case 'fortress':
+      return { count: GOALS.block };
+    case 'wanted_dead':
+      return { count: GOALS.bounty };
+    case 'penny_pincher':
+      return { amount: GOALS.goldAtVictory };
+    case 'essence_millionaire':
+      return { amount: formatNumber(GOALS.lifetimeEssence) };
+    default:
+      return {};
+  }
+}
+
+/** What an achievement asks. Penny Pincher's holds `{coin}`: show it through `coinText`. */
+export function achievementDescription(id: AchievementId): string {
+  return tId(`achievement.${id}.description`, achievementParams(id));
 }

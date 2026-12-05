@@ -11,7 +11,17 @@ import {
   type LockedColor,
 } from '../data/floors';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
-import { calculateProgressionSummary, recordCharacterFloorClear, type BaseColor, type FloorClears, type ProgressionSummary } from '../engine';
+import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
+import { enemySprite } from '../data/sprites';
+import {
+  calculateProgressionSummary,
+  metaAchievements,
+  recordCharacterFloorClear,
+  type AchievementId,
+  type BaseColor,
+  type FloorClears,
+  type ProgressionSummary,
+} from '../engine';
 
 /**
  * Progress kept between runs (RULES.md §4, Characters & Essence, and Floors):
@@ -38,7 +48,15 @@ export interface MetaSave {
   characterFloorClears: FloorClears<CharacterId, FloorId>;
   /** The tutorial was played or skipped, so New run no longer offers it. */
   tutorialCompleted: boolean;
+  /** Achievements earned (RULES.md §4, Achievements), each with when it unlocked (ms since 1970). */
+  achievements: Achievements;
+  /** All the Essence ever earned, spent or not (Essence Millionaire). */
+  lifetimeEssence: number;
+  /** The enemy the last finished run ended on (the one it lost to, or the final boss), shown on the main menu; null before any. */
+  lastFoe: string | null;
 }
+
+export type Achievements = Readonly<Partial<Record<AchievementId, number>>>;
 
 const TOP_FLOOR: number = FLOOR_ORDER[FLOOR_ORDER.length - 1]!;
 
@@ -57,6 +75,9 @@ export const DEFAULT_META: MetaSave = {
   unlockedDice: [],
   characterFloorClears: {},
   tutorialCompleted: false,
+  achievements: {},
+  lifetimeEssence: 0,
+  lastFoe: null,
 };
 
 /**
@@ -72,6 +93,25 @@ function parseFloorClears(value: unknown): FloorClears<CharacterId, FloorId> {
     if (valid.length > 0) clears[id] = valid;
   }
   return clears;
+}
+
+/** Saved achievements read back defensively: unknown ids and bad times are dropped. */
+function parseAchievements(value: unknown): Achievements {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const earned: Partial<Record<AchievementId, number>> = {};
+  for (const [id, at] of Object.entries(value)) {
+    if (isAchievementId(id) && typeof at === 'number' && Number.isSafeInteger(at) && at >= 0) earned[id] = at;
+  }
+  return earned;
+}
+
+/**
+ * Lifetime Essence for a save from before it was counted: the balance plus what its
+ * unlocks cost, so Essence spent in the Vault still counts.
+ */
+function essenceSpentOn(unlocked: readonly CharacterId[], dice: readonly VaultDieId[]): number {
+  const characters = unlocked.reduce((sum, id) => sum + CHARACTERS[id].unlockCost, 0);
+  return characters + dice.reduce((sum, id) => sum + VAULT_DICE[id].unlockCost, 0);
 }
 
 /**
@@ -113,6 +153,9 @@ export function parseMeta(text: string | null): MetaSave {
     unlockedDice,
     characterFloorClears,
     tutorialCompleted,
+    achievements,
+    lifetimeEssence,
+    lastFoe,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -127,6 +170,11 @@ export function parseMeta(text: string | null): MetaSave {
     : [];
   // Saves from before the tutorial: anyone who has already played isn't offered it.
   const played = balance > 0 || cleared > 0 || ids.size > 1 || granted.length > 0;
+  const dice = Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [];
+  const lifetime =
+    typeof lifetimeEssence === 'number' && Number.isSafeInteger(lifetimeEssence) && lifetimeEssence >= 0
+      ? lifetimeEssence
+      : balance + essenceSpentOn([...ids], dice);
   return {
     version: 1,
     essence: balance,
@@ -135,10 +183,19 @@ export function parseMeta(text: string | null): MetaSave {
     grantedRuns: granted,
     highestFloorCleared: cleared,
     selectedFloor: isFloorId(selectedFloor) && selectedFloor <= cleared + 1 ? selectedFloor : DEFAULT_FLOOR,
-    unlockedDice: Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [],
+    unlockedDice: dice,
     characterFloorClears: parseFloorClears(characterFloorClears),
     tutorialCompleted: typeof tutorialCompleted === 'boolean' ? tutorialCompleted : played,
+    achievements: parseAchievements(achievements),
+    // Never below the balance: every Essence held was earned once.
+    lifetimeEssence: Math.max(lifetime, balance),
+    lastFoe: typeof lastFoe === 'string' && enemySprite(lastFoe) ? lastFoe : null,
   };
+}
+
+/** Remembers the enemy a finished run ended on, for the main menu. */
+export function recordLastFoe(meta: MetaSave, foe: string | undefined): MetaSave {
+  return foe === undefined || foe === meta.lastFoe ? meta : { ...meta, lastFoe: foe };
 }
 
 /** Marks the tutorial done (played or skipped), so New run stops offering it. */
@@ -235,9 +292,9 @@ export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor:
 /** The characters bought with Essence: everything the Vault sells besides the free starter. */
 const PURCHASABLE_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((id) => CHARACTERS[id].unlockCost > 0);
 
-/** Overall completion (RULES.md §4, Progression): Floors cleared, characters and vault dice unlocked, and Floor medals earned. */
+/** Overall completion (RULES.md §4, Progression): Floors cleared, characters and vault dice unlocked, Floor medals and achievements earned. */
 export function progressionSummary(
-  meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears'>,
+  meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears' | 'achievements'>,
 ): ProgressionSummary {
   return calculateProgressionSummary(
     {
@@ -245,8 +302,15 @@ export function progressionSummary(
       unlocked: meta.unlocked,
       unlockedDice: meta.unlockedDice,
       characterFloorClears: meta.characterFloorClears,
+      achievements: earnedAchievements(meta),
     },
-    { floors: FLOOR_ORDER.length, characters: PURCHASABLE_CHARACTERS, dice: VAULT_DIE_ORDER, medalCharacters: CHARACTER_ORDER },
+    {
+      floors: FLOOR_ORDER.length,
+      characters: PURCHASABLE_CHARACTERS,
+      dice: VAULT_DIE_ORDER,
+      medalCharacters: CHARACTER_ORDER,
+      achievements: COMPLETION_ACHIEVEMENTS,
+    },
   );
 }
 
@@ -258,21 +322,77 @@ export function selectCharacter(meta: MetaSave, id: CharacterId): MetaSave {
 /** Pays a finished run's Essence once: a run key that already paid changes nothing. */
 export function grantEssence(meta: MetaSave, runKey: string, amount: number): MetaSave {
   if (meta.grantedRuns.includes(runKey)) return meta;
+  const earned = Math.max(0, Math.floor(amount));
   return {
     ...meta,
-    essence: meta.essence + Math.max(0, Math.floor(amount)),
+    essence: meta.essence + earned,
+    lifetimeEssence: meta.lifetimeEssence + earned,
     grantedRuns: [...meta.grantedRuns, runKey].slice(-GRANTED_RUNS_KEPT),
   };
 }
 
+/** The achievements `meta` holds, in no particular order. */
+export function earnedAchievements(meta: Pick<MetaSave, 'achievements'>): AchievementId[] {
+  return (Object.keys(meta.achievements) as AchievementId[]).filter(isAchievementId);
+}
+
+/**
+ * Unlocks achievements at time `now`; ones already held keep their first time. The same
+ * object comes back when nothing is new.
+ */
+export function grantAchievements(meta: MetaSave, ids: readonly AchievementId[], now: number): MetaSave {
+  const fresh = [...new Set(ids)].filter((id) => meta.achievements[id] === undefined);
+  if (fresh.length === 0) return meta;
+  const achievements: Partial<Record<AchievementId, number>> = { ...meta.achievements };
+  for (const id of fresh) achievements[id] = now;
+  return { ...meta, achievements };
+}
+
+/** The progress achievements `meta` has earned, by its own Completion. */
+function progressEarned(meta: MetaSave): AchievementId[] {
+  return metaAchievements(
+    {
+      floorsCleared: meta.highestFloorCleared,
+      floors: FLOOR_ORDER,
+      unlockedColors: unlockedColors(meta),
+      characters: CHARACTER_ORDER,
+      unlocked: meta.unlocked,
+      floorClears: meta.characterFloorClears,
+      progressPercent: progressionSummary(meta).percentage,
+      lifetimeEssence: meta.lifetimeEssence,
+    },
+    ACHIEVEMENT_GOALS,
+  );
+}
+
+/**
+ * Grants the progress achievements `meta` has already earned (RULES.md §4, Achievements).
+ * Achievements count toward Completion, so granting some can bring it to 100%: it checks
+ * again until nothing new is earned, so Workshop Completionist comes in the same change.
+ */
+export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave {
+  let current = meta;
+  for (;;) {
+    const next = grantAchievements(current, progressEarned(current), now);
+    if (next === current) return current;
+    current = next;
+  }
+}
+
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
- * (characters and Vault dice), then more medals, then more Essence. Used when two PCs
+ * (characters and Vault dice), then more medals, then more achievements, then more Essence. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
   const medals = (m: MetaSave) => Object.values(m.characterFloorClears).reduce((n, floors) => n + (floors?.length ?? 0), 0);
-  const score = (m: MetaSave) => [m.highestFloorCleared, m.unlocked.length + m.unlockedDice.length, medals(m), m.essence];
+  const score = (m: MetaSave) => [
+    m.highestFloorCleared,
+    m.unlocked.length + m.unlockedDice.length,
+    medals(m),
+    earnedAchievements(m).length,
+    m.essence,
+  ];
   const [sa, sb] = [score(a), score(b)];
   for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sa[i]! > sb[i]!;
   return false;

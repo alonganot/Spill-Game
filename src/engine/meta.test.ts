@@ -90,38 +90,59 @@ describe('runEssence', () => {
 });
 
 describe('calculateProgressionSummary', () => {
-  // 5 Floors + 2 characters + 3 dice + 2 medal characters × 5 Floors = 20 items.
-  const catalogs = { floors: 5, characters: ['a', 'b'], dice: ['x', 'y', 'z'], medalCharacters: ['starter', 'a'] };
-  const none = { floorsCleared: 0, unlocked: [], unlockedDice: [], characterFloorClears: {} };
+  // 5 Floors + 2 characters + 3 dice + 2 medal characters × 5 Floors + 2 achievements = 22 items.
+  const catalogs = {
+    floors: 5,
+    characters: ['a', 'b'],
+    dice: ['x', 'y', 'z'],
+    medalCharacters: ['starter', 'a'],
+    achievements: ['p', 'q'],
+  };
+  const none = { floorsCleared: 0, unlocked: [], unlockedDice: [], characterFloorClears: {}, achievements: [] };
 
   it('is 0% with nothing done', () => {
     expect(calculateProgressionSummary(none, catalogs)).toEqual({
       completedCount: 0,
-      totalCount: 20,
+      totalCount: 22,
       percentage: 0,
       breakdown: {
         floors: { done: 0, total: 5 },
         characters: { done: 0, total: 2 },
         dice: { done: 0, total: 3 },
         medals: { done: 0, total: 10 },
+        achievements: { done: 0, total: 2 },
       },
     });
   });
 
-  it('counts partial progress, medals included, and rounds down', () => {
+  it('counts partial progress, medals and achievements included, and rounds down', () => {
     const summary = calculateProgressionSummary(
-      { floorsCleared: 2, unlocked: ['starter', 'b'], unlockedDice: [], characterFloorClears: { starter: [1, 2], a: [1] } },
+      {
+        floorsCleared: 2,
+        unlocked: ['starter', 'b'],
+        unlockedDice: [],
+        characterFloorClears: { starter: [1, 2], a: [1] },
+        achievements: ['q', 'not-counted'],
+      },
       catalogs,
     );
     expect(summary.breakdown.characters).toEqual({ done: 1, total: 2 });
     expect(summary.breakdown.medals).toEqual({ done: 3, total: 10 });
-    expect(summary.completedCount).toBe(6);
-    expect(summary.percentage).toBe(30);
+    expect(summary.breakdown.achievements).toEqual({ done: 1, total: 2 });
+    expect(summary.completedCount).toBe(7);
+    // 7 of 22 is 31.8%.
+    expect(summary.percentage).toBe(31);
   });
 
   it('ignores ids outside the catalog (the starter, removed content) and bad medals', () => {
     const summary = calculateProgressionSummary(
-      { floorsCleared: 0, unlocked: ['starter', 'gone'], unlockedDice: ['old'], characterFloorClears: { gone: [1], a: [0, 6, 1.5, 2, 2] } },
+      {
+        floorsCleared: 0,
+        unlocked: ['starter', 'gone'],
+        unlockedDice: ['old'],
+        characterFloorClears: { gone: [1], a: [0, 6, 1.5, 2, 2] },
+        achievements: [],
+      },
       catalogs,
     );
     expect(summary.completedCount).toBe(1);
@@ -130,11 +151,19 @@ describe('calculateProgressionSummary', () => {
 
   it('only reads 100% once everything is done', () => {
     const allMedals = { starter: [1, 2, 3, 4, 5], a: [1, 2, 3, 4, 5] };
-    const all = { floorsCleared: 5, unlocked: catalogs.characters, unlockedDice: catalogs.dice, characterFloorClears: allMedals };
+    const all = {
+      floorsCleared: 5,
+      unlocked: catalogs.characters,
+      unlockedDice: catalogs.dice,
+      characterFloorClears: allMedals,
+      achievements: catalogs.achievements,
+    };
     expect(calculateProgressionSummary(all, catalogs).percentage).toBe(100);
+    // 21 of 22 is 95.5%.
     expect(calculateProgressionSummary({ ...all, characterFloorClears: { ...allMedals, a: [1, 2, 3, 4] } }, catalogs).percentage).toBe(95);
+    expect(calculateProgressionSummary({ ...all, achievements: ['p'] }, catalogs).percentage).toBe(95);
     // 994 of 1000 is 99.4%: still not 100.
-    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [] };
+    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [], achievements: [] };
     expect(calculateProgressionSummary({ ...none, floorsCleared: 5, unlockedDice: big.dice.slice(1) }, big).percentage).toBe(99);
   });
 
@@ -143,7 +172,9 @@ describe('calculateProgressionSummary', () => {
   });
 
   it('is 0% for an empty catalog', () => {
-    expect(calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [] }).percentage).toBe(0);
+    expect(
+      calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [], achievements: [] }).percentage,
+    ).toBe(0);
   });
 });
 

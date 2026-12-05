@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ART_DIR, CAPSULES, SCREENSHOT_DIR, SCREENSHOT_SIZE } from '../src/storeArt/capsules';
+import { ACHIEVEMENT_ORDER } from '../src/data/achievements';
+import {
+  ACHIEVEMENT_ART_DIR,
+  ACHIEVEMENT_ICON_SIZE,
+  ART_DIR,
+  CAPSULES,
+  SCREENSHOT_DIR,
+  SCREENSHOT_SIZE,
+} from '../src/storeArt/capsules';
 
 /** A PNG's IHDR holds its width and height at bytes 16 and 20. */
 function pngSize(file: string) {
@@ -19,6 +27,20 @@ describe('Steam store images (docs/steam/)', () => {
     const shots = readdirSync(SCREENSHOT_DIR).filter((f) => f.endsWith('.png'));
     expect(shots.length).toBeGreaterThanOrEqual(5);
     for (const shot of shots) expect(pngSize(join(SCREENSHOT_DIR, shot)), shot).toEqual(SCREENSHOT_SIZE);
+  });
+});
+
+describe('Steam achievement icons (docs/steam/achievements/)', () => {
+  const size = { width: ACHIEVEMENT_ICON_SIZE, height: ACHIEVEMENT_ICON_SIZE };
+
+  it.each(ACHIEVEMENT_ORDER)('%s has an unlocked and a locked icon, each 256×256', (id) => {
+    expect(pngSize(join(ACHIEVEMENT_ART_DIR, `${id}.png`))).toEqual(size);
+    expect(pngSize(join(ACHIEVEMENT_ART_DIR, `${id}_locked.png`))).toEqual(size);
+  });
+
+  it('holds no icon for an achievement that does not exist', () => {
+    const expected = ACHIEVEMENT_ORDER.flatMap((id) => [`${id}.png`, `${id}_locked.png`]).sort();
+    expect(readdirSync(ACHIEVEMENT_ART_DIR).filter((f) => f.endsWith('.png')).sort()).toEqual(expected);
   });
 });
 

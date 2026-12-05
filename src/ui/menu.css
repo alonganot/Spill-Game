@@ -35,6 +35,71 @@
   margin-top: 8px;
 }
 
+/*
+ * Desktop: the hero and the enemy stand in the side columns, each on its own strip of floor,
+ * so the middle column holds only the buttons. The logo and tagline span the top. The whole
+ * menu fits the window (fighter and logo sizes follow it), so it never scrolls.
+ */
+@media (min-width: 900px) {
+  .main-menu {
+    max-width: none;
+    height: 100dvh;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
+    grid-template-areas:
+      'logo logo logo'
+      'tagline tagline tagline'
+      'hero notice foe'
+      'hero buttons foe';
+    align-content: center;
+    justify-items: center;
+    column-gap: 48px;
+    row-gap: 18px;
+    padding-inline: 24px;
+    /* The fighters' floor patches fade out past the sides: never a sideways scrollbar. Down,
+       the logo shrinks until everything fits (useLogoShrink); scrolling is only the last
+       resort if even the smallest logo leaves no room, so no button is ever cut off. */
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .title-logo {
+    grid-area: logo;
+  }
+
+  .title-tagline {
+    grid-area: tagline;
+  }
+
+  .title-scene {
+    display: contents;
+  }
+
+  /* Each stands on its own patch of the stone floor (theme.css). */
+  .title-fighter {
+    align-self: center;
+    padding-inline: 32px;
+  }
+
+  .title-hero {
+    grid-area: hero;
+  }
+
+  .title-foe {
+    grid-area: foe;
+  }
+
+  .main-menu .update-notice {
+    grid-area: notice;
+  }
+
+  .main-menu .menu-buttons {
+    grid-area: buttons;
+    margin-top: 0;
+  }
+}
+
 /* The game's version, small in the bottom-left corner, out of the way. */
 .app-version {
   position: fixed;

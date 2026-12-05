@@ -1,4 +1,5 @@
 import { applyAction, createBattle } from './battle';
+import { emptyRunStats, foldStats } from './stats';
 import {
   canUpgrade,
   drawDistinct,
@@ -13,6 +14,7 @@ import type {
   BattleEvent,
   DieDefinition,
   EncounterSlot,
+  EnemyDefinition,
   Color,
   InterestRule,
   PaintTier,
@@ -66,12 +68,26 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     shopStock: [],
     shopUpgrades: NO_SHOP_UPGRADES,
     shopRepaint: NO_SHOP_REPAINT,
+    stats: emptyRunStats(),
   };
   return startStage(initial, 0, config, rng);
 }
 
 export function currentStage(run: Pick<RunState, 'stages' | 'stageIndex'>): StageDefinition | undefined {
   return run.stages[run.stageIndex];
+}
+
+/**
+ * The enemy a run is about, for the main menu's title scene: the fight being fought, the next
+ * one while in Reward or the shop, and once the run is over the fight that ended it (the one
+ * lost, or the final boss). Of a group, the one with the most max HP (a boss over its minions).
+ */
+export function runFoe(run: Pick<RunState, 'stages' | 'stageIndex' | 'phase'>): string | undefined {
+  const between = run.phase === 'reward' || run.phase === 'shop';
+  const stage = (between ? run.stages[run.stageIndex + 1] : undefined) ?? currentStage(run);
+  let foe: EnemyDefinition | undefined;
+  for (const enemy of stage?.enemies ?? []) if (!foe || enemy.maxHp > foe.maxHp) foe = enemy;
+  return foe?.id;
 }
 
 /** Battle config for the current stage: the run's dice, HP, enemies, and spells (`+` forms included). */
@@ -125,8 +141,14 @@ export function goldFromEvents(events: readonly BattleEvent[]): number {
   return events.reduce((sum, e) => (e.type === 'goldGained' ? sum + e.amount : sum), 0);
 }
 
-/** Applies a run action. Invalid actions return the unchanged run and an error. */
+/** Applies a run action. Invalid actions return the unchanged run and an error. Its stats follow every action. */
 export function applyRunAction(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
+  const result = applyRunActionRules(run, action, config, rng);
+  if (!result.ok) return result;
+  return { ...result, state: { ...result.state, stats: foldStats(run, result.state, action, result.events) } };
+}
+
+function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
   const fail = (error: RunError): RunActionResult => ({ ok: false, state: run, error });
   const done = (state: RunState, events: BattleEvent[] = []): RunActionResult => ({ ok: true, state, events });
 

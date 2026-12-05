@@ -1,5 +1,17 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_META, loadMeta, META_KEY, parseMeta, saveMeta, type MetaSave } from './metaSave';
+import { mirrorAchievements, mirrorMissingAchievements } from '../desktop/achievements';
+import type { AchievementId } from '../engine';
+import { announceAchievements } from './achievementToasts';
+import {
+  DEFAULT_META,
+  earnedAchievements,
+  grantProgressAchievements,
+  loadMeta,
+  META_KEY,
+  parseMeta,
+  saveMeta,
+  type MetaSave,
+} from './metaSave';
 
 // One shared copy of the meta progress, like the settings store: the run hook
 // pays Essence into it and every screen showing the balance updates. Another
@@ -38,16 +50,35 @@ function subscribe(listener: () => void): () => void {
 
 /**
  * Applies a change, saves it, and updates every screen using it. The change
- * starts from what's in storage now (another tab may have saved since). A
- * change returning the same object does nothing.
+ * starts from what's in storage now (another tab may have saved since). Any
+ * progress achievement the change earns is granted with it (RULES.md §4,
+ * Achievements), and every new unlock is mirrored to Steam and, unless `quiet`,
+ * toasted. A change returning the same object, earning nothing, does nothing.
  */
-export function changeMeta(change: (meta: MetaSave) => MetaSave): void {
+export function changeMeta(change: (meta: MetaSave) => MetaSave, { quiet = false } = {}): void {
   const before = loadFresh();
-  const next = change(before);
+  const next = grantProgressAchievements(change(before), Date.now());
   if (next === before) return;
   current = next;
   saveMeta(next);
+  const unlocked = earnedAchievements(next).filter((id) => before.achievements[id] === undefined);
+  if (unlocked.length > 0) {
+    mirrorAchievements(unlocked);
+    if (!quiet) announceAchievements(unlocked);
+  }
   notify();
+}
+
+/**
+ * On launch: grants progress achievements already earned (a save from before achievements,
+ * or one Steam Cloud brought in), and sends Steam any unlock it lacks. Returns the ids
+ * now held, so the caller can ask Steam for any the save lacks.
+ */
+export function syncAchievements(): AchievementId[] {
+  changeMeta((meta) => meta);
+  const held = earnedAchievements(getMeta());
+  void mirrorMissingAchievements(held);
+  return held;
 }
 
 /** Storage's copy, or the one in memory when storage can't be read (it then never changes behind our back). */

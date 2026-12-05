@@ -6,7 +6,8 @@ import { coinText } from './CoinIcon';
 const GAP_PX = 8;
 
 interface TipProps {
-  text: string;
+  /** One message, or several shown as a list (one line each). */
+  text: string | readonly string[];
   children: ReactNode;
   className?: string;
   /**
@@ -24,6 +25,9 @@ interface TipProps {
  */
 export function Tip({ text, children, className, focusable = false }: TipProps) {
   const [open, setOpen] = useState(false);
+  const lines = typeof text === 'string' ? null : text;
+  // A stable key for the placement effect: a list is a new array on every render.
+  const content = lines ? lines.join('\n') : (text as string);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -43,7 +47,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
     bubble.style.left = `${left}px`;
     bubble.style.top = `${top}px`;
     bubble.dataset.side = above >= GAP_PX ? 'above' : 'below';
-  }, [open, text]);
+  }, [open, content]);
 
   // A tap opened it: close on the next tap anywhere else, or on scroll.
   useEffect(() => {
@@ -78,12 +82,20 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       {children}
       {/* Always in the page for screen readers; the visible bubble is a copy. */}
       <span id={id} className="sr-only">
-        {coinText(text)}
+        {lines ? lines.map((line, i) => <span key={i}>{coinText(line)}. </span>) : coinText(content)}
       </span>
       {open &&
         createPortal(
           <span ref={bubbleRef} className="tip" aria-hidden="true">
-            {coinText(text)}
+            {lines ? (
+              <ul className="tip-list">
+                {lines.map((line, i) => (
+                  <li key={i}>{coinText(line)}</li>
+                ))}
+              </ul>
+            ) : (
+              coinText(content)
+            )}
           </span>,
           document.body,
         )}

@@ -1,4 +1,4 @@
-import { applyEffect, payBounty, silenceWasted } from './attacks';
+import { applyEffect, settleDefeat, silenceWasted } from './attacks';
 import { createCombatant, gainBlock, isDefeated, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
@@ -156,8 +156,11 @@ function endTurn(state: BattleState, config: BattleConfig, rng: Rng): ActionResu
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
     const resolved = resolveStatuses(enemy, 'enemy', config.status, i, bonus);
     events.push(...resolved.events);
-    // A Poison or Burn kill pays the enemy's Bounty, before any victory.
-    const ticked = payBounty(enemy, resolved.combatant, i, config.status, events);
+    // A Poison or Burn kill pays the enemy's Bounty, before any victory. Poison ticks first,
+    // so it is the killer when its own damage reached the enemy's HP.
+    const poisonHit = resolved.events.find((e) => e.type === 'damaged' && e.source === 'poison');
+    const by = poisonHit?.type === 'damaged' && poisonHit.amount >= enemy.hp ? 'poison' : 'burn';
+    const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by);
     current = checkOutcome(withEnemy(current, i, ticked), events);
     if (over()) return { ok: true, state: current, events };
   }

@@ -1,5 +1,5 @@
 import { gainBlock, isDefeated, takeDamage } from './combat';
-import type { AttackDefinition, BattleEvent, Combatant, Effect, EnemyState, StatusConfig } from './types';
+import type { AttackDefinition, BattleEvent, Combatant, Effect, EnemyDefeat, EnemyState, StatusConfig } from './types';
 
 /** Whether an effect hits every living enemy instead of just the target. */
 export function isAreaEffect(effect: Effect): boolean {
@@ -49,20 +49,24 @@ function isPlayerEffect(effect: Effect): effect is PlayerEffect {
 }
 
 /**
- * Pays enemy `index`'s Bounty if it was alive before and is defeated after:
- * a `goldGained` event, and its stacks are cleared so it can never pay twice.
+ * Settles enemy `index` if it was alive before and is defeated after: records how it
+ * went down (`defeat`), then pays its Bounty (a `goldGained` event) and clears the
+ * stacks so it can never pay twice.
  */
-export function payBounty(
+export function settleDefeat(
   before: EnemyState,
   after: EnemyState,
   index: number,
   status: StatusConfig,
   events: BattleEvent[],
+  by: EnemyDefeat['by'],
 ): EnemyState {
-  if (isDefeated(before) || !isDefeated(after) || after.bounty <= 0) return after;
+  if (isDefeated(before) || !isDefeated(after)) return after;
+  const defeated = { ...after, defeat: { by, poison: before.statuses.poison, bounty: after.bounty } };
+  if (after.bounty <= 0) return defeated;
   const amount = after.bounty * status.bountyGold;
   if (amount > 0) events.push({ type: 'goldGained', amount, source: 'bounty', enemy: index });
-  return { ...after, bounty: 0 };
+  return { ...defeated, bounty: 0 };
 }
 
 /** Block, Heal, Cleanse, and Gold: effects on the player (Gold goes to the run's purse). */
@@ -110,7 +114,7 @@ function applyToEnemy(
       const amount = effect.amount + (enemy.cursed ? status.curseBonus : 0);
       const { combatant, blocked, dealt } = takeDamage(enemy, amount);
       events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
-      return payBounty(enemy, { ...enemy, ...combatant }, index, status, events);
+      return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack');
     }
     case 'bounty':
       applied('bounty', effect.stacks);

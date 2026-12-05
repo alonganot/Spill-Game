@@ -145,6 +145,17 @@ export interface EnemyState extends Combatant {
   chilled: boolean;
   /** Bounty stacks: paid out as gold when this enemy is defeated. Never decay. */
   bounty: number;
+  /** How this enemy went down; set on the hit or tick that defeated it. */
+  defeat?: EnemyDefeat;
+}
+
+/** What defeated an enemy, and what it carried then (read by achievements, RULES.md §4). */
+export interface EnemyDefeat {
+  by: 'attack' | 'poison' | 'burn';
+  /** Its Poison stacks when the killing blow landed (before that tick's decay). */
+  poison: number;
+  /** Its Bounty stacks when it went down (before they were paid out). */
+  bounty: number;
 }
 
 /** Statuses that only enemies carry (from White/Black spells). */
@@ -315,7 +326,13 @@ export interface ProgressionSummary {
   totalCount: number;
   /** completed ÷ total as a whole percent, rounded down, so 100 means everything is done. */
   percentage: number;
-  breakdown: { floors: ProgressCount; characters: ProgressCount; dice: ProgressCount; medals: ProgressCount };
+  breakdown: {
+    floors: ProgressCount;
+    characters: ProgressCount;
+    dice: ProgressCount;
+    medals: ProgressCount;
+    achievements: ProgressCount;
+  };
 }
 
 export interface RunConfig {
@@ -416,6 +433,88 @@ export interface RunState {
   shopStock: ShopDieOffer[];
   shopUpgrades: ShopUpgrades;
   shopRepaint: ShopRepaint;
+  /** What the run has done so far, rebuilt from its actions (for achievements, RULES.md §4). */
+  stats: RunStats;
+}
+
+// ---------- Achievements ----------
+
+/** Counters over one fight; reset when a fight starts. */
+export interface BattleStats {
+  /** HP the player lost (not damage Block absorbed), from attacks, Poison, and Burn. */
+  hpLost: number;
+  mixes: number;
+  /** Spells cast in their `+` form. */
+  upgradedCasts: number;
+  /** Burn stacks put on each enemy (by index) this player turn; reset when the next turn's dice roll. */
+  burnThisTurn: number[];
+}
+
+/** Counters over a whole run. */
+export interface RunStats {
+  /** Colors spent on spells or put into a mix, by color. */
+  colorsSpent: Partial<Record<Color, number>>;
+  mixes: number;
+  /** Block the player gained, over every fight. */
+  blockGained: number;
+  /** Gold paid in shops (dice, repaints, heals, cap, upgrades). */
+  shopGoldSpent: number;
+  diceBought: number;
+  capUpgrades: number;
+  battle: BattleStats;
+}
+
+export type AchievementId =
+  | 'tower_climber'
+  | 'pure_light'
+  | 'dark_abyss'
+  | 'golden_touch'
+  | 'master_of_the_spectrum'
+  | 'full_roster'
+  | 'workshop_completionist'
+  | 'chroma_champion'
+  | 'palette_overflow'
+  | 'trial_by_fire'
+  | 'toxic_overload'
+  | 'double_trouble'
+  | 'clean_slate'
+  | 'untouchable'
+  | 'by_a_thread'
+  | 'fortress'
+  | 'wanted_dead'
+  | 'minimalist'
+  | 'penny_pincher'
+  | 'monochrome_obsession'
+  | 'crimson_abstinence'
+  | 'sapphire_abstinence'
+  | 'emerald_abstinence'
+  | 'primary_purist'
+  | 'one_color_wonder'
+  | 'the_hard_way'
+  | 'glass_cannon'
+  | 'broke_champion'
+  | 'essence_millionaire';
+
+/** The numbers achievements are checked against (`src/data/achievements.ts`). */
+export interface AchievementGoals {
+  /** Burn stacks on one enemy in one turn (Trial by Fire). */
+  burnInTurn: number;
+  /** Poison stacks on an enemy a Poison tick defeats (Toxic Overload). */
+  poisonKill: number;
+  /** Enemies one area spell defeats (Double Trouble). */
+  areaKills: number;
+  /** Poison + Burn one Cleanse removes (Clean Slate). */
+  cleansed: number;
+  /** Player Block at once (Fortress). */
+  block: number;
+  /** Bounty stacks on a defeated enemy (Wanted Dead). */
+  bounty: number;
+  /** Gold held when the run is won (Penny Pincher). */
+  goldAtVictory: number;
+  /** HP left when a fight is won (By a Thread). */
+  hpAtVictory: number;
+  /** Essence earned over every run (Essence Millionaire). */
+  lifetimeEssence: number;
 }
 
 /** One face of one of the run's dice. */

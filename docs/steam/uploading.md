@@ -15,6 +15,8 @@ in Steamworks: **SteamPipe → Builds → Set build live on default**. Nothing h
    - **Launch option:** executable `Spill.exe`, OS Windows.
    - **Steam Cloud** (Application → Steam Cloud): quota ~1 MB, Auto-Cloud root
      `WinAppDataRoaming`, subdirectory `Spill/saves`, pattern `*.json`.
+   - **Achievements** (App Admin → Stats & Achievements): create the 29 from
+     [`achievements.md`](achievements.md), with their icons, none hidden.
    - Publish these changes in Steamworks.
 3. **The Steamworks DLL:** copy the SDK's `sdk/redistributable_bin/win64/steam_api64.dll` to
    `steamworks_sdk/redistributable_bin/win64/` in this repo. It's git-ignored, because
@@ -44,6 +46,7 @@ steamcmd.exe +login <your Steamworks account> +run_app_build "C:\path\to\Spill-G
   Steam client: Spill → Properties → Betas → `beta`, then let it update.
 - Check in the build that came from Steam:
   - the Steam overlay opens with Shift+Tab
+  - your achievements show in the overlay (on launch the game sends Steam any it lacks)
   - no update notice on the main menu
   - Steam Cloud carries progress to a second PC
 

@@ -1498,3 +1498,24 @@ export const COIN_ICON: SpriteSheet<'coin'> = {
     coin: ['..kkk..', '.kYYyk.', 'kYykyyk', 'kyykyyk', 'kyykyyk', '.kyyyk.', '..kkk..'],
   },
 };
+
+/**
+ * The "without" mark on achievement icons (DESIGN.md §8, Achievement icons): a 9×9 ring with a
+ * slash from top left to bottom right, in --danger.
+ */
+export const FORBID_SPRITE: SpriteSheet<'forbid'> = {
+  palette: { r: '#e8484a' },
+  frames: {
+    forbid: [
+      '..rrrrr..',
+      '.rr....r.',
+      'r.rr....r',
+      'r..rr...r',
+      'r...rr..r',
+      'r....rr.r',
+      'r.....rrr',
+      '.r.....r.',
+      '..rrrrr..',
+    ],
+  },
+};

@@ -35,6 +35,8 @@ export interface ProgressionInput {
   unlockedDice: readonly string[];
   /** The Floors won with each character: its medals. */
   characterFloorClears: Readonly<Partial<Record<string, readonly number[]>>>;
+  /** Earned achievement ids. */
+  achievements: readonly string[];
 }
 
 /** Everything there is to finish, passed in from the data so new content raises the total. */
@@ -47,6 +49,8 @@ export interface ProgressionCatalogs {
   dice: readonly string[];
   /** Every character that can earn medals (the starter too): one medal per Floor each. */
   medalCharacters: readonly string[];
+  /** The achievements Completion counts (all but the one for reaching 100%, which couldn't count itself). */
+  achievements: readonly string[];
 }
 
 /** Medals earned: each listed character's distinct Floors that exist in the tower (1..floors). */
@@ -66,7 +70,7 @@ function countIn(catalog: readonly string[], owned: readonly string[]): Progress
 
 /**
  * Overall completion (RULES.md §4, Progression): every Floor cleared, character
- * unlocked, vault die unlocked, and Floor medal earned is one item, all weighted the same. The
+ * unlocked, vault die unlocked, Floor medal earned, and achievement earned is one item, all weighted the same. The
  * percentage is rounded down, so it only reads 100 once everything is done.
  */
 export function calculateProgressionSummary(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressionSummary {
@@ -77,14 +81,15 @@ export function calculateProgressionSummary(progress: ProgressionInput, catalogs
   const characters = countIn(catalogs.characters, progress.unlocked);
   const dice = countIn(catalogs.dice, progress.unlockedDice);
   const medals = countMedals(progress, catalogs);
-  const parts = [floors, characters, dice, medals];
+  const achievements = countIn(catalogs.achievements, progress.achievements);
+  const parts = [floors, characters, dice, medals, achievements];
   const completedCount = parts.reduce((sum, p) => sum + p.done, 0);
   const totalCount = parts.reduce((sum, p) => sum + p.total, 0);
   return {
     completedCount,
     totalCount,
     percentage: totalCount === 0 ? 0 : Math.floor((100 * completedCount) / totalCount),
-    breakdown: { floors, characters, dice, medals },
+    breakdown: { floors, characters, dice, medals, achievements },
   };
 }
 

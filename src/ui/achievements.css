@@ -1,0 +1,217 @@
+/* Achievements (Milestone 16, DESIGN.md §7): the Trophy Room and the unlock toast. */
+
+.achievements-count {
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Category chips: a wrapping row of small secondary buttons; the picked one is charged. */
+.achievements-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.achievements-filter {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 16px;
+  border-radius: 0;
+}
+
+.achievements-filter.selected {
+  border-color: var(--charged);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 45%, transparent);
+}
+
+.achievements-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .achievements-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.achievement-card {
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.achievement-card.unlocked {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+
+.achievement-card.extreme {
+  border-color: color-mix(in srgb, var(--extreme) 55%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), inset 3px 0 0 var(--extreme), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.achievement-card.extreme.unlocked {
+  border-color: var(--extreme);
+  box-shadow: inset 3px 0 0 var(--extreme), 0 0 10px color-mix(in srgb, var(--extreme) 40%, transparent);
+}
+
+.achievement-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.achievement-name {
+  margin: 0;
+  font-size: 16px;
+  text-wrap: balance;
+}
+
+.achievement-desc {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.achievement-status {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.achievement-card.unlocked .achievement-status {
+  color: var(--accent);
+}
+
+/* Locked: the name and goal in grey, so earned ones stand out at a glance (still readable). */
+.achievement-card.locked .achievement-name,
+.achievement-card.locked .achievement-desc {
+  color: var(--muted);
+}
+
+.achievement-tag {
+  padding: 0 6px;
+  border: 1px solid var(--extreme);
+  color: var(--extreme);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px;
+}
+
+/* The icon: the art on a recessed tile, a smaller piece in the bottom-right corner. */
+.ach-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--recess);
+  border: 2px solid var(--frame-dark);
+  box-shadow: inset 0 var(--px) 0 #000, inset 0 calc(var(--px) * -1) 0 var(--stone-light);
+  line-height: 0;
+}
+
+.ach-icon-art {
+  line-height: 0;
+}
+
+.ach-icon-corner {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  line-height: 0;
+  filter: drop-shadow(1px 1px 0 var(--bg-deep));
+}
+
+/* Locked: greyed and dimmed, but still readable. */
+.ach-icon.locked .ach-icon-art,
+.ach-icon.locked .ach-icon-corner {
+  filter: grayscale(1) brightness(0.65);
+}
+
+/* The unlock toast: top centre, over every screen, never in the way of a click. */
+.achievement-toast-region {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  width: min(92vw, 360px);
+}
+
+.achievement-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent), 0 3px 0 rgb(0 0 0 / 0.5);
+  /* Slides in, holds, and fades out over its 4 seconds (ACHIEVEMENT_TOAST_MS). */
+  animation: achievement-toast-life 4s linear both;
+}
+
+.achievement-toast-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.achievement-toast-title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.achievement-toast-name {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+@keyframes achievement-toast-life {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  6%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast {
+    animation: none;
+  }
+}

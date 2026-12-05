@@ -4,6 +4,7 @@ A plain-language guide to Steam and to how Spill is set up for it (Milestone 15)
 
 The other files in this folder:
 - [`uploading.md`](uploading.md): the exact upload steps.
+- [`achievements.md`](achievements.md): the 29 achievements to create in Steamworks, with their API names and icons (`achievements/`).
 - [`store-page.md`](store-page.md): the text to paste into Steamworks.
 - [`trailer-plan.md`](trailer-plan.md): the trailer's shot list.
 - `art/`, `screenshots/`, and `saves/`: the store images, and the saved game moments behind the screenshots.
@@ -34,7 +35,7 @@ The same game builds in two flavors:
 | Build command | `npm run dist:win` | `npm run dist:steam` |
 | Output | An installer, `Spill-Setup-x.y.z.exe` | A plain folder, `release/steam/win-unpacked/` (Steam does the installing) |
 | Updates | Updates itself from GitHub Releases | Never updates itself; Steam does it |
-| Steam features | None | Steamworks, the overlay, achievements later |
+| Steam features | None | Steamworks, the overlay, achievements |
 
 - Each build stamps its flavor inside itself (`electron-builder.steam.cjs` for the Steam one), and the game reads it at startup.
 - The GitHub version doesn't even include the Steam code.
@@ -43,7 +44,7 @@ The same game builds in two flavors:
 ### Steamworks (`electron/steam.cjs`)
 - **Steamworks** is Valve's library that lets a game talk to the Steam client. It comes as Valve's `steam_api64.dll` (Steamworks SDK 1.65), and the `steamworks-ffi-node` package lets the code call it.
 - **The game never depends on Steam.** If Steam is closed or out of date, or the DLL is missing, Steam features turn off and the game still plays. SDK 1.65 needs a recent Steam client.
-- **Achievements are wired up but unused.** Milestone 16 connects them (`unlockAchievement` in `src/desktop/steam.ts`).
+- **Achievements (Milestone 16):** the game keeps its own record of the 29 achievements and mirrors each unlock to Steam (`src/desktop/achievements.ts`). They show on Steam only once they're created and published in Steamworks with the same API names: see [`achievements.md`](achievements.md).
 - **The App ID is `STEAM_APP_ID` in `electron/steam.cjs`** (480 until the real one exists).
 - **The DLL isn't in this public repo,** because Valve's license forbids sharing it.
   - On your PC it sits in the git-ignored `steamworks_sdk/redistributable_bin/win64/` folder. Copy it there from the SDK's `sdk/redistributable_bin/win64/`.
@@ -105,11 +106,12 @@ It's safe. Every Steam step in the workflow runs only when the repo variable `ST
    - Turn on Steam Cloud Auto-Cloud: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`, about 1 MB quota.
 3. **Put the App ID in the code:** set `STEAM_APP_ID` in `electron/steam.cjs`, and `STEAM_DEPOT_ID` if the depot isn't App ID + 1.
 4. **Do the first upload by hand** with `uploading.md`. Then install the game from your Steam library's beta branch, and check the overlay (Shift+Tab) and Steam Cloud on two PCs.
-5. **Fill in the store page** from this folder, set a price, and submit "Coming soon" for review.
-6. **Turn on automatic uploads to `beta`:**
+5. **Create the 29 achievements** in Steamworks from [`achievements.md`](achievements.md) (API names, text, the icons in `achievements/`, none hidden), and publish them. Then, in the Steam version, unlock one (Tower Climber comes back on the next launch for anyone who has cleared Floor 1) and check it shows in the overlay.
+6. **Fill in the store page** from this folder (tick Steam Achievements), set a price, and submit "Coming soon" for review.
+7. **Turn on automatic uploads to `beta`:**
    - Make an upload-only Steam account.
    - Add the `STEAM_USERNAME` and `STEAM_CONFIG_VDF` repo secrets.
    - Put the DLL in `Spill-Music`.
    - Set `STEAM_UPLOAD=true`.
    - After that, every merge uploads to `beta` by itself.
-7. **Launch day:** in Steamworks, set the tested build live on `default` and press Release. On GitHub, set `GITHUB_RELEASES=off`.
+8. **Launch day:** in Steamworks, set the tested build live on `default` and press Release. On GitHub, set `GITHUB_RELEASES=off`.

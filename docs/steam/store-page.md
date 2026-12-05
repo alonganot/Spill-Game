@@ -4,8 +4,8 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
-- Every claim must stay true. Update this page when it changes, for example when achievements land (Milestone 16), or when counts change.
-- Fact check (December 2026): 9 characters, 5 Floors, 15 fights a run in 3 acts, 6 paints and 8 mixes, 27 spells each with a `+` form, 28 enemies (elites and bosses included), 6 vault dice, 45 Floor medals, 5 languages, fully offline.
+- Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
+- Fact check (December 2026): 9 characters, 5 Floors, 15 fights a run in 3 acts, 6 paints and 8 mixes, 27 spells each with a `+` form, 28 enemies (elites and bosses included), 6 vault dice, 45 Floor medals, 29 achievements (none hidden), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -38,7 +38,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 
 - Single-player.
 - Steam Cloud: tick it once Auto-Cloud is set up (`docs/steam/uploading.md`).
-- Leave Steam Achievements unticked until Milestone 16.
+- Steam Achievements: tick it once the 29 achievements are created and published in Steamworks (`docs/steam/achievements.md`).
 - Full controller support: no. The game uses mouse, keyboard, or touch.
 
 ### Languages (Steamworks → Languages)
@@ -91,6 +91,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [*][b]5 Floors,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint.
 [*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor.
 [*][b]Seeded runs[/b] to share with friends.
+[*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [/list]
 
 [h2]Pick it up anytime[/h2]
@@ -136,6 +137,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [*][b]5 pisos,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado.
 [*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
+[*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [/list]
 
 [h2]Para jugar cuando quieras[/h2]
@@ -181,6 +183,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [*][b]5 andares,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado.
 [*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
+[*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [/list]
 
 [h2]Jogue quando quiser[/h2]
@@ -226,6 +229,7 @@ Spill — пошаговый рогалик за верстаком художн
 [*][b]5 этажей,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски.
 [*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
+[*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [/list]
 
 [h2]Играйте когда угодно[/h2]
@@ -271,6 +275,7 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*][b]5 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料。
 [*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在每一层都能赢得一枚奖章。
 [*][b]种子冒险，[/b]可以分享给朋友。
+[*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [/list]
 
 [h2]随时都能玩上一局[/h2]

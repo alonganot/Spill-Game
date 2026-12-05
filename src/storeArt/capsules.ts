@@ -33,3 +33,8 @@ export const ART_DIR = 'docs/steam/art';
 /** Steam's screenshot size (at least 1920×1080, 16:9), checked by scripts/steam-assets.test.ts. */
 export const SCREENSHOT_SIZE = { width: 1920, height: 1080 } as const;
 export const SCREENSHOT_DIR = 'docs/steam/screenshots';
+
+/** Steam's achievement icon size (square), drawn by `?achievement=<id>` and saved by `npm run achievement:art`. */
+export const ACHIEVEMENT_ICON_SIZE = 256;
+/** Where `npm run achievement:art` saves each achievement's `<id>.png` and `<id>_locked.png`. */
+export const ACHIEVEMENT_ART_DIR = 'docs/steam/achievements';

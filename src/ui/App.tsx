@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
-import { currentStage } from '../engine';
-import { HERO_SPRITES } from '../data/sprites';
+import { currentStage, runFoe } from '../engine';
+import { ACHIEVEMENT_ORDER } from '../data/achievements';
+import { enemySprite, HERO_SPRITES } from '../data/sprites';
 import { CharacterSelect } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
-import { completeTutorial, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
+import { completeTutorial, earnedAchievements, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { useAudio } from './useAudio';
@@ -18,9 +19,12 @@ import { changeMeta, useMeta } from './useMeta';
 import { seededSetup, type RunSetup } from './runSave';
 import { useRun, viewSetup } from './useRun';
 import { VaultScreen } from './VaultScreen';
+import { AchievementsScreen } from './AchievementsScreen';
+import { AchievementToast } from './AchievementToast';
 import './battle.css';
 import './run.css';
 import './menu.css';
+import './achievements.css';
 
 /** What a player was starting when the tutorial was offered: New run, or a run on a typed seed. */
 type NewRunIntent = { kind: 'newRun' } | { kind: 'seeded'; seed: number };
@@ -40,6 +44,8 @@ export function App() {
   // The run shows when it's on top, or under an overlay such as Settings.
   const runVisible = flow.top === 'run' || (flow.top === 'settings' && flow.below === 'run');
   const menuVisible = flow.top === 'menu' || (flow.top === 'settings' && flow.below === 'menu');
+  // The main menu's enemy: the run's current fight, else the one the last run ended on, else a slime.
+  const menuFoe = (view !== null && !runOver ? runFoe(view.run) : meta.lastFoe) ?? 'puddleSlime';
   useAudio(
     musicFor({
       screen: flow.top,
@@ -93,9 +99,12 @@ export function App() {
           essence={meta.essence}
           progress={progressionSummary(meta)}
           heroSprite={HERO_SPRITES[meta.selected]}
+          foeSprite={enemySprite(menuFoe) ?? enemySprite('puddleSlime')}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
           onContinue={() => flow.push('run')}
           onVault={() => flow.push('vault')}
+          achievements={{ done: earnedAchievements(meta).length, total: ACHIEVEMENT_ORDER.length }}
+          onAchievements={() => flow.push('achievements')}
           onSettings={() => flow.push('settings')}
         />
       )}
@@ -139,6 +148,7 @@ export function App() {
           onBack={flow.back}
         />
       )}
+      {flow.top === 'achievements' && <AchievementsScreen meta={meta} onBack={flow.back} />}
       {flow.top === 'settings' && (
         <SettingsScreen
           inRun={flow.below === 'run'}
@@ -190,6 +200,7 @@ export function App() {
           onEscape={() => setOffer(null)}
         />
       )}
+      <AchievementToast />
     </>
   );
 }

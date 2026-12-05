@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER, COMPLETION_ACHIEVEMENTS } from '../data/achievements';
+import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
+import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
 import {
+  earnedAchievements,
+  grantAchievements,
+  grantProgressAchievements,
   canBuyCharacter,
   canBuyDie,
   isDieUnlocked,
@@ -15,6 +21,7 @@ import {
   META_KEY,
   parseMeta,
   progressionSummary,
+  recordLastFoe,
   recordHeroClear,
   saveMeta,
   selectCharacter,
@@ -25,7 +32,7 @@ import {
 } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
 
-const rich: MetaSave = { ...DEFAULT_META, essence: 2600 };
+const rich: MetaSave = { ...DEFAULT_META, essence: 2600, lifetimeEssence: 2600 };
 
 describe('parseMeta', () => {
   it('reads back saved progress', () => {
@@ -40,8 +47,18 @@ describe('parseMeta', () => {
       unlockedDice: ['storm', 'alchemist'],
       characterFloorClears: { apprentice: [1, 2], tank: [1] },
       tutorialCompleted: false,
+      achievements: { tower_climber: 1_700_000_000_000 },
+      lifetimeEssence: 4000,
+      lastFoe: 'grandSmudge',
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
+  });
+
+  it('drops a last enemy that has no sprite', () => {
+    expect(parseMeta(JSON.stringify({ ...DEFAULT_META, lastFoe: 'nobody' })).lastFoe).toBeNull();
+    expect(parseMeta(JSON.stringify({ ...DEFAULT_META, lastFoe: 7 })).lastFoe).toBeNull();
+    expect(recordLastFoe(DEFAULT_META, undefined)).toBe(DEFAULT_META);
+    expect(recordLastFoe(DEFAULT_META, 'theBlot').lastFoe).toBe('theBlot');
   });
 
   it('falls back to the default for missing, corrupt, or other-version data', () => {
@@ -54,9 +71,15 @@ describe('parseMeta', () => {
     const parsed = parseMeta(
       JSON.stringify({ version: 1, essence: -5, unlocked: ['tank', 'wizard', 3], selected: 'healer', grantedRuns: ['a', 4] }),
     );
-    expect(parsed).toEqual({ ...DEFAULT_META, unlocked: ['apprentice', 'tank'], grantedRuns: ['a'], tutorialCompleted: true });
+    expect(parsed).toEqual({
+      ...DEFAULT_META,
+      unlocked: ['apprentice', 'tank'],
+      grantedRuns: ['a'],
+      tutorialCompleted: true,
+      lifetimeEssence: CHARACTERS.tank.unlockCost,
+    });
     expect(parseMeta(JSON.stringify({ version: 1, essence: 1.5, unlocked: 'all' })).essence).toBe(0);
-    expect(parseMeta(JSON.stringify({ version: 1, essence: 40 }))).toEqual({ ...DEFAULT_META, essence: 40, tutorialCompleted: true });
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 40 }))).toEqual({ ...DEFAULT_META, essence: 40, lifetimeEssence: 40, tutorialCompleted: true });
   });
 
   it('always has the Apprentice unlocked, once', () => {
@@ -75,6 +98,10 @@ describe('Floors in the meta save', () => {
       unlockedDice: [],
       characterFloorClears: {},
       tutorialCompleted: true,
+      achievements: {},
+      // The balance plus the Tank's 500.
+      lifetimeEssence: 1750,
+      lastFoe: null,
     });
   });
 
@@ -261,6 +288,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       expect(parseMeta(JSON.stringify({ version: 1, essence: 5, characterFloorClears: bad }))).toEqual({
         ...DEFAULT_META,
         essence: 5,
+        lifetimeEssence: 5,
         tutorialCompleted: true,
       });
     }
@@ -273,21 +301,24 @@ describe('Floor medals and progression (Issue #26)', () => {
     expect(recordHeroClear(won, 'warrior', 1).characterFloorClears).toEqual({ warrior: [1, 2] });
   });
 
-  it("sums Floors, purchasable characters, vault dice, and every character's medals", () => {
-    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals = 64.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 64, percentage: 0 });
+  it("sums Floors, purchasable characters, vault dice, every character's medals, and achievements", () => {
+    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 28 achievements (not Workshop Completionist) = 92.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 92, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
       unlocked: ['apprentice', 'tank'],
       characterFloorClears: { apprentice: [1, 2], tank: [1] },
+      achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
     });
-    expect(some).toMatchObject({ completedCount: 6, percentage: 9 });
+    // 8 of 92 is 8.7%; Workshop Completionist itself isn't counted.
+    expect(some).toMatchObject({ completedCount: 8, percentage: 8 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 5 },
       characters: { done: 1, total: 8 },
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
+      achievements: { done: 2, total: 28 },
     });
   });
 });
@@ -308,6 +339,102 @@ describe('hasMoreProgress', () => {
 
   it('is false for equal progress', () => {
     expect(hasMoreProgress(DEFAULT_META, DEFAULT_META)).toBe(false);
+  });
+});
+
+describe('achievements in the meta save (Milestone 16)', () => {
+  it('drops unknown ids and bad times', () => {
+    const achievements = { fortress: 5, nope: 3, glass_cannon: -1, by_a_thread: 'now', untouchable: 1.5 };
+    expect(parseMeta(JSON.stringify({ version: 1, achievements })).achievements).toEqual({ fortress: 5 });
+    expect(parseMeta(JSON.stringify({ version: 1, achievements: [1] })).achievements).toEqual({});
+  });
+
+  it('counts the Essence spent on unlocks into lifetime Essence for older saves, never less than the balance', () => {
+    const old = { version: 1, essence: 300, unlocked: ['apprentice', 'demon'], unlockedDice: ['golden'] };
+    const spent = CHARACTERS.demon.unlockCost + VAULT_DICE.golden.unlockCost;
+    expect(parseMeta(JSON.stringify(old)).lifetimeEssence).toBe(300 + spent);
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 300, lifetimeEssence: 10 })).lifetimeEssence).toBe(300);
+  });
+
+  it('grantEssence adds to lifetime Essence too, and spending leaves it', () => {
+    const paid = grantEssence(rich, 'run', 500);
+    expect(paid.lifetimeEssence).toBe(3100);
+    expect(unlockCharacter(paid, 'warrior')!.lifetimeEssence).toBe(3100);
+  });
+
+  it('grantAchievements keeps the first time and returns the same object when nothing is new', () => {
+    const once = grantAchievements(DEFAULT_META, ['fortress', 'fortress'], 10);
+    expect(once.achievements).toEqual({ fortress: 10 });
+    expect(grantAchievements(once, ['fortress'], 20)).toBe(once);
+    expect(grantAchievements(once, ['by_a_thread'], 20).achievements).toEqual({ fortress: 10, by_a_thread: 20 });
+  });
+
+  it('grantProgressAchievements reads Floors, paints, the roster, medals, and lifetime Essence', () => {
+    expect(grantProgressAchievements(DEFAULT_META, 1)).toBe(DEFAULT_META);
+    const floor2 = clearFloor(DEFAULT_META, 1).meta;
+    const twice = clearFloor(floor2, 2).meta;
+    expect(earnedAchievements(grantProgressAchievements(twice, 1)).sort()).toEqual(['pure_light', 'tower_climber']);
+    const all: MetaSave = {
+      ...DEFAULT_META,
+      highestFloorCleared: 5,
+      unlocked: [...CHARACTER_ORDER],
+      unlockedDice: [...VAULT_DIE_ORDER],
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5]])),
+      lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
+    };
+    // Everything but the run achievements: Completion isn't 100% yet, so no Workshop Completionist.
+    expect(earnedAchievements(grantProgressAchievements(all, 1)).sort()).toEqual(
+      [
+        'tower_climber',
+        'pure_light',
+        'dark_abyss',
+        'golden_touch',
+        'master_of_the_spectrum',
+        'full_roster',
+        'chroma_champion',
+        'essence_millionaire',
+      ].sort(),
+    );
+  });
+
+  it('grants Workshop Completionist in the same change as the achievements that bring Completion to 100%', () => {
+    // The progress achievements come from the meta itself; hold every other one already.
+    const metaIds = new Set<string>([
+      'tower_climber',
+      'pure_light',
+      'dark_abyss',
+      'golden_touch',
+      'master_of_the_spectrum',
+      'full_roster',
+      'chroma_champion',
+      'essence_millionaire',
+    ]);
+    const runOnes = COMPLETION_ACHIEVEMENTS.filter((id) => !metaIds.has(id));
+    const almost: MetaSave = {
+      ...DEFAULT_META,
+      highestFloorCleared: 4,
+      unlocked: [...CHARACTER_ORDER],
+      unlockedDice: [...VAULT_DIE_ORDER],
+      // Every medal but Floor 5's: clearing Floor 5 is the last step.
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4]])),
+      lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
+      achievements: Object.fromEntries(runOnes.map((id) => [id, 1])),
+    };
+    expect(earnedAchievements(grantProgressAchievements(almost, 2))).not.toContain('workshop_completionist');
+    const done: MetaSave = {
+      ...almost,
+      highestFloorCleared: 5,
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5]])),
+    };
+    const granted = grantProgressAchievements(done, 2);
+    expect(granted.achievements).toMatchObject({ master_of_the_spectrum: 2, chroma_champion: 2, workshop_completionist: 2 });
+    expect(earnedAchievements(granted)).toHaveLength(ACHIEVEMENT_ORDER.length);
+    expect(progressionSummary(granted).percentage).toBe(100);
+  });
+
+  it('hasMoreProgress counts achievements before Essence', () => {
+    const earned = { ...DEFAULT_META, achievements: { fortress: 1 } };
+    expect(hasMoreProgress(earned, { ...DEFAULT_META, essence: 900 })).toBe(true);
   });
 });
 

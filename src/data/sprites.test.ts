@@ -6,6 +6,7 @@ import {
   COIN_ICON,
   ENEMY_SPRITES,
   FLASK_SPRITE,
+  FORBID_SPRITE,
   enemySprite,
   HERO_SPRITE,
   HERO_SPRITES,
@@ -32,6 +33,7 @@ const sheets: [string, SpriteSheet][] = [
   ['medal:socket', { palette: MEDAL_SOCKET_PALETTE, frames: { socket: MEDAL_SPRITE.frames.socket } }],
   ['medal', MEDAL_SPRITE],
   ['coin', COIN_ICON],
+  ['forbid', FORBID_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
 ];
 
