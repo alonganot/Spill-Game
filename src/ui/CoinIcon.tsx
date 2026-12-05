@@ -61,8 +61,3 @@ export function coinText(text: string): ReactNode {
     </Fragment>
   ));
 }
-
-/** A message with its `{coin}` marks as the word for gold, for places that only take text (labels). */
-export function spokenCoins(text: string): string {
-  return text.split(COIN_MARK).join(` ${t('gold.word')}`);
-}

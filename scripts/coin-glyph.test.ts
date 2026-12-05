@@ -13,16 +13,19 @@ function sources(dir: string): string[] {
     .map((e) => join(e.parentPath, e.name));
 }
 
-/** Code with its comments removed, so a comment may still name the emoji. */
-function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+/**
+ * The lines of `source` that aren't comment lines (`//`, `/*`, ` *`, `{/*`), so a comment may still name
+ * the emoji. Only whole comment lines are skipped: text after `//` inside a string still counts.
+ */
+function codeLines(source: string): string[] {
+  return source.split('\n').filter((line) => !/^\s*(\/\/|\/\*|\*|\{\/\*)/.test(line));
 }
 
 describe('coin glyph', () => {
   it('no screen, style, or catalog uses the 🪙 emoji (missing from some Windows fonts); CoinIcon draws the coin', () => {
     const files = DIRS.flatMap(sources);
     expect(files.length).toBeGreaterThan(10);
-    const offenders = files.filter((file) => stripComments(readFileSync(file, 'utf8')).includes('🪙'));
+    const offenders = files.filter((file) => codeLines(readFileSync(file, 'utf8')).some((line) => line.includes('🪙')));
     expect(offenders).toEqual([]);
   });
 });

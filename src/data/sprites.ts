@@ -1488,13 +1488,13 @@ export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<Overl
 };
 
 /**
- * The gold coin icon shown wherever the game writes an amount of gold (DESIGN.md §8): a --paint-gold face on a
- * --bronze rim, a --paint-gold-shine glint at the top left, and a stamped bar. Drawn as pixels, not the 🪙 emoji,
- * which some Windows emoji fonts lack (it showed as a blank box there).
+ * The gold coin icon shown wherever the game writes an amount of gold (DESIGN.md §8): a --paint-gold face, a
+ * --medal-bronze rim and stamped bar, and a --paint-gold-shine glint at the top left. Drawn as pixels, not the
+ * 🪙 emoji, which some Windows emoji fonts lack (it showed as a blank box there).
  */
 export const COIN_ICON: SpriteSheet<'coin'> = {
-  palette: { k: '#8c6d46', y: '#d9a520', Y: '#fff1a8', o: '#a8781a' },
+  palette: { k: '#b07a45', y: '#d9a520', Y: '#fff1a8' },
   frames: {
-    coin: ['..kkk..', '.kYYyk.', 'kYyoyyk', 'kyyoyyk', 'kyyoyok', '.kyyok.', '..kkk..'],
+    coin: ['..kkk..', '.kYYyk.', 'kYykyyk', 'kyykyyk', 'kyykyyk', '.kyyyk.', '..kkk..'],
   },
 };

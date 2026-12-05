@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { COIN_ICON } from '../data/sprites';
-import { COIN_TEXT_SIZE, CoinIcon, GoldPrice, coinText, spokenCoins } from './CoinIcon';
+import { COIN_TEXT_SIZE, CoinIcon, GoldPrice, coinText } from './CoinIcon';
 import { t } from '../i18n';
 
 describe('CoinIcon', () => {
@@ -37,11 +37,9 @@ describe('CoinIcon', () => {
     expect(html.match(/<svg/g)).toHaveLength(2);
     expect(html).toContain('+6<span class="coin-icon coin-inline" aria-hidden="true">');
     expect(html).toContain('<span class="sr-only"> gold</span>');
-    expect(spokenCoins(text)).toBe('Bounty (2): defeating Ink Blob awards +6 gold (3 gold per stack). Stacks add up and never fade.');
   });
 
   it('leaves text without a coin alone', () => {
     expect(coinText('Sold')).toBe('Sold');
-    expect(spokenCoins('Sold')).toBe('Sold');
   });
 });
