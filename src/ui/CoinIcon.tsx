@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import { COIN_ICON } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
 import { PixelSprite } from './PixelSprite';
@@ -33,4 +34,35 @@ export function GoldPrice({ amount }: { amount: number }) {
       <span className="sr-only">{t('gold.price', { amount: shown })}</span>
     </span>
   );
+}
+
+/**
+ * Where a message shows the coin: catalogs write `{coin}` in place of a gold unit (`+{amount}{coin}`), and
+ * `t()` leaves it in, since it is never passed as a param.
+ */
+export const COIN_MARK = '{coin}';
+
+/**
+ * A message with its `{coin}` marks drawn as the pixel coin. Screen readers hear the word for gold
+ * (`gold.word`) there instead. Text without a mark comes back unchanged.
+ */
+export function coinText(text: string): ReactNode {
+  if (!text.includes(COIN_MARK)) return text;
+  const word = ` ${t('gold.word')}`;
+  return text.split(COIN_MARK).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && (
+        <>
+          <CoinIcon className="coin-inline" />
+          <span className="sr-only">{word}</span>
+        </>
+      )}
+      {part}
+    </Fragment>
+  ));
+}
+
+/** A message with its `{coin}` marks as the word for gold, for places that only take text (labels). */
+export function spokenCoins(text: string): string {
+  return text.split(COIN_MARK).join(` ${t('gold.word')}`);
 }

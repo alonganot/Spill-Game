@@ -332,12 +332,12 @@ describe('after the fight: reward and shop', () => {
 
   it('quotes the win gold, the interest, and shop prices from the data', () => {
     const { winGold, interestStep, loan, loanInterest, healPrice, spotlightRepaintPrice, targetedRepaintPrice } = TUTORIAL_NUMBERS;
-    expect(step('victory').line).toContain(`${winGold} for the fight`);
-    expect(step('victory').line).toContain(`every ${interestStep} gold`);
-    expect(step('victory').line).toContain(`I lent you ${loan}, so that's +${loanInterest}`);
-    expect(step('shop-services').line).toContain(`${healPrice}g`);
-    expect(step('shop-repaint').line).toContain(`${spotlightRepaintPrice}g`);
-    expect(step('shop-repaint').line).toContain(`${targetedRepaintPrice}g`);
+    expect(step('victory').line).toContain(`${winGold}{coin} for the fight`);
+    expect(step('victory').line).toContain(`every ${interestStep}{coin}`);
+    expect(step('victory').line).toContain(`I lent you ${loan}{coin}, so that's +${loanInterest}{coin}`);
+    expect(step('shop-services').line).toContain(`${healPrice}{coin}`);
+    expect(step('shop-repaint').line).toContain(`${spotlightRepaintPrice}{coin}`);
+    expect(step('shop-repaint').line).toContain(`${targetedRepaintPrice}{coin}`);
   });
 });
 
@@ -382,14 +382,14 @@ describe('no hand-typed numbers in what the guide says', () => {
 
   it('explains the win pay, the reward (paint included), and shop prices with the live values', () => {
     const N = TUTORIAL_NUMBERS;
-    expect(step('victory').line).toContain(`${N.leftoverGold} for each drop`);
-    expect(step('victory').line).toContain(`+${N.interestPerStep} for every ${N.interestStep} gold`);
-    expect(step('victory').line).toContain(`up to +${N.interestMax}`);
+    expect(step('victory').line).toContain(`${N.leftoverGold}{coin} for each drop`);
+    expect(step('victory').line).toContain(`+${N.interestPerStep}{coin} for every ${N.interestStep}{coin}`);
+    expect(step('victory').line).toContain(`up to +${N.interestMax}{coin}`);
     expect(step('reward').line).toContain(`+${N.rewardGold} gold`);
     expect(step('reward').line).toContain(`${N.rewardHeal} HP heal`);
     expect(step('reward').line).toMatch(/free paint/);
-    expect(step('shop-services').line).toContain(`${N.healAmount} HP for ${N.healPrice}g`);
-    expect(step('shop-services').line).toContain(`(${N.capPrice}g)`);
+    expect(step('shop-services').line).toContain(`${N.healAmount} HP for ${N.healPrice}{coin}`);
+    expect(step('shop-services').line).toContain(`(${N.capPrice}{coin})`);
     expect(step('shop-upgrades').line).toContain(`choose from ${N.draftChoices}`);
     expect(step('cast-thorn').line).toContain(`loses ${N.poisonDecay} stack`);
   });

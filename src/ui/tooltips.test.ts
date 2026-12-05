@@ -142,17 +142,17 @@ describe('interestTip', () => {
   const rule = { step: 5, max: 5 };
 
   it('says how to start earning interest below one step', () => {
-    expect(interestTip(4, rule)).toBe('No interest yet: hold 5g to earn +1g after your next win (+1g per 5g held, max +5g).');
+    expect(interestTip(4, rule)).toBe('No interest yet: hold 5{coin} to earn +1{coin} after your next win (+1{coin} per 5{coin} held, max +5{coin}).');
   });
 
   it('gives the interest now and the next tier', () => {
     expect(interestTip(18, rule)).toBe(
-      'Earning +3g interest after your next win (+1g per 5g held, max +5g). Hold 20g for +4g.',
+      'Earning +3{coin} interest after your next win (+1{coin} per 5{coin} held, max +5{coin}). Hold 20{coin} for +4{coin}.',
     );
   });
 
   it('says when interest is at the cap', () => {
-    expect(interestTip(25, rule)).toBe('Earning the max +5g interest after your next win (+1g per 5g held, max +5g).');
+    expect(interestTip(25, rule)).toBe('Earning the max +5{coin} interest after your next win (+1{coin} per 5{coin} held, max +5{coin}).');
     expect(interestTip(80, rule)).toBe(interestTip(25, rule));
   });
 });
@@ -185,14 +185,14 @@ describe('enemy heal texts', () => {
 describe('Bounty and Gold texts', () => {
   it('explains the gold a Bounty pays on defeat', () => {
     expect(bountyTip(2, 'Ink Blob', status)).toBe(
-      'Bounty (2): defeating Ink Blob awards +6g (3g per stack). Stacks add up and never fade.',
+      'Bounty (2): defeating Ink Blob awards +6{coin} (3{coin} per stack). Stacks add up and never fade.',
     );
   });
 
   it('describes the Gold effects', () => {
     expect(effectSentence({ type: 'gold', amount: 2 }, status)).toBe('Adds 2 gold to your purse right away');
     expect(effectSentence({ type: 'bounty', stacks: 1 }, status)).toBe(
-      'Puts 1 Bounty on the enemy (+3g per stack when it is defeated)',
+      'Puts 1 Bounty on the enemy (+3{coin} per stack when it is defeated)',
     );
   });
 });

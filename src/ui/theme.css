@@ -158,7 +158,8 @@ h3,
 }
 
 .choice-icon .coin-icon { vertical-align: middle; }
-.float .coin-icon { margin-right: 0.15em; }
+/* A coin inside a sentence (`coinText`), where the gold unit was: `+10🪙`. */
+.coin-inline { margin-left: 0.12em; }
 
 /* A price in gold (`GoldPrice`): the coin, then the amount, on shop buttons. */
 .gold-price {

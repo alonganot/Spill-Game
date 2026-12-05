@@ -5,6 +5,7 @@ import { TUTORIAL_GUIDE_ID } from '../data/tutorial';
 import { PixelSprite } from './PixelSprite';
 import { chooseDock, type Dock, type Targets } from './tutorial';
 import { useDesktop } from './useMediaQuery';
+import { coinText } from './CoinIcon';
 
 const GUIDE = enemySprite(TUTORIAL_GUIDE_ID);
 /** The guide is the tower's final boss, so it goes by that enemy's name. */
@@ -237,7 +238,7 @@ export function TutorialGuide({ line, nudge, nudgeKey, dock, finale = false, com
           {GUIDE_NAME()}{progress && <span className="tutorial-progress muted">{progress}</span>}
         </p>
         <p className="tutorial-line" aria-live="polite">
-          {nudge ?? line}
+          {coinText(nudge ?? line)}
         </p>
         {children && <div className="tutorial-actions">{children}</div>}
       </div>

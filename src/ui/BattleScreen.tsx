@@ -68,7 +68,7 @@ import type { RolledEvent } from './runSave';
 import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
-import { CoinIcon } from './CoinIcon';
+import { CoinIcon, coinText } from './CoinIcon';
 
 
 interface BattleScreenProps {
@@ -854,23 +854,23 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
     <dl className="gold-breakdown" aria-label={t('battle.goldEarned')}>
       <div className="gold-line">
         <dt>{t('battle.victoryGold')}</dt>
-        <dd>{t('gold.plus', { amount: reward.base })}</dd>
+        <dd>{coinText(t('gold.plus', { amount: reward.base }))}</dd>
       </div>
       {reward.leftover > 0 && (
         <div className="gold-line">
-          <dt>{t('battle.unusedPaint', { count: reward.leftover, per: reward.perColor })}</dt>
-          <dd>{t('gold.plus', { amount: reward.bonus })}</dd>
+          <dt>{coinText(t('battle.unusedPaint', { count: reward.leftover, per: reward.perColor }))}</dt>
+          <dd>{coinText(t('gold.plus', { amount: reward.bonus }))}</dd>
         </div>
       )}
       {reward.interest > 0 && (
         <div className="gold-line">
-          <dt>{t('battle.interest', { held: reward.held, interest: reward.interest })}</dt>
-          <dd>{t('gold.plus', { amount: reward.interest })}</dd>
+          <dt>{coinText(t('battle.interest', { held: reward.held, interest: reward.interest }))}</dt>
+          <dd>{coinText(t('gold.plus', { amount: reward.interest }))}</dd>
         </div>
       )}
       <div className="gold-line gold-total">
         <dt>{t('battle.total')}</dt>
-        <dd><CoinIcon /> {t('gold.plus', { amount: reward.total })}</dd>
+        <dd>{coinText(t('gold.plus', { amount: reward.total }))}</dd>
       </div>
     </dl>
   );

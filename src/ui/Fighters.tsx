@@ -3,7 +3,7 @@ import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
 import { spritePixel, type OverlayKind } from './overlayLayers';
-import { CoinIcon } from './CoinIcon';
+import { CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusOverlay } from './StatusOverlay';
 import type { Vitals } from './timeline';
@@ -42,8 +42,7 @@ function Floats({ floats }: { floats: readonly FloatText[] }) {
     <div className="floats" aria-hidden="true">
       {floats.map((f, i) => (
         <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms` }}>
-          {f.kind === 'gold' && <CoinIcon />}
-          {f.text}
+          {coinText(f.text)}
         </span>
       ))}
     </div>

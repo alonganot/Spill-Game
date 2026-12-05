@@ -14,7 +14,7 @@ Change a term here first, then in every message that uses it. English is the sou
 - **Colors are names, not adjectives.** Write them as standalone nouns (`Rojo`, `Красный`) and build sentences that need no agreement: es/pt "pintura de color {color}", ru "цвет «{color}»", not "pintura {color}".
 - **Russian: names stay in the nominative.** `{name}` can be any enemy, so never decline it. Build the sentence around it: "{name}: получает {amount} урона", "Яд наносит {amount} урона ({name})".
 - **Tone:** the guide (The Erasure) is a smug, theatrical villain who calls the player "painter". Keep the sneer, the short jabs, and the capitals for emphasis.
-- **Gold** is written as a short suffix after the number, like English `5g`: es/pt `5 o`, ru `5 з.`, zh `5金`.
+- **Gold amounts** are written with the `{coin}` mark where the unit goes, like English `+{amount}{coin}` or `{price}{coin} in shop`: the game draws the pixel coin there, and screen readers hear `gold.word`. Never write a gold unit (`g`, `o`, `з.`, `金`) after a number; keep `{coin}` in every message that has it (`catalogs.test.ts` checks the `{params}`, `{coin}` included). Where a sentence uses the word itself ("+20 gold", "Not enough gold"), translate the word.
 - **Keep the symbols** (`→ × ÷ · ✦ ⚗ 🛡`) and emoji as they are.
 
 ## Core terms

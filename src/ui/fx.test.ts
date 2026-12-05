@@ -144,10 +144,10 @@ describe('glowHex', () => {
 describe('Gold and Bounty effects', () => {
   it('floats spell gold on the player and a Bounty payout on the enemy that paid it', () => {
     const minted: BattleEvent = { type: 'goldGained', amount: 2, source: 'spell' };
-    expect(floatsFor(minted, 'player')).toEqual([{ text: '+2g', kind: 'gold' }]);
+    expect(floatsFor(minted, 'player')).toEqual([{ text: '+2{coin}', kind: 'gold' }]);
     expect(floatsFor(minted, 0)).toEqual([]);
     const paid: BattleEvent = { type: 'goldGained', amount: 6, source: 'bounty', enemy: 1 };
-    expect(floatsFor(paid, 1)).toEqual([{ text: '+6g', kind: 'gold' }]);
+    expect(floatsFor(paid, 1)).toEqual([{ text: '+6{coin}', kind: 'gold' }]);
     expect(floatsFor(paid, 'player')).toEqual([]);
     expect(stageFxFor(paid, 1)).toBe('gold');
     expect(stageFxFor(minted, 'player')).toBe('gold');

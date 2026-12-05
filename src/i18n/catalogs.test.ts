@@ -39,6 +39,12 @@ describe('the English catalog', () => {
     expect(missing).toEqual([]);
   });
 
+  it('writes a gold amount with the {coin} mark, never a "g" unit (the UI draws the coin)', () => {
+    const texts = Object.entries(english).flatMap(([key, m]) => (isPlural(m) ? PLURAL_CATEGORIES.flatMap((c) => (m[c] ? [[key, m[c]] as const] : [])) : [[key, m] as const]));
+    const withUnit = texts.filter(([, text]) => /(\d|\})g\b/.test(text)).map(([key]) => key);
+    expect(withUnit).toEqual([]);
+  });
+
   it('writes English plurals as one and other', () => {
     for (const [key, message] of Object.entries(english)) {
       if (isPlural(message)) expect(message.one !== undefined && message.other !== undefined, key).toBe(true);

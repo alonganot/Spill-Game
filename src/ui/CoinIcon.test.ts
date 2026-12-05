@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { COIN_ICON } from '../data/sprites';
-import { COIN_TEXT_SIZE, CoinIcon, GoldPrice } from './CoinIcon';
+import { COIN_TEXT_SIZE, CoinIcon, GoldPrice, coinText, spokenCoins } from './CoinIcon';
+import { t } from '../i18n';
 
 describe('CoinIcon', () => {
   it('draws the coin as an SVG pixel sprite, not a font glyph', () => {
@@ -29,4 +30,18 @@ describe('CoinIcon', () => {
     expect(html).not.toMatch(/\dg\b/);
   });
 
+  it('draws each {coin} in a message as the coin, heard as the word for gold', () => {
+    const text = t('tip.bounty', { stacks: 2, name: 'Ink Blob', total: 6, per: 3 });
+    const html = renderToStaticMarkup(createElement('p', null, coinText(text)));
+    expect(html).not.toContain('{coin}');
+    expect(html.match(/<svg/g)).toHaveLength(2);
+    expect(html).toContain('+6<span class="coin-icon coin-inline" aria-hidden="true">');
+    expect(html).toContain('<span class="sr-only"> gold</span>');
+    expect(spokenCoins(text)).toBe('Bounty (2): defeating Ink Blob awards +6 gold (3 gold per stack). Stacks add up and never fade.');
+  });
+
+  it('leaves text without a coin alone', () => {
+    expect(coinText('Sold')).toBe('Sold');
+    expect(spokenCoins('Sold')).toBe('Sold');
+  });
 });

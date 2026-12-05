@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { coinText } from './CoinIcon';
 
 /** Gap between the anchor and the bubble, and the bubble and the window edge. */
 const GAP_PX = 8;
@@ -77,12 +78,12 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       {children}
       {/* Always in the page for screen readers; the visible bubble is a copy. */}
       <span id={id} className="sr-only">
-        {text}
+        {coinText(text)}
       </span>
       {open &&
         createPortal(
           <span ref={bubbleRef} className="tip" aria-hidden="true">
-            {text}
+            {coinText(text)}
           </span>,
           document.body,
         )}
