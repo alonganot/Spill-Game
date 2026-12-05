@@ -15,6 +15,7 @@ import { useMeta } from './useMeta';
 import { pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
+import { CoinIcon } from './CoinIcon';
 
 /** Errors with their own message (`error.<id>` in the catalog); the rest get `error.fallback`. */
 const ERRORS_WITH_TEXT: readonly RunError[] = [
@@ -113,7 +114,7 @@ export function RunScreen({
           {/* In a fight, gold sits beside the player's HP instead. */}
           {outsideBattle && (
             <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-              <span aria-label={t('battle.runGold', { gold: run.gold })}>🪙 {formatNumber(run.gold)}</span>
+              <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
             </Tip>
           )}
         </span>

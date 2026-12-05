@@ -68,6 +68,7 @@ import type { RolledEvent } from './runSave';
 import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
+import { CoinIcon } from './CoinIcon';
 
 
 interface BattleScreenProps {
@@ -618,7 +619,7 @@ export function BattleScreen({
             </div>
             <span className="card-meta">
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
-                <span aria-label={t('battle.runGold', { gold: shownGold })}>🪙 {formatNumber(shownGold)}</span>
+                <span aria-label={t('battle.runGold', { gold: shownGold })}><CoinIcon /> {formatNumber(shownGold)}</span>
               </Tip>
               <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
             </span>
@@ -869,7 +870,7 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
       )}
       <div className="gold-line gold-total">
         <dt>{t('battle.total')}</dt>
-        <dd>🪙 {t('gold.plus', { amount: reward.total })}</dd>
+        <dd><CoinIcon /> {t('gold.plus', { amount: reward.total })}</dd>
       </div>
     </dl>
   );

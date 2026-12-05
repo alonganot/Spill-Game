@@ -7,6 +7,7 @@ import { PaintDrop } from './PaintDrop';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
+import { CoinIcon } from './CoinIcon';
 
 interface RewardScreenProps {
   run: RunState;
@@ -17,7 +18,7 @@ interface RewardScreenProps {
 function describe(option: RewardOption, run: RunState, config: RunConfig): { icon: ReactNode; title: string; detail: ReactNode } {
   switch (option.type) {
     case 'gold':
-      return { icon: '🪙', title: t('reward.gold', { amount: option.amount }), detail: t('reward.goldDetail') };
+      return { icon: <CoinIcon size={35} />, title: t('reward.gold', { amount: option.amount }), detail: t('reward.goldDetail') };
     case 'heal': {
       const healed = Math.min(option.amount, run.maxHp - run.hp);
       return {

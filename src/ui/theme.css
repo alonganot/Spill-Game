@@ -150,6 +150,16 @@ h3,
   color: var(--coin);
 }
 
+/* The pixel coin (`CoinIcon`) that stands for gold beside an amount; it sits on the text's baseline like a glyph. */
+.coin-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  line-height: 0;
+}
+
+.choice-icon .coin-icon { vertical-align: middle; }
+.float .coin-icon { margin-right: 0.15em; }
+
 /* ======================= Battle (DESIGN.md §5–6) ======================= */
 
 /* Phones keep the plain single column: the corner gems are a desktop frame. */

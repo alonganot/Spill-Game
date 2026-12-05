@@ -74,6 +74,13 @@ Presentation polish, outside the milestone order. UI-only (`src/ui/`, `src/data/
 - [x] **CSS** (`fx.css`): loops, flare, fade-out, heal burst, the Chill rim; the status and heal emoji puffs removed; reduced motion.
 - [x] Checked in the browser at 1280×768 and 375×812, with every status stacked on one enemy.
 
+### Fix: Coin Icon on Every Machine
+Bug, outside the milestone order: the gold coin showed as a thin white box in the installed Windows app on some PCs. It was the 🪙 emoji (Unicode 13), which older Windows emoji fonts lack. UI-only, no engine or text change, no save-format change; a new `src/` file makes it a **minor** release.
+- [x] **Coin sprite** (`COIN_ICON` in `sprites.ts`, checked by `sprites.test.ts`) and `CoinIcon.tsx`, used in the top bar (run and tutorial), the player card, the Victory total, the gold reward card, Vault die prices, gold floats, and the Gold spell puff (`Fighters.tsx`, `fx.css`; reduced motion kept).
+- [x] **Tests:** `CoinIcon.test.ts` (an SVG, whole-pixel scale), `fx.test.ts` (gold floats carry no emoji), `scripts/coin-glyph.test.ts` (no 🪙 left in `src/ui/` or the catalogs).
+- [x] **Docs:** `DESIGN.md` §2.4, §7, §8.
+- [x] Checked in the browser: Vault, tutorial and run top bars, the player card, the Victory total, the reward card, and a gold float.
+
 ### Milestone 14: Repaint Rework
 What was wrong: the old Repaint (Reward free repaint, Shop repaint at 20g +10g each, any face to any unlocked base color) was **fiddly** (an inline die → face → color editor) and **weak / rarely worth it** (one face out of 6+ for a steep price).
 

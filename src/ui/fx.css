@@ -60,7 +60,8 @@
   to { transform: translate(-50%, -22px) scale(1.2); opacity: 0; }
 }
 
-/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse and gold also send their icon up;
+/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse and gold also send their icon up (gold's is the
+   pixel coin, `.fx-puff`, an element in Fighters.tsx);
    the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
 .fighter.fx-heal,
 .fighter.fx-cleanse,
@@ -82,7 +83,7 @@
 .fighter.fx-gold { --aura: var(--paint-gold); }
 
 .fighter.fx-cleanse::after,
-.fighter.fx-gold::after {
+.fighter .fx-puff {
   position: absolute;
   left: 50%;
   top: 20%;
@@ -91,7 +92,6 @@
 }
 
 .fighter.fx-cleanse::after { content: '✨'; }
-.fighter.fx-gold::after { content: '🪙'; }
 
 @keyframes aura {
   0% { filter: drop-shadow(0 0 0 var(--aura)); }
@@ -408,6 +408,7 @@
   .defeated,
   .fighter,
   .fighter::after,
+  .fighter .fx-puff,
   .float,
   .projectile.flying,
   .chip.chip-splash {

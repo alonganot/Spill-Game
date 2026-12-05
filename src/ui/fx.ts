@@ -87,7 +87,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   // Gold from a spell rises off the player; a Bounty's payout rises off the enemy that paid it.
   if (event.type === 'goldGained') {
     const from: Who = event.source === 'bounty' ? (event.enemy ?? 0) : 'player';
-    return from === who ? [{ text: `🪙${t('gold.plus', { amount: event.amount })}`, kind: 'gold' }] : [];
+    return from === who ? [{ text: t('gold.plus', { amount: event.amount }), kind: 'gold' }] : [];
   }
   if (event.type === 'healed' && aimsAt(event, who)) return [{ text: `+${event.amount}`, kind: 'heal' }];
   if (event.type === 'cleansed' && who === 'player') {
