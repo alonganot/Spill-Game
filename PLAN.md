@@ -74,6 +74,16 @@ Presentation polish, outside the milestone order. UI-only (`src/ui/`, `src/data/
 - [x] **CSS** (`fx.css`): loops, flare, fade-out, heal burst, the Chill rim; the status and heal emoji puffs removed; reduced motion.
 - [x] Checked in the browser at 1280×768 and 375×812, with every status stacked on one enemy.
 
+### Fix: Coin Icon on Every Machine
+Bug, outside the milestone order: the gold coin showed as a thin white box in the installed Windows app on some PCs. It was the 🪙 emoji (Unicode 13), which older Windows emoji fonts lack. UI-only, no engine or text change, no save-format change; a new `src/` file makes it a **minor** release.
+- [x] **Coin sprite** (`COIN_ICON` in `sprites.ts`, checked by `sprites.test.ts`) and `CoinIcon.tsx`, used in the top bar (run and tutorial), the player card, the Victory total, the gold reward card, Vault die prices, gold floats, and the Gold spell puff (`Fighters.tsx`, `fx.css`; reduced motion kept).
+- [x] **Shop prices** show the coin and the number instead of "Ng" (`GoldPrice` in `CoinIcon.tsx`, on every Buy button and the Repaint/Replace/Upgrade confirm buttons). `gold.amount` became `gold.price` ("N gold", screen readers only) and the three confirm-button keys lost their gold suffix, in all five catalogs; `npm run font:subset` changed nothing.
+- [x] **No "g" anywhere:** every gold amount in text uses the `{coin}` mark instead of a unit (17 keys plus the tutorial's Victory line, in all five catalogs), drawn by `coinText()` in tooltips, the battle log, the Victory lines, spell effects, floats, the Vault price, and the tutorial guide; `gold.word` is what screen readers hear. `docs/i18n-glossary.md` tells translators.
+  - *The es, pt-BR, ru, and zh-Hans changes are drafts waiting for your review:* the new `gold.word` and `gold.price`, the Repaint/Replace/Upgrade buttons, the 17 gold keys and `tutorial.victory.line` rewritten with `{coin}`, and ru `reward.gold` / `vault.shopPriceLabel` ("з." → "золота").
+- [x] **Tests:** `CoinIcon.test.ts` (an SVG, whole-pixel scale, `GoldPrice`, `coinText`), `catalogs.test.ts` (no old gold unit, `g`/`o`/`з.`/`金`, in any language), `fx.test.ts` (gold floats carry no emoji), `scripts/coin-glyph.test.ts` (no 🪙 left in `src/ui/` or the catalogs).
+- [x] **Docs:** `DESIGN.md` §2.4, §7, §8.
+- [x] Checked in the browser: the interest tooltip, the Victory lines, the Vault price, the shop's Buy buttons and the Targeted Repaint dialog, Vault, tutorial and run top bars, the player card, the Victory total, the reward card, and a gold float.
+
 ### Milestone 14: Repaint Rework
 What was wrong: the old Repaint (Reward free repaint, Shop repaint at 20g +10g each, any face to any unlocked base color) was **fiddly** (an inline die → face → color editor) and **weak / rarely worth it** (one face out of 6+ for a steep price).
 

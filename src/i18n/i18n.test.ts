@@ -20,8 +20,8 @@ describe('t', () => {
   });
 
   it('picks plural forms by count', () => {
-    expect(t('battle.unusedPaint', { count: 1, per: 2 })).toBe('Unused paint (1 drop × 2g)');
-    expect(t('battle.unusedPaint', { count: 3, per: 2 })).toBe('Unused paint (3 drops × 2g)');
+    expect(t('battle.unusedPaint', { count: 1, per: 2 })).toBe('Unused paint (1 drop × 2{coin})');
+    expect(t('battle.unusedPaint', { count: 3, per: 2 })).toBe('Unused paint (3 drops × 2{coin})');
   });
 
   it('shows a missing id key as the key itself', () => {

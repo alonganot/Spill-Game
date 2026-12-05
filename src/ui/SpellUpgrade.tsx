@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { costText, shownEffects } from './format';
 import { spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { coinText } from './CoinIcon';
 
 /** A spell's name; a `+` spell shows its `+` as a shimmering badge (DESIGN.md §6.6). */
 export function SpellName({ attack, className = 'attack-name' }: { attack: AttackDefinition; className?: string }) {
@@ -36,7 +37,7 @@ export function EffectLine({
       {shown.map(({ text, changed }, i) => (
         <span key={i}>
           {i > 0 && ' · '}
-          <span className={changed ? 'stat-up' : undefined}>{text}</span>
+          <span className={changed ? 'stat-up' : undefined}>{coinText(text)}</span>
         </span>
       ))}
     </span>

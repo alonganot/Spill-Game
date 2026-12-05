@@ -24,6 +24,23 @@ const TRANSLATIONS: Record<Exclude<Locale, 'en'>, Readonly<Record<string, Messag
 
 const english: Readonly<Record<string, Message>> = en;
 
+/** Each language's old gold unit after an amount (`5g`, `5 o`, `5 з.`, `5金`): `{coin}` replaces it. */
+const GOLD_UNIT: Record<Locale, RegExp> = {
+  en: /(\d|\})g\b/,
+  es: /(\d|\}) o\b/,
+  'pt-BR': /(\d|\}) o\b/,
+  ru: /(\d|\}) з\./,
+  'zh-Hans': /(\d|\})金(?!币)/,
+};
+
+/** The keys of `catalog` with a gold unit after an amount, in any plural form. */
+function keysWithGoldUnit(locale: Locale, catalog: Readonly<Record<string, Message>>): string[] {
+  const texts = (m: Message): string[] => (isPlural(m) ? PLURAL_CATEGORIES.flatMap((c) => m[c] ?? []) : [m]);
+  return Object.entries(catalog)
+    .filter(([, m]) => texts(m).some((text) => GOLD_UNIT[locale].test(text)))
+    .map(([key]) => key);
+}
+
 describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
@@ -37,6 +54,10 @@ describe('the English catalog', () => {
     ];
     const missing = keys.filter((key) => !(key in english));
     expect(missing).toEqual([]);
+  });
+
+  it('writes a gold amount with the {coin} mark, never a "g" unit (the UI draws the coin)', () => {
+    expect(keysWithGoldUnit('en', english)).toEqual([]);
   });
 
   it('writes English plurals as one and other', () => {
@@ -70,6 +91,10 @@ describe.each(Object.entries(TRANSLATIONS))('the %s catalog', (locale, catalog) 
         if (!needed.includes(category)) expect(message[category], `${key}: unused ${category}`).toBeUndefined();
       }
     }
+  });
+
+  it('writes a gold amount with the {coin} mark, never its old gold unit', () => {
+    expect(keysWithGoldUnit(locale as Locale, catalog)).toEqual([]);
   });
 
   it('leaves no message empty', () => {

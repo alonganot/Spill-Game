@@ -3,6 +3,7 @@ import { ENEMIES } from './enemies';
 import { CHARACTER_ORDER } from './characters';
 import {
   CAULDRON_SPRITE,
+  COIN_ICON,
   ENEMY_SPRITES,
   FLASK_SPRITE,
   enemySprite,
@@ -30,6 +31,7 @@ const sheets: [string, SpriteSheet][] = [
   ]),
   ['medal:socket', { palette: MEDAL_SOCKET_PALETTE, frames: { socket: MEDAL_SPRITE.frames.socket } }],
   ['medal', MEDAL_SPRITE],
+  ['coin', COIN_ICON],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
 ];
 

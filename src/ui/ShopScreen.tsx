@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   capUpgradePrice,
   targetedRepaintPrice,
@@ -10,7 +10,9 @@ import {
   type RunState,
 } from '../engine';
 import { t } from '../i18n';
+import { GoldPrice } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
+import { tRich } from './rich';
 import { colorName, dieName, spellName } from './names';
 import { DieFaces } from './DieFaces';
 import { PaintDrop } from './PaintDrop';
@@ -84,7 +86,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                   <DieFaces die={offer.die} />
                 </span>
                 <BuyButton
-                  label={offer.sold ? t('shop.sold') : t('gold.amount', { amount: offer.price })}
+                  label={offer.sold ? t('shop.sold') : <GoldPrice amount={offer.price} />}
                   reason={reason}
                   note={reason === null && slotsFull ? t('shop.swapDie') : undefined}
                   onClick={() => (slotsFull ? setSwapping(i) : onAction({ type: 'buyDie', offerIndex: i }))}
@@ -102,7 +104,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               <span className="muted small">{t('shop.hp', { hp: run.hp, max: run.maxHp })}</span>
             </span>
             <BuyButton
-              label={t('gold.amount', { amount: healPrice })}
+              label={<GoldPrice amount={healPrice} />}
               reason={fullHp ? t('shop.fullHp') : priceReason(false, healPrice)}
               onClick={() => onAction({ type: 'buyHeal' })}
             />
@@ -113,7 +115,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               <span className="muted small">{t('shop.slots', { slots: run.diceCap, max: config.maxDiceCap })}</span>
             </span>
             <BuyButton
-              label={capMaxed ? t('shop.max') : t('gold.amount', { amount: cap })}
+              label={capMaxed ? t('shop.max') : <GoldPrice amount={cap} />}
               reason={capMaxed ? t('shop.max') : priceReason(false, cap)}
               onClick={() => onAction({ type: 'buyCapUpgrade' })}
             />
@@ -135,7 +137,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                 </span>
               </span>
               <BuyButton
-                label={spotlightRepaintSold ? t('shop.sold') : t('gold.amount', { amount: spotlightRepaintPrice })}
+                label={spotlightRepaintSold ? t('shop.sold') : <GoldPrice amount={spotlightRepaintPrice} />}
                 reason={
                   !spotlightRepaintSold && !canPaintSomewhere(run.dice, spotlightColor)
                     ? t('repaint.everyFace', { color: colorName(spotlightColor) })
@@ -151,7 +153,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               <span className="muted small">{t('shop.targetedRepaintNote')}</span>
             </span>
             <BuyButton
-              label={t('gold.amount', { amount: targetedRepaint })}
+              label={<GoldPrice amount={targetedRepaint} />}
               reason={priceReason(false, targetedRepaint)}
               onClick={() => setRepainting('targeted')}
             />
@@ -183,7 +185,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                     <UpgradePreview attack={spotlight} />
                   </span>
                   <BuyButton
-                    label={spotlightSold ? t('shop.sold') : t('gold.amount', { amount: spotlightPrice })}
+                    label={spotlightSold ? t('shop.sold') : <GoldPrice amount={spotlightPrice} />}
                     reason={priceReason(spotlightSold, spotlightPrice)}
                     onClick={() => onAction({ type: 'buySpotlightUpgrade' })}
                   />
@@ -195,7 +197,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                   <span className="muted small">{t('shop.draftNote', { count: config.economy.shop.draftChoices })}</span>
                 </span>
                 <BuyButton
-                  label={draftSold ? t('shop.sold') : t('gold.amount', { amount: draftPrice })}
+                  label={draftSold ? t('shop.sold') : <GoldPrice amount={draftPrice} />}
                   reason={priceReason(draftSold, draftPrice)}
                   onClick={() => onAction({ type: 'buyDraftUpgrade' })}
                 />
@@ -206,7 +208,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                   <span className="muted small">{t('shop.targetedNote')}</span>
                 </span>
                 <BuyButton
-                  label={targetedSold ? t('shop.sold') : t('gold.amount', { amount: targetedPrice })}
+                  label={targetedSold ? t('shop.sold') : <GoldPrice amount={targetedPrice} />}
                   reason={priceReason(targetedSold, targetedPrice)}
                   onClick={() => setTargeting(true)}
                 />
@@ -220,7 +222,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <ConfirmDialog
           title={t('shop.swapTitle', { name: dieName(swapOffer.die) })}
           body={t('shop.swapBody')}
-          confirmLabel={t('shop.replaceButton', { price: swapOffer.price })}
+          confirmLabel={tRich('shop.replaceButton', { price: <GoldPrice amount={swapOffer.price} /> })}
           confirmDisabled={replaced === null}
           onConfirm={() => {
             if (swapping === null || replaced === null) return;
@@ -257,7 +259,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           title={t('shop.spotlightRepaint')}
           dice={run.dice}
           paint={{ given: spotlightColor }}
-          confirmLabel={t('shop.repaintButton', { price: spotlightRepaintPrice })}
+          confirmLabel={tRich('shop.repaintButton', { price: <GoldPrice amount={spotlightRepaintPrice} /> })}
           onConfirm={({ dieIndex, faceIndex }) => {
             onAction({ type: 'buySpotlightRepaint', face: { dieIndex, faceIndex } });
             setRepainting(null);
@@ -271,7 +273,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
           title={t('shop.targetedRepaint')}
           dice={run.dice}
           paint={{ choices: config.repaintColors }}
-          confirmLabel={t('shop.repaintButton', { price: targetedRepaint })}
+          confirmLabel={tRich('shop.repaintButton', { price: <GoldPrice amount={targetedRepaint} /> })}
           onConfirm={(target) => {
             onAction({ type: 'buyTargetedRepaint', target });
             setRepainting(null);
@@ -301,7 +303,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <ConfirmDialog
           title={t('shop.targeted')}
           body={t('shop.targetedBody')}
-          confirmLabel={t('shop.upgradeButton', { price: targetedPrice })}
+          confirmLabel={tRich('shop.upgradeButton', { price: <GoldPrice amount={targetedPrice} /> })}
           confirmDisabled={targeted === null}
           onConfirm={() => {
             if (targeted === null) return;
@@ -369,7 +371,8 @@ function BuyButton({
   note,
   onClick,
 }: {
-  label: string;
+  /** The price (`GoldPrice`), or a word when there's none ("Sold", "Max"). */
+  label: ReactNode;
   reason: string | null;
   note?: string;
   onClick: () => void;

@@ -43,6 +43,7 @@ import { TutorialGuide, TutorialSpotlight, useDock } from './TutorialGuide';
 import './battle.css';
 import './run.css';
 import './tutorial.css';
+import { CoinIcon } from './CoinIcon';
 
 /** How long the guide's retort to an off-script move stays before its instruction comes back. */
 const NUDGE_MS = 2600;
@@ -264,7 +265,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             )}
             {outsideBattle && (
               <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-                <span aria-label={t('battle.runGold', { gold: run.gold })}>🪙 {formatNumber(run.gold)}</span>
+                <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
               </Tip>
             )}
           </span>

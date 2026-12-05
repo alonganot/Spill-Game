@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../i18n';
+import { coinText } from './CoinIcon';
 
 /**
  * A "Battle log" button that opens the fight's history over the screen, so the
@@ -68,14 +69,14 @@ export function BattleLog({ lines }: { lines: readonly string[] }) {
       </button>
       {/* Always rendered, so screen readers hear each new line even while the panel is closed. */}
       <div className="sr-only" aria-live="polite">
-        {lines.length > 0 && <p key={lines.length}>{lines.at(-1)}</p>}
+        {lines.length > 0 && <p key={lines.length}>{coinText(lines.at(-1)!)}</p>}
       </div>
       {open && (
         <div className="log-panel" id={panelId} ref={listRef} role="region" aria-label={t('battleLog.title')}>
           {lines.length === 0 ? (
             <p className="muted">{t('battleLog.empty')}</p>
           ) : (
-            lines.map((line, i) => <p key={i}>{line}</p>)
+            lines.map((line, i) => <p key={i}>{coinText(line)}</p>)
           )}
         </div>
       )}

@@ -3,6 +3,7 @@ import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
 import { spritePixel, type OverlayKind } from './overlayLayers';
+import { CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusOverlay } from './StatusOverlay';
 import type { Vitals } from './timeline';
@@ -41,7 +42,7 @@ function Floats({ floats }: { floats: readonly FloatText[] }) {
     <div className="floats" aria-hidden="true">
       {floats.map((f, i) => (
         <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms` }}>
-          {f.text}
+          {coinText(f.text)}
         </span>
       ))}
     </div>
@@ -72,6 +73,7 @@ export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: Spri
         <div className={`ov-host ${defeated ? 'defeated' : 'bob'}`} style={fighterPx(size)}>
           <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
             <PixelSprite sprite={sprite} frame={blinking && !defeated ? 'blink' : 'idle'} size={size} label={name} />
+            {fx === 'gold' && <CoinIcon className="fx-puff" />}
           </div>
           {(!defeated || fx) && (
             <StatusOverlay vitals={vitals} fx={fx} who={index} beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
@@ -109,6 +111,7 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
       <div className={`ov-host ${defeated ? 'defeated' : 'bob bob-slow'}`} style={fighterPx(size)}>
         <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
+          {fx === 'gold' && <CoinIcon className="fx-puff" />}
         </div>
         {(!defeated || fx) && (
           <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />

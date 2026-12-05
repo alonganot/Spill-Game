@@ -13,6 +13,7 @@ import { canBuyCharacter, canBuyDie, isDieUnlocked, isUnlocked, type MetaSave } 
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 import { useDesktop } from './useMediaQuery';
+import { coinText } from './CoinIcon';
 
 interface VaultScreenProps {
   meta: MetaSave;
@@ -278,7 +279,7 @@ function VaultDieCard({ def, unlocked, buyable, affordable, onUnlock }: VaultDie
         <div className="character-name-row">
           <h5 className="character-name">{t('vault.dieName', { name: dieName(die) })}</h5>
           <span className="vault-die-price" aria-label={t('vault.shopPriceLabel', { price: def.price })}>
-            🪙 {t('vault.shopPrice', { price: def.price })}
+            {coinText(t('vault.shopPrice', { price: def.price }))}
           </span>
         </div>
         <Tip text={dieTip(dieName(die), die.faces)} focusable>
