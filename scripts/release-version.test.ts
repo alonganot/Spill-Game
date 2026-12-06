@@ -27,6 +27,12 @@ describe('decideBump', () => {
     expect(decide([file('src/engine/run.test.ts', 600, 'A')])).toMatchObject({ release: false });
   });
 
+  it('ignores Markdown files, even under src/ or electron/', () => {
+    expect(decide([file('src/engine/CLAUDE.md', 80, 'A'), file('electron/CLAUDE.md', 40, 'A')])).toMatchObject({ release: false });
+    // A new CLAUDE.md beside a small code change doesn't make it a minor release.
+    expect(decide([file('src/ui/CLAUDE.md', 500, 'A'), file('src/ui/battle.css', 8)])).toMatchObject({ release: true, bump: 'patch' });
+  });
+
   it('lets commit markers decide, the biggest one winning', () => {
     expect(decide([file('src/engine/battle.ts', 2000, 'A')], ['Huge but safe [patch]'])).toMatchObject({ bump: 'patch' });
     expect(decide([file('src/ui/a.ts')], ['[minor] one', '[major] two'])).toMatchObject({ bump: 'major' });

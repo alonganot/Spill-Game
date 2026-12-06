@@ -7,7 +7,8 @@
 // Rules, first match wins:
 //   1. A marker in a commit message forces it: [skip release], [major], [minor], [patch]
 //      (the biggest marker wins if there are several).
-//   2. No game files changed (only docs, CI, editor config): no release.
+//   2. No game files changed (only docs, CI, editor config, tests, or Markdown
+//      anywhere, src/**/CLAUDE.md included): no release.
 //   3. major: the run save format changed (SAVE_KEY in src/ui/runSave.ts), because
 //      saved runs from older versions can't be continued, or a commit says BREAKING CHANGE.
 //   4. minor: a new feature-sized change: new source files under src/ or electron/,
@@ -25,11 +26,13 @@ export const MINOR_LINES = 400;
 const GAME_PATHS = [/^src\//, /^electron\//, /^public\//, /^index\.html$/, /^vite\.config\.ts$/, /^package(-lock)?\.json$/];
 /** Test files change no shipped behavior on their own. */
 const TEST_FILE = /\.(test|sim\.test)\.tsx?$/;
+/** Markdown (folder CLAUDE.md files, READMEs) is never shipped, even under src/. */
+const DOC_FILE = /\.md$/i;
 
 const LEVELS = ['patch', 'minor', 'major'];
 
 export function isGameFile(path) {
-  return GAME_PATHS.some((re) => re.test(path)) && !TEST_FILE.test(path);
+  return GAME_PATHS.some((re) => re.test(path)) && !TEST_FILE.test(path) && !DOC_FILE.test(path);
 }
 
 /**
