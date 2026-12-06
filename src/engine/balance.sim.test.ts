@@ -10,7 +10,18 @@ import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
 import type { AchievementId, RunConfig } from './types';
 
-const SEEDS = 200;
+/**
+ * Seeded runs per check: 200 by default. `SPILL_BALANCE_SEEDS=50 npm run test:balance` gives a
+ * quicker, noisier read; confirm a borderline result at 200 before tuning on it.
+ */
+const SEEDS = balanceSeeds(import.meta.env.SPILL_BALANCE_SEEDS);
+
+function balanceSeeds(raw: unknown): number {
+  if (raw === undefined || raw === '') return 200;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`SPILL_BALANCE_SEEDS must be a positive integer, got "${String(raw)}"`);
+  return n;
+}
 
 interface Outcome {
   won: boolean;
@@ -94,7 +105,7 @@ describe('Floors (greedy bot as the Apprentice)', () => {
   it.each([false, true])('win rates fall Floor by Floor (vault dice %s)', (vault) => {
     const rates = FLOOR_ORDER.map((floor) => winRate(realConfig('apprentice', floor, vault)));
     console.log(`Floors (Apprentice${vault ? ', vault dice' : ''}): ${rates.map((r, i) => `F${i + 1} ${(r * 100).toFixed(1)}%`).join(', ')}`);
-    // 200 seeds are noisy, so a Floor may match the one below within a few points.
+    // Seeded runs are noisy (fewer than 200 even more so), so a Floor may match the one below within a few points.
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.03);
     expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);
   }, 120_000);
