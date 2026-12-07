@@ -2,7 +2,12 @@
 
 export type BaseColor = 'red' | 'blue' | 'green' | 'white' | 'black' | 'gold';
 export type SecondaryColor = 'purple' | 'cyan' | 'orange' | 'pink' | 'grey' | 'crimson' | 'blight' | 'frost';
-export type Color = BaseColor | SecondaryColor;
+/**
+ * Paint an enemy forces onto a die face (Issue #36): it rolls into the pool like any drop but can't be
+ * mixed or spent, and no repaint draws it. Never a base or secondary color.
+ */
+export type HazardColor = 'dirty';
+export type Color = BaseColor | SecondaryColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;
@@ -78,7 +83,9 @@ export type EnemyIntent =
    * (`all`, itself included), or the living enemy with the lowest HP that is missing some (`lowest`,
    * itself included). Skipped at the start of a turn when no one it would heal is hurt (RULES.md §3).
    */
-  | { type: 'heal'; amount: number; target?: HealTarget };
+  | { type: 'heal'; amount: number; target?: HealTarget }
+  /** Turns one random non-Dirty face of the player's dice Dirty, for the rest of the run (RULES.md §3). */
+  | { type: 'stain' };
 
 /** Who an enemy's heal intent restores. */
 export type HealTarget = 'self' | 'all' | 'lowest';
@@ -203,6 +210,10 @@ export type BattleEvent =
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
   /** Enemy `enemy` is Silenced and skips this intent. `noImmunity`: it gains no Silence Immunity. */
   | { type: 'enemySkipped'; enemy: number; intent: EnemyIntent; noImmunity?: true }
+  /** Enemy `enemy`'s Stain turned face `face` of die `die` (until now `from`) Dirty. */
+  | { type: 'stained'; enemy: number; die: number; face: number; from: Color }
+  /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
+  | { type: 'stainFizzled'; enemy: number }
   | { type: 'victory' }
   | { type: 'defeat' };
 

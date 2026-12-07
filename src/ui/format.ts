@@ -82,6 +82,8 @@ export function describeIntent(intent: EnemyIntent): string {
       return t('intent.poison', { stacks: intent.stacks });
     case 'burn':
       return t('intent.burn');
+    case 'stain':
+      return t('intent.stain');
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':
@@ -190,11 +192,15 @@ export function formatEvent(
     case 'enemySkipped':
       return t('log.enemySkipped', { name: name(event.enemy), intent: describeIntent(event.intent) });
     case 'enemyIntent':
-      // Block and Heal already name who gained it. Attacks only need the attacker named when there are several enemies.
-      if (event.intent.type === 'block' || event.intent.type === 'heal') return null;
+      // Block, Heal, and Stain already name who did it. Attacks only need the attacker named when there are several enemies.
+      if (event.intent.type === 'block' || event.intent.type === 'heal' || event.intent.type === 'stain') return null;
       return event.intent.type !== 'attack' || config.enemies.length > 1
         ? t('log.enemyIntent', { name: name(event.enemy), intent: describeIntent(event.intent) })
         : null;
+    case 'stained':
+      return t('log.stained', { name: name(event.enemy), color: colorName(event.from) });
+    case 'stainFizzled':
+      return t('log.stainFizzled', { name: name(event.enemy) });
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':
@@ -278,6 +284,8 @@ function intentText(intent: EnemyIntent, name: string, status: StatusConfig): st
       return t('tip.intentPoison', { name, stacks: intent.stacks, decay: status.poisonDecay });
     case 'burn':
       return t('tip.intentBurn', { name, damage: status.burnDamage });
+    case 'stain':
+      return t('tip.intentStain', { name });
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':

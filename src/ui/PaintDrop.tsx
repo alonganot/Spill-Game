@@ -1,6 +1,6 @@
 import type { Color } from '../engine';
 import type { SpriteSheet } from '../data/sprites';
-import { BLACK_RIM, COLOR_HEX } from './fx';
+import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK } from './fx';
 import { PixelSprite } from './PixelSprite';
 
 // A 12×12 drop of paint: dark outline, a highlight down its left side, and
@@ -21,6 +21,27 @@ export const DROP_ROWS = [
   '...kkkkkk...',
 ];
 
+// Dirty paint (Issue #36): the same drop, flecked with tar specks (x) so it reads as grime, not a paint.
+export const DIRTY_DROP_ROWS = [
+  '.....kk.....',
+  '....kcck....',
+  '...kchxck...',
+  '...khccck...',
+  '..khccxcck..',
+  '..khxcccck..',
+  '.khccccxcck.',
+  '.khcxccccck.',
+  '.kcccccxcdk.',
+  '.kcxccccddk.',
+  '..kccxcddk..',
+  '...kkkkkk...',
+];
+
+/** The drop's pixel rows for a color: Dirty gets its specks. */
+export function dropRows(color: Color): readonly string[] {
+  return color === 'dirty' ? DIRTY_DROP_ROWS : DROP_ROWS;
+}
+
 /** Mixes a #rrggbb color toward white (amount > 0) or black (amount < 0). */
 function shade(hex: string, amount: number): string {
   const target = amount > 0 ? 255 : 0;
@@ -37,18 +58,20 @@ function shade(hex: string, amount: number): string {
 /** Gold paint's shine (`--paint-gold-shine`). */
 const GOLD_SHINE = '#fff1a8';
 
-/** The drop's colors: outline (k), paint (c), highlight (h), and shade (d). Shared with the dice faces. */
-export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd', string> {
+/** The drop's colors: outline (k), paint (c), highlight (h), shade (d), and Dirty's specks (x). Shared with the dice faces. */
+export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd' | 'x', string> {
   const base = COLOR_HEX[color];
   // Black paint gets a light rim (and a stronger highlight) so it reads on the dark background.
-  if (color === 'black') return { k: BLACK_RIM, c: base, h: shade(base, 0.35), d: '#120e1a' };
+  if (color === 'black') return { k: BLACK_RIM, c: base, h: shade(base, 0.35), d: '#120e1a', x: base };
+  // Dirty paint is murky tar: a light mud rim (like Black's) so it reads on the dark UI, a dull sheen, and tar specks.
+  if (color === 'dirty') return { k: DIRTY_RIM, c: base, h: shade(base, 0.25), d: shade(base, -0.4), x: DIRTY_SPECK };
   // Gold paint is metallic: a near-white shine and a deep bronze shade, so it reads apart from Orange.
-  if (color === 'gold') return { k: '#14121a', c: base, h: GOLD_SHINE, d: shade(base, -0.45) };
-  return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.3) };
+  if (color === 'gold') return { k: '#14121a', c: base, h: GOLD_SHINE, d: shade(base, -0.45), x: base };
+  return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.3), x: base };
 }
 
 function dropSheet(color: Color): SpriteSheet<'drop'> {
-  return { palette: dropPalette(color), frames: { drop: DROP_ROWS } };
+  return { palette: dropPalette(color), frames: { drop: dropRows(color) } };
 }
 
 // Built once so the memoized sprite sees a stable sheet per color.
@@ -67,6 +90,7 @@ const DROP_SHEETS: Record<Color, SpriteSheet<'drop'>> = {
   crimson: dropSheet('crimson'),
   blight: dropSheet('blight'),
   frost: dropSheet('frost'),
+  dirty: dropSheet('dirty'),
 };
 
 /** A pixel paint drop in a color. `size` is the largest side in CSS px (12px art, whole-pixel scaling). */

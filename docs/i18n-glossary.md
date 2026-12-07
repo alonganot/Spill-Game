@@ -46,6 +46,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Block | Bloqueo | Bloqueio | Защита | 格挡 |
 | Poison | Veneno | Veneno | Яд | 中毒 |
 | Burn | Quemadura | Queimadura | Ожог | 灼烧 |
+| Dirty (paint, Issue #36; the color name, masculine like the other colors) | Sucio | Sujo | Грязный | 污 |
+| Stain (enemy intent: stains a die face Dirty) | Mancha | Mancha | Пятно | 污染 |
 | Curse / Cursed | Maldición / Maldito | Maldição / Amaldiçoado | Проклятие / Проклят | 诅咒 / 被诅咒 |
 | Silence / Silenced | Silencio / Silenciado | Silêncio / Silenciado | Безмолвие / Безмолвен | 沉默 / 被沉默 |
 | Immune (to Silence) | Inmune | Imune | Невосприимчив | 免疫 |

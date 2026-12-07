@@ -27,6 +27,7 @@ export const ptBR: Catalog = {
   'color.crimson': 'Carmesim',
   'color.blight': 'Praga',
   'color.frost': 'Geada',
+  'color.dirty': 'Sujo',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -201,6 +202,7 @@ export const ptBR: Catalog = {
   'intent.block': 'Bloqueio {amount}',
   'intent.poison': 'Veneno {stacks}',
   'intent.burn': 'Queimadura',
+  'intent.stain': 'Mancha',
   'intent.healSelf': 'Cura {amount}',
   'intent.healAll': 'Cura todos {amount}',
   'intent.healLowest': 'Cura o mais fraco {amount}',
@@ -244,6 +246,8 @@ export const ptBR: Catalog = {
   'log.cleansedNothing': 'Você não purifica nada',
   'log.silenceResisted': '{name} resiste ao Silêncio',
   'log.enemySkipped': '{name} está silenciado e pula {intent}',
+  'log.stained': '{name} mancha de Sujo uma face {color}',
+  'log.stainFizzled': '{name} não encontra nenhuma face limpa para manchar',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Todos os inimigos foram derrotados!',
   'log.victoryOne': '{name} foi derrotado!',
@@ -283,6 +287,7 @@ export const ptBR: Catalog = {
   'tip.intentBlock': 'Quando você encerrar o turno, {name} ganha {amount} de Bloqueio, que dura todo o seu próximo turno.',
   'tip.intentPoison': 'Quando você encerrar o turno, {name} envenena você com {stacks}: dano igual aos acúmulos no fim de cada turno, caindo {decay} por vez. Ignora Bloqueio.',
   'tip.intentBurn': 'Quando você encerrar o turno, {name} põe fogo em você (+1 de Queimadura): {damage} de dano por acúmulo no fim do seu próximo turno. Ignora Bloqueio.',
+  'tip.intentStain': 'Quando você encerrar o turno, {name} mancha de Sujo uma face aleatória dos seus dados pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte a face para limpá-la.',
   'tip.intentHealSelf': 'Quando você encerrar o turno, {name} cura a si mesmo em {amount}, até os PV máximos.',
   'tip.intentHealAll': 'Quando você encerrar o turno, {name} cura cada inimigo ferido (inclusive a si mesmo) em {amount}, até os PV máximos deles.',
   'tip.intentHealLowest': 'Quando você encerrar o turno, {name} cura o inimigo ferido com menos PV (talvez ele mesmo) em {amount}, até os PV máximos.',
@@ -329,6 +334,7 @@ export const ptBR: Catalog = {
   'battle.colorPool': 'Reserva de cores',
   'battle.poolEmpty': 'Vazia. Encerre o turno para rolar.',
   'battle.chip': '{color}. Arraste para a tigela ou para um feitiço, ou toque para pegar',
+  'battle.chipDirty': 'Tinta Suja. Não pode ser misturada nem gasta, e ocupa este espaço até o fim da luta',
   'battle.target': 'Mirar em {name}',
   'battle.targetTag': 'Alvo',
   'battle.intent': 'Intenção de {name}',
@@ -404,6 +410,7 @@ export const ptBR: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}, face {face}: {color}',
+  'repaint.faceDirty': '{name}, face {face}: Suja. Repinte para limpá-la',
   'repaint.tapFace': 'Toque numa face para repintá-la.',
   'repaint.pickColor': 'Agora escolha uma cor nova.',
   'repaint.sameColor': 'Essa face já é dessa cor.',

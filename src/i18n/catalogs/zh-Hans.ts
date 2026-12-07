@@ -31,6 +31,7 @@ export const zhHans: Catalog = {
   'color.crimson': '绯红',
   'color.blight': '疫绿',
   'color.frost': '霜',
+  'color.dirty': '污',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -205,6 +206,7 @@ export const zhHans: Catalog = {
   'intent.block': '格挡{amount}',
   'intent.poison': '中毒{stacks}',
   'intent.burn': '灼烧',
+  'intent.stain': '污染',
   'intent.healSelf': '治疗{amount}',
   'intent.healAll': '全体治疗{amount}',
   'intent.healLowest': '治疗最弱者{amount}',
@@ -248,6 +250,8 @@ export const zhHans: Catalog = {
   'log.cleansedNothing': '没有可净化的',
   'log.silenceResisted': '{name}抵抗了沉默',
   'log.enemySkipped': '{name}被沉默，跳过了{intent}',
+  'log.stained': '{name}把一面{color}色骰面染成了污色',
+  'log.stainFizzled': '{name}找不到干净的骰面可以污染',
   'log.enemyIntent': '{name}：{intent}',
   'log.victoryAll': '所有敌人都被击败了！',
   'log.victoryOne': '{name}被击败了！',
@@ -283,6 +287,7 @@ export const zhHans: Catalog = {
   'tip.intentBlock': '你结束回合时，{name}会获得{amount}点格挡，持续整个你的下个回合。',
   'tip.intentPoison': '你结束回合时，{name}会对你施加{stacks}层中毒：每回合结束时造成等同层数的伤害，每次减少{decay}层。无视格挡。',
   'tip.intentBurn': '你结束回合时，{name}会点燃你（+1层灼烧）：你的下个回合结束时每层造成{damage}点伤害。无视格挡。',
+  'tip.intentStain': '你结束回合时，{name}会把你骰子上随机一面染成污色，直到冒险结束。污色颜料会占用颜料池的一格，但不能调和或消耗。重涂该面即可清除。',
   'tip.intentHealSelf': '你结束回合时，{name}会为自己恢复{amount}点生命，不超过生命上限。',
   'tip.intentHealAll': '你结束回合时，{name}会为每个受伤的敌人（包括自己）恢复{amount}点生命，不超过各自的生命上限。',
   'tip.intentHealLowest': '你结束回合时，{name}会为生命最低的受伤敌人（可能是自己）恢复{amount}点生命，不超过生命上限。',
@@ -327,6 +332,7 @@ export const zhHans: Catalog = {
   'battle.colorPool': '颜料池',
   'battle.poolEmpty': '空的。结束回合来掷骰。',
   'battle.chip': '{color}。拖到调色碗或法术上，或点按拿起',
+  'battle.chipDirty': '污色颜料。不能调和或消耗，会一直占用这一格，直到战斗结束',
   'battle.target': '瞄准{name}',
   'battle.targetTag': '目标',
   'battle.intent': '{name}的意图',
@@ -394,6 +400,7 @@ export const zhHans: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}第{face}面：{color}',
+  'repaint.faceDirty': '{name}第{face}面：污。重涂即可清除',
   'repaint.tapFace': '点按一面来重涂。',
   'repaint.pickColor': '现在选一种新颜色。',
   'repaint.sameColor': '这一面已经是这个颜色了。',

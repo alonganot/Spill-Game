@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Issue #36 (Dirty Paint)** is built and balanced on `issue-36`, waiting for your review (and of its translated strings). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -271,6 +271,45 @@ Tasks, in order:
   - `RULES.md`, `DESIGN.md`, `CLAUDE.md`
 - [x] **Reachability report** in the balance simulation: how often the bot earns each run achievement, to catch an impossible one before Steam. *Over 7,200 bot runs (every character, Floors 1 and 5, with and without vault dice) the bot earns 10 of the 20 in-run ones, from Palette Overflow (1,267 runs) down to Wanted Dead (2). The other 10 are goals a player has to play for (the run-long "without" ones, Penny Pincher, One-Color Wonder, Fortress), which a greedy bot never does; each is possible by the rules (Fortress: Prism + Aegis+ + Tidal Wall+ in one turn is 54 Block). No goal was changed.*
 - [x] Checked in the browser at desktop and 375×812, and with the pseudo-locale. *Also in Chinese: the launch grant (Tower Climber, Pure Light from an old save), the toast queue, a real Palette Overflow whose toast waited for playback, and the Extreme filter.*
+
+### Issue #36: Dirty Paint
+A new enemy pressure, outside the milestone order. An enemy's **Stain** turns one random face of your dice **Dirty** for the rest of the run. A Dirty face rolls a drop that takes a pool slot but can't be mixed or spent, until you repaint it.
+
+Decided:
+- **Ink Blob** (Act 1 elite) and **Grand Smudge** (Act 2 boss) Stain, as an extra intent in their cycles (their Blocks stay, by your call). They're on every Floor from Floor 1.
+- **Every repaint cleans** a Dirty face (Reward paint tube, Spotlight, Draft); no new rule. No repaint ever draws Dirty.
+- **Dirty drops pay no leftover-paint gold.** No way to throw one away: it clogs the pool until the fight ends.
+- Stain is its own intent (one face, no damage, never scaled). The face comes from the run RNG; with every face Dirty it fizzles. The next roll, in the same fight, already uses it.
+- An all-Dirty die doesn't count for One-Color Wonder or Monochrome Obsession.
+- Enemy actions and RNG draws change, so `SAVE_KEY` moves to `spill.run.v10`: a **major** release.
+- One PR on `issue-36`, in three stages.
+
+Tasks:
+- [x] **Stage 1, rules and engine:**
+  - `RULES.md` §1–§4.
+  - `HazardColor`/`'dirty'` (`types.ts`, `HAZARD_COLORS` in `src/data/colors.ts`); the `stain` intent and `stained`/`stainFizzled` events.
+  - `stainDice` in `battle.ts` (the next roll uses the stained dice); `stainsFromEvents` and the leftover gold in `run.ts`; the achievements; the bot's `STAIN_HARM`.
+  - Ink Blob and Grand Smudge; `spill.run.v10`.
+  - Placeholder look (a murky `COLOR_HEX`, the 💧 intent icon).
+  - Text in all five catalogs, glossary rows, and `npm run font:subset`. *The es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
+  - Tests in `battle.test.ts`, `run.test.ts`, `achievements.test.ts`, `format.test.ts`, and `tooltips.test.ts`.
+- [x] **Stage 2, visuals:**
+  - the `--dirty`, `--dirty-rim`, and `--dirty-speck` tokens; a speckled tar drop and die face (`DIRTY_DROP_ROWS`, `dropPalette`, `glowHex`); `.chip-/.dot-/.slot-dirty`
+  - Dirty pool chips can't be dragged or tapped (`.chip-dirty-stuck`, `aria-disabled`, `battle.chipDirty`); `place()` in `staging.ts` refuses `dirty`
+  - the Stain intent icon (`STAIN_SPRITE`, a pixel splat) and `intent-stain`; a splatter beat on the stained face in the rack and the phone tray (`StainSplat`, `.stain-splat`, still under reduced motion), with the `stain` sound
+  - the rack and tray show the dice as of the current beat (`diceAtBeat` in `timeline.ts`), so a face keeps its old color until its `stained` beat
+  - Dirty faces on a dashed mud tile in the repaint dialog (`.face-dirty`, `repaint.faceDirty`) and the Shop's dice
+  - `DESIGN.md` (§2.1, §2.4, §5, §6.1, §6.3, §6.4, §7, §8, §9, §11); tests in `staging.test.ts`, `timeline.test.ts`, `PaintDrop.test.ts`, `sprites.test.ts`, `audio.test.ts`. *The two new es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
+  - Checked in the browser at 1280×768 and 375×812 and with the pseudo-locale: a live Stain beat (old face until the beat, splat, then Dirty), the Dirty chip, the rack face and tooltip, and cleaning a Dirty face from the Reward paint tube and the Shop's Draft Repaint.
+  - **Quick balance check** (50 seeds, after Stain became an extra intent with Block kept): 4 of 21 checks fail. Floor 1 Apprentice drops to **4%** (was 17.5% at 200 seeds) and the Tank to **2%** (was 21%), both under the 5% floor. The Floor check fails at Floor 2 (Apprentice F1–F5: 4, 8, 6, 2, 0%; with vault dice 6, 10, 10, 4, 2%).
+  - A bot diagnostic (Apprentice, Floor 1, 50 runs) gives these per run: 3.1 faces stained, 2.5 cleaned, 0.7 still Dirty at the end. 12 of 47 losses came in a fight with Ink Blob or Grand Smudge. So the bot does clean its dice; the cost is the shop gold that cleaning takes, plus the clogged pool.
+- [x] **Stage 3, balance and Steam assets:**
+  - **Tuning** (`src/data/enemies.ts`): Stain moves to the **end** of both cycles (Ink Blob: 6, Block 5, 9, Stain; Grand Smudge: 9, Poison 3, Block 8, 5×2, Stain), Ink Blob **30 → 28 HP**, Grand Smudge **58 → 54 HP**. With Stain early, a run took ~3.3 Stains and the bot won 6% (Apprentice) and 3.5% (Tank) on Floor 1; Stain last gives ~2 a run. Without any Stain the same bot wins 17.5% / 21%.
+  - **Floor sweep loosened, by your call:** a Floor may now beat the one below by **5 points** (was 3) in `balance.sim.test.ts` and `src/engine/CLAUDE.md`. Stain hurt Floor 2 more than Floor 3 with vault dice, and no Ink Blob or Grand Smudge numbers closed it (they appear the same way on both Floors); playtesters win far more often than the bot.
+  - **Full sim (200 seeds), all 21 pass.** Floor 1, bot win % without / with vault dice: Apprentice 16.0/12.0, Warrior 10.0/15.5, Tank 11.0/10.5, Venom 9.0/15.5, Pyro 18.5/22.5, Demon 23.0/28.0, Healer 26.5/32.5, Support 91.5/91.0, Plaguemancer 65.5/70.0. Floors (Apprentice): 16.0, 12.0, 9.0, 4.0, 2.0 (vault dice 12.0, 12.5, 16.0, 9.0, 3.5).
+  - **Steam saves:** `mixing` and `boss` still replay to their moments under v10 (only the version changed); `statuses` (now seed 1008: Gnat Swarm, Mold Puff, Drip, all Poisoned) and `shop` (seed 1000) were rerecorded by the bot. `meta.json` now holds the progress achievements it earns (Tower Climber, Pure Light, Dark Abyss), so no unlock toast covers a shot. `RUN_KEY` in `scripts/store-screenshots.mjs` and `trailer-plan.md` are v10; `npm run store:screenshots` retook the six shots.
+  - **`store-page.md`** still holds: no counts changed (Dirty is a hazard, not a paint), and nothing on it is contradicted.
+  - **Code review** (the whole branch, 3 findings, all fixed): cleaning a Dirty face off a die that was one color besides it (a Stained Golden die) no longer earns Monochrome Obsession; Dirty drops no longer count toward Palette Overflow (both in `achievements.ts`, `RULES.md` §4, with tests); `src/desktop/saves.ts` and its tests name `spill.run.v10`.
 
 ### Milestone 17: Pets
 A new concept, so it starts with rules.

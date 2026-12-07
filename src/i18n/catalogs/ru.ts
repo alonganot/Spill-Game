@@ -31,6 +31,7 @@ export const ru: Catalog = {
   'color.crimson': 'Багровый',
   'color.blight': 'Гниль',
   'color.frost': 'Иней',
+  'color.dirty': 'Грязный',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -205,6 +206,7 @@ export const ru: Catalog = {
   'intent.block': 'Защита {amount}',
   'intent.poison': 'Яд {stacks}',
   'intent.burn': 'Ожог',
+  'intent.stain': 'Пятно',
   'intent.healSelf': 'Лечение {amount}',
   'intent.healAll': 'Лечение всех {amount}',
   'intent.healLowest': 'Лечение слабейшего {amount}',
@@ -248,6 +250,8 @@ export const ru: Catalog = {
   'log.cleansedNothing': 'Снимать нечего',
   'log.silenceResisted': '{name}: Безмолвие не действует',
   'log.enemySkipped': '{name}: безмолвие, пропускает «{intent}»',
+  'log.stained': '{name} пачкает грань «{color}»: теперь она Грязная',
+  'log.stainFizzled': '{name}: чистых граней не осталось',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Все враги повержены!',
   'log.victoryOne': 'Враг повержен: {name}!',
@@ -289,6 +293,7 @@ export const ru: Catalog = {
   'tip.intentBlock': 'Когда вы завершите ход, {name} получит Защиту {amount}, и она продержится весь ваш следующий ход.',
   'tip.intentPoison': 'Когда вы завершите ход, {name} отравит вас: Яд {stacks}. В конце каждого хода урон равен зарядам, затем Яд слабеет на {decay}. Игнорирует Защиту.',
   'tip.intentBurn': 'Когда вы завершите ход, {name} подожжёт вас (+1 Ожог): урон {damage} за заряд в конце вашего следующего хода. Игнорирует Защиту.',
+  'tip.intentStain': 'Когда вы завершите ход, {name} испачкает случайную грань ваших кубиков: до конца забега она Грязная. Грязная краска занимает место в запасе, но её нельзя смешать или потратить. Перекрасьте грань, чтобы очистить её.',
   'tip.intentHealSelf': 'Когда вы завершите ход, {name} вылечит себя на {amount} (не выше максимума ОЗ).',
   'tip.intentHealAll': 'Когда вы завершите ход, {name} вылечит каждого раненого врага (и себя) на {amount} (не выше их максимума ОЗ).',
   'tip.intentHealLowest': 'Когда вы завершите ход, {name} вылечит раненого врага с наименьшим ОЗ (возможно, себя) на {amount} (не выше максимума ОЗ).',
@@ -336,6 +341,7 @@ export const ru: Catalog = {
   'battle.colorPool': 'Запас красок',
   'battle.poolEmpty': 'Пусто. Завершите ход, чтобы бросить кубики.',
   'battle.chip': '{color}. Перетащите в чашу или на заклинание, или нажмите, чтобы взять',
+  'battle.chipDirty': 'Грязная краска. Её нельзя смешать или потратить, и она занимает место в запасе до конца боя',
   'battle.target': 'Цель: {name}',
   'battle.targetTag': 'Цель',
   'battle.intent': 'Намерение: {name}',
@@ -418,6 +424,7 @@ export const ru: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}, грань {face}: {color}',
+  'repaint.faceDirty': '{name}, грань {face}: Грязная. Перекрасьте её, чтобы очистить',
   'repaint.tapFace': 'Нажмите на грань, чтобы перекрасить её.',
   'repaint.pickColor': 'Теперь выберите новый цвет.',
   'repaint.sameColor': 'Эта грань уже такого цвета.',

@@ -12,10 +12,10 @@ A shot list for the store-page trailer (about 55 seconds). You record it; this p
 ## Setting up a moment
 The saves in `docs/steam/saves/` reproduce the screenshot moments exactly. A run is its seed plus the actions so far, so a save replays the same fight every time.
 1. Run `npm run dev` and open the game in a browser at 1920×1080 (or use the game with `SPILL_USER_DATA=<a throwaway folder>`, so your own saves stay untouched).
-2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v8`, then reload:
+2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v10`, then reload:
    ```js
    localStorage.setItem('spill.meta.v1', JSON.stringify(/* paste meta.json */));
-   localStorage.setItem('spill.run.v8', JSON.stringify(/* paste mixing.json */));
+   localStorage.setItem('spill.run.v10', JSON.stringify(/* paste mixing.json */));
    location.reload();
    ```
 3. Press **Continue**. The run replays to the saved moment, and you play on from there.

@@ -13,7 +13,7 @@ export interface Staging {
 /** Where a chip can go. */
 export type StageTarget = { kind: 'bowl' } | { kind: 'spell'; attackId: string };
 
-export type PlaceResult = { ok: true; staging: Staging } | { ok: false; reason: 'full' | 'not-needed' | 'unknown' };
+export type PlaceResult = { ok: true; staging: Staging } | { ok: false; reason: 'full' | 'not-needed' | 'unknown' | 'dirty' };
 
 export const EMPTY_STAGING: Staging = { bowl: [], spells: {} };
 
@@ -55,7 +55,8 @@ export function missingColors(cost: ColorCost, staged: readonly Color[]): Color[
 
 /**
  * Puts a pool chip into the bowl or onto a spell. A chip already staged
- * elsewhere moves. A spell only takes colors its cost still needs.
+ * elsewhere moves. A spell only takes colors its cost still needs. Dirty paint
+ * can't be mixed or spent (RULES.md §1), so it goes nowhere.
  */
 export function place(
   staging: Staging,
@@ -66,6 +67,7 @@ export function place(
 ): PlaceResult {
   const color = pool[chipIndex];
   if (color === undefined) return { ok: false, reason: 'unknown' };
+  if (color === 'dirty') return { ok: false, reason: 'dirty' };
   const without = remove(staging, chipIndex);
 
   if (target.kind === 'bowl') {

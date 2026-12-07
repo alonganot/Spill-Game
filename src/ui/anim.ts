@@ -15,6 +15,8 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   statusApplied: 200,
   enemyIntent: 300,
   enemySkipped: 400,
+  stained: 450,
+  stainFizzled: 350,
   healed: 400,
   cleansed: 350,
   silenceResisted: 350,

@@ -4,7 +4,7 @@ import { joinList, t } from '../i18n';
 import { dieTip } from './format';
 import { colorName, dieName } from './names';
 import { Tip } from './Tooltip';
-import { PixelDie } from './PixelDie';
+import { PixelDie, StainSplat } from './PixelDie';
 
 interface DiceRackProps {
   dice: readonly DieDefinition[];
@@ -16,6 +16,8 @@ interface DiceRackProps {
   away: boolean;
   /** The roll stage flies its dice back to the big faces in here. */
   trayRef: RefObject<HTMLDivElement | null>;
+  /** The face a Stain lands on this beat, which gets a splat of Dirty paint; `key` restarts it per beat. */
+  splat?: { die: number; face: number; key: string } | null;
 }
 
 /**
@@ -23,7 +25,7 @@ interface DiceRackProps {
  * beside it. Only the face that landed stays bright, even when the die has
  * other faces of the same color.
  */
-export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
+export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: DiceRackProps) {
   return (
     <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
       <div className="section-head">
@@ -46,11 +48,18 @@ export function DiceRack({ dice, roll, kept, away, trayRef }: DiceRackProps) {
                 {result ? <PixelDie color={result} size={48} /> : <span className="tray-die-blank" />}
               </span>
               <span className="rack-faces" aria-hidden="true">
-                {die.faces.map((face, j) => (
-                  <span key={j} className={`rack-face${landed !== undefined && j !== landed ? ' rack-face-dim' : ''}`}>
-                    <PixelDie color={face} size={16} />
-                  </span>
-                ))}
+                {die.faces.map((face, j) => {
+                  const splatted = splat?.die === i && splat.face === j;
+                  return (
+                    <span
+                      key={j}
+                      className={`rack-face${landed !== undefined && j !== landed && !splatted ? ' rack-face-dim' : ''}`}
+                    >
+                      <PixelDie color={face} size={16} />
+                      {splatted && <StainSplat key={splat.key} size={20} />}
+                    </span>
+                  );
+                })}
               </span>
             </div>
             </Tip>

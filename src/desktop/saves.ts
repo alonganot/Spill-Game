@@ -16,7 +16,7 @@ export type SaveSlot = 'meta' | 'run';
 
 /**
  * A save file's contents: the localStorage key it mirrors and that key's value. The key
- * carries the save version (`spill.run.v9`), so a file from another version is ignored.
+ * carries the save version (`spill.run.v10`), so a file from another version is ignored.
  * A cleared save (a finished run) is written as `value: null`, not deleted, so a PC that
  * still has the old run in localStorage drops it instead of bringing it back.
  */

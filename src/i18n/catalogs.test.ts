@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
-import { BASE_COLORS, SECONDARY_COLORS } from '../data/colors';
+import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS } from '../data/colors';
 import { DICE } from '../data/dice';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER } from '../data/floors';
@@ -45,7 +45,7 @@ function keysWithGoldUnit(locale: Locale, catalog: Readonly<Record<string, Messa
 describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
-      ...[...BASE_COLORS, ...SECONDARY_COLORS].map((c) => `color.${c}`),
+      ...[...BASE_COLORS, ...SECONDARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
       ...[...Object.keys(ATTACKS), ...Object.keys(PALETTE_ATTACKS), ...Object.keys(GOLD_ATTACKS)].map((id) => `spell.${id}.name`),
       ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),

@@ -711,6 +711,64 @@ describe('shop', () => {
   });
 });
 
+describe('Dirty paint (Issue #36)', () => {
+  const stainer: EnemyDefinition = { id: 'stainer', maxHp: 10, intents: [{ type: 'stain' }] };
+  const stainConfig = testRunConfig({
+    encounters: [
+      { kind: 'normal', act: 1, groups: [[stainer]] },
+      { kind: 'normal', act: 1, groups: [[enemy('n2')]] },
+      { kind: 'boss', act: 2, groups: [[enemy('boss')]] },
+    ],
+  });
+  const stained = (): RunState => {
+    const run = createRun(stainConfig, noopRng).state;
+    return act(run, { type: 'battle', action: { type: 'endTurn' } }, stainConfig);
+  };
+
+  it("a Stain marks the run's own dice, and the stain lasts into the next fight", () => {
+    const run = stained();
+    expect(run.dice.map((d) => d.faces)).toEqual([['dirty'], ['blue']]);
+    expect(run.battle?.pool).toContain('dirty');
+    let next = act(winFight(run), { type: 'continue' }, stainConfig);
+    next = act(act(next, { type: 'chooseReward', index: 0 }, stainConfig), { type: 'leaveShop' }, stainConfig);
+    expect(next.dice.map((d) => d.faces)).toEqual([['dirty'], ['blue']]);
+    expect(battleConfigFor(next, stainConfig).dice[0]?.faces).toEqual(['dirty']);
+    expect(next.battle?.pool).toEqual(['dirty', 'blue']);
+  });
+
+  it('Dirty drops left in the pool pay no leftover gold', () => {
+    const won = winFight(stained());
+    const left: RunState = { ...won, battle: { ...won.battle!, pool: ['dirty', 'red', 'dirty'] } };
+    expect(victoryGold(left, stainConfig)).toMatchObject({ leftover: 1, bonus: 2 });
+  });
+
+  it('every repaint can paint over a Dirty face', () => {
+    const dirtyDice = [fixedDie('dirty'), fixedDie('blue')];
+    const tube: RunState = { ...act(winFight(start(), 10), { type: 'continue' }), dice: dirtyDice, rewardOffers: [{ type: 'repaint', color: 'green' }] };
+    expect(act(tube, { type: 'chooseReward', index: 0, repaint: { dieIndex: 0, faceIndex: 0 } }).dice[0]?.faces).toEqual(['green']);
+
+    const shop: RunState = {
+      ...withGold(toFirstShop(), 100),
+      dice: dirtyDice,
+      shopRepaint: { spotlight: 'red', spotlightSold: false, draftSold: false, draftChoices: null },
+    };
+    expect(act(shop, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } }).dice[0]?.faces).toEqual(['red']);
+    const draft = act(shop, { type: 'buyDraftRepaint' });
+    const color = draft.shopRepaint.draftChoices![0]!;
+    const picked = act(draft, { type: 'pickDraftRepaint', target: { dieIndex: 0, faceIndex: 0, color } });
+    expect(picked.dice[0]?.faces).toEqual([color]);
+  });
+
+  it('no repaint ever draws or paints Dirty', () => {
+    expect(paintTier('dirty', config)).toBeNull();
+    const shop: RunState = { ...withGold(toFirstShop(), 100), shopRepaint: { spotlight: 'dirty', spotlightSold: false, draftSold: false, draftChoices: null } };
+    expect(applyRunAction(shop, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 0 } }, config, noopRng)).toMatchObject({
+      ok: false,
+      error: 'invalid_target',
+    });
+  });
+});
+
 describe('determinism and simulation', () => {
   it('the same seed gives the same run', () => {
     const play = () => {

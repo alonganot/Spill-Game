@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleState, Color, Combatant, EnemyState, StatusConfig, Statuses } from '../engine';
+import type { BattleEvent, BattleState, Color, Combatant, DieDefinition, EnemyState, StatusConfig, Statuses } from '../engine';
 
 /** Curse, Silence, Silence Immunity, Chill, and Bounty stacks: only enemies carry them. */
 export type Conditions = Pick<EnemyState, 'cursed' | 'silenced' | 'silenceImmune' | 'chilled' | 'bounty'>;
@@ -153,4 +153,24 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
   if (!roll) return after;
   const added = roll.colors.length - roll.discarded.length;
   return { ...after, pool: after.pool.slice(0, Math.max(0, after.pool.length - added)) };
+}
+
+/**
+ * The dice as they stood at beat `index` of an action's `events`. `dice` already carry every Stain
+ * the action made (the run's dice change as the action resolves), so a Stain whose beat hasn't
+ * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands.
+ * Returns `dice` itself when nothing is undone.
+ */
+export function diceAtBeat(
+  dice: readonly DieDefinition[],
+  events: readonly BattleEvent[],
+  index: number,
+): readonly DieDefinition[] {
+  let shown = dice;
+  for (let i = events.length - 1; i > index; i--) {
+    const e = events[i]!;
+    if (e.type !== 'stained') continue;
+    shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? e.from : c)) } : d));
+  }
+  return shown;
 }

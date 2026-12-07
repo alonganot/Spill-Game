@@ -24,8 +24,15 @@ export interface RunStep {
   events: readonly BattleEvent[];
 }
 
+/** Every face one and the same paint. Dirty isn't a paint you chose, so an all-Dirty die doesn't count. */
 function isOneColor(die: DieDefinition): boolean {
-  return die.faces.every((face) => face === die.faces[0]);
+  return die.faces[0] !== 'dirty' && die.faces.every((face) => face === die.faces[0]);
+}
+
+/** Every face that isn't Dirty is one and the same paint, so cleaning its Dirty faces can't finish it. */
+function isOneColorBesidesDirty(die: DieDefinition): boolean {
+  const clean = die.faces.filter((face) => face !== 'dirty');
+  return clean.length > 0 && clean.every((face) => face === clean[0]);
 }
 
 /** Enemies this step defeated, with how each went down. */
@@ -53,7 +60,9 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
   const defeats = newDefeats(step);
 
   if (battle) {
-    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && battle.pool.length >= config.battle.maxPoolSize) {
+    // Dirty drops fill slots by themselves (they can't be spent), so they don't count toward a full pool.
+    const paint = battle.pool.filter((c) => c !== 'dirty').length;
+    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && paint >= config.battle.maxPoolSize) {
       earned.push('palette_overflow');
     }
     if (after.stats.battle.burnThisTurn.some((stacks) => stacks >= goals.burnInTurn)) earned.push('trial_by_fire');
@@ -74,15 +83,18 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
         const fight = after.stats.battle;
         if (fight.hpLost === 0) earned.push('untouchable');
         const first: Color | undefined = after.dice[0]?.faces[0];
-        if (first && after.dice.every((die) => die.faces.every((face) => face === first))) earned.push('one_color_wonder');
+        if (first && first !== 'dirty' && after.dice.every((die) => die.faces.every((face) => face === first))) earned.push('one_color_wonder');
         if (fight.upgradedCasts === 0 && fight.mixes === 0) earned.push('the_hard_way');
       }
     }
   }
 
-  // Only a repaint that finishes a die counts: a die bought or unlocked as one color doesn't.
+  // Only a repaint that finishes a die counts: a die bought or unlocked as one color doesn't, and neither
+  // does cleaning a Dirty face off a die that was one color besides it (a Stained Golden die).
   if (REPAINTS.has(action.type)) {
-    const finished = after.dice.some((die, i) => isOneColor(die) && before.dice[i] !== undefined && !isOneColor(before.dice[i]!));
+    const finished = after.dice.some(
+      (die, i) => isOneColor(die) && before.dice[i] !== undefined && !isOneColorBesidesDirty(before.dice[i]!),
+    );
     if (finished) earned.push('monochrome_obsession');
   }
 

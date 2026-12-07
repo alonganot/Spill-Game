@@ -3,7 +3,7 @@ import { defaultBattleConfig } from '../data/battles';
 import { toughened } from '../data/enemies';
 import { applyAction, createBattle, getEnemyIntent, healTargets } from './battle';
 import { createSeededRng } from './rng';
-import { DUMMY, noopRng, patchEnemy, testConfig, withState } from './testUtils';
+import { DUMMY, fixedDie, noopRng, patchEnemy, sequenceRng, testConfig, withState } from './testUtils';
 import type { BattleAction, BattleConfig, BattleEvent, BattleState, EnemyIntent, HealTarget } from './types';
 
 function start(config: BattleConfig = testConfig()): BattleState {
@@ -412,6 +412,53 @@ describe('enemy intents', () => {
 
     ({ state } = act(state, { type: 'endTurn' }, config));
     expect(state.player.hp).toBe(17 - 2 - 4);
+  });
+});
+
+describe('enemy stain intent (Issue #36)', () => {
+  const STAINER = { id: 'stainer', maxHp: 30, intents: [{ type: 'stain' as const }] };
+  const config = testConfig({ enemies: [STAINER] });
+
+  it('stains one random clean face Dirty, and the next roll already uses it', () => {
+    // 0.5 of the three clean faces picks the second die (Blue); the roll then draws 0s.
+    const result = applyAction(start(config), { type: 'endTurn' }, config, sequenceRng([0.5, 0]));
+    if (!result.ok) throw new Error(result.error);
+    const { state, events } = result;
+    expect(events).toContainEqual({ type: 'stained', enemy: 0, die: 1, face: 0, from: 'blue' });
+    expect(events.at(-1)).toEqual({ type: 'rolled', colors: ['red', 'dirty', 'green'], faces: [0, 0, 0], discarded: [] });
+    expect(state.pool).toEqual(['red', 'blue', 'green', 'red', 'dirty', 'green']);
+  });
+
+  it('skips faces already Dirty, and fizzles without an RNG draw when every face is', () => {
+    const half = testConfig({ enemies: [STAINER], dice: [{ id: 'd', faces: ['dirty', 'red'] }] });
+    const { events } = act(start(half), { type: 'endTurn' }, half);
+    expect(events).toContainEqual({ type: 'stained', enemy: 0, die: 0, face: 1, from: 'red' });
+
+    const dirty = testConfig({ enemies: [STAINER], dice: [fixedDie('dirty')] });
+    let draws = 0;
+    const counting = () => (draws++, 0);
+    const result = applyAction(start(dirty), { type: 'endTurn' }, dirty, counting);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.events).toContainEqual({ type: 'stainFizzled', enemy: 0 });
+    expect(result.events.some((e) => e.type === 'stained')).toBe(false);
+    expect(draws).toBe(1); // only the roll
+  });
+
+  it('a Silenced enemy skips its Stain', () => {
+    const { events } = act(patchEnemy(start(config), { silenced: true }), { type: 'endTurn' }, config);
+    expect(events).toContainEqual({ type: 'enemySkipped', enemy: 0, intent: { type: 'stain' } });
+    expect(events.some((e) => e.type === 'stained')).toBe(false);
+  });
+
+  it('a Dirty drop takes a pool slot and carries over, but cannot be mixed or spent', () => {
+    const s = withState(start(), { pool: ['dirty', 'red'] });
+    expect(applyAction(s, { type: 'mix', colors: ['dirty', 'red'] }, testConfig(), noopRng)).toMatchObject({ ok: false, error: 'no_recipe' });
+    const spent = act(s, { type: 'trigger', attackId: 'hit' }).state;
+    expect(spent.pool).toEqual(['dirty']);
+    const next = act(spent, { type: 'endTurn' }).state;
+    expect(next.pool).toEqual(['dirty', 'red', 'blue', 'green']);
+    const full = withState(start(), { pool: ['dirty', 'dirty', 'dirty', 'dirty', 'dirty'] });
+    expect(act(full, { type: 'endTurn' }).events.at(-1)).toMatchObject({ colors: ['red', 'blue', 'green'], discarded: ['blue', 'green'] });
   });
 });
 

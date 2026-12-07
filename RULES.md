@@ -6,6 +6,7 @@
 - Whenever a color is consumed—either to **mix** a new color or to **trigger** an attack/ability—it is immediately **removed** from the Color Pool.
 - If a roll would overflow the pool, colors are added in dice order until the pool is full; the rest are **discarded** (reported in the `rolled` event).
 - A die can roll a **secondary color** (a vault die, §4 Vault): it goes into the pool as it is, exactly like a mixed color, and pays for spells that cost it with no mixing.
+- **Dirty paint** (Issue #36): a face an enemy has **Stained** (§3) rolls a **Dirty** drop. It enters the pool like any rolled drop: it takes a slot toward `MAX_POOL_SIZE` and carries over between turns. But it **can't be mixed or spent** on any spell. Nothing removes it from the pool, so it clogs a slot until the fight ends (the pool resets each fight, §4).
 
 ## 2. Base Colors, Mixing & Triggering Attacks
 - **Base Dice Colors:**
@@ -26,7 +27,7 @@
   - `Red + Black -> Crimson` — Vampiric: damage plus heal
   - `Green + Black -> Blight` — Plague: amplifies Poison
   - `Blue + White -> Frost` — Chill: weakens enemy attacks
-- Mixing order doesn't matter (`Blue + Red` = `Red + Blue`). Pairs with no recipe (e.g. `Red + Red`, `Blue + Black`, `Green + White`, anything with Gold, or anything with a secondary color) are invalid. Gold has no mixes: it is spent as it is.
+- Mixing order doesn't matter (`Blue + Red` = `Red + Blue`). Pairs with no recipe (e.g. `Red + Red`, `Blue + Black`, `Green + White`, anything with Gold, anything with a secondary color, or anything with Dirty) are invalid. Gold has no mixes: it is spent as it is. Dirty is neither a base nor a secondary color: no recipe and no spell uses it.
 - **Gold spells** (`src/data/attacks.ts`):
   - `Mint` (Gold): +2 gold (`GOLD_SPELL_PAYOUT`). Mint+: +3.
   - `Bounty` (Gold + Green): 1 Bounty stack on the target, then 3 damage. Bounty+: 2 stacks, then 4 damage. The Bounty lands first, so a killing hit pays it out too.
@@ -81,6 +82,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
      - **Block:** the enemy gains Block.
      - **Poison:** adds Poison stacks to the player.
      - **Burn:** adds 1 Burn stack to the player.
+     - **Stain** (Issue #36): turns **one random face** of the player's dice **Dirty** (§1), for the **rest of the run**. The face is drawn from the run RNG, evenly among every face of every die that isn't Dirty yet. It changes the run's own dice, so the very next roll (this fight's next turn) already uses it, and so does every later fight, until the face is repainted (§4). If every face is already Dirty, the Stain does nothing. Stain deals no damage and isn't scaled by Act 3 or by Floors. Ink Blob (Act 1 elite) and Grand Smudge (Act 2 boss) Stain.
      - **Heal:** the enemy restores HP, each heal capped at max HP, to one of:
        - **itself** (`self`, the default);
        - **every hurt enemy** (`all`), itself included;
@@ -96,7 +98,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - **The seed picks the fights.** Each fight has a few possible enemy groups (`src/data/encounters.ts`, one table per Floor), and a new run draws one group per fight from the run RNG before fight 1. The same seed always meets the same fights; a different seed usually meets different ones. Fight 15 is always the Floor's own boss.
 - **After every fight but the last:** a free **Reward** pick, then a **Shop**, then the next fight. Beating the final boss wins the run; losing any fight ends it.
 - **HP carries over** between fights (including HP healed during a fight). Block, all statuses (player and enemy), and the Color Pool reset at the start of each fight.
-- Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won. Unspent gold carries over.
+- Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won (**Dirty drops pay nothing**). Unspent gold carries over.
 - **Gold interest:** every won fight (the final boss included) also pays **+1 gold for every 5 gold held**, rounded down, up to **+5** (reached at 25 gold). It is counted on the gold held when the fight is won, before that fight's own gold is added (e.g. winning with 18 gold held pays +3). Gold earned during that fight (Gold spells, Bounty) is already held, so it counts. `INTEREST_GOLD_STEP` and `MAX_INTEREST_GOLD` in `src/data/economy.ts`.
 - The Victory popup shows the base gold, the leftover paint bonus, the interest (when there is any), and the total. Hovering or tapping the gold counter (top bar, or the player card in a fight) tells you the interest your next win would pay.
 - **Dice:** a run starts with the dice and max HP of the character it was started with (see Characters below). Every character starts with a **dice cap** of 3. Regular shop dice have base-color faces only (Red, Blue, Green, White, Black, Gold); vault dice (Vault below) also have secondary-color faces. Most starting dice are base-color only too, but Pyro, Support, and Plaguemancer each start with a vault die (Magma, Rose, Void).
@@ -112,7 +114,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
     2. **Draft Upgrade** (35g): you pay first, then the RNG draws up to 3 upgradable spells, and you **must** pick one: the pick can't be cancelled, comes back after a reload, and you can't leave the shop until you pick.
     3. **Targeted Upgrade** (60g, +10g for each spell upgrade bought in a shop earlier in the run; a free reward upgrade doesn't count): pick any upgradable spell.
 - **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. Once White and Black are unlocked (Floors below), the pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black). Vault dice unlocked with Essence join the pool too (Vault below).
-- **Repaint** (Reward paint tube, Spotlight, or Draft) paints one face at a time, to an unlocked **base** color or a **Secondary** color whose recipe's base colors are both unlocked (Purple, Cyan, and Orange from the start; Pink and Frost with White; Grey, Crimson, and Blight with Black too). A painted Secondary face rolls into the pool as it is, like a vault die's (§1). Any face can be repainted, a vault die's secondary faces included, but not to the color it already has.
+- **Repaint** (Reward paint tube, Spotlight, or Draft) paints one face at a time, to an unlocked **base** color or a **Secondary** color whose recipe's base colors are both unlocked (Purple, Cyan, and Orange from the start; Pink and Frost with White; Grey, Crimson, and Blight with Black too). A painted Secondary face rolls into the pool as it is, like a vault die's (§1). Any face can be repainted, a vault die's secondary faces and **Dirty faces** included (repainting is the only way to clean a Dirty face), but not to the color it already has. No repaint ever draws or paints Dirty.
 - **Paint rarity** (Issue #18, `PAINT_TIERS` in `src/data/colors.ts`): every Repaint draw rolls a tier by weight, then one of its colors at even odds:
   - **Primary**, weight 60: Red, Blue, Green.
   - **Cosmic**, weight 30: White, Black, Gold (only the unlocked ones).
@@ -205,7 +207,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
   - **Full Roster:** every character unlocked (all 9). **Workshop Completionist:** Completion at 100%, which takes every other achievement too (they count toward Completion); it comes in the same change as the last of them. **Chroma Champion:** all five Floor medals on one character.
   - **Essence Millionaire** (Extreme): 25,000 **lifetime Essence**, every Essence a run has paid, before any is spent. Saves from before achievements start it at their Essence plus the cost of the characters and vault dice they've bought.
 - **In a fight** (checked after every action of a random run):
-  - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size.
+  - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size, Dirty drops not counted (they fill slots by themselves).
   - **Trial by Fire:** 5 or more Burn stacks put on one enemy in one turn (counted from your casts since the last roll).
   - **Toxic Overload:** an enemy dies to a Poison tick while it had 40 or more Poison. A Burn tick that finishes it doesn't count.
   - **Double Trouble:** one cast of an area spell defeats 3 or more enemies.
@@ -213,8 +215,8 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
   - **Fortress:** 50 or more Block at once.
   - **Wanted Dead:** an enemy is defeated with 4 or more Bounty on it.
   - **By a Thread:** a fight is won with exactly 1 HP.
-  - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, or Burn; Block soaking a hit is fine), **One-Color Wonder** (every face of every die is one and the same color), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight).
-  - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count.
+  - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, or Burn; Block soaking a hit is fine), **One-Color Wonder** (every face of every die is one and the same color, Dirty excepted), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight).
+  - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count, and neither does cleaning a Dirty face off a die that was one color besides it.
 - **On winning a run** (the final fight won), from the run's own stats:
   - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.
   - **Crimson / Sapphire / Emerald Abstinence:** not one Red / Blue / Green paint spent on a spell or put into a mix all run. **Primary Purist:** no mix all run.

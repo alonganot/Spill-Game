@@ -1,29 +1,34 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
-import type { SpriteSheet } from '../data/sprites';
+import { STAIN_SPRITE, type SpriteSheet } from '../data/sprites';
 import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollReturnMs } from './anim';
 import { ColorDot } from './components';
 import { t } from '../i18n';
 import { colorName, dieName } from './names';
-import { DROP_ROWS, dropPalette } from './PaintDrop';
+import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 
 // A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
 // steel edge (`e`) and a shaded bottom edge, with a row of face above and below
 // the drop so it touches neither edge. The drop keeps its own dark outline (`k`).
-const DIE_ROWS = [
-  '.eeeeeeeeeeeeee.',
-  'effffffffffffffe',
-  ...DROP_ROWS.map((row) => `ef${row.replaceAll('.', 'f')}fe`),
-  'esffffffffffffse',
-  '.eeeeeeeeeeeeee.',
-];
+function dieRows(drop: readonly string[]): string[] {
+  return [
+    '.eeeeeeeeeeeeee.',
+    'effffffffffffffe',
+    ...drop.map((row) => `ef${row.replaceAll('.', 'f')}fe`),
+    'esffffffffffffse',
+    '.eeeeeeeeeeeeee.',
+  ];
+}
+const DIE_ROWS = dieRows(DROP_ROWS);
+// A Dirty face (Issue #36) carries the drop's tar specks.
+const DIRTY_DIE_ROWS = dieRows(DIRTY_DROP_ROWS);
 
 function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
     // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge.
     palette: { ...dropPalette(color), e: '#6d84a8', f: '#1c2440', s: '#111830' },
-    frames: { face: DIE_ROWS },
+    frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : DIE_ROWS },
   };
 }
 
@@ -43,6 +48,7 @@ const DIE_SHEETS: Record<Color, SpriteSheet<'face'>> = {
   crimson: dieSheet('crimson'),
   blight: dieSheet('blight'),
   frost: dieSheet('frost'),
+  dirty: dieSheet('dirty'),
 };
 
 /** 16px art at 2×. Six dice and End turn still share one row at 375px. */
@@ -94,6 +100,18 @@ function useTumble(die: DieDefinition, result: Color, landMs: number): { shown: 
   return { shown, phase };
 }
 
+/**
+ * A splat of Dirty paint landing on a die face on the Stain beat (DESIGN.md §6.1, §9). Decorative:
+ * the face itself already shows Dirty. Mount it with the beat's key so it replays per Stain.
+ */
+export function StainSplat({ size }: { size: number }) {
+  return (
+    <span className="stain-splat" aria-hidden="true">
+      <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={size} label="" />
+    </span>
+  );
+}
+
 interface TrayDieProps {
   die: DieDefinition;
   /** The face this die rolled last, if it has rolled this fight. */
@@ -104,10 +122,12 @@ interface TrayDieProps {
   away: boolean;
   /** Die size in CSS px. */
   size?: number;
+  /** A Stain lands on one of this die's faces this beat: the beat's key, which restarts the splat. */
+  splatKey?: string | null;
 }
 
 /** A die resting in the battle tray, showing its last roll. Hover or tap for its faces. */
-export function TrayDie({ die, result, discarded, away, size = DIE_SIZE }: TrayDieProps) {
+export function TrayDie({ die, result, discarded, away, size = DIE_SIZE, splatKey = null }: TrayDieProps) {
   const label = result ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) }) : dieName(die);
   const tipId = useId();
   return (
@@ -118,6 +138,7 @@ export function TrayDie({ die, result, discarded, away, size = DIE_SIZE }: TrayD
         aria-hidden="true"
       >
         {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
+        {splatKey !== null && <StainSplat key={splatKey} size={30} />}
       </span>
       <span className="tray-tip" id={tipId} role="tooltip">
         <span className="tray-tip-name">{t('die.title', { name: dieName(die) })}</span>

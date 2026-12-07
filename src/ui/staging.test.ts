@@ -134,6 +134,18 @@ describe('moving chips', () => {
     expect(place(EMPTY_STAGING, 99, { kind: 'bowl' }, pool, costs).ok).toBe(false);
     expect(place(EMPTY_STAGING, 0, { kind: 'spell', attackId: 'nope' }, pool, costs).ok).toBe(false);
   });
+
+  it('refuses Dirty paint in the bowl and on every spell, and leaves the staging as it was', () => {
+    const dirtyPool: Color[] = ['red', 'dirty', 'blue'];
+    const s: Staging = { bowl: [0], spells: {} };
+    expect(place(s, 1, { kind: 'bowl' }, dirtyPool, costs)).toEqual({ ok: false, reason: 'dirty' });
+    expect(place(s, 1, { kind: 'spell', attackId: 'ember' }, dirtyPool, costs)).toEqual({ ok: false, reason: 'dirty' });
+    // A spell that (somehow) asked for Dirty still can't take it.
+    expect(place(EMPTY_STAGING, 1, { kind: 'spell', attackId: 'grime' }, dirtyPool, { grime: { dirty: 1 } })).toEqual({
+      ok: false,
+      reason: 'dirty',
+    });
+  });
 });
 
 describe('spells that drop out of reach', () => {

@@ -776,6 +776,11 @@ button.attack-mix-tag:focus-visible {
     background: none;
   }
 
+  /* Dirty paint (Issue #36) can't be used, so it never glows (§1): a flat drop in a murky puddle. */
+  .side-panel .pool .chip.chip-dirty-stuck .paint-drop {
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.5));
+  }
+
   .side-panel .pool .chip.chip-drop.selected {
     background: none;
     box-shadow: none;
@@ -1031,6 +1036,22 @@ button.face.face-drop {
 
 button.face.face-drop:hover {
   background: color-mix(in srgb, var(--frame) 16%, transparent);
+}
+
+/* A Dirty face (Issue #36): a dashed mud tile, so the faces a repaint cleans stand out. */
+.face.face-static.face-dirty {
+  background: color-mix(in srgb, var(--dirty-rim) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dirty-rim) 45%, transparent);
+}
+
+button.face.face-drop.face-dirty:not(.selected) {
+  border: 1px dashed var(--dirty-rim);
+  background: color-mix(in srgb, var(--dirty-rim) 18%, transparent);
+  box-shadow: none;
+}
+
+button.face.face-drop.face-dirty:not(.selected):hover {
+  background: color-mix(in srgb, var(--dirty-rim) 28%, transparent);
 }
 
 button.face.selected,

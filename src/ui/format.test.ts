@@ -32,6 +32,9 @@ describe('formatEvent', () => {
     [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 } }, 'Ink Blob is silenced and skips Attack 6'],
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'attack', amount: 6 } }, null],
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'burn' } }, 'Ink Blob: Burn'],
+    [{ type: 'enemyIntent', enemy: 0, intent: { type: 'stain' } }, null],
+    [{ type: 'stained', enemy: 0, die: 1, face: 2, from: 'blue' }, 'Ink Blob stains a Blue face Dirty'],
+    [{ type: 'stainFizzled', enemy: 0 }, 'Ink Blob finds no clean face to stain'],
     [{ type: 'victory' }, 'Ink Blob is defeated!'],
     [{ type: 'defeat' }, 'You are defeated.'],
   ] as [BattleEvent, string | null][])('%o -> %s', (event, expected) => {
@@ -76,6 +79,7 @@ describe('describe helpers', () => {
     expect(describeIntent({ type: 'block', amount: 5 })).toBe('Block 5');
     expect(describeIntent({ type: 'poison', stacks: 3 })).toBe('Poison 3');
     expect(describeIntent({ type: 'burn' })).toBe('Burn');
+    expect(describeIntent({ type: 'stain' })).toBe('Stain');
   });
 
   it('names Hush+ silence and marks the effects an upgrade changed', () => {

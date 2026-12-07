@@ -1519,3 +1519,26 @@ export const FORBID_SPRITE: SpriteSheet<'forbid'> = {
     ],
   },
 };
+
+/**
+ * A splat of Dirty paint (Issue #36, DESIGN.md §2.4): the Stain intent's icon and the splatter that
+ * lands on the stained die face. 10×10, in Dirty's colors: a `--dirty-rim` outline so it reads on the
+ * dark UI, `--dirty` paint, a dull highlight, and `--dirty-speck` tar specks, with two flung droplets.
+ */
+export const STAIN_SPRITE: SpriteSheet<'splat'> = {
+  palette: { k: '#a89c6a', c: '#5e573a', h: '#86816b', x: '#26220f' },
+  frames: {
+    splat: [
+      '.k...kk...',
+      'kck.kcck..',
+      '.kkkchcck.',
+      '..kchccxck',
+      '.kcccccck.',
+      'kccxccccck',
+      '.kcccccxk.',
+      '..kccckkck',
+      '.kckkk..k.',
+      '..k.......',
+    ],
+  },
+};

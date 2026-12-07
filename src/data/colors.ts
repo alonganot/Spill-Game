@@ -1,4 +1,4 @@
-import type { BaseColor, Color, MixRecipe, PaintTierPool, SecondaryColor } from '../engine/types';
+import type { BaseColor, Color, HazardColor, MixRecipe, PaintTierPool, SecondaryColor } from '../engine/types';
 
 export const BASE_COLORS: readonly BaseColor[] = ['red', 'blue', 'green', 'white', 'black', 'gold'];
 export const SECONDARY_COLORS: readonly SecondaryColor[] = [
@@ -11,6 +11,9 @@ export const SECONDARY_COLORS: readonly SecondaryColor[] = [
   'blight',
   'frost',
 ];
+
+/** Paint only enemies put on faces (Issue #36): never mixed, spent, drawn for Repaint, or unlocked. */
+export const HAZARD_COLORS: readonly HazardColor[] = ['dirty'];
 
 export const MIX_RECIPES: readonly MixRecipe[] = [
   { inputs: ['red', 'blue'], output: 'purple' },
