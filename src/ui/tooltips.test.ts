@@ -54,6 +54,7 @@ describe('status tooltips', () => {
     expect(intentTip({ type: 'block', amount: 5 }, 'Ink Blob', status)).toContain('gains 5 Block');
     expect(intentTip({ type: 'poison', stacks: 3 }, 'Ink Blob', status)).toContain('poisons you for 3');
     expect(intentTip({ type: 'burn' }, 'Ink Blob', { ...status, burnDamage: 6 })).toContain('6 damage');
+    expect(intentTip({ type: 'stain' }, 'Ink Blob', status)).toContain('stains one random face of your dice Dirty');
   });
 });
 

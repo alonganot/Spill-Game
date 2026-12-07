@@ -146,7 +146,7 @@ function isOver(run: RunState): boolean {
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
 function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
-  else saveRun({ version: 9, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
+  else saveRun({ version: 10, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
 }
 
 /** Identifies one finished run, so its Essence is paid once. */

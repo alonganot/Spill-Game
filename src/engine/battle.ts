@@ -10,6 +10,7 @@ import type {
   BattleConfig,
   BattleEvent,
   BattleState,
+  DieDefinition,
   EnemyIntent,
   EnemyState,
   Rng,
@@ -144,8 +145,10 @@ function triggerAttack(
   return { ok: true, state: checkOutcome({ ...state, pool, player, enemies }, events), events };
 }
 
-function endTurn(state: BattleState, config: BattleConfig, rng: Rng): ActionResult {
+function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): ActionResult {
   const events: BattleEvent[] = [];
+  // A Stain changes the dice this very turn, so the next roll below uses the stained face.
+  let config = battleConfig;
   let current = state;
   const over = () => current.phase !== 'player';
 
@@ -193,7 +196,8 @@ function endTurn(state: BattleState, config: BattleConfig, rng: Rng): ActionResu
     }
     current = withEnemy(current, i, enemy);
     events.push({ type: 'enemyIntent', enemy: i, intent });
-    current = performIntent(current, i, intent, config, events);
+    if (intent.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events) };
+    else current = performIntent(current, i, intent, config, events);
     const acted = current.enemies[i]!;
     current = withEnemy(current, i, {
       ...acted,
@@ -210,10 +214,35 @@ function endTurn(state: BattleState, config: BattleConfig, rng: Rng): ActionResu
   return { ok: true, state: started.state, events: [...events, ...started.events] };
 }
 
+/**
+ * Enemy `enemy`'s Stain: one random face that isn't Dirty yet, among all the dice (one RNG draw),
+ * turns Dirty. With every face Dirty it fizzles and draws nothing.
+ */
+export function stainDice(
+  dice: readonly DieDefinition[],
+  enemy: number,
+  rng: Rng,
+  events: BattleEvent[],
+): readonly DieDefinition[] {
+  const clean = dice.flatMap((d, die) => d.faces.flatMap((color, face) => (color === 'dirty' ? [] : [{ die, face, color }])));
+  if (clean.length === 0) {
+    events.push({ type: 'stainFizzled', enemy });
+    return dice;
+  }
+  const pick = clean[Math.floor(rng() * clean.length)]!;
+  events.push({ type: 'stained', enemy, die: pick.die, face: pick.face, from: pick.color });
+  return applyStain(dice, pick.die, pick.face);
+}
+
+/** These dice with face `face` of die `die` Dirty. */
+export function applyStain(dice: readonly DieDefinition[], die: number, face: number): DieDefinition[] {
+  return dice.map((d, i) => (i === die ? { ...d, faces: d.faces.map((c, f) => (f === face ? 'dirty' : c)) } : d));
+}
+
 function performIntent(
   state: BattleState,
   index: number,
-  intent: EnemyIntent,
+  intent: Exclude<EnemyIntent, { type: 'stain' }>,
   config: BattleConfig,
   events: BattleEvent[],
 ): BattleState {

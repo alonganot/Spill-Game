@@ -30,12 +30,13 @@ export const ENEMIES = {
       { type: 'block', amount: 3 },
     ],
   },
-  /** Elite. */
+  /** Elite. Stains a die face Dirty (Issue #36). */
   inkBlob: {
     id: 'inkBlob',
     maxHp: 30,
     intents: [
       { type: 'attack', amount: 6 },
+      { type: 'stain' },
       { type: 'block', amount: 5 },
       { type: 'attack', amount: 9 },
     ],
@@ -101,13 +102,14 @@ export const ENEMIES = {
       { type: 'attack', amount: 4, hits: 2 },
     ],
   },
-  /** Act 2 boss. */
+  /** Act 2 boss. Stains a die face Dirty (Issue #36). */
   grandSmudge: {
     id: 'grandSmudge',
     maxHp: 58,
     intents: [
       { type: 'attack', amount: 9 },
       { type: 'poison', stacks: 3 },
+      { type: 'stain' },
       { type: 'block', amount: 8 },
       { type: 'attack', amount: 5, hits: 2 },
     ],
@@ -311,7 +313,7 @@ export const ENEMIES = {
 /**
  * A tougher version of an enemy for later acts: same id (so the same sprite)
  * and name, more HP, and harder-hitting intents. Poison stacks, Block, and
- * Heal scale like damage; Burn stays as it is.
+ * Heal scale like damage; Burn and Stain stay as they are.
  */
 export function toughened(enemy: EnemyDefinition, hpScale: number, powerScale: number): EnemyDefinition {
   const scale = (n: number) => Math.round(n * powerScale);
@@ -325,6 +327,7 @@ export function toughened(enemy: EnemyDefinition, hpScale: number, powerScale: n
       case 'poison':
         return { ...intent, stacks: scale(intent.stacks) };
       case 'burn':
+      case 'stain':
         return intent;
     }
   });

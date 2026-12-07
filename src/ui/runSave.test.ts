@@ -89,12 +89,12 @@ describe('replayRun', () => {
         furthestStage = Math.max(furthestStage, run.stageIndex);
 
         if (actions.length % 10 === 0) {
-          const replayed = replayRun({ version: 9, ...SETUP, seed, seeded: false, actions: [...actions] }, config);
+          const replayed = replayRun({ version: 10, ...SETUP, seed, seeded: false, actions: [...actions] }, config);
           expect(replayed?.run).toEqual(run);
           replays++;
         }
       }
-      const final = replayRun({ version: 9, ...SETUP, seed, seeded: false, actions }, config);
+      const final = replayRun({ version: 10, ...SETUP, seed, seeded: false, actions }, config);
       expect(final?.run).toEqual(run);
       // The replayed rng carries on exactly where the live one is.
       expect(final?.rng()).toBe(rng());
@@ -113,7 +113,7 @@ describe('replayRun', () => {
     let roll = started.events.find((e) => e.type === 'rolled');
     expect(roll).toBeDefined();
     const actions: RunAction[] = [];
-    expect(replayRun({ version: 9, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
+    expect(replayRun({ version: 10, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
 
     // End a turn (a new roll), then cast a spell (no roll): the roll from the end of turn is kept.
     const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
@@ -134,7 +134,7 @@ describe('replayRun', () => {
       expect(result.events.some((e) => e.type === 'rolled')).toBe(false);
       actions.push(cast);
     }
-    expect(replayRun({ version: 9, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
+    expect(replayRun({ version: 10, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
   });
 
   it('has no roll outside a battle', () => {
@@ -147,7 +147,7 @@ describe('replayRun', () => {
       actions.push(action);
     }
     expect(run.phase).toBe('reward');
-    expect(replayRun({ version: 9, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
+    expect(replayRun({ version: 10, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
   });
 
   it("replays a character run with that character's dice and HP", () => {
@@ -162,7 +162,7 @@ describe('replayRun', () => {
       run = result.state;
       actions.push(action);
     }
-    const save: RunSave = { version: 9, ...SETUP, characterId: 'tank', seed: 11, seeded: false, actions };
+    const save: RunSave = { version: 10, ...SETUP, characterId: 'tank', seed: 11, seeded: false, actions };
     const replayed = replayRun(save, setupConfig(saveSetup(save)));
     expect(replayed?.run).toEqual(run);
     expect(replayed?.run.maxHp).toBe(42);
@@ -182,7 +182,7 @@ describe('replayRun', () => {
       run = result.state;
       actions.push(action);
     }
-    const save: RunSave = { version: 9, ...setup, seed: 21, seeded: false, actions };
+    const save: RunSave = { version: 10, ...setup, seed: 21, seeded: false, actions };
     expect(saveSetup(save)).toEqual(setup);
     const replayed = replayRun(save, setupConfig(saveSetup(save)));
     expect(replayed?.run).toEqual(run);
@@ -190,7 +190,7 @@ describe('replayRun', () => {
   });
 
   it('returns null when a saved action no longer applies', () => {
-    const save: RunSave = { version: 9, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
+    const save: RunSave = { version: 10, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
     expect(replayRun(save, config)).toBeNull();
   });
 });
@@ -206,12 +206,12 @@ describe('seededSetup', () => {
 
 describe('vault dice in the run save', () => {
   it('reads a save from before the Vault (no unlockedDice) as having none, so it replays the same', () => {
-    const { unlockedDice: _, ...old } = { version: 9, ...SETUP, seed: 5, seeded: false, actions: [] };
+    const { unlockedDice: _, ...old } = { version: 10, ...SETUP, seed: 5, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify(old))).toEqual({ ...old, unlockedDice: [] });
   });
 
   it("keeps a run's vault dice, and rejects unknown or repeated ids", () => {
-    const save = { version: 9, ...SETUP, unlockedDice: ['alchemist', 'rose'], seed: 5, seeded: false, actions: [] };
+    const save = { version: 10, ...SETUP, unlockedDice: ['alchemist', 'rose'], seed: 5, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify(save))?.unlockedDice).toEqual(['alchemist', 'rose']);
     expect(saveSetup(save as RunSave).unlockedDice).toEqual(['alchemist', 'rose']);
     expect(parseSave(JSON.stringify({ ...save, unlockedDice: ['standard'] }))).toBeNull();
@@ -231,7 +231,7 @@ describe('vault dice in the run save', () => {
 });
 
 describe('parseSave', () => {
-  const good: RunSave = { version: 9, ...SETUP, seed: 42, seeded: true, actions: [{ type: 'battle', action: { type: 'endTurn' } }] };
+  const good: RunSave = { version: 10, ...SETUP, seed: 42, seeded: true, actions: [{ type: 'battle', action: { type: 'endTurn' } }] };
 
   it('reads back a saved run with its character, Floor, and paints', () => {
     expect(parseSave(JSON.stringify(good))).toEqual(good);
@@ -300,7 +300,7 @@ describe('save storage', () => {
 
   it('saves, loads, and clears a run', () => {
     const items = stubStorage();
-    const save: RunSave = { version: 9, ...SETUP, seed: 7, seeded: false, actions: [] };
+    const save: RunSave = { version: 10, ...SETUP, seed: 7, seeded: false, actions: [] };
     saveRun(save);
     expect(items.has(SAVE_KEY)).toBe(true);
     expect(loadRun()).toEqual(save);
@@ -335,7 +335,7 @@ describe('save storage', () => {
       throw new Error('blocked');
     };
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail, removeItem: fail });
-    expect(() => saveRun({ version: 9, ...SETUP, seed: 1, seeded: false, actions: [] })).not.toThrow();
+    expect(() => saveRun({ version: 10, ...SETUP, seed: 1, seeded: false, actions: [] })).not.toThrow();
     expect(loadRun()).toBeNull();
     expect(() => clearRun()).not.toThrow();
   });

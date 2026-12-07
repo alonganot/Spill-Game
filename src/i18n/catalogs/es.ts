@@ -27,6 +27,7 @@ export const es: Catalog = {
   'color.crimson': 'Carmesí',
   'color.blight': 'Tizón',
   'color.frost': 'Escarcha',
+  'color.dirty': 'Sucio',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -201,6 +202,7 @@ export const es: Catalog = {
   'intent.block': 'Bloqueo {amount}',
   'intent.poison': 'Veneno {stacks}',
   'intent.burn': 'Quemadura',
+  'intent.stain': 'Mancha',
   'intent.healSelf': 'Cura {amount}',
   'intent.healAll': 'Cura a todos {amount}',
   'intent.healLowest': 'Cura al más débil {amount}',
@@ -244,6 +246,8 @@ export const es: Catalog = {
   'log.cleansedNothing': 'No purificas nada',
   'log.silenceResisted': '{name} resiste el Silencio',
   'log.enemySkipped': '{name} está silenciado y se salta {intent}',
+  'log.stained': '{name} mancha de Sucio una cara {color}',
+  'log.stainFizzled': '{name} no encuentra ninguna cara limpia que manchar',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': '¡Todos los enemigos han sido derrotados!',
   'log.victoryOne': '¡{name} ha sido derrotado!',
@@ -283,6 +287,7 @@ export const es: Catalog = {
   'tip.intentBlock': 'Cuando terminas tu turno, {name} gana {amount} de Bloqueo, que dura todo tu siguiente turno.',
   'tip.intentPoison': 'Cuando terminas tu turno, {name} te envenena con {stacks}: daño igual a las cargas al final de cada turno, bajando de {decay} en {decay}. Ignora el Bloqueo.',
   'tip.intentBurn': 'Cuando terminas tu turno, {name} te prende fuego (+1 de Quemadura): {damage} de daño por carga al final de tu siguiente turno. Ignora el Bloqueo.',
+  'tip.intentStain': 'Cuando terminas tu turno, {name} mancha de Sucio una cara al azar de tus dados durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta la cara para limpiarla.',
   'tip.intentHealSelf': 'Cuando terminas tu turno, {name} se cura {amount}, hasta sus PV máximos.',
   'tip.intentHealAll': 'Cuando terminas tu turno, {name} cura {amount} a cada enemigo herido (incluido él mismo), hasta sus PV máximos.',
   'tip.intentHealLowest': 'Cuando terminas tu turno, {name} cura {amount} al enemigo herido con menos PV (quizá él mismo), hasta sus PV máximos.',

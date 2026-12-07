@@ -24,8 +24,9 @@ export interface RunStep {
   events: readonly BattleEvent[];
 }
 
+/** Every face one and the same paint. Dirty isn't a paint you chose, so an all-Dirty die doesn't count. */
 function isOneColor(die: DieDefinition): boolean {
-  return die.faces.every((face) => face === die.faces[0]);
+  return die.faces[0] !== 'dirty' && die.faces.every((face) => face === die.faces[0]);
 }
 
 /** Enemies this step defeated, with how each went down. */
@@ -74,7 +75,7 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
         const fight = after.stats.battle;
         if (fight.hpLost === 0) earned.push('untouchable');
         const first: Color | undefined = after.dice[0]?.faces[0];
-        if (first && after.dice.every((die) => die.faces.every((face) => face === first))) earned.push('one_color_wonder');
+        if (first && first !== 'dirty' && after.dice.every((die) => die.faces.every((face) => face === first))) earned.push('one_color_wonder');
         if (fight.upgradedCasts === 0 && fight.mixes === 0) earned.push('the_hard_way');
       }
     }

@@ -1,4 +1,4 @@
-import { applyAction, createBattle } from './battle';
+import { applyAction, applyStain, createBattle } from './battle';
 import { emptyRunStats, foldStats } from './stats';
 import {
   canUpgrade,
@@ -128,7 +128,8 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const stage = currentStage(run);
   const base = stage ? config.economy.goldPerWin[stage.kind] : 0;
-  const leftover = run.battle?.pool.length ?? 0;
+  // Dirty drops are worth nothing, here too (RULES.md §4).
+  const leftover = run.battle?.pool.filter((c) => c !== 'dirty').length ?? 0;
   const perColor = config.economy.leftoverColorGold;
   const bonus = leftover * perColor;
   const interestRule = config.economy.interest;
@@ -139,6 +140,11 @@ export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
 /** Gold the run earned mid-fight from these events (Gold spells and Bounty payouts). */
 export function goldFromEvents(events: readonly BattleEvent[]): number {
   return events.reduce((sum, e) => (e.type === 'goldGained' ? sum + e.amount : sum), 0);
+}
+
+/** These dice with every face these events stained turned Dirty (the same dice when there were none). */
+export function stainsFromEvents(dice: DieDefinition[], events: readonly BattleEvent[]): DieDefinition[] {
+  return events.reduce((d, e) => (e.type === 'stained' ? applyStain(d, e.die, e.face) : d), dice);
 }
 
 /** Applies a run action. Invalid actions return the unchanged run and an error. Its stats follow every action. */
@@ -170,8 +176,17 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       if (run.phase !== 'battle' || !run.battle) return fail('wrong_phase');
       const result = applyAction(run.battle, action.action, battleConfigFor(run, config), rng);
       if (!result.ok) return fail(result.error);
-      // Gold earned mid-fight goes straight into the run's gold (so it counts as held for interest).
-      return done({ ...run, gold: run.gold + goldFromEvents(result.events), battle: result.state }, result.events);
+      // Gold earned mid-fight goes straight into the run's gold (so it counts as held for interest),
+      // and a Stain marks the run's own dice, for the rest of the run.
+      return done(
+        {
+          ...run,
+          gold: run.gold + goldFromEvents(result.events),
+          dice: stainsFromEvents(run.dice, result.events),
+          battle: result.state,
+        },
+        result.events,
+      );
     }
 
     case 'continue': {

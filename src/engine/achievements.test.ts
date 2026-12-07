@@ -155,6 +155,8 @@ describe('boss feats', () => {
       'one_color_wonder',
     );
     expect(step(atBoss(), cast('smite')).earned).not.toContain('one_color_wonder');
+    // Dirty faces are an enemy's doing, not a color you chose (Issue #36).
+    expect(step(atBoss({ dice: [fixedDie('dirty'), fixedDie('dirty')] }), cast('smite')).earned).not.toContain('one_color_wonder');
   });
 
   it('The Hard Way: no + spells and no mixes in that fight', () => {

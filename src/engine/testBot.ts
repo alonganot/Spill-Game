@@ -34,6 +34,9 @@ function incomingDamage(state: BattleState, config: BattleConfig): number {
   return state.enemies.reduce((total, _, i) => total + enemyThreat(state, config, i), 0);
 }
 
+/** What the bot thinks a Stain costs it, in HP: a guess, like Poison's ×2 above. */
+const STAIN_HARM = 3;
+
 /** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn), or undo (a heal). */
 function intentHarm(state: BattleState, config: BattleConfig, i: number): number {
   const enemy = state.enemies[i]!;
@@ -41,6 +44,8 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
   const intent = getEnemyIntent(state, config, i);
   if (intent?.type === 'poison') return intent.stacks * 2;
   if (intent?.type === 'burn') return config.status.burnDamage;
+  // A Dirty face costs a little every roll for the rest of the run, until it's repainted.
+  if (intent?.type === 'stain') return STAIN_HARM;
   if (intent?.type === 'heal') {
     // The damage it would undo: the HP its targets are missing, up to the amount each.
     return healTargets(state, i, intent).reduce((sum, j) => {

@@ -32,6 +32,7 @@ export const en = {
   'color.crimson': 'Crimson',
   'color.blight': 'Blight',
   'color.frost': 'Frost',
+  'color.dirty': 'Dirty',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -206,6 +207,7 @@ export const en = {
   'intent.block': 'Block {amount}',
   'intent.poison': 'Poison {stacks}',
   'intent.burn': 'Burn',
+  'intent.stain': 'Stain',
   'intent.healSelf': 'Heal {amount}',
   'intent.healAll': 'Heal all {amount}',
   'intent.healLowest': 'Heal weakest {amount}',
@@ -249,6 +251,8 @@ export const en = {
   'log.cleansedNothing': 'You cleanse nothing',
   'log.silenceResisted': '{name} resists Silence',
   'log.enemySkipped': '{name} is silenced and skips {intent}',
+  'log.stained': '{name} stains a {color} face Dirty',
+  'log.stainFizzled': '{name} finds no clean face to stain',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Every enemy is defeated!',
   'log.victoryOne': '{name} is defeated!',
@@ -286,6 +290,7 @@ export const en = {
   'tip.intentBlock': 'When you end your turn, {name} gains {amount} Block, which lasts through your next turn.',
   'tip.intentPoison': 'When you end your turn, {name} poisons you for {stacks}: damage equal to the stacks at the end of each turn, falling by {decay}. Ignores Block.',
   'tip.intentBurn': 'When you end your turn, {name} sets you on fire (+1 Burn): {damage} damage per stack at the end of your next turn. Ignores Block.',
+  'tip.intentStain': "When you end your turn, {name} stains one random face of your dice Dirty for the rest of the run. Dirty paint fills a pool slot but can't be mixed or spent. Repaint the face to clean it.",
   'tip.intentHealSelf': 'When you end your turn, {name} heals itself for {amount}, up to its max HP.',
   'tip.intentHealAll': 'When you end your turn, {name} heals every hurt enemy (itself included) for {amount}, up to their max HP.',
   'tip.intentHealLowest': 'When you end your turn, {name} heals the hurt enemy with the lowest HP (maybe itself) for {amount}, up to its max HP.',

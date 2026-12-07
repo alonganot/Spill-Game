@@ -17,6 +17,8 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   crimson: 'spellShadow',
   purple: 'spellArcane',
   gold: 'spellGold',
+  // No spell costs Dirty paint (Issue #36); listed only so every color has a sound.
+  dirty: 'spellArcane',
 };
 
 /** The sound a spell makes when cast. */
@@ -57,6 +59,10 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'resisted';
     case 'enemyIntent':
       return 'enemyAct';
+    case 'stained':
+      return 'status';
+    case 'stainFizzled':
+      return 'resisted';
     case 'victory':
       return 'victory';
     case 'defeat':

@@ -67,6 +67,7 @@ const DROP_SHEETS: Record<Color, SpriteSheet<'drop'>> = {
   crimson: dropSheet('crimson'),
   blight: dropSheet('blight'),
   frost: dropSheet('frost'),
+  dirty: dropSheet('dirty'),
 };
 
 /** A pixel paint drop in a color. `size` is the largest side in CSS px (12px art, whole-pixel scaling). */

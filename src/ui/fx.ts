@@ -25,6 +25,7 @@ export const COLOR_HEX: Record<Color, string> = {
   crimson: '#b5173f',
   blight: '#8e9c1e',
   frost: '#a6ecff',
+  dirty: '#5e573a',
 };
 
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */
