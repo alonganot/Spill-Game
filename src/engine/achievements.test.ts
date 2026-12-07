@@ -136,6 +136,9 @@ describe('fight feats', () => {
     const full = withBattle(start(), (b) => ({ ...b, pool: Array(config.battle.maxPoolSize).fill('green') }));
     expect(step(full, { type: 'battle', action: { type: 'endTurn' } }).earned).toContain('palette_overflow');
     expect(step(start(), { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('palette_overflow');
+    // Dirty drops (Issue #36) fill slots by themselves, so they don't count.
+    const clogged = withBattle(start(), (b) => ({ ...b, pool: [...Array(config.battle.maxPoolSize - 1).fill('green'), 'dirty'] }));
+    expect(step(clogged, { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('palette_overflow');
   });
 });
 
@@ -219,6 +222,21 @@ describe('Monochrome Obsession', () => {
     // A repaint that leaves a die mixed doesn't count the already one-color Golden die.
     const twoBlue = { ...shop, dice: [{ id: 'mixed', faces: ['red', 'red', 'red', 'red', 'blue', 'blue'] as const }, shop.dice[1]!] };
     expect(step(twoBlue, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 5 } }).earned).toEqual([]);
+  });
+
+  it("doesn't count cleaning a Dirty face off a die that was one color besides it", () => {
+    const stained = { id: 'ember', faces: ['red', 'red', 'red', 'red', 'red', 'dirty'] as const };
+    const shop: RunState = {
+      ...start(),
+      phase: 'shop',
+      battle: null,
+      gold: 100,
+      dice: [stained],
+      shopRepaint: { spotlight: 'red', spotlightSold: false, draftSold: false, draftChoices: null },
+    };
+    const cleaned = step(shop, { type: 'buySpotlightRepaint', face: { dieIndex: 0, faceIndex: 5 } });
+    expect(cleaned.run.dice[0]!.faces).toEqual(Array(6).fill('red'));
+    expect(cleaned.earned).toEqual([]);
   });
 });
 

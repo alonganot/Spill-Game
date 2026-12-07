@@ -207,7 +207,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
   - **Full Roster:** every character unlocked (all 9). **Workshop Completionist:** Completion at 100%, which takes every other achievement too (they count toward Completion); it comes in the same change as the last of them. **Chroma Champion:** all five Floor medals on one character.
   - **Essence Millionaire** (Extreme): 25,000 **lifetime Essence**, every Essence a run has paid, before any is spent. Saves from before achievements start it at their Essence plus the cost of the characters and vault dice they've bought.
 - **In a fight** (checked after every action of a random run):
-  - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size.
+  - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size, Dirty drops not counted (they fill slots by themselves).
   - **Trial by Fire:** 5 or more Burn stacks put on one enemy in one turn (counted from your casts since the last roll).
   - **Toxic Overload:** an enemy dies to a Poison tick while it had 40 or more Poison. A Burn tick that finishes it doesn't count.
   - **Double Trouble:** one cast of an area spell defeats 3 or more enemies.
@@ -216,7 +216,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
   - **Wanted Dead:** an enemy is defeated with 4 or more Bounty on it.
   - **By a Thread:** a fight is won with exactly 1 HP.
   - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, or Burn; Block soaking a hit is fine), **One-Color Wonder** (every face of every die is one and the same color, Dirty excepted), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight).
-  - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count.
+  - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count, and neither does cleaning a Dirty face off a die that was one color besides it.
 - **On winning a run** (the final fight won), from the run's own stats:
   - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.
   - **Crimson / Sapphire / Emerald Abstinence:** not one Red / Blue / Green paint spent on a spell or put into a mix all run. **Primary Purist:** no mix all run.

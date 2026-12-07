@@ -309,6 +309,7 @@ Tasks:
   - **Full sim (200 seeds), all 21 pass.** Floor 1, bot win % without / with vault dice: Apprentice 16.0/12.0, Warrior 10.0/15.5, Tank 11.0/10.5, Venom 9.0/15.5, Pyro 18.5/22.5, Demon 23.0/28.0, Healer 26.5/32.5, Support 91.5/91.0, Plaguemancer 65.5/70.0. Floors (Apprentice): 16.0, 12.0, 9.0, 4.0, 2.0 (vault dice 12.0, 12.5, 16.0, 9.0, 3.5).
   - **Steam saves:** `mixing` and `boss` still replay to their moments under v10 (only the version changed); `statuses` (now seed 1008: Gnat Swarm, Mold Puff, Drip, all Poisoned) and `shop` (seed 1000) were rerecorded by the bot. `meta.json` now holds the progress achievements it earns (Tower Climber, Pure Light, Dark Abyss), so no unlock toast covers a shot. `RUN_KEY` in `scripts/store-screenshots.mjs` and `trailer-plan.md` are v10; `npm run store:screenshots` retook the six shots.
   - **`store-page.md`** still holds: no counts changed (Dirty is a hazard, not a paint), and nothing on it is contradicted.
+  - **Code review** (the whole branch, 3 findings, all fixed): cleaning a Dirty face off a die that was one color besides it (a Stained Golden die) no longer earns Monochrome Obsession; Dirty drops no longer count toward Palette Overflow (both in `achievements.ts`, `RULES.md` §4, with tests); `src/desktop/saves.ts` and its tests name `spill.run.v10`.
 
 ### Milestone 17: Pets
 A new concept, so it starts with rules.
