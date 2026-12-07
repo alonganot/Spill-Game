@@ -31,9 +31,15 @@ export const COLOR_HEX: Record<Color, string> = {
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */
 export const BLACK_RIM = '#8f86a8';
 
-/** A color's paint as a glowing effect (paint bolts): Black shows as its rim so it stays visible. */
+/** Dirty paint's light mud rim (`--dirty-rim`): its drop outline and its glow, so the murky paint reads on the dark UI. */
+export const DIRTY_RIM = '#a89c6a';
+
+/** Dirty paint's tar specks (`--dirty-speck`). */
+export const DIRTY_SPECK = '#26220f';
+
+/** A color's paint as a glowing effect (paint bolts, splatters): Black and Dirty show as their rims so they stay visible. */
 export function glowHex(color: Color): string {
-  return color === 'black' ? BLACK_RIM : COLOR_HEX[color];
+  return color === 'black' ? BLACK_RIM : color === 'dirty' ? DIRTY_RIM : COLOR_HEX[color];
 }
 
 export type FloatKind =

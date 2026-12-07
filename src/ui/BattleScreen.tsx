@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canAfford,
   firstLivingEnemy,
@@ -27,7 +27,8 @@ import {
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
-import { enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { STAIN_SPRITE, enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { PixelSprite } from './PixelSprite';
 import { Badges, FrameGems, HpBar } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
@@ -41,7 +42,7 @@ import { colorName } from './names';
 import { useLocale } from './useLocale';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
 import { Tip } from './Tooltip';
-import { beforeOpeningRoll, buildTimeline } from './timeline';
+import { beforeOpeningRoll, buildTimeline, diceAtBeat } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
 import { useDesktop, useWindowSize } from './useMediaQuery';
@@ -183,6 +184,10 @@ export function BattleScreen({
   // Effects only play while the beats run; once settled, the sprites rest.
   const beatEvent = playing ? step.event : null;
   const beatKey = `${actionCount}-${index}`;
+  // The run's dice already carry this action's Stains; each face keeps its old color until its
+  // `stained` beat plays, where a splat of Dirty paint lands on it (DESIGN.md §6.1).
+  const dice = useMemo(() => (playing ? diceAtBeat(config.dice, events, index) : config.dice), [playing, config.dice, events, index]);
+  const splat = beatEvent?.type === 'stained' ? { die: beatEvent.die, face: beatEvent.face, key: beatKey } : null;
 
   // Each beat makes its sound as it starts (DESIGN.md §11); a roll also ticks as each die lands.
   // Nothing plays while the fight is behind Settings or the menu.
@@ -476,6 +481,26 @@ export function BattleScreen({
             const fromDie = i - before.pool.length;
             const landing = rolling && fromDie >= 0;
             const splash = splashColor !== null && i === pool.length - 1;
+            // Dirty paint can't be mixed or spent (RULES.md §1): it sits in its slot, not draggable or tappable.
+            if (color === 'dirty')
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`chip chip-drop chip-dirty-stuck${landing ? ' chip-landing' : ''}`}
+                  data-tutorial={`chip:${i}`}
+                  style={{
+                    ...chipColor(color),
+                    ...rimSpot(i),
+                    ...(landing ? { animationDelay: `${chipPopMs(rollEvent?.colors.length ?? 0, fromDie)}ms` } : undefined),
+                  }}
+                  aria-disabled="true"
+                  aria-label={t('battle.chipDirty')}
+                  title={t('battle.chipDirty')}
+                >
+                  <PaintDrop color={color} />
+                </button>
+              );
             const classes = ['chip', 'chip-drop', 'chip-draggable'];
             if (selectedChip === i) classes.push('selected');
             if (landing) classes.push('chip-landing');
@@ -524,7 +549,7 @@ export function BattleScreen({
       <div className={`arena${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
       {desktop && <ArenaBackdrop />}
       {desktop && (
-        <DiceRack dice={config.dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} />
+        <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} splat={splat} />
       )}
       <div className={`enemy-row enemies-${enemyCount}`}>
         {config.enemies.map((def, i) => {
@@ -696,13 +721,14 @@ export function BattleScreen({
       {!desktop && (
       <footer className="footer footer-battle">
         <div className="dice-tray" role="group" aria-label={t('ui.yourDice')} ref={trayRef} data-tutorial="dice">
-          {config.dice.map((die, i) => (
+          {dice.map((die, i) => (
             <TrayDie
               key={i}
               die={die}
               result={shownRoll?.colors[i]}
               discarded={shownRoll !== undefined && i >= keptCount}
               away={onStage}
+              splatKey={splat?.die === i ? splat.key : null}
             />
           ))}
         </div>
@@ -721,7 +747,7 @@ export function BattleScreen({
       {onStage && rollEvent && (
         <RollStage
           key={beatKey}
-          dice={config.dice}
+          dice={dice}
           colors={rollEvent.colors}
           kept={rollEvent.colors.length - rollEvent.discarded.length}
           trayRef={trayRef}
@@ -836,7 +862,19 @@ function samePool(a: readonly Color[], b: readonly Color[]): boolean {
 
 const PLAYER_EFFECTS = new Set<Effect['type']>(['block', 'heal', 'cleanse', 'gold']);
 
-const INTENT_ICON: Record<EnemyIntent['type'], string> = { attack: '⚔', block: '🛡', poison: '☠', burn: '🔥', heal: '✚', stain: '💧' };
+const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
+  attack: '⚔',
+  block: '🛡',
+  poison: '☠',
+  burn: '🔥',
+  heal: '✚',
+  // Stain (Issue #36) is a pixel splat of Dirty paint: no emoji reads as grime.
+  stain: (
+    <span className="intent-icon" aria-hidden="true">
+      <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={20} label="" />
+    </span>
+  ),
+};
 
 /**
  * What an enemy will really do: a Silenced enemy skips its intent, and a Chilled

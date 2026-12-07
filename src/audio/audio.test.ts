@@ -37,6 +37,8 @@ describe('sfxFor', () => {
     [{ type: 'healed', target: 'player', amount: 3 }, 'heal'],
     [{ type: 'cleansed', target: 'player', poison: 1, burn: 0 }, 'cleanse'],
     [{ type: 'silenceResisted', enemy: 0 }, 'resisted'],
+    [{ type: 'stained', enemy: 0, die: 1, face: 2, from: 'blue' }, 'stain'],
+    [{ type: 'stainFizzled', enemy: 0 }, 'resisted'],
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'enemyAct'],
     [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'resisted'],
     [{ type: 'victory' }, 'victory'],

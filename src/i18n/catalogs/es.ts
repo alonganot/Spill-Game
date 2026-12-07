@@ -334,6 +334,7 @@ export const es: Catalog = {
   'battle.colorPool': 'Reserva de colores',
   'battle.poolEmpty': 'Vacía. Termina el turno para tirar.',
   'battle.chip': '{color}. Arrástralo al cuenco o a un hechizo, o tócalo para cogerlo',
+  'battle.chipDirty': 'Pintura Sucia. No se puede mezclar ni gastar, y ocupa este hueco hasta que acabe el combate',
   'battle.target': 'Apuntar a {name}',
   'battle.targetTag': 'Objetivo',
   'battle.intent': 'Intención de {name}',
@@ -409,6 +410,7 @@ export const es: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}, cara {face}: {color}',
+  'repaint.faceDirty': '{name}, cara {face}: Sucia. Repíntala para limpiarla',
   'repaint.tapFace': 'Toca una cara para repintarla.',
   'repaint.pickColor': 'Ahora elige un color nuevo.',
   'repaint.sameColor': 'Esa cara ya es de ese color.',

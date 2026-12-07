@@ -403,6 +403,32 @@
   100% { box-shadow: 0 0 0 14px transparent; }
 }
 
+/* Stain (Issue #36): a splat of Dirty paint slaps onto the stained die face, in the rack (PC) or on
+   the tray die (phones), within the 0.45s `stained` beat. The face under it already shows Dirty. */
+.rack-face {
+  position: relative;
+}
+
+.stain-splat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  line-height: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--dirty-rim) 60%, transparent));
+  animation: stain-splat 0.45s ease-out both;
+}
+
+@keyframes stain-splat {
+  0% { transform: scale(2.4) rotate(-20deg); opacity: 0; }
+  30% { transform: scale(0.85) rotate(0deg); opacity: 1; }
+  45% { transform: scale(1.08); }
+  75% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bob,
   .defeated,
@@ -411,7 +437,8 @@
   .fighter .fx-puff,
   .float,
   .projectile.flying,
-  .chip.chip-splash {
+  .chip.chip-splash,
+  .stain-splat {
     animation: none !important;
   }
 

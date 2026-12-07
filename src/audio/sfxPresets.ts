@@ -53,6 +53,7 @@ export type SfxId =
   | 'cleanse'
   | 'resisted'
   | 'enemyAct'
+  | 'stain'
   | 'victory'
   | 'defeat'
   // Menus
@@ -66,7 +67,7 @@ export type SfxId =
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
   'spellShadow', 'spellArcane', 'spellGold', 'hit', 'hitBig', 'hurt', 'blockedHit', 'poisonTick',
-  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'victory',
+  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
 ];
 
@@ -146,6 +147,11 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
   cleanse: [{ wave: 'sine', freq: 600, slideTo: 1400, attack: 0.01, sustain: 0.1, decay: 0.15, volume: 0.22 }],
   resisted: [{ wave: 'square', freq: 200, slideTo: 150, attack: 0.005, sustain: 0.06, decay: 0.08, volume: 0.1, lowpass: 900 }],
   enemyAct: [{ wave: 'noise', freq: 700, slideTo: 1500, attack: 0.03, sustain: 0.05, decay: 0.06, volume: 0.12 }],
+  // A wet splat of Dirty paint: a noise slap falling into mud, under a low, sinking blip (Issue #36).
+  stain: [
+    { wave: 'noise', freq: 2400, slideTo: 350, attack: 0.004, sustain: 0.04, decay: 0.14, volume: 0.22 },
+    { wave: 'square', freq: 190, slideTo: 85, attack: 0.005, sustain: 0.05, decay: 0.12, volume: 0.12, lowpass: 900, delay: 0.02 },
+  ],
   victory: [
     { wave: 'square', freq: 523, arp: [0, 4, 7, 12], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.12, lowpass: 3000 },
     { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.3, decay: 0.4, volume: 0.2, delay: 0.45 },

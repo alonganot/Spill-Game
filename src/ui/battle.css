@@ -389,6 +389,16 @@
 .intent-poison { color: #8fe39b; }
 .intent-burn { color: #ffb066; }
 .intent-heal { color: var(--heal); }
+/* Stain (Issue #36): Dirty's light mud rim, with the pixel splat as its icon. */
+.intent-stain { color: var(--dirty-rim); }
+.intent .intent-icon {
+  display: inline-block;
+  line-height: 0;
+  vertical-align: middle;
+  margin: -4px 0;
+  position: relative;
+  top: -2px;
+}
 /* Silenced: the intent is shown but won't happen. */
 .intent.intent-skipped {
   color: var(--muted);
@@ -597,6 +607,14 @@
 .chip-crimson, .dot-crimson { background: var(--crimson); }
 .chip-blight, .dot-blight { background: var(--blight); }
 .chip-frost, .dot-frost { background: var(--frost); }
+/* Dirty paint (Issue #36): murky tar with specks and a light mud rim, so it reads on the dark UI. */
+.chip-dirty, .dot-dirty {
+  background:
+    radial-gradient(circle at 30% 35%, var(--dirty-speck) 0 12%, transparent 14%),
+    radial-gradient(circle at 68% 62%, var(--dirty-speck) 0 10%, transparent 12%),
+    var(--dirty);
+  box-shadow: inset 0 0 0 2px var(--dirty-rim);
+}
 /* Gold paint: a metallic sheen (static, so it needs no reduced-motion fallback). */
 .chip-gold, .dot-gold {
   background: linear-gradient(135deg, var(--paint-gold-shine) 0%, var(--paint-gold) 35%, var(--paint-gold) 70%, #8a6410 100%);
@@ -1305,6 +1323,7 @@ button.attack-mix-tag {
 .slot-crimson { border-color: var(--crimson); }
 .slot-blight { border-color: var(--blight); }
 .slot-frost { border-color: var(--frost); }
+.slot-dirty { border-color: var(--dirty-rim); }
 .slot-gold { border-color: var(--paint-gold); }
 
 .slot.slot-empty {
@@ -1609,6 +1628,22 @@ button.attack-mix-tag {
   border: none;
   background: color-mix(in srgb, var(--purple) 22%, transparent);
   animation: hint-pulse 0.9s ease-in-out infinite;
+}
+
+/* Dirty paint (Issue #36): stuck in its slot, so no grab cursor, hover, press, or glow. */
+.chip.chip-drop.chip-dirty-stuck {
+  cursor: not-allowed;
+  background: none;
+}
+.chip.chip-drop.chip-dirty-stuck .paint-drop {
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.35));
+}
+.chip.chip-drop.chip-dirty-stuck:active {
+  transform: none;
+}
+.chip.chip-drop.chip-dirty-stuck:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Where a staged drop was: a faint, colorless copy. */

@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Issue #36 (Dirty Paint)** is in progress on `issue-36` (Stage 1 of 3 done). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Issue #36 (Dirty Paint)** is in progress on `issue-36` (Stages 1 and 2 of 3 done). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -293,14 +293,14 @@ Tasks:
   - Placeholder look (a murky `COLOR_HEX`, the 💧 intent icon).
   - Text in all five catalogs, glossary rows, and `npm run font:subset`. *The es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
   - Tests in `battle.test.ts`, `run.test.ts`, `achievements.test.ts`, `format.test.ts`, and `tooltips.test.ts`.
-- [ ] **Stage 2, visuals:**
-  - the `--dirty` token and a murky sprite palette
-  - Dirty pool chips that can't be dragged or tapped into the bowl (`staging.ts` `place()` takes any color today)
-  - the Stain intent icon, its `intent-stain` style, and a splatter beat on the stained face, with a sound
-  - the rack keeps the old face until the Stain beat plays (today it reads `run.dice`, already stained, from the first beat)
-  - Dirty faces highlighted in the repaint dialog
-  - `DESIGN.md`
-  - browser check at both breakpoints and with the pseudo-locale
+- [x] **Stage 2, visuals:**
+  - the `--dirty`, `--dirty-rim`, and `--dirty-speck` tokens; a speckled tar drop and die face (`DIRTY_DROP_ROWS`, `dropPalette`, `glowHex`); `.chip-/.dot-/.slot-dirty`
+  - Dirty pool chips can't be dragged or tapped (`.chip-dirty-stuck`, `aria-disabled`, `battle.chipDirty`); `place()` in `staging.ts` refuses `dirty`
+  - the Stain intent icon (`STAIN_SPRITE`, a pixel splat) and `intent-stain`; a splatter beat on the stained face in the rack and the phone tray (`StainSplat`, `.stain-splat`, still under reduced motion), with the `stain` sound
+  - the rack and tray show the dice as of the current beat (`diceAtBeat` in `timeline.ts`), so a face keeps its old color until its `stained` beat
+  - Dirty faces on a dashed mud tile in the repaint dialog (`.face-dirty`, `repaint.faceDirty`) and the Shop's dice
+  - `DESIGN.md` (§2.1, §2.4, §5, §6.1, §6.3, §6.4, §7, §8, §9, §11); tests in `staging.test.ts`, `timeline.test.ts`, `PaintDrop.test.ts`, `sprites.test.ts`, `audio.test.ts`. *The two new es, pt-BR, ru, and zh-Hans strings are drafts waiting for your review.*
+  - Checked in the browser at 1280×768 and 375×812 and with the pseudo-locale: a live Stain beat (old face until the beat, splat, then Dirty), the Dirty chip, the rack face and tooltip, and cleaning a Dirty face from the Reward paint tube and the Shop's Draft Repaint.
   - **Quick balance check** (50 seeds, after Stain became an extra intent with Block kept): 4 of 21 checks fail. Floor 1 Apprentice drops to **4%** (was 17.5% at 200 seeds) and the Tank to **2%** (was 21%), both under the 5% floor. The Floor check fails at Floor 2 (Apprentice F1–F5: 4, 8, 6, 2, 0%; with vault dice 6, 10, 10, 4, 2%).
   - A bot diagnostic (Apprentice, Floor 1, 50 runs) gives these per run: 3.1 faces stained, 2.5 cleaned, 0.7 still Dirty at the end. 12 of 47 losses came in a fight with Ink Blob or Grand Smudge. So the bot does clean its dice; the cost is the shop gold that cleaning takes, plus the clogged pool.
 - [ ] **Stage 3, balance and Steam assets:**

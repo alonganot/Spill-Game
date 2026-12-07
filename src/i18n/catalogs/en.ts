@@ -336,6 +336,7 @@ export const en = {
   'battle.colorPool': 'Color pool',
   'battle.poolEmpty': 'Empty. End the turn to roll.',
   'battle.chip': '{color}. Drag it to the bowl or a spell, or tap to pick it up',
+  'battle.chipDirty': "Dirty paint. It can't be mixed or spent, and fills this slot until the fight ends",
   'battle.target': 'Target {name}',
   'battle.targetTag': 'Target',
   'battle.intent': '{name} intent',
@@ -403,6 +404,7 @@ export const en = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name} face {face}: {color}',
+  'repaint.faceDirty': '{name} face {face}: Dirty. Repaint it to clean it',
   'repaint.tapFace': 'Tap a face to repaint it.',
   'repaint.pickColor': 'Now pick a new color.',
   'repaint.sameColor': 'That face is already that color.',

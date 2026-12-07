@@ -334,6 +334,7 @@ export const ptBR: Catalog = {
   'battle.colorPool': 'Reserva de cores',
   'battle.poolEmpty': 'Vazia. Encerre o turno para rolar.',
   'battle.chip': '{color}. Arraste para a tigela ou para um feitiço, ou toque para pegar',
+  'battle.chipDirty': 'Tinta Suja. Não pode ser misturada nem gasta, e ocupa este espaço até o fim da luta',
   'battle.target': 'Mirar em {name}',
   'battle.targetTag': 'Alvo',
   'battle.intent': 'Intenção de {name}',
@@ -409,6 +410,7 @@ export const ptBR: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}, face {face}: {color}',
+  'repaint.faceDirty': '{name}, face {face}: Suja. Repinte para limpá-la',
   'repaint.tapFace': 'Toque numa face para repintá-la.',
   'repaint.pickColor': 'Agora escolha uma cor nova.',
   'repaint.sameColor': 'Essa face já é dessa cor.',

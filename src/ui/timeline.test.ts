@@ -12,9 +12,10 @@ import {
   type BattleConfig,
   type BattleEvent,
   type BattleState,
+  type DieDefinition,
   type Rng,
 } from '../engine';
-import { beforeOpeningRoll, buildTimeline, type Conditions } from './timeline';
+import { beforeOpeningRoll, buildTimeline, diceAtBeat, type Conditions } from './timeline';
 
 function battle(overrides: Partial<BattleState> = {}): BattleState {
   const base = createBattle(defaultBattleConfig(), createSeededRng(1)).state;
@@ -258,5 +259,33 @@ describe('buildTimeline: Gold and Bounty', () => {
     const steps = buildTimeline(before, events, after, STATUS_CONFIG);
     expect(steps.map((s) => s.goldGained)).toEqual([2, 2, 2, 8, 8]);
     expect(steps.map((s) => s.enemies[0]!.bounty)).toEqual([0, 2, 2, 0, 0]);
+  });
+});
+
+describe('diceAtBeat', () => {
+  const stained: DieDefinition[] = [
+    { id: 'a', faces: ['red', 'dirty', 'blue', 'red', 'blue', 'green'] },
+    { id: 'b', faces: ['dirty', 'white', 'white', 'black', 'black', 'gold'] },
+  ];
+  const events: BattleEvent[] = [
+    { type: 'enemyIntent', enemy: 0, intent: { type: 'stain' } },
+    { type: 'stained', enemy: 0, die: 0, face: 1, from: 'green' },
+    { type: 'enemyIntent', enemy: 1, intent: { type: 'stain' } },
+    { type: 'stained', enemy: 1, die: 1, face: 0, from: 'white' },
+    { type: 'rolled', colors: ['dirty', 'dirty'], faces: [1, 0], discarded: [] },
+  ];
+
+  it("keeps each face's old color until its stained beat plays", () => {
+    expect(diceAtBeat(stained, events, 0).map((d) => d.faces[1])).toEqual(['green', 'white']);
+    expect(diceAtBeat(stained, events, 0)[1]!.faces[0]).toBe('white');
+    // On the stained beat itself the face is Dirty already, so the splat lands on it.
+    expect(diceAtBeat(stained, events, 1)[0]!.faces[1]).toBe('dirty');
+    expect(diceAtBeat(stained, events, 1)[1]!.faces[0]).toBe('white');
+    expect(diceAtBeat(stained, events, 3)).toBe(stained);
+  });
+
+  it('returns the dice themselves when no Stain is still to come', () => {
+    expect(diceAtBeat(stained, events, 4)).toBe(stained);
+    expect(diceAtBeat(stained, [], 0)).toBe(stained);
   });
 });

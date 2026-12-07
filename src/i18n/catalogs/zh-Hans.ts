@@ -332,6 +332,7 @@ export const zhHans: Catalog = {
   'battle.colorPool': '颜料池',
   'battle.poolEmpty': '空的。结束回合来掷骰。',
   'battle.chip': '{color}。拖到调色碗或法术上，或点按拿起',
+  'battle.chipDirty': '污色颜料。不能调和或消耗，会一直占用这一格，直到战斗结束',
   'battle.target': '瞄准{name}',
   'battle.targetTag': '目标',
   'battle.intent': '{name}的意图',
@@ -399,6 +400,7 @@ export const zhHans: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}第{face}面：{color}',
+  'repaint.faceDirty': '{name}第{face}面：污。重涂即可清除',
   'repaint.tapFace': '点按一面来重涂。',
   'repaint.pickColor': '现在选一种新颜色。',
   'repaint.sameColor': '这一面已经是这个颜色了。',

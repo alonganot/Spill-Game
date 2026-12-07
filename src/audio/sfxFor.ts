@@ -60,7 +60,7 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'enemyIntent':
       return 'enemyAct';
     case 'stained':
-      return 'status';
+      return 'stain';
     case 'stainFizzled':
       return 'resisted';
     case 'victory':

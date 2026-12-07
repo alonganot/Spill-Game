@@ -341,6 +341,7 @@ export const ru: Catalog = {
   'battle.colorPool': 'Запас красок',
   'battle.poolEmpty': 'Пусто. Завершите ход, чтобы бросить кубики.',
   'battle.chip': '{color}. Перетащите в чашу или на заклинание, или нажмите, чтобы взять',
+  'battle.chipDirty': 'Грязная краска. Её нельзя смешать или потратить, и она занимает место в запасе до конца боя',
   'battle.target': 'Цель: {name}',
   'battle.targetTag': 'Цель',
   'battle.intent': 'Намерение: {name}',
@@ -423,6 +424,7 @@ export const ru: Catalog = {
 
   // ---------- Repaint (dice editor) ----------
   'repaint.face': '{name}, грань {face}: {color}',
+  'repaint.faceDirty': '{name}, грань {face}: Грязная. Перекрасьте её, чтобы очистить',
   'repaint.tapFace': 'Нажмите на грань, чтобы перекрасить её.',
   'repaint.pickColor': 'Теперь выберите новый цвет.',
   'repaint.sameColor': 'Эта грань уже такого цвета.',

@@ -14,6 +14,7 @@ import {
   MEDAL_SOCKET_PALETTE,
   MEDAL_SPRITE,
   OVERLAY_SPRITES,
+  STAIN_SPRITE,
   TITLE_SPRITE,
   TRANSPARENT,
   type SpriteSheet,
@@ -34,6 +35,7 @@ const sheets: [string, SpriteSheet][] = [
   ['medal', MEDAL_SPRITE],
   ['coin', COIN_ICON],
   ['forbid', FORBID_SPRITE],
+  ['stain', STAIN_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
 ];
 
