@@ -44,5 +44,10 @@
       1
     ]
   },
-  "tutorialCompleted": true
+  "tutorialCompleted": true,
+  "achievements": {
+    "tower_climber": 1793491200000,
+    "pure_light": 1793491200000,
+    "dark_abyss": 1793491200000
+  }
 }

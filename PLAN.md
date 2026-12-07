@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Issue #36 (Dirty Paint)** is in progress on `issue-36` (Stages 1 and 2 of 3 done). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Issue #36 (Dirty Paint)** is built and balanced on `issue-36`, waiting for your review (and of its translated strings). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -303,10 +303,12 @@ Tasks:
   - Checked in the browser at 1280×768 and 375×812 and with the pseudo-locale: a live Stain beat (old face until the beat, splat, then Dirty), the Dirty chip, the rack face and tooltip, and cleaning a Dirty face from the Reward paint tube and the Shop's Draft Repaint.
   - **Quick balance check** (50 seeds, after Stain became an extra intent with Block kept): 4 of 21 checks fail. Floor 1 Apprentice drops to **4%** (was 17.5% at 200 seeds) and the Tank to **2%** (was 21%), both under the 5% floor. The Floor check fails at Floor 2 (Apprentice F1–F5: 4, 8, 6, 2, 0%; with vault dice 6, 10, 10, 4, 2%).
   - A bot diagnostic (Apprentice, Floor 1, 50 runs) gives these per run: 3.1 faces stained, 2.5 cleaned, 0.7 still Dirty at the end. 12 of 47 losses came in a fight with Ink Blob or Grand Smudge. So the bot does clean its dice; the cost is the shop gold that cleaning takes, plus the clogged pool.
-- [ ] **Stage 3, balance and Steam assets:**
-  - a full balance pass, tuning Ink Blob and Grand Smudge
-  - rerecording `docs/steam/saves/` for v10 and `npm run store:screenshots`
-  - checking `store-page.md`
+- [x] **Stage 3, balance and Steam assets:**
+  - **Tuning** (`src/data/enemies.ts`): Stain moves to the **end** of both cycles (Ink Blob: 6, Block 5, 9, Stain; Grand Smudge: 9, Poison 3, Block 8, 5×2, Stain), Ink Blob **30 → 28 HP**, Grand Smudge **58 → 54 HP**. With Stain early, a run took ~3.3 Stains and the bot won 6% (Apprentice) and 3.5% (Tank) on Floor 1; Stain last gives ~2 a run. Without any Stain the same bot wins 17.5% / 21%.
+  - **Floor sweep loosened, by your call:** a Floor may now beat the one below by **5 points** (was 3) in `balance.sim.test.ts` and `src/engine/CLAUDE.md`. Stain hurt Floor 2 more than Floor 3 with vault dice, and no Ink Blob or Grand Smudge numbers closed it (they appear the same way on both Floors); playtesters win far more often than the bot.
+  - **Full sim (200 seeds), all 21 pass.** Floor 1, bot win % without / with vault dice: Apprentice 16.0/12.0, Warrior 10.0/15.5, Tank 11.0/10.5, Venom 9.0/15.5, Pyro 18.5/22.5, Demon 23.0/28.0, Healer 26.5/32.5, Support 91.5/91.0, Plaguemancer 65.5/70.0. Floors (Apprentice): 16.0, 12.0, 9.0, 4.0, 2.0 (vault dice 12.0, 12.5, 16.0, 9.0, 3.5).
+  - **Steam saves:** `mixing` and `boss` still replay to their moments under v10 (only the version changed); `statuses` (now seed 1008: Gnat Swarm, Mold Puff, Drip, all Poisoned) and `shop` (seed 1000) were rerecorded by the bot. `meta.json` now holds the progress achievements it earns (Tower Climber, Pure Light, Dark Abyss), so no unlock toast covers a shot. `RUN_KEY` in `scripts/store-screenshots.mjs` and `trailer-plan.md` are v10; `npm run store:screenshots` retook the six shots.
+  - **`store-page.md`** still holds: no counts changed (Dirty is a hazard, not a paint), and nothing on it is contradicted.
 
 ### Milestone 17: Pets
 A new concept, so it starts with rules.

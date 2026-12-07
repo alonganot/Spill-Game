@@ -33,12 +33,12 @@ export const ENEMIES = {
   /** Elite. Stains a die face Dirty (Issue #36). */
   inkBlob: {
     id: 'inkBlob',
-    maxHp: 30,
+    maxHp: 28,
     intents: [
       { type: 'attack', amount: 6 },
-      { type: 'stain' },
       { type: 'block', amount: 5 },
       { type: 'attack', amount: 9 },
+      { type: 'stain' },
     ],
   },
   /** Act 1 boss. */
@@ -105,13 +105,13 @@ export const ENEMIES = {
   /** Act 2 boss. Stains a die face Dirty (Issue #36). */
   grandSmudge: {
     id: 'grandSmudge',
-    maxHp: 58,
+    maxHp: 54,
     intents: [
       { type: 'attack', amount: 9 },
       { type: 'poison', stacks: 3 },
-      { type: 'stain' },
       { type: 'block', amount: 8 },
       { type: 'attack', amount: 5, hits: 2 },
+      { type: 'stain' },
     ],
   },
 
