@@ -6,7 +6,10 @@
 //
 // Rules, first match wins:
 //   1. A marker in a commit message forces it: [skip release], [major], [minor], [patch]
-//      (the biggest marker wins if there are several).
+//      (the biggest marker wins if there are several). [skip release] only counts in the
+//      commits this push brings (HEAD's first parent..HEAD, so a merged PR's commits): a
+//      skipped push leaves no tag, so its commits stay in the range of every later push,
+//      and their marker must not skip those too.
 //   2. No game files changed (only docs, CI, editor config, tests, or Markdown
 //      anywhere, src/**/CLAUDE.md included): no release.
 //   3. major: the run save format changed (SAVE_KEY in src/ui/runSave.ts), because
@@ -38,14 +41,16 @@ export function isGameFile(path) {
 /**
  * @param {object} changes
  * @param {string[]} changes.messages  commit messages since the last release
+ * @param {string[]} [changes.pushMessages]  commit messages of this push only, where
+ *        [skip release] counts (defaults to `messages`)
  * @param {{ path: string, status: string, lines: number }[]} changes.files  changed files
  *        (status A/M/D/R from git; lines = added + removed)
  * @param {boolean} changes.saveFormatChanged  SAVE_KEY differs from the last release
  * @returns {{ release: boolean, bump: 'major' | 'minor' | 'patch' | null, reason: string }}
  */
-export function decideBump({ messages, files, saveFormatChanged }) {
+export function decideBump({ messages, pushMessages = messages, files, saveFormatChanged }) {
   const text = messages.join('\n');
-  if (/\[skip release\]/i.test(text)) return { release: false, bump: null, reason: '[skip release] in a commit message' };
+  if (/\[skip release\]/i.test(pushMessages.join('\n'))) return { release: false, bump: null, reason: '[skip release] in a commit message' };
 
   const markers = LEVELS.filter((level) => new RegExp(`\\[${level}\\]`, 'i').test(text));
   if (markers.length > 0) {
@@ -109,7 +114,15 @@ function main() {
     version = current;
   } else {
     const range = `${lastTag}..HEAD`;
-    const messages = git('log', range, '--format=%B%x00').split('\0').filter((m) => m.trim());
+    const log = (r) => git('log', r, '--format=%B%x00').split('\0').filter((m) => m.trim());
+    const messages = log(range);
+    // The commits this push brings: the merged PR, or a direct push's last commit.
+    let pushMessages = messages;
+    try {
+      pushMessages = log('HEAD^1..HEAD');
+    } catch {
+      // HEAD has no parent: the whole range is this push.
+    }
     const status = new Map(
       git('diff', '--name-status', '--no-renames', range)
         .split('\n')
@@ -128,7 +141,7 @@ function main() {
       });
     const before = saveKeyAt(lastTag);
     const after = saveKeyAt('HEAD');
-    decision = decideBump({ messages, files, saveFormatChanged: before !== null && after !== null && before !== after });
+    decision = decideBump({ messages, pushMessages, files, saveFormatChanged: before !== null && after !== null && before !== after });
     // The tag is the source of truth: package.json can lag if a release commit didn't land.
     const base = lastTag.replace(/^v/, '');
     version = decision.release ? nextVersion(base, decision.bump) : base;

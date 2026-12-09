@@ -39,6 +39,17 @@ describe('decideBump', () => {
     expect(decide([file('README.md')], ['Docs, but ship it [patch]'])).toMatchObject({ release: true, bump: 'patch' });
     expect(decide([file('src/ui/a.ts')], ['Not yet [skip release]'])).toMatchObject({ release: false });
   });
+
+  it('lets [skip release] skip only the push that carries it', () => {
+    // An earlier skipped push is still in the range since the last tag; it must not skip this one.
+    const messages = ['Docs only [skip release]', 'Add Dirty paint', 'Merge: Dirty paint [major]'];
+    const files = [file('src/engine/dice.ts')];
+    const pushMessages = ['Add Dirty paint', 'Merge: Dirty paint [major]'];
+    expect(decideBump({ messages, pushMessages, files, saveFormatChanged: false })).toMatchObject({ release: true, bump: 'major' });
+    expect(decideBump({ messages, pushMessages: ['Tweak docs [skip release]'], files, saveFormatChanged: false })).toMatchObject({
+      release: false,
+    });
+  });
 });
 
 describe('nextVersion', () => {
