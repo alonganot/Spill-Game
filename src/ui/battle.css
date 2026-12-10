@@ -1849,6 +1849,15 @@ button.attack-mix-tag {
   list-style: none;
 }
 
+/* Toned lines (a pet's effect and drawback): green for good, red for bad. */
+.tip-list .tip-good {
+  color: var(--heal);
+}
+
+.tip-list .tip-bad {
+  color: var(--drawback);
+}
+
 .dice-rack .tip-anchor {
   display: block;
 }

@@ -8,9 +8,18 @@ const SENTENCE_END = /[.!?。！？]$/;
 /** Gap between the anchor and the bubble, and the bubble and the window edge. */
 const GAP_PX = 8;
 
+/**
+ * One line of a list tip: plain text, or text with a tone (`good` green, `bad` red) and what screen
+ * readers hear instead (`spoken`, e.g. with the label the color stands for).
+ */
+export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string };
+
+const lineText = (line: TipLine) => (typeof line === 'string' ? line : line.text);
+const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.spoken ?? line.text));
+
 interface TipProps {
   /** One message, or several shown as a list (one line each). */
-  text: string | readonly string[];
+  text: string | readonly TipLine[];
   children: ReactNode;
   className?: string;
   /**
@@ -30,7 +39,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
   const [open, setOpen] = useState(false);
   const lines = typeof text === 'string' ? null : text;
   // A stable key for the placement effect: a list is a new array on every render.
-  const content = lines ? lines.join('\n') : (text as string);
+  const content = lines ? lines.map(lineText).join('\n') : (text as string);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -85,7 +94,12 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       {children}
       {/* Always in the page for screen readers; the visible bubble is a copy. */}
       <span id={id} className="sr-only">
-        {lines ? lines.map((line, i) => <span key={i}>{coinText(line)}{SENTENCE_END.test(line) ? ' ' : '. '}</span>) : coinText(content)}
+        {lines
+          ? lines.map((line, i) => {
+              const spoken = lineSpoken(line);
+              return <span key={i}>{coinText(spoken)}{SENTENCE_END.test(spoken) ? ' ' : '. '}</span>;
+            })
+          : coinText(content)}
       </span>
       {open &&
         createPortal(
@@ -93,7 +107,9 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
             {lines ? (
               <ul className="tip-list">
                 {lines.map((line, i) => (
-                  <li key={i}>{coinText(line)}</li>
+                  <li key={i} className={typeof line !== 'string' && line.tone ? `tip-${line.tone}` : undefined}>
+                    {coinText(lineText(line))}
+                  </li>
                 ))}
               </ul>
             ) : (

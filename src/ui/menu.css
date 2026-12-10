@@ -916,8 +916,13 @@
   margin: 0;
 }
 
+/* A pet's effect reads green and its drawback red, with no labels on screen (screen readers hear them). */
+.pet-effect {
+  color: var(--heal);
+}
+
 .pet-drawback {
-  color: var(--muted);
+  color: var(--drawback);
 }
 
 /* New run's two steps share one spot: both panels (and both footer buttons) sit in the same grid

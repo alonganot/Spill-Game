@@ -43,7 +43,7 @@ import { formatNumber, joinList, t } from '../i18n';
 import { colorName, petCost, petDescription, petKindName, petName } from './names';
 import { useLocale } from './useLocale';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
-import { Tip } from './Tooltip';
+import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
@@ -988,12 +988,15 @@ function defeatLine(state: BattleState, labels: readonly string[]): string {
 }
 
 /** The pet's tooltip: its name and kind, what it does and costs, and Hum's meter or Scrape's guard right now. */
-function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, labels: readonly string[]): string[] {
+function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, labels: readonly string[]): TipLine[] {
   const name = petName(pet.id);
-  const lines = [
+  const effect = petDescription(pet.id);
+  const drawback = petCost(pet.id);
+  // The effect in green and the drawback in red, unlabeled on screen; screen readers hear the labels.
+  const lines: TipLine[] = [
     t('tip.petTitle', { pet: name, kind: petKindName(pet.kind) }),
-    t('pet.effect', { text: petDescription(pet.id) }),
-    t('pet.drawback', { text: petCost(pet.id) }),
+    { text: effect, tone: 'good', spoken: t('pet.effect', { text: effect }) },
+    { text: drawback, tone: 'bad', spoken: t('pet.drawback', { text: drawback }) },
   ];
   if (pet.id === 'hum' && config.petColor) {
     const { meterSize, spellMultiplier, stingHp } = pet.numbers;

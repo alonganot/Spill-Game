@@ -118,6 +118,8 @@
   --poison: var(--green);
   --burn: var(--orange);
   --danger: #e8484a;
+  /* A pet's drawback (Milestone 17): a lighter red than --danger, so body text keeps 4.5:1 on --surface-2 tooltips. */
+  --drawback: #ff6b6f;
   --glow-size: 6px;
   --px: 2px;
   --font-pixel: 'Spill Digits', 'Pixelify Sans Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
