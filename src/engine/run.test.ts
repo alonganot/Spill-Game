@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../data/characters';
 import { paintTiersFor } from '../data/colors';
 import { defaultRunConfig, runConfigFor } from '../data/run';
+import { PET_NUMBERS } from '../data/pets';
 import { createSeededRng } from './rng';
 import {
   applyRunAction,
@@ -942,7 +943,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
     expect(runConfigFor('apprentice', 1, undefined, [], 'cinder').pet).toEqual({
       id: 'cinder',
       kind: 'passive',
-      numbers: { bountyPerBurn: 1, burnTickReduction: 1 },
+      numbers: PET_NUMBERS.cinder,
     });
   });
 
@@ -964,7 +965,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       expect(runPoolSize(config)).toBe(config.battle.maxPoolSize);
     });
 
-    it("rolls into the smaller pool and doubles the turn's first mix", () => {
+    it("rolls into the smaller pool and doubles the fight's first mix", () => {
       const run = start(cfg);
       const full = { ...run, battle: { ...run.battle!, pool: ['red', 'blue', 'green', 'green', 'green'] as Color[] } };
       const turn = act(full, { type: 'battle', action: { type: 'endTurn' } }, cfg);

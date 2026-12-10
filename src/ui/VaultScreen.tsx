@@ -4,6 +4,7 @@ import { floorUnlocking, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetDef, type PetId } from '../data/pets';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
+import { AchievementIcon } from './AchievementIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
@@ -121,6 +122,7 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet,
                 def={PETS[id]}
                 unlocked={isPetUnlocked(meta, id)}
                 gate={petGate(meta, id)}
+                gateIcon={petGateIcon(meta, id)}
                 affordable={meta.essence >= PETS[id].unlockCost}
                 onUnlock={() =>
                   setPending({ kind: 'pet', name: petName(id), cost: PETS[id].unlockCost, unlock: () => onUnlockPet(id) })
@@ -183,6 +185,13 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet,
 
 const CONFIRM_TITLE = { character: 'vault.unlockCharacter', die: 'vault.unlockDie', pet: 'vault.unlockPet' } as const;
 const CONFIRM_BODY = { character: 'vault.unlockBody', die: 'vault.unlockDieBody', pet: 'vault.unlockPetBody' } as const;
+
+/** The icon of the achievement a pet still waits on (RULES.md §4, Pets), or null once it's earned. */
+function petGateIcon(meta: MetaSave, id: PetId): ReactNode {
+  const { unlockAchievement } = PETS[id];
+  if (earnedAchievements(meta).includes(unlockAchievement)) return null;
+  return <AchievementIcon id={unlockAchievement} unlocked size={38} />;
+}
 
 /**
  * Why a pet can't be bought yet (RULES.md §4, Pets), or undefined once it can: its achievement
@@ -251,17 +260,32 @@ function UnlockAction(props: {
   affordable: boolean;
   /** Why it can't be bought yet; undefined when it isn't gated (or the gate is passed). */
   gate?: string;
+  /** Art for the gate, drawn at the button's left (a pet's achievement icon). */
+  gateIcon?: ReactNode;
   onUnlock: () => void;
 }) {
-  const { unlocked, cost, affordable, gate, onUnlock } = props;
+  const { unlocked, cost, affordable, gate, gateIcon, onUnlock } = props;
   if (unlocked) return <span className="character-selected-tag">{t('vault.unlocked')}</span>;
-  return (
-    <button type="button" className="btn btn-buy" disabled={!affordable || gate !== undefined} onClick={onUnlock}>
+  const text = (
+    <>
       {t('vault.unlockButton', { essence: formatEssence(cost) })}
       {gate !== undefined ? (
         <span className="buy-reason">{gate}</span>
       ) : (
         !affordable && <span className="buy-reason">{t('vault.notEnoughEssence')}</span>
+      )}
+    </>
+  );
+  const icon = gate !== undefined ? gateIcon : undefined;
+  return (
+    <button type="button" className={`btn btn-buy${icon ? ' btn-buy-icon' : ''}`} disabled={!affordable || gate !== undefined} onClick={onUnlock}>
+      {icon ? (
+        <>
+          {icon}
+          <span className="btn-buy-text">{text}</span>
+        </>
+      ) : (
+        text
       )}
     </button>
   );
@@ -366,12 +390,14 @@ interface VaultPetCardProps {
   unlocked: boolean;
   /** Why it can't be bought yet (its achievement, or its paint); undefined once it can. */
   gate: string | undefined;
+  /** The achievement's icon while that's the gate, so it's easy to find in the Trophy Room. */
+  gateIcon: ReactNode;
   affordable: boolean;
   onUnlock: () => void;
 }
 
 /** A pet in the Vault: its name, how it works, its effect and drawback, and the unlock (RULES.md §4, Pets). */
-function VaultPetCard({ def, unlocked, gate, affordable, onUnlock }: VaultPetCardProps) {
+function VaultPetCard({ def, unlocked, gate, gateIcon, affordable, onUnlock }: VaultPetCardProps) {
   const name = petName(def.id);
   return (
     <article
@@ -388,7 +414,7 @@ function VaultPetCard({ def, unlocked, gate, affordable, onUnlock }: VaultPetCar
         </div>
         <PetText id={def.id} />
         <div className="character-action">
-          <UnlockAction unlocked={unlocked} cost={def.unlockCost} affordable={affordable} gate={gate} onUnlock={onUnlock} />
+          <UnlockAction unlocked={unlocked} cost={def.unlockCost} affordable={affordable} gate={gate} gateIcon={gateIcon} onUnlock={onUnlock} />
         </div>
       </div>
     </article>

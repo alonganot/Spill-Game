@@ -170,7 +170,8 @@ describe('pet effects count (RULES.md §4, Pets)', () => {
   it("Wanted Dead: Cinder's Bounty counts", () => {
     const cinder = { ...config, pet: testPet('cinder', { bountyPerBurn: 1, burnTickReduction: 1 }) };
     const kill = (cfg: RunConfig) => {
-      let run = only(createRun(cfg, noopRng).state, (e) => ({ ...e, bounty: GOALS.bounty - 2 }));
+      // Only the Burn that ignites the enemy adds Bounty; the second Scorch adds none.
+      let run = only(createRun(cfg, noopRng).state, (e) => ({ ...e, bounty: GOALS.bounty - 1 }));
       run = withBattle(run, (b) => ({ ...b, pool: ['red', 'red', 'red', 'red', 'blue'] }));
       run = step(run, cast('scorch', 0), cfg).run;
       run = step(run, cast('scorch', 0), cfg).run;

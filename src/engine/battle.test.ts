@@ -674,7 +674,7 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
   });
 
   describe('Cinder', () => {
-    it('puts Bounty on an enemy with each Burn stack, area Burn included', () => {
+    it('puts Bounty on an enemy its Burn ignites, area Burn included, not on one already Burning', () => {
       const area = { id: 'wildfire', cost: { red: 1 }, effects: [{ type: 'burn', area: true } as const] };
       const config = testConfig({ pet: cinder, enemies: [calm, calm], attacks: [...testConfig().attacks, area] });
       const s = withState(start(config), { pool: ['red', 'red', 'red'] });
@@ -686,7 +686,7 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
         { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bounty', stacks: 1 },
       ]);
       const both = act(once.state, { type: 'trigger', attackId: 'wildfire' }, config).state;
-      expect(both.enemies.map((e) => e.bounty)).toEqual([2, 1]);
+      expect(both.enemies.map((e) => e.bounty)).toEqual([1, 1]);
     });
 
     it("weakens enemies' Burn ticks by 1 per stack, not yours", () => {
@@ -738,7 +738,7 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
   });
 
   describe('Prism Beetle', () => {
-    it("makes 2 drops with the turn's first mix only", () => {
+    it("makes 2 drops with the fight's first mix only", () => {
       const config = testConfig({ pet: beetle, enemies: [calm] });
       const s = withState(start(config), { pool: ['red', 'blue', 'red', 'blue'] });
       const first = act(s, { type: 'mix', colors: ['red', 'blue'] }, config);
@@ -753,13 +753,13 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
       expect(second.events).toHaveLength(1);
     });
 
-    it('counts mixes again from the next roll', () => {
+    it('makes extra drops only once a fight, not again on the next turn', () => {
       const config = testConfig({ pet: beetle, enemies: [calm] });
       const mixed = act(withState(start(config), { pool: ['red', 'blue'] }), { type: 'mix', colors: ['red', 'blue'] }, config).state;
-      expect(mixed.mixesThisTurn).toBe(1);
-      const next = act(mixed, { type: 'endTurn' }, config).state;
-      expect(next.mixesThisTurn).toBe(0);
-      expect(act(next, { type: 'mix', colors: ['red', 'blue'] }, config).events.map((e) => e.type)).toContain('petDrops');
+      expect(mixed.mixesThisFight).toBe(1);
+      const next = withState(act(mixed, { type: 'endTurn' }, config).state, { pool: ['red', 'blue'] });
+      expect(next.mixesThisFight).toBe(1);
+      expect(act(next, { type: 'mix', colors: ['red', 'blue'] }, config).events.map((e) => e.type)).not.toContain('petDrops');
     });
 
     it('loses extra drops that would overflow the pool', () => {

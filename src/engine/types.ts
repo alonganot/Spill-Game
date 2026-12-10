@@ -181,8 +181,8 @@ export interface BattleState {
   player: Combatant;
   /** One per `BattleConfig.enemies`, same order. Defeated enemies stay in place at 0 HP. */
   enemies: EnemyState[];
-  /** Mixes made this player turn (Prism Beetle's first mix makes extra drops); reset by the roll. */
-  mixesThisTurn: number;
+  /** Mixes made this fight (Prism Beetle's first mix makes extra drops). */
+  mixesThisFight: number;
   /** Hum's meter this fight (RULES.md §4, Pets): charged once it reaches `meterSize`. Always 0 without Hum. */
   petMeter: number;
   /** Times Scrape can still be armed this fight (0 without Scrape); a guard that comes back adds its use back. */
@@ -432,11 +432,11 @@ export interface PetNumbers {
   hum: { meterSize: number; spellMultiplier: number; stingHp: number };
   /** Poison on a random living enemy each turn; you start each fight with Poison. */
   smear: { poisonPerTurn: number; startingSelfPoison: number };
-  /** Bounty per Burn stack put on an enemy; each enemy Burn tick deals this much less per stack. */
+  /** Bounty put on an enemy by Burn that ignites it (it had no Burn); each enemy Burn tick deals this much less per stack. */
   cinder: { bountyPerBurn: number; burnTickReduction: number };
   /** Gold per enemy defeated and per Bounty stack paid; won fights pay no leftover paint bonus. */
   gilt: { goldPerKill: number; goldPerBounty: number };
-  /** Drops the first mix of each turn makes; the change to the pool's size. */
+  /** Drops the first mix of each fight makes; the change to the pool's size. */
   prism_beetle: { firstMixDrops: number; poolSizeChange: number };
 }
 

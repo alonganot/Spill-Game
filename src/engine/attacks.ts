@@ -134,9 +134,9 @@ function applyToEnemy(
     case 'burn': {
       applied('burn', 1);
       const burning = { ...enemy, statuses: { ...enemy.statuses, burn: enemy.statuses.burn + 1 } };
-      // Cinder (RULES.md §4, Pets): each Burn stack you put on an enemy also puts Bounty on it.
+      // Cinder (RULES.md §4, Pets): Burn that ignites an enemy (one not already Burning) also puts Bounty on it.
       const bounty = petNumbers(pet, 'cinder')?.bountyPerBurn ?? 0;
-      if (bounty <= 0) return burning;
+      if (bounty <= 0 || enemy.statuses.burn > 0) return burning;
       events.push({ type: 'petActed', pet: 'cinder', enemy: index });
       applied('bounty', bounty);
       return { ...burning, bounty: burning.bounty + bounty };

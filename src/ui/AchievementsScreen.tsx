@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY, ACHIEVEMENT_ORDER, type AchievementCategory } from '../data/achievements';
+import { PET_ORDER, PETS } from '../data/pets';
+import { petSprite } from '../data/sprites';
 import type { AchievementId } from '../engine';
 import { langTag, t, tId } from '../i18n';
 import { AchievementIcon } from './AchievementIcon';
 import { coinText } from './CoinIcon';
 import { earnedAchievements, type MetaSave } from './metaSave';
-import { achievementDescription, achievementName } from './names';
+import { achievementDescription, achievementName, petName } from './names';
+import { PixelSprite } from './PixelSprite';
 
 interface AchievementsScreenProps {
   meta: MetaSave;
@@ -70,6 +73,8 @@ export function AchievementsScreen({ meta, onBack }: AchievementsScreenProps) {
 function AchievementCard({ id, unlockedAt }: { id: AchievementId; unlockedAt: number | undefined }) {
   const unlocked = unlockedAt !== undefined;
   const extreme = ACHIEVEMENT_CATEGORY[id] === 'extreme';
+  // The pet this achievement makes available in the Vault (RULES.md §4, Pets), if any.
+  const pet = PET_ORDER.find((p) => PETS[p].unlockAchievement === id);
   const classes = ['achievement-card', unlocked ? 'unlocked' : 'locked', extreme ? 'extreme' : ''].filter(Boolean).join(' ');
   return (
     <article className={classes} aria-label={achievementName(id)}>
@@ -82,6 +87,12 @@ function AchievementCard({ id, unlockedAt }: { id: AchievementId; unlockedAt: nu
           {unlocked ? t('achievements.unlockedOn', { date: unlockDate(unlockedAt) }) : t('achievements.locked')}
         </p>
       </div>
+      {pet && (
+        <p className="achievement-pet small">
+          <span>{t('achievements.unlocksPet', { pet: petName(pet) })}</span>
+          <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+        </p>
+      )}
     </article>
   );
 }

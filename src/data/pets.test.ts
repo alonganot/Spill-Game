@@ -33,13 +33,13 @@ describe('pets (RULES.md §4, Pets)', () => {
 
   it('has the starting numbers from the rules', () => {
     expect(PET_NUMBERS).toEqual({
-      scrape: { usesPerFight: 1, dropsEaten: 2 },
+      scrape: { usesPerFight: 2, dropsEaten: 1 },
       quill: { upgradesPerEliteWin: 1 },
-      hum: { meterSize: 4, spellMultiplier: 2, stingHp: 2 },
-      smear: { poisonPerTurn: 1, startingSelfPoison: 2 },
-      cinder: { bountyPerBurn: 1, burnTickReduction: 1 },
-      gilt: { goldPerKill: 2, goldPerBounty: 1 },
-      prism_beetle: { firstMixDrops: 2, poolSizeChange: -1 },
+      hum: { meterSize: 1, spellMultiplier: 2, stingHp: 1 },
+      smear: { poisonPerTurn: 1, startingSelfPoison: 1 },
+      cinder: { bountyPerBurn: 1, burnTickReduction: 2 },
+      gilt: { goldPerKill: 1, goldPerBounty: 1 },
+      prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
     });
   });
 

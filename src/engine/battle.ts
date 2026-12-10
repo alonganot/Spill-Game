@@ -76,7 +76,7 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
     turn: 0,
     phase: 'player',
     pool: [],
-    mixesThisTurn: 0,
+    mixesThisFight: 0,
     petMeter: 0,
     petUses: petNumbers(config.pet, 'scrape')?.usesPerFight ?? 0,
     guarding: null,
@@ -125,14 +125,14 @@ export function applyAction(
       if (!result.ok) return { ok: false, state, error: result.error };
       const events: BattleEvent[] = [{ type: 'mixed', inputs: action.colors, output: result.output }];
       let pool = result.pool;
-      // Prism Beetle (RULES.md §4, Pets): the turn's first mix makes more drops of its color; any that don't fit are lost.
+      // Prism Beetle (RULES.md §4, Pets): the fight's first mix makes more drops of its color; any that don't fit are lost.
       const drops = petNumbers(config.pet, 'prism_beetle')?.firstMixDrops ?? 1;
-      if (state.mixesThisTurn === 0 && drops > 1) {
+      if (state.mixesThisFight === 0 && drops > 1) {
         const extra = addToPool(pool, Array<Color>(drops - 1).fill(result.output), config.maxPoolSize);
         pool = extra.pool;
         events.push({ type: 'petActed', pet: 'prism_beetle' }, { type: 'petDrops', added: extra.pool.slice(result.pool.length), discarded: extra.discarded });
       }
-      return { ok: true, state: { ...state, pool, mixesThisTurn: state.mixesThisTurn + 1 }, events };
+      return { ok: true, state: { ...state, pool, mixesThisFight: state.mixesThisFight + 1 }, events };
     }
     case 'trigger':
       return triggerAttack(state, action.attackId, action.target, config);
@@ -402,7 +402,7 @@ function startPlayerTurn(
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
   const events: BattleEvent[] = [{ type: 'rolled', colors: rolled, faces, discarded }];
-  const next: BattleState = { ...settled, turn: state.turn + 1, pool, mixesThisTurn: 0, player: { ...state.player, block: 0 } };
+  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } };
   return { state: smearTurn(next, config, rng, events), events };
 }
 

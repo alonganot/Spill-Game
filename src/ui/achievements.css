@@ -110,6 +110,41 @@
   color: var(--muted);
 }
 
+/* The pet it unlocks (Milestone 17): at the card's right, the line beside its 2x sprite, within the icon's height. */
+.achievement-pet {
+  flex: 0 1 auto;
+  max-width: 40%;
+  margin: 0;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: right;
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.achievement-card.unlocked .achievement-pet {
+  color: var(--text);
+}
+
+.achievement-pet > :last-child {
+  flex: none;
+  line-height: 0;
+}
+
+/* Phones (one card per row): the line under the sprite, in a narrow column, so the name keeps its width. */
+@media (max-width: 599px) {
+  .achievement-pet {
+    flex-direction: column-reverse;
+    gap: 2px;
+    max-width: 76px;
+    text-align: center;
+    font-size: 12px;
+  }
+}
+
 .achievement-tag {
   padding: 0 6px;
   border: 1px solid var(--extreme);

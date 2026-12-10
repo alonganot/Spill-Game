@@ -38,19 +38,19 @@ export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', '
  */
 export const PET_NUMBERS: Readonly<PetNumbers> = {
   /** Once per fight, guards one enemy action; arming eats random drops. */
-  scrape: { usesPerFight: 1, dropsEaten: 2 },
+  scrape: { usesPerFight: 2, dropsEaten: 1 },
   /** A free spell upgrade after each elite win. */
   quill: { upgradesPerEliteWin: 1 },
   /** Fed by its favorite color: full, it multiplies the next spell, then stings you. */
-  hum: { meterSize: 4, spellMultiplier: 2, stingHp: 2 },
+  hum: { meterSize: 1, spellMultiplier: 2, stingHp: 1 },
   /** Poison on a random enemy each turn; you start each fight Poisoned. */
-  smear: { poisonPerTurn: 1, startingSelfPoison: 2 },
-  /** Bounty per Burn stack put on an enemy; enemy Burn ticks weaker per stack. */
-  cinder: { bountyPerBurn: 1, burnTickReduction: 1 },
+  smear: { poisonPerTurn: 1, startingSelfPoison: 1 },
+  /** Bounty when Burn ignites an enemy (one not Burning); enemy Burn ticks weaker per stack. */
+  cinder: { bountyPerBurn: 1, burnTickReduction: 2 },
   /** Gold per enemy defeated and per Bounty stack; no leftover paint bonus. */
-  gilt: { goldPerKill: 2, goldPerBounty: 1 },
-  /** The first mix each turn makes extra drops; the pool holds fewer. */
-  prism_beetle: { firstMixDrops: 2, poolSizeChange: -1 },
+  gilt: { goldPerKill: 1, goldPerBounty: 1 },
+  /** The first mix each fight makes extra drops; the pool holds fewer. */
+  prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
 };
 
 export function isPetId(value: unknown): value is PetId {
