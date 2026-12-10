@@ -54,7 +54,7 @@ interface Pending {
 
 /**
  * Every Essence unlock in one place (RULES.md §4, Characters and Vault): the
- * characters, the vault dice, then the pets (RULES.md §4, Pets). Unlocking only; the
+ * characters, the pets (RULES.md §4, Pets), then the vault dice. Unlocking only; the
  * character and pet for a run are picked on the New run screen.
  */
 export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet, onBack }: VaultScreenProps) {
@@ -106,6 +106,31 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet,
         ))}
       </section>
 
+      <section className="vault-section" aria-labelledby="vault-pets">
+        <h3 id="vault-pets" className="vault-title">
+          {t('vault.pets')}
+        </h3>
+        <p className="muted small vault-note">{t('vault.petsNote')}</p>
+        <VaultRow
+          label={t('vault.pets')}
+          className="vault-pets"
+          items={PET_ORDER.map((id) => ({
+            key: id,
+            node: (
+              <VaultPetCard
+                def={PETS[id]}
+                unlocked={isPetUnlocked(meta, id)}
+                gate={petGate(meta, id)}
+                affordable={meta.essence >= PETS[id].unlockCost}
+                onUnlock={() =>
+                  setPending({ kind: 'pet', name: petName(id), cost: PETS[id].unlockCost, unlock: () => onUnlockPet(id) })
+                }
+              />
+            ),
+          }))}
+        />
+      </section>
+
       <section className="vault-section" aria-labelledby="vault-dice">
         <h3 id="vault-dice" className="vault-title">
           {t('vault.dice')}
@@ -131,31 +156,6 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet,
                     cost: VAULT_DICE[id].unlockCost,
                     unlock: () => onUnlockDie(id),
                   })
-                }
-              />
-            ),
-          }))}
-        />
-      </section>
-
-      <section className="vault-section" aria-labelledby="vault-pets">
-        <h3 id="vault-pets" className="vault-title">
-          {t('vault.pets')}
-        </h3>
-        <p className="muted small vault-note">{t('vault.petsNote')}</p>
-        <VaultRow
-          label={t('vault.pets')}
-          className="vault-pets"
-          items={PET_ORDER.map((id) => ({
-            key: id,
-            node: (
-              <VaultPetCard
-                def={PETS[id]}
-                unlocked={isPetUnlocked(meta, id)}
-                gate={petGate(meta, id)}
-                affordable={meta.essence >= PETS[id].unlockCost}
-                onUnlock={() =>
-                  setPending({ kind: 'pet', name: petName(id), cost: PETS[id].unlockCost, unlock: () => onUnlockPet(id) })
                 }
               />
             ),

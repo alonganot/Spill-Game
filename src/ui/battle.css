@@ -516,16 +516,23 @@
   pointer-events: none;
 }
 
-/* The hero and the run's pet stand together (DESIGN.md §5): the pet at the hero's side, feet level. */
+/* The hero and the run's pet (DESIGN.md §5): the pet flies at his back, up and to the left (heroes face
+   right), drawn before him so he covers it. The party reserves the pet's overhang on its left. */
 .hero-party {
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 4px;
   flex: none;
 }
 
+.hero-party.has-pet {
+  margin-left: calc(var(--pet-size) * 0.45);
+}
+
 .pet-tip {
+  position: absolute;
+  left: calc(var(--pet-size) * -0.45);
+  top: calc(var(--pet-size) * -0.1);
   display: block;
   line-height: 0;
 }
@@ -551,6 +558,7 @@
 
 /* Hum's meter: a recessed strip of drops in its favorite color; empty ones are faded wells. */
 .pet-meter {
+  width: fit-content;
   gap: 2px;
   min-height: 0;
   padding: 2px 6px;

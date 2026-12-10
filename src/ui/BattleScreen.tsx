@@ -648,18 +648,11 @@ export function BattleScreen({
       <BattleLog lines={logLines} />
 
       <section className="card player with-sprite" data-tutorial="player">
-        <div className="hero-party">
-          <HeroStage
-            ref={heroStageRef}
-            sprite={heroSprite}
-            vitals={player}
-            touched={cleansedOverlays(beatEvent)}
-            fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
-            floats={floatsFor(beatEvent, 'player')}
-            beatKey={beatKey}
-            defeated={player.hp === 0}
-            size={heroSize}
-          />
+        {/* The pet flies at the hero's back: drawn first and placed behind him (DESIGN.md §5). */}
+        <div
+          className={`hero-party${pet ? ' has-pet' : ''}`}
+          style={pet ? ({ '--pet-size': `${petSize}px` } as CSSProperties) : undefined}
+        >
           {pet && (
             <Tip text={petTip(pet, config, step.pet, labels)} focusable className="pet-tip">
               <PetStage
@@ -675,6 +668,17 @@ export function BattleScreen({
               />
             </Tip>
           )}
+          <HeroStage
+            ref={heroStageRef}
+            sprite={heroSprite}
+            vitals={player}
+            touched={cleansedOverlays(beatEvent)}
+            fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
+            floats={floatsFor(beatEvent, 'player')}
+            beatKey={beatKey}
+            defeated={player.hp === 0}
+            size={heroSize}
+          />
         </div>
         <div className="card-body">
           <div className="card-row">
@@ -874,8 +878,11 @@ function ArenaBackdrop() {
   );
 }
 
-/** The pet's width beside the hero, in the hero's pixels (it's drawn at about half the hero's scale). */
-const PET_WIDTH = 11;
+/**
+ * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at about half the
+ * hero's scale (11 of his pixels wide) and flies with 45% of itself past his back.
+ */
+const PET_WIDTH = 5;
 
 /** How much smaller each enemy is drawn in a fight with two or three of them. */
 const CROWD_SCALE = { 2: 0.8, 3: 0.6 } as const;
@@ -898,7 +905,7 @@ export function fighterPixel(windowWidth: number, windowHeight: number, diceCoun
   // Half the window, less the page padding (24px each side), the 20px gap, and the arena's own padding.
   const arena = (windowWidth - 68) / 2 - 32;
   // Across: hero (22) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
-  // A pet stands beside the hero at about half its scale (11 more).
+  // A pet flying at the hero's back sticks out a little behind him.
   const byWidth = Math.floor((arena - 48) / (22 + (hasPet ? PET_WIDTH : 0) + 3 * 22 * CROWD_SCALE[3]));
   // Down: a lone enemy (22) has to fit what the rest of the arena leaves.
   const perRow = Math.max(1, Math.floor(arena / DICE_MIN_WIDTH));

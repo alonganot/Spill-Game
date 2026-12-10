@@ -582,6 +582,11 @@ export const zhHans: Catalog = {
   'newRun.pet': '宠物',
   'newRun.noPet': '不带宠物',
   'newRun.noPetDesc': '不带宠物出发：没有效果，也没有代价。',
+  'newRun.toPet': '选择宠物',
+  'newRun.petTitle': '选择宠物',
+  'newRun.backToCharacter': '返回角色',
+  'newRun.prevPet': '上一个宠物：{name}',
+  'newRun.nextPet': '下一个宠物：{name}',
   'newRun.morePets': plural({
     other: '还有{count}只宠物可在{vault}解锁。',
   }),

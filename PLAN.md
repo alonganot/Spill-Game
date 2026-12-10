@@ -364,6 +364,7 @@ Stages (each in a fresh session; stop and hand over a prompt after each):
   - Strings in all five catalogs; translations are **drafts for your review**. Font subset rebuilt. `Tip` no longer adds a second period after a list line that already ends a sentence.
   - Checked at 1280×768, 375×812, and with the pseudo-locale (Scrape arming and parry, Hum's meter and firing, Gilt's gold, Smear's bolt, Quill's Reward notice, also after a reload).
   - Code review: 3 findings, all fixed (Quill's chirp played on mount, so a restored run chirped behind the menu; it now plays with the `continue` action. The Guarded tag moved into the enemy's card body so it can't cover a sprite. The Hum log line no longer has a hard-coded ×2 fallback).
+  - Follow-up (your feedback): the Vault lists Pets above Dice; New run is two steps (Floor and character, then **Choose a pet**: the hero in the middle with the pet flying at his back and ◀ ▶ through the pets; with no pet unlocked the first step starts the run); in a fight the pet flies behind the hero instead of standing beside him. Code review: 2 findings, both fixed (Escape on the pet step left for the menu; coming back from the Vault reset the step).
 - [ ] **7. Balance and wrap-up:** the sim runs each character with and without each pet (`src/engine/balance.sim.test.ts`); tune `src/data/pets.ts` so no pet is a must-pick and none is useless; `docs/steam/store-page.md` kept true; open the PR. Code review: yes (whole branch). Balance: full, asked first.
 
 ### Milestone 18: More Content

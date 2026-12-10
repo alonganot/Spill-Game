@@ -123,8 +123,8 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
 });
 
 /**
- * The run's pet beside the hero (RULES.md §4, Pets; DESIGN.md §5): it can't be hurt, so it has no
- * HP or statuses, only its idle bob and blink, a hop on the beats it acts, and its own floats.
+ * The run's pet, flying at the hero's back (RULES.md §4, Pets; DESIGN.md §5): it can't be hurt, so
+ * it has no HP or statuses, only its flight and blink, a hop on the beats it acts, and its own floats.
  * `charged` (Hum, full) makes it glow in `glow`, its favorite color.
  */
 export const PetStage = forwardRef<
@@ -147,7 +147,7 @@ export const PetStage = forwardRef<
       ref={ref}
       style={glow ? ({ '--pet-glow': glow } as CSSProperties) : undefined}
     >
-      <div className="bob">
+      <div className="pet-fly">
         <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter pet-sprite${fx ? ` fx-${fx}` : ''}`}>
           <PixelSprite sprite={sprite} frame={blinking ? 'blink' : 'idle'} size={size} label={name} />
         </div>

@@ -618,6 +618,11 @@ export const ru: Catalog = {
   'newRun.pet': 'Питомец',
   'newRun.noPet': 'Без питомца',
   'newRun.noPetDesc': 'Играть без питомца: ни эффекта, ни недостатка.',
+  'newRun.toPet': 'Выбрать питомца',
+  'newRun.petTitle': 'Выберите питомца',
+  'newRun.backToCharacter': 'Назад к персонажу',
+  'newRun.prevPet': 'Предыдущий питомец: {name}',
+  'newRun.nextPet': 'Следующий питомец: {name}',
   'newRun.morePets': plural({
     one: 'Ещё {count} питомец ждёт открытия — раздел «{vault}».',
     few: 'Ещё {count} питомца ждут открытия — раздел «{vault}».',

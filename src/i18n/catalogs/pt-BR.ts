@@ -600,6 +600,11 @@ export const ptBR: Catalog = {
   'newRun.pet': 'Mascote',
   'newRun.noPet': 'Sem mascote',
   'newRun.noPetDesc': 'Jogue sem mascote: sem efeito e sem desvantagem.',
+  'newRun.toPet': 'Escolher mascote',
+  'newRun.petTitle': 'Escolha um mascote',
+  'newRun.backToCharacter': 'Voltar ao personagem',
+  'newRun.prevPet': 'Mascote anterior: {name}',
+  'newRun.nextPet': 'Próximo mascote: {name}',
   'newRun.morePets': plural({
     one: 'Mais {count} mascote para desbloquear no {vault}.',
     many: 'Mais {count} mascotes para desbloquear no {vault}.',

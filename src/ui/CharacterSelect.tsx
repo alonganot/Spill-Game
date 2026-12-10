@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
 import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
@@ -23,6 +23,9 @@ interface CharacterSelectProps {
   onSelectFloor: (floor: FloorId) => void;
   /** Picks the run's pet, or none (null). */
   onSelectPet: (id: PetId | null) => void;
+  /** Which step shows; kept by the caller, so a trip to the Vault and back keeps it. */
+  step: NewRunStep;
+  onStep: (step: NewRunStep) => void;
   /** Starts a run on the selected Floor as the selected character. */
   onStart: () => void;
   /** Opens the Vault, where characters and pets are unlocked. */
@@ -31,20 +34,75 @@ interface CharacterSelectProps {
 }
 
 /**
- * Before a new run (RULES.md §4): the Floor picker, a carousel of the unlocked
- * characters with the selected one big in the middle, then the pet picker.
- * Characters and pets are unlocked in the Vault, not here.
+ * Before a new run (RULES.md §4), in two steps. First the Floor picker and a carousel of the
+ * unlocked characters with the selected one big in the middle. Then, once a pet is unlocked,
+ * the pet step: the chosen hero in the middle with the pet flying at his back, ◀ ▶ to switch
+ * pets (No pet first), and its details. Characters and pets are unlocked in the Vault, not here.
  */
-export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, onStart, onOpenVault, onBack }: CharacterSelectProps) {
+/** The New run screen's steps: the Floor and character, then the pet. */
+export type NewRunStep = 'character' | 'pet';
+
+export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, step, onStep, onStart, onOpenVault, onBack }: CharacterSelectProps) {
   const startRef = useRef<HTMLButtonElement>(null);
   const selected = CHARACTERS[meta.selected];
   const owned = CHARACTER_ORDER.filter((id) => isUnlocked(meta, id));
   const locked = CHARACTER_ORDER.length - owned.length;
+  const ownedPets = PET_ORDER.filter((id) => isPetUnlocked(meta, id));
+  // With no pet unlocked there's nothing to pick, so the character step starts the run itself.
+  const petStep = step === 'pet' && ownedPets.length > 0;
 
-  // Keyboard users land on Start run, the usual next step.
+  // Keyboard users land on the step's main button (Choose a pet, or Start run).
   useEffect(() => {
     startRef.current?.focus();
-  }, []);
+  }, [petStep]);
+
+  // On the pet step, Escape goes back a step like its ← button, before the screen stack's Escape
+  // (capture phase, then `preventDefault`) leaves for the menu.
+  useEffect(() => {
+    if (!petStep) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      onStep('character');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [petStep, onStep]);
+
+  const startLabel =
+    meta.selectedPet === null
+      ? t('newRun.start', { floor: floorName(meta.selectedFloor), character: characterName(selected.id) })
+      : t('newRun.startWithPet', {
+          floor: floorName(meta.selectedFloor),
+          character: characterName(selected.id),
+          pet: petName(meta.selectedPet),
+        });
+
+  if (petStep) {
+    return (
+      <main className="screen character-select" aria-labelledby="character-select-title">
+        <header className="character-head">
+          <button type="button" className="icon-btn" aria-label={t('newRun.backToCharacter')} onClick={() => onStep('character')}>
+            ←
+          </button>
+          <h2 id="character-select-title">{t('newRun.petTitle')}</h2>
+          <span className="essence-balance" aria-label={t('ui.essence', { amount: meta.essence })}>
+            {formatEssence(meta.essence)}
+          </span>
+        </header>
+
+        <PetCarousel hero={selected.id} owned={ownedPets} picked={meta.selectedPet} onSelectPet={onSelectPet} />
+
+        {ownedPets.length < PET_ORDER.length && <MorePets count={PET_ORDER.length - ownedPets.length} onOpenVault={onOpenVault} />}
+
+        <footer className="character-footer">
+          <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
+            {startLabel}
+          </button>
+        </footer>
+      </main>
+    );
+  }
 
   return (
     <main className="screen character-select" aria-labelledby="character-select-title">
@@ -78,18 +136,18 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, on
         </p>
       )}
 
-      <PetPicker meta={meta} onSelectPet={onSelectPet} onOpenVault={onOpenVault} />
+      {ownedPets.length === 0 && <MorePets count={PET_ORDER.length} onOpenVault={onOpenVault} />}
 
       <footer className="character-footer">
-        <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
-          {meta.selectedPet === null
-            ? t('newRun.start', { floor: floorName(meta.selectedFloor), character: characterName(selected.id) })
-            : t('newRun.startWithPet', {
-                floor: floorName(meta.selectedFloor),
-                character: characterName(selected.id),
-                pet: petName(meta.selectedPet),
-              })}
-        </button>
+        {ownedPets.length > 0 ? (
+          <button type="button" ref={startRef} className="btn btn-primary" onClick={() => onStep('pet')}>
+            {t('newRun.toPet')}
+          </button>
+        ) : (
+          <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
+            {startLabel}
+          </button>
+        )}
       </footer>
     </main>
   );
@@ -181,75 +239,92 @@ function SideHero({ character, side, onClick }: { character: CharacterDef; side:
 }
 
 /**
- * The run's pet (RULES.md §4, Pets): "No pet" and every unlocked pet as a row of buttons, then
- * the picked one's details (how it works, its effect and drawback). A muted line links the
- * Vault while pets are still locked.
+ * The pet step (RULES.md §4, Pets): the chosen hero big in the middle with the picked pet flying
+ * at his back, ◀ ▶ through No pet and every unlocked pet (wrapping), then the pet's name, how it
+ * works, and its effect and drawback. Switching picks it for good (`selectedPet`).
  */
-function PetPicker({
-  meta,
+function PetCarousel({
+  hero,
+  owned,
+  picked,
   onSelectPet,
-  onOpenVault,
 }: {
-  meta: MetaSave;
+  hero: CharacterId;
+  owned: readonly PetId[];
+  picked: PetId | null;
   onSelectPet: (id: PetId | null) => void;
-  onOpenVault: () => void;
 }) {
-  const owned = PET_ORDER.filter((id) => isPetUnlocked(meta, id));
-  const locked = PET_ORDER.length - owned.length;
-  const picked = meta.selectedPet;
+  const big = useDesktop();
   const choices: readonly (PetId | null)[] = [null, ...owned];
+  const index = Math.max(0, choices.indexOf(picked));
+  const at = (step: number) => choices[(index + step + choices.length) % choices.length]!;
+  const prev = at(-1);
+  const next = at(1);
+  const name = (id: PetId | null) => (id === null ? t('newRun.noPet') : petName(id));
+  const heroSize = big ? 176 : 132;
+  const petSize = big ? 88 : 66;
   return (
-    <section className="pet-picker" aria-labelledby="pet-picker-title">
-      <h3 id="pet-picker-title" className="subhead tier-title">
-        {t('newRun.pet')}
-      </h3>
-      <div className="pet-buttons" role="group" aria-label={t('newRun.pet')}>
-        {choices.map((id) => (
-          <button
-            key={id ?? 'none'}
-            type="button"
-            className={`floor-btn pet-btn${picked === id ? ' selected' : ''}`}
-            aria-pressed={picked === id}
-            onClick={() => onSelectPet(id)}
+    <section className="hero-carousel pet-carousel ornate-frame" aria-label={t('newRun.pet')} aria-roledescription="carousel">
+      <FrameGems />
+      <div className="carousel-stage">
+        <button type="button" className="carousel-arrow" aria-label={t('newRun.prevPet', { name: name(prev) })} onClick={() => onSelectPet(prev)}>
+          <span className="carousel-arrow-icon" aria-hidden="true" />
+        </button>
+        <div className="carousel-hero" aria-live="polite">
+          <div
+            className={`picker-party${picked ? ' has-pet' : ''}`}
+            style={{ '--pet-size': `${petSize}px` } as CSSProperties}
+            aria-hidden="true"
           >
-            {id === null ? t('newRun.noPet') : petName(id)}
-          </button>
-        ))}
-      </div>
-      <div className="floor-detail pet-detail" aria-live="polite">
-        {picked === null ? (
-          <p className="muted small">{t('newRun.noPetDesc')}</p>
-        ) : (
-          <div className="pet-detail-row">
-            <span className="pet-detail-sprite bob" aria-hidden="true">
-              <PixelSprite sprite={petSprite(picked)} frame="idle" size={66} label="" />
+            {picked && (
+              <span key={picked} className="picker-pet pet-fly">
+                <PixelSprite sprite={petSprite(picked)} frame="idle" size={petSize} label="" />
+              </span>
+            )}
+            <span className="carousel-sprite bob bob-slow">
+              <PixelSprite sprite={HERO_SPRITES[hero]} frame="idle" size={heroSize} label="" />
             </span>
-            <div className="pet-detail-text">
-              <p className="floor-detail-title">
-                <strong>{petName(picked)}</strong>
-                <span className="pet-kind">{petKindName(PETS[picked].kind)}</span>
-              </p>
-              <PetText id={picked} />
-            </div>
           </div>
-        )}
+          <div className="character-name-row carousel-name-row">
+            <h3 className="carousel-name">{name(picked)}</h3>
+            {picked && <span className="pet-kind">{petKindName(PETS[picked].kind)}</span>}
+          </div>
+          <p className="carousel-count muted small" aria-hidden="true">
+            {index + 1} / {choices.length}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="carousel-arrow carousel-arrow-next"
+          aria-label={t('newRun.nextPet', { name: name(next) })}
+          onClick={() => onSelectPet(next)}
+        >
+          <span className="carousel-arrow-icon" aria-hidden="true" />
+        </button>
       </div>
-      {locked > 0 && (
-        <p className="carousel-vault muted small">
-          {tRich(
-            'newRun.morePets',
-            {
-              vault: (
-                <button type="button" className="link-btn" onClick={onOpenVault}>
-                  {t('newRun.vault')}
-                </button>
-              ),
-            },
-            { count: locked },
-          )}
-        </p>
-      )}
+      <div className="carousel-details">
+        {picked === null ? <p className="muted">{t('newRun.noPetDesc')}</p> : <PetText id={picked} />}
+      </div>
     </section>
+  );
+}
+
+/** A muted line counting the pets still locked, with a Vault link (like the characters'). */
+function MorePets({ count, onOpenVault }: { count: number; onOpenVault: () => void }) {
+  return (
+    <p className="carousel-vault muted small">
+      {tRich(
+        'newRun.morePets',
+        {
+          vault: (
+            <button type="button" className="link-btn" onClick={onOpenVault}>
+              {t('newRun.vault')}
+            </button>
+          ),
+        },
+        { count },
+      )}
+    </p>
   );
 }
 

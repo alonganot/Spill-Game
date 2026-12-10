@@ -4,7 +4,7 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
-import { CharacterSelect } from './CharacterSelect';
+import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
@@ -74,6 +74,7 @@ export function App() {
   // A new player is offered the tutorial wherever they start a new run (the main menu, Run End's
   // New run, a typed seed in Settings); afterwards, they carry on to what they were starting.
   const [offer, setOffer] = useState<NewRunIntent | null>(null);
+  const [newRunStep, setNewRunStep] = useState<NewRunStep>('character');
   // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
   const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
   const finishTutorial = () => changeMeta(completeTutorial);
@@ -81,6 +82,8 @@ export function App() {
   const selectedPet = meta.selectedPet;
   /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
   const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
+    // Every visit starts at the character step; a trip to the Vault and back keeps the step.
+    setNewRunStep('character');
     if (intent.kind === 'seeded') newRun(seededSetup(meta.selected, selectedPet), intent.seed);
     else if (afterTutorialPlayed) flow.reset(['menu', 'characters']);
     else flow.push('characters');
@@ -144,6 +147,8 @@ export function App() {
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
           onSelectFloor={(floor) => changeMeta((m) => selectFloor(m, floor))}
           onSelectPet={(id) => changeMeta((m) => selectPet(m, id))}
+          step={newRunStep}
+          onStep={setNewRunStep}
           onStart={() => newRun(nextSetup)}
           onOpenVault={() => flow.push('vault')}
           onBack={flow.back}

@@ -587,6 +587,11 @@ export const en = {
   'newRun.pet': 'Pet',
   'newRun.noPet': 'No pet',
   'newRun.noPetDesc': 'Play without a pet: no effect, no drawback.',
+  'newRun.toPet': 'Choose a pet',
+  'newRun.petTitle': 'Choose a pet',
+  'newRun.backToCharacter': 'Back to the character',
+  'newRun.prevPet': 'Previous pet: {name}',
+  'newRun.nextPet': 'Next pet: {name}',
   'newRun.morePets': plural({
     one: '{count} more pet to unlock in the {vault}.',
     other: '{count} more pets to unlock in the {vault}.',
