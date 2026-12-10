@@ -37,6 +37,8 @@ export interface ProgressionInput {
   characterFloorClears: Readonly<Partial<Record<string, readonly number[]>>>;
   /** Earned achievement ids. */
   achievements: readonly string[];
+  /** Pet ids bought with Essence. */
+  unlockedPets: readonly string[];
 }
 
 /** Everything there is to finish, passed in from the data so new content raises the total. */
@@ -51,6 +53,8 @@ export interface ProgressionCatalogs {
   medalCharacters: readonly string[];
   /** The achievements Completion counts (all but the one for reaching 100%, which couldn't count itself). */
   achievements: readonly string[];
+  /** The pets. */
+  pets: readonly string[];
 }
 
 /** Medals earned: each listed character's distinct Floors that exist in the tower (1..floors). */
@@ -70,7 +74,7 @@ function countIn(catalog: readonly string[], owned: readonly string[]): Progress
 
 /**
  * Overall completion (RULES.md §4, Progression): every Floor cleared, character
- * unlocked, vault die unlocked, Floor medal earned, and achievement earned is one item, all weighted the same. The
+ * unlocked, vault die unlocked, Floor medal earned, achievement earned, and pet unlocked is one item, all weighted the same. The
  * percentage is rounded down, so it only reads 100 once everything is done.
  */
 export function calculateProgressionSummary(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressionSummary {
@@ -82,15 +86,31 @@ export function calculateProgressionSummary(progress: ProgressionInput, catalogs
   const dice = countIn(catalogs.dice, progress.unlockedDice);
   const medals = countMedals(progress, catalogs);
   const achievements = countIn(catalogs.achievements, progress.achievements);
-  const parts = [floors, characters, dice, medals, achievements];
+  const pets = countIn(catalogs.pets, progress.unlockedPets);
+  const parts = [floors, characters, dice, medals, achievements, pets];
   const completedCount = parts.reduce((sum, p) => sum + p.done, 0);
   const totalCount = parts.reduce((sum, p) => sum + p.total, 0);
   return {
     completedCount,
     totalCount,
     percentage: totalCount === 0 ? 0 : Math.floor((100 * completedCount) / totalCount),
-    breakdown: { floors, characters, dice, medals, achievements },
+    breakdown: { floors, characters, dice, medals, achievements, pets },
   };
+}
+
+/** What a pet needs before the Vault sells it (RULES.md §4, Pets): its achievement, and maybe a paint. */
+export interface PetGate {
+  unlockAchievement: string;
+  requiredColor?: string;
+}
+
+/**
+ * Whether a pet is available to buy (RULES.md §4, Pets): its achievement is earned and, for a
+ * pet whose effect needs a paint, that paint is unlocked. Essence is checked separately.
+ */
+export function petAvailable(gate: PetGate, earned: readonly string[], unlockedColors: readonly string[]): boolean {
+  if (!earned.includes(gate.unlockAchievement)) return false;
+  return gate.requiredColor === undefined || unlockedColors.includes(gate.requiredColor);
 }
 
 /** The Floors won with each character (its medals), never changed in place. */

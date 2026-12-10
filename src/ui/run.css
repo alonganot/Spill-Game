@@ -251,6 +251,22 @@ button.face.selected {
 }
 
 /* On a buyable button the note ("Swap a die") reads on the gold. */
+/* A pet's achievement gate (Vault): the achievement's icon at the left, the button's full height. */
+.btn-buy-icon {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+}
+
+.btn-buy-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .btn-buy:not(:disabled) .buy-reason {
   color: inherit;
   opacity: 0.8;
@@ -666,6 +682,32 @@ button.face.face-drop.selected {
 
 .upgrade-fx {
   color: var(--muted);
+}
+
+/* Quill's free upgrade (Milestone 17): the pet beside the spell it upgraded, above the reward cards. */
+.pet-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+}
+
+.pet-upgrade-sprite {
+  flex: none;
+  line-height: 0;
+}
+
+.pet-upgrade-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pet-upgrade-title {
+  font-weight: 700;
 }
 
 .choice-upgrade .choice-detail {

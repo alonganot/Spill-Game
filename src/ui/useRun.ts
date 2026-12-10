@@ -4,6 +4,7 @@ import { runActionSfx } from '../audio/sfxFor';
 import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
+import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
 import { clearFloor, grantAchievements, grantEssence, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
@@ -11,6 +12,7 @@ import {
   clearRun,
   findRoll,
   loadRun,
+  petUpgradesIn,
   replayRun,
   saveRun,
   saveSetup,
@@ -52,6 +54,8 @@ export interface RunView {
   unlockedColors: readonly BaseColor[];
   /** The vault dice unlocked when the run started; they can show up in its shops. */
   unlockedDice: readonly VaultDieId[];
+  /** The run's pet; null for none. */
+  pet: PetId | null;
   /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
@@ -64,6 +68,11 @@ export interface RunView {
   lastRoll: RolledEvent | null;
   /** The battle as it was before the most recent action, when that action was a battle action. */
   prevBattle: BattleState | null;
+  /**
+   * The spells the pet upgraded for free with the most recent action (Quill, as an elite fight's
+   * win is confirmed), for the Reward screen. Rebuilt by the replay after a reload, so the save needn't keep it.
+   */
+  petUpgrades: string[];
   error: RunError | null;
   /** Increments on every successful action; used to replay feedback animations. */
   actionCount: number;
@@ -78,8 +87,8 @@ export interface RunView {
 let nextRunId = 1;
 
 /** The setup a run was started with, to restart or replay it as it was. */
-export function viewSetup({ characterId, floor, unlockedColors, unlockedDice }: RunView): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice };
+export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet }: RunView): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet };
 }
 
 function startView(setup: RunSetup, chosenSeed?: number): RunView {
@@ -99,6 +108,7 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
     events,
     lastRoll: findRoll(events),
     prevBattle: null,
+    petUpgrades: [],
     error: null,
     actionCount: 0,
     actions: [],
@@ -131,6 +141,7 @@ function restoreView(): RunView | null {
     events: [],
     lastRoll: replayed.lastRoll,
     prevBattle: null,
+    petUpgrades: replayed.petUpgrades,
     error: null,
     actionCount: save.actions.length,
     actions: save.actions,
@@ -146,7 +157,7 @@ function isOver(run: RunState): boolean {
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
 function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
-  else saveRun({ version: 10, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
+  else saveRun({ version: 11, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
 }
 
 /** Identifies one finished run, so its Essence is paid once. */
@@ -282,6 +293,8 @@ export function useRun(): RunControls {
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
     playSfx(runActionSfx(action, result.ok));
+    // Quill's free upgrade (from the `continue` after an elite win) chirps as its notice appears.
+    if (result.ok && petUpgradesIn(result.events).length > 0) playSfx('pet');
     if (!result.ok) {
       commit({ ...current, error: result.error });
       return;
@@ -294,6 +307,7 @@ export function useRun(): RunControls {
       lastRoll: result.state.battle ? (findRoll(result.events) ?? current.lastRoll) : null,
       // Only a battle action continues the same fight; anything else starts a new one.
       prevBattle: action.type === 'battle' ? current.run.battle : null,
+      petUpgrades: petUpgradesIn(result.events),
       error: null,
       actionCount: current.actionCount + 1,
       actions: [...current.actions, action],

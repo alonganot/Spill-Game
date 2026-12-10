@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from './enemies';
 import { CHARACTER_ORDER } from './characters';
+import { PET_ORDER } from './pets';
 import {
   CAULDRON_SPRITE,
   COIN_ICON,
@@ -14,6 +15,8 @@ import {
   MEDAL_SOCKET_PALETTE,
   MEDAL_SPRITE,
   OVERLAY_SPRITES,
+  PET_SPRITES,
+  petSprite,
   STAIN_SPRITE,
   TITLE_SPRITE,
   TRANSPARENT,
@@ -37,6 +40,7 @@ const sheets: [string, SpriteSheet][] = [
   ['forbid', FORBID_SPRITE],
   ['stain', STAIN_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
+  ...Object.entries(PET_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`pet:${id}`, sheet]),
 ];
 
 describe('sprites', () => {
@@ -84,5 +88,17 @@ describe('sprites', () => {
       expect(sheet.frames.idle).toHaveLength(22);
       expect(sheet.frames.idle[0]).toHaveLength(22);
     }
+  });
+
+  it('every pet has its own 22×22 sprite, and Hum wears its favorite color', () => {
+    for (const id of PET_ORDER) {
+      expect(PET_SPRITES[id].frames.idle, id).toHaveLength(22);
+      expect(PET_SPRITES[id].frames.idle[0], id).toHaveLength(22);
+    }
+    const looks = new Set(PET_ORDER.map((id) => JSON.stringify(PET_SPRITES[id].frames.idle)));
+    expect(looks.size).toBe(PET_ORDER.length);
+    expect(petSprite('hum', '#ff9229').palette.F).toBe('#ff9229');
+    expect(petSprite('hum').palette.F).toBe(PET_SPRITES.hum.palette.F);
+    expect(petSprite('gilt', '#ff9229')).toBe(PET_SPRITES.gilt);
   });
 });

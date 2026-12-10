@@ -4,11 +4,22 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
-import { CharacterSelect } from './CharacterSelect';
+import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
-import { completeTutorial, earnedAchievements, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
+import {
+  completeTutorial,
+  earnedAchievements,
+  progressionSummary,
+  selectCharacter,
+  selectFloor,
+  selectPet,
+  unlockCharacter,
+  unlockDie,
+  unlockedColors,
+  unlockPet,
+} from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { useAudio } from './useAudio';
@@ -63,12 +74,17 @@ export function App() {
   // A new player is offered the tutorial wherever they start a new run (the main menu, Run End's
   // New run, a typed seed in Settings); afterwards, they carry on to what they were starting.
   const [offer, setOffer] = useState<NewRunIntent | null>(null);
+  const [newRunStep, setNewRunStep] = useState<NewRunStep>('character');
   // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
   const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
   const finishTutorial = () => changeMeta(completeTutorial);
+  // The pet picked on the New run screen (or none); seeded runs use it too, like the character.
+  const selectedPet = meta.selectedPet;
   /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
   const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
-    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected), intent.seed);
+    // Every visit starts at the character step; a trip to the Vault and back keeps the step.
+    setNewRunStep('character');
+    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected, selectedPet), intent.seed);
     else if (afterTutorialPlayed) flow.reset(['menu', 'characters']);
     else flow.push('characters');
   };
@@ -83,12 +99,13 @@ export function App() {
     else if (carryOn) goNewRun(intent, true);
     else flow.reset(['menu']);
   };
-  // A new run: the selected character and Floor, with the paints and vault dice unlocked so far.
+  // A new run: the selected character, Floor, and pet, with the paints and vault dice unlocked so far.
   const nextSetup: RunSetup = {
     characterId: meta.selected,
     floor: meta.selectedFloor,
     unlockedColors: unlockedColors(meta),
     unlockedDice: meta.unlockedDice,
+    pet: selectedPet,
   };
 
   return (
@@ -129,6 +146,9 @@ export function App() {
           meta={meta}
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
           onSelectFloor={(floor) => changeMeta((m) => selectFloor(m, floor))}
+          onSelectPet={(id) => changeMeta((m) => selectPet(m, id))}
+          step={newRunStep}
+          onStep={setNewRunStep}
           onStart={() => newRun(nextSetup)}
           onOpenVault={() => flow.push('vault')}
           onBack={flow.back}
@@ -144,6 +164,10 @@ export function App() {
           onUnlockDie={(id) => {
             if (unlockDie(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockDie(m, id) ?? m);
+          }}
+          onUnlockPet={(id) => {
+            if (unlockPet(meta, id)) playSfx('unlock');
+            changeMeta((m) => unlockPet(m, id) ?? m);
           }}
           onBack={flow.back}
         />

@@ -122,6 +122,10 @@ export interface BattleConfig {
   status: StatusConfig;
   /** The enemies in this fight, left to right. They act in this order. */
   enemies: readonly EnemyDefinition[];
+  /** The run's pet and its numbers (RULES.md §4, Pets); left out or null without one. */
+  pet?: RunPetConfig | null;
+  /** A fed pet's favorite color (Hum): drops of it spent on spells fill its meter. Left out or null otherwise. */
+  petColor?: SecondaryColor | null;
 }
 
 export interface Statuses {
@@ -177,12 +181,22 @@ export interface BattleState {
   player: Combatant;
   /** One per `BattleConfig.enemies`, same order. Defeated enemies stay in place at 0 HP. */
   enemies: EnemyState[];
+  /** Mixes made this fight (Prism Beetle's first mix makes extra drops). */
+  mixesThisFight: number;
+  /** Hum's meter this fight (RULES.md §4, Pets): charged once it reaches `meterSize`. Always 0 without Hum. */
+  petMeter: number;
+  /** Times Scrape can still be armed this fight (0 without Scrape); a guard that comes back adds its use back. */
+  petUses: number;
+  /** The enemy Scrape guards against (armed, not yet used), or null. */
+  guarding: number | null;
 }
 
 export type BattleAction =
   | { type: 'mix'; colors: readonly [Color, Color] }
   /** `target` is an enemy index; when left out it is the first living enemy. */
   | { type: 'trigger'; attackId: string; target?: number }
+  /** Arms a tap pet (Scrape) on enemy `target` (RULES.md §4, Pets). */
+  | { type: 'armPet'; target: number }
   | { type: 'endTurn' };
 
 export type Target = 'player' | 'enemy';
@@ -194,12 +208,16 @@ export type BattleEvent =
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
-  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' }
+  /** `source` `pet` is Hum's sting (on the player, ignoring Block). */
+  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /** Poison, Burn, and Bounty (enemies only) add `stacks`; Curse, Silence, and Chill (enemies only) are on/off, with `stacks` 1. */
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
-  /** Gold for the run, mid-fight: from a Gold spell, or a Bounty paid by defeated enemy `enemy`. */
-  | { type: 'goldGained'; amount: number; source: 'spell' | 'bounty'; enemy?: number }
+  /**
+   * Gold for the run, mid-fight: from a Gold spell, a Bounty paid by defeated enemy `enemy`, or the
+   * pet (Gilt, for defeating enemy `enemy`).
+   */
+  | { type: 'goldGained'; amount: number; source: 'spell' | 'bounty' | 'pet'; enemy?: number }
   /** HP actually restored (after the max HP cap): to the player by a spell, or to enemy `enemy` by a heal intent. */
   | { type: 'healed'; target: Target; enemy?: number; amount: number }
   /** Poison and Burn stacks removed from the player. */
@@ -214,6 +232,26 @@ export type BattleEvent =
   | { type: 'stained'; enemy: number; die: number; face: number; from: Color }
   /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
   | { type: 'stainFizzled'; enemy: number }
+  /**
+   * The run's pet acts (RULES.md §4, Pets), at enemy `enemy` when it has one; its results follow as
+   * their own events: Smear's `statusApplied` Poison (on an enemy, or on you as a fight starts),
+   * Cinder's `statusApplied` Bounty, Gilt's `goldGained`, Prism Beetle's `petDrops`, Quill's `petUpgraded`,
+   * Scrape's `petArmed` and `petGuarded`, and a charged Hum's doubled spell results and its sting
+   * (`damaged`, source `pet`).
+   */
+  | { type: 'petActed'; pet: PetId; enemy?: number }
+  /** Extra drops of a mix's color the pet added (Prism Beetle): `added` landed in the pool, `discarded` didn't fit. */
+  | { type: 'petDrops'; added: readonly Color[]; discarded: readonly Color[] }
+  /** The pet upgraded spell `attackId` for free (Quill, after an elite win; from the `continue` run action). */
+  | { type: 'petUpgraded'; attackId: string }
+  /** Hum's meter filled by `amount` (its favorite color spent on a spell), to `meter`. */
+  | { type: 'petFed'; amount: number; meter: number }
+  /** Scrape was armed on enemy `enemy`, eating the drops `eaten` from the pool. */
+  | { type: 'petArmed'; enemy: number; eaten: readonly Color[] }
+  /** Scrape absorbed enemy `enemy`'s action: an Attack's first hit, or its whole Poison, Burn, or Stain. */
+  | { type: 'petGuarded'; enemy: number }
+  /** Enemy `enemy` didn't act (Silenced or defeated), so Scrape's guard comes back for a later turn. */
+  | { type: 'petGuardBack'; enemy: number }
   | { type: 'victory' }
   | { type: 'defeat' };
 
@@ -224,7 +262,11 @@ export type ActionError =
   | 'unknown_attack'
   | 'invalid_target'
   /** A spell that only Silences, aimed only at enemies immune to Silence (it would do nothing). */
-  | 'silence_immune';
+  | 'silence_immune'
+  /** No tap pet, or it's already used (or armed) this fight. */
+  | 'pet_unavailable'
+  /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */
+  | 'not_guardable';
 
 export type ActionResult =
   | { ok: true; state: BattleState; events: BattleEvent[] }
@@ -343,12 +385,13 @@ export interface ProgressionSummary {
     dice: ProgressCount;
     medals: ProgressCount;
     achievements: ProgressCount;
+    pets: ProgressCount;
   };
 }
 
 export interface RunConfig {
   /** Battle settings shared by every fight; dice, enemies, and HP come from the run. */
-  battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp'>;
+  battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp' | 'pet'>;
   /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
   encounters: readonly EncounterSlot[];
   startingDice: readonly DieDefinition[];
@@ -365,6 +408,46 @@ export interface RunConfig {
   repaintColors: readonly BaseColor[];
   /** The colors a repaint (reward or shop) may paint, by rarity tier, with each tier's draw weight. */
   paintTiers: readonly PaintTierPool[];
+  /** The run's pet (RULES.md §4, Pets); null for a run without one. */
+  pet: RunPetConfig | null;
+  /** The secondary colors (never base ones): a fed pet's favorite color is drawn among those the run can mix. */
+  secondaryColors: readonly SecondaryColor[];
+}
+
+// ---------- Pets (Milestone 17) ----------
+
+/** The pets (RULES.md §4, Pets); their numbers live in `src/data/pets.ts`. */
+export type PetId = 'scrape' | 'quill' | 'hum' | 'smear' | 'cinder' | 'gilt' | 'prism_beetle';
+
+/** How a pet works: an always-on rule, by itself each turn, fed by its favorite color, or tapped. */
+export type PetKind = 'passive' | 'everyTurn' | 'fed' | 'tap';
+
+/** Each pet's effect and cost numbers (`PET_NUMBERS` in `src/data/pets.ts`, RULES.md §4 Pets). */
+export interface PetNumbers {
+  /** Once per fight, guards one enemy action; arming eats random drops. */
+  scrape: { usesPerFight: number; dropsEaten: number };
+  /** Free spell upgrades after each elite win (its cost, Rewards offering no Free Spell Upgrade, has no number). */
+  quill: { upgradesPerEliteWin: number };
+  /** Fed by its favorite color: full, it multiplies the next spell, then stings you. */
+  hum: { meterSize: number; spellMultiplier: number; stingHp: number };
+  /** Poison on a random living enemy each turn; you start each fight with Poison. */
+  smear: { poisonPerTurn: number; startingSelfPoison: number };
+  /** Bounty put on an enemy by Burn that ignites it (it had no Burn); each enemy Burn tick deals this much less per stack. */
+  cinder: { bountyPerBurn: number; burnTickReduction: number };
+  /** Gold per enemy defeated and per Bounty stack paid; won fights pay no leftover paint bonus. */
+  gilt: { goldPerKill: number; goldPerBounty: number };
+  /** Drops the first mix of each fight makes; the change to the pool's size. */
+  prism_beetle: { firstMixDrops: number; poolSizeChange: number };
+}
+
+/** The pet a run is set up with, carrying its own numbers. */
+export type RunPetConfig = { [K in PetId]: { id: K; kind: PetKind; numbers: PetNumbers[K] } }[PetId];
+
+/** The pet a run carries, fixed when the run starts. */
+export interface RunPet {
+  id: PetId;
+  /** A fed pet's favorite color (Hum), drawn from the run RNG at run start; null for other pets. */
+  favoriteColor: SecondaryColor | null;
 }
 
 /** Repaint's rarity tiers (RULES.md §4). */
@@ -446,6 +529,8 @@ export interface RunState {
   shopRepaint: ShopRepaint;
   /** What the run has done so far, rebuilt from its actions (for achievements, RULES.md §4). */
   stats: RunStats;
+  /** The run's pet, kept all run; null without one. */
+  pet: RunPet | null;
 }
 
 // ---------- Achievements ----------

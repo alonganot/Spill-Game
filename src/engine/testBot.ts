@@ -1,8 +1,9 @@
 // A simple greedy bot for simulation tests. Not part of the game.
 import { isAreaEffect } from './attacks';
-import { attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
+import { armPetError, attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
+import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, repaintDice } from './run';
 import type {
@@ -92,6 +93,23 @@ const HEALED_DAMAGE_WORTH = 0.5;
 /** What 1 gold is worth to the bot, in damage-equivalent points. */
 const GOLD_WORTH = 0.5;
 
+/** The effects `attack` would have if cast now: a charged Hum multiplies its numbers (RULES.md §4, Pets). */
+function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
+  const hum = petNumbers(config.pet, 'hum');
+  return hum && state.petMeter >= hum.meterSize ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+}
+
+/** What each drop that fills Hum's meter is worth to the bot: a step toward a doubled spell. */
+const HUM_FEED_WORTH = 1;
+
+/** Worth of the drops `attack` would add to Hum's meter (none once it's charged: that cast fires it). */
+function humFeedWorth(attack: AttackDefinition, state: BattleState, config: BattleConfig): number {
+  const hum = petNumbers(config.pet, 'hum');
+  if (!hum || !config.petColor || state.petMeter >= hum.meterSize) return 0;
+  const fed = Math.min(hum.meterSize - state.petMeter, attack.cost[config.petColor] ?? 0);
+  return fed * HUM_FEED_WORTH;
+}
+
 /** Rough value of casting `attack` at enemy `target` now. */
 function score(attack: AttackDefinition, state: BattleState, config: BattleConfig, target: number): number {
   const { status } = config;
@@ -99,8 +117,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   const { player } = state;
   const uncoveredHit = Math.max(0, incomingDamage(state, config) - player.block);
   const afflicted = player.statuses.poison > 0 || player.statuses.burn > 0;
-  let value = 0;
-  for (const effect of attack.effects) {
+  let value = humFeedWorth(attack, state, config);
+  for (const effect of castEffects(attack, state, config)) {
     const hit = isAreaEffect(effect) ? living : living.filter(({ i }) => i === target);
     switch (effect.type) {
       case 'damage':
@@ -207,7 +225,35 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
   const mix = craftable[0]?.plan?.[0];
   if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
 
+  // About to end the turn: the drops left over can feed Scrape.
+  const guard = scrapeTarget(state, config);
+  if (guard !== null) return { type: 'battle', action: { type: 'armPet', target: guard } };
   return { type: 'battle', action: { type: 'endTurn' } };
+}
+
+/** Scrape is armed only against an action worth at least this much (in `intentHarm` terms, one hit for an Attack). */
+const SCRAPE_MIN_HARM = 5;
+
+/**
+ * The enemy the bot arms Scrape on as it ends its turn (RULES.md §4, Pets): the one whose action
+ * Scrape would absorb the most of (an Attack's first hit, or a whole Poison, Burn, or Stain), if
+ * that clears `SCRAPE_MIN_HARM`. Silenced enemies won't act, so they're skipped.
+ */
+function scrapeTarget(state: BattleState, config: BattleConfig): number | null {
+  if (!petNumbers(config.pet, 'scrape')) return null;
+  let best: number | null = null;
+  let bestHarm = SCRAPE_MIN_HARM;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const enemy = state.enemies[i]!;
+    if (enemy.silenced || armPetError(state, config, i)) continue;
+    const intent = getEnemyIntent(state, config, i);
+    const harm = intent?.type === 'attack' ? attackHitDamage(intent.amount, enemy, config) : intentHarm(state, config, i);
+    if (best === null ? harm >= bestHarm : harm > bestHarm) {
+      best = i;
+      bestHarm = harm;
+    }
+  }
+  return best;
 }
 
 // ---------- Spell upgrades ----------

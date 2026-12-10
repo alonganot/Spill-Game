@@ -17,7 +17,7 @@ interface MainMenuProps {
   canContinue: boolean;
   /** The Essence balance, kept between runs. */
   essence: number;
-  /** Overall completion: Floors cleared, characters and vault dice unlocked, Floor medals earned. */
+  /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
   progress: ProgressionSummary;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
@@ -217,13 +217,14 @@ export function MainMenu({
 
 /** The Completion bar's tooltip: one line per kind of item. */
 function progressBreakdown({ breakdown }: ProgressionSummary): string[] {
-  const { floors, characters, dice, medals, achievements } = breakdown;
+  const { floors, characters, dice, medals, achievements, pets } = breakdown;
   return [
     t('menu.progressFloors', { ...floors }),
     t('menu.progressCharacters', { ...characters }),
     t('menu.progressDice', { ...dice }),
     t('menu.progressMedals', { ...medals }),
     t('menu.progressAchievements', { ...achievements }),
+    t('menu.progressPets', { ...pets }),
   ];
 }
 

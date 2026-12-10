@@ -2,13 +2,14 @@ import type { AttackDefinition, BaseColor, Color, DieDefinition, EncounterSlot, 
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
-import { BASE_COLORS, MIX_RECIPES, paintTiersFor } from './colors';
+import { BASE_COLORS, MIX_RECIPES, paintTiersFor, SECONDARY_COLORS } from './colors';
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { toughened } from './enemies';
 import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
+import { runPetConfig, type PetId } from './pets';
 
 export const STARTING_GOLD = 0;
 export const STARTING_DICE_CAP = 3;
@@ -34,6 +35,8 @@ export function defaultRunConfig(): RunConfig {
     essenceMultiplier: FLOORS[DEFAULT_FLOOR].essenceMultiplier,
     repaintColors: BASE_COLORS,
     paintTiers: paintTiersFor(BASE_COLORS),
+    pet: null,
+    secondaryColors: SECONDARY_COLORS,
   };
 }
 
@@ -68,14 +71,15 @@ export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRe
  * scaling and Essence multiplier, and only the shop dice, repaint colors, mixes,
  * and spells those paints allow. The character's own dice count as unlocked, so
  * its spells are always there. Vault dice unlocked with Essence (`unlockedDice`)
- * join the shop's dice once their paints are unlocked too. The defaults
- * (Floor 1, every color, no vault dice) are the base game.
+ * join the shop's dice once their paints are unlocked too. The run's pet (if any) rides along.
+ * The defaults (Floor 1, every color, no vault dice, no pet) are the base game.
  */
 export function runConfigFor(
   characterId: CharacterId,
   floor: FloorId = DEFAULT_FLOOR,
   unlockedColors: readonly BaseColor[] = BASE_COLORS,
   unlockedDice: readonly VaultDieId[] = [],
+  pet: PetId | null = null,
 ): RunConfig {
   const character = CHARACTERS[characterId];
   const config = defaultRunConfig();
@@ -104,5 +108,6 @@ export function runConfigFor(
     essenceMultiplier: FLOORS[floor].essenceMultiplier,
     repaintColors,
     paintTiers: paintTiersFor(repaintColors),
+    pet: runPetConfig(pet),
   };
 }

@@ -19,7 +19,7 @@ const hit = (target: 'player' | 'enemy', amount: number, blocked = 0, source: 'a
 });
 
 describe('sfxFor', () => {
-  it.each<[BattleEvent, string]>([
+  it.each<[BattleEvent, string | null]>([
     [{ type: 'rolled', colors: ['red'], faces: [0], discarded: [] }, 'roll'],
     [{ type: 'mixed', inputs: ['red', 'blue'], output: 'purple' }, 'mix'],
     [{ type: 'triggered', attackId: 'ember', target: 0 }, 'spellFire'],
@@ -39,6 +39,13 @@ describe('sfxFor', () => {
     [{ type: 'silenceResisted', enemy: 0 }, 'resisted'],
     [{ type: 'stained', enemy: 0, die: 1, face: 2, from: 'blue' }, 'stain'],
     [{ type: 'stainFizzled', enemy: 0 }, 'resisted'],
+    [{ type: 'petActed', pet: 'smear', enemy: 0 }, 'pet'],
+    [{ type: 'petGuarded', enemy: 0 }, 'parry'],
+    [{ type: 'petGuardBack', enemy: 0 }, 'pet'],
+    [{ type: 'petFed', amount: 1, meter: 2 }, 'feed'],
+    [{ type: 'petArmed', enemy: 0, eaten: ['red', 'blue'] }, null],
+    [{ type: 'petDrops', added: ['purple'], discarded: [] }, null],
+    [{ type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'pet' }, 'hurt'],
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'enemyAct'],
     [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 3 } }, 'resisted'],
     [{ type: 'victory' }, 'victory'],

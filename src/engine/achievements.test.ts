@@ -3,8 +3,8 @@ import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
 import { paintTiersFor } from '../data/colors';
 import { metaAchievements, runAchievements, type MetaProgress } from './achievements';
 import { applyRunAction, createRun } from './run';
-import { fixedDie, noopRng, testConfig } from './testUtils';
-import type { AchievementId, BattleState, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
+import { fixedDie, noopRng, testConfig, testPet } from './testUtils';
+import type { AchievementId, BattleState, EnemyDefinition, EnemyState, RunAction, RunConfig, RunState } from './types';
 
 function enemy(id: string, maxHp = 10): EnemyDefinition {
   return { id, maxHp, intents: [{ type: 'attack', amount: 3 }] };
@@ -58,13 +58,15 @@ const config: RunConfig = {
   essenceMultiplier: 1,
   repaintColors: ['red', 'blue', 'green'],
   paintTiers: paintTiersFor(['red', 'blue', 'green']),
+  pet: null,
+  secondaryColors: [],
 };
 
 /** Applies an action and returns what it earned. */
-function step(run: RunState, action: RunAction): { run: RunState; earned: AchievementId[] } {
-  const result = applyRunAction(run, action, config, noopRng);
+function step(run: RunState, action: RunAction, cfg: RunConfig = config): { run: RunState; earned: AchievementId[] } {
+  const result = applyRunAction(run, action, cfg, noopRng);
   if (!result.ok) throw new Error(`Run action failed: ${result.error}`);
-  return { run: result.state, earned: runAchievements({ before: run, after: result.state, action, events: result.events }, config, GOALS) };
+  return { run: result.state, earned: runAchievements({ before: run, after: result.state, action, events: result.events }, cfg, GOALS) };
 }
 
 const cast = (attackId: string, target?: number): RunAction => ({ type: 'battle', action: { type: 'trigger', attackId, target } });
@@ -139,6 +141,109 @@ describe('fight feats', () => {
     // Dirty drops (Issue #36) fill slots by themselves, so they don't count.
     const clogged = withBattle(start(), (b) => ({ ...b, pool: [...Array(config.battle.maxPoolSize - 1).fill('green'), 'dirty'] }));
     expect(step(clogged, { type: 'battle', action: { type: 'endTurn' } }).earned).not.toContain('palette_overflow');
+  });
+});
+
+describe('pet effects count (RULES.md §4, Pets)', () => {
+  const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
+  /** Only the first enemy left standing, changed by `patch`. */
+  const only = (run: RunState, patch: (e: EnemyState) => EnemyState) =>
+    withBattle(run, (b) => ({ ...b, enemies: b.enemies.map((e, i) => (i === 0 ? patch(e) : { ...e, hp: 0 })) }));
+
+  it("Toxic Overload: Smear's Poison stacks count toward the kill", () => {
+    // Smear's 2 a turn bring the 38 left after the first tick back to 40, and that tick kills.
+    const smear = { ...config, pet: testPet('smear', { poisonPerTurn: 2, startingSelfPoison: 0 }) };
+    const fresh = createRun(smear, noopRng).state;
+    const play = (cfg: RunConfig, run: RunState) => {
+      const set = only(run, (e) => ({ ...e, hp: 79, statuses: { poison: GOALS.poisonKill - 1, burn: 0 } }));
+      const first = step(set, endTurn, cfg);
+      return step(first.run, endTurn, cfg);
+    };
+    const withPet = play(smear, fresh);
+    expect(withPet.run.battle!.enemies[0]!.defeat).toMatchObject({ by: 'poison', poison: GOALS.poisonKill });
+    expect(withPet.earned).toContain('toxic_overload');
+    const without = play(config, start());
+    expect(without.run.battle!.enemies[0]!.hp).toBeGreaterThan(0);
+    expect(without.earned).not.toContain('toxic_overload');
+  });
+
+  it("Wanted Dead: Cinder's Bounty counts", () => {
+    const cinder = { ...config, pet: testPet('cinder', { bountyPerBurn: 1, burnTickReduction: 1 }) };
+    const kill = (cfg: RunConfig) => {
+      // Only the Burn that ignites the enemy adds Bounty; the second Scorch adds none.
+      let run = only(createRun(cfg, noopRng).state, (e) => ({ ...e, bounty: GOALS.bounty - 1 }));
+      run = withBattle(run, (b) => ({ ...b, pool: ['red', 'red', 'red', 'red', 'blue'] }));
+      run = step(run, cast('scorch', 0), cfg).run;
+      run = step(run, cast('scorch', 0), cfg).run;
+      return step(run, cast('smite', 0), cfg).earned;
+    };
+    expect(kill(cinder)).toContain('wanted_dead');
+    expect(kill(config)).not.toContain('wanted_dead');
+  });
+
+  it("Untouchable: Smear's Poison on you is HP lost", () => {
+    const smear = { ...config, pet: testPet('smear', { poisonPerTurn: 1, startingSelfPoison: 2 }) };
+    const run = createRun(smear, noopRng).state;
+    // Block soaks the boss's hit, but not the Poison Smear put on you.
+    const boss: RunState = { ...run, stageIndex: 1, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: [], player: { ...run.battle!.player, block: 10 } } };
+    const turned = step(boss, endTurn, smear).run;
+    expect(turned.stats.battle.hpLost).toBe(2);
+    const won = step(withBattle(turned, (b) => ({ ...b, pool: ['blue'] })), cast('smite', 0), smear);
+    expect(won.run.battle!.phase).toBe('victory');
+    expect(won.earned).not.toContain('untouchable');
+  });
+
+  it("Palette Overflow: with Prism Beetle the pool is full one drop sooner", () => {
+    const beetle = { ...config, pet: testPet('prism_beetle', { firstMixDrops: 2, poolSizeChange: -1 }) };
+    const run = createRun(beetle, noopRng).state;
+    const nearlyFull = withBattle(run, (b) => ({ ...b, pool: Array(config.battle.maxPoolSize - 3).fill('green') }));
+    // Two dice roll in: the pool reaches the Beetle's smaller maximum.
+    expect(step(nearlyFull, endTurn, beetle).earned).toContain('palette_overflow');
+    expect(step(nearlyFull, endTurn, config).earned).not.toContain('palette_overflow');
+  });
+});
+
+describe('Hum and Scrape count (RULES.md §4, Pets)', () => {
+  const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
+  const humCfg: RunConfig = {
+    ...config,
+    battle: { ...config.battle, attacks: [...config.battle.attacks, { id: 'bulwark', cost: { blue: 1 }, effects: [{ type: 'block', amount: GOALS.block / 2 }] }] },
+    pet: testPet('hum', { meterSize: 4, spellMultiplier: 2, stingHp: 2 }),
+  };
+  /** A run with Hum (favorite color purple), charged. */
+  const charged = (run: RunState): RunState => withBattle({ ...run, pet: { id: 'hum', favoriteColor: 'purple' } }, (b) => ({ ...b, petMeter: 4 }));
+
+  it("Fortress and Trial by Fire: a charged Hum's doubled Block and Burn count", () => {
+    const run = charged(withBattle(createRun(humCfg, noopRng).state, (b) => ({ ...b, pool: ['blue', 'red', 'red'] })));
+    expect(step(run, cast('bulwark'), humCfg).earned).toContain('fortress');
+    expect(step({ ...run, pet: null }, cast('bulwark'), { ...humCfg, pet: null }).earned).not.toContain('fortress');
+    // Two Burn from one doubled cast, after 3 this turn already.
+    const burning = { ...run, stats: { ...run.stats, battle: { ...run.stats.battle, burnThisTurn: [GOALS.burnInTurn - 2] } } };
+    expect(step(burning, cast('scorch', 0), humCfg).earned).toContain('trial_by_fire');
+  });
+
+  it("Untouchable: Hum's sting is HP lost", () => {
+    const run = createRun(humCfg, noopRng).state;
+    const boss = charged({ ...run, stageIndex: 1, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: ['blue'] } });
+    const won = step(boss, cast('smite', 0), humCfg);
+    expect(won.run.battle!.phase).toBe('victory');
+    expect(won.run.stats.battle.hpLost).toBe(2);
+    expect(won.earned).not.toContain('untouchable');
+  });
+
+  it("Untouchable: a hit Scrape absorbs is no HP lost", () => {
+    const scrape = { ...config, pet: testPet('scrape', { usesPerFight: 1, dropsEaten: 2 }) };
+    const run = createRun(scrape, noopRng).state;
+    const boss: RunState = { ...run, stageIndex: 1, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: ['blue', 'blue'] } };
+    const play = (guard: boolean) => {
+      const armed = guard ? step(boss, { type: 'battle', action: { type: 'armPet', target: 0 } }, scrape).run : boss;
+      const turned = step(armed, endTurn, scrape).run;
+      return step(turned, cast('smite', 0), scrape);
+    };
+    const guarded = play(true);
+    expect(guarded.run.battle!.phase).toBe('victory');
+    expect(guarded.earned).toContain('untouchable');
+    expect(play(false).earned).not.toContain('untouchable');
   });
 });
 

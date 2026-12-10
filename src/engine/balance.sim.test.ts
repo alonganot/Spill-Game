@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
-import { FLOOR_ORDER, unlockedColorsFor, type FloorId } from '../data/floors';
+import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, type FloorId } from '../data/floors';
+import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
@@ -111,6 +112,61 @@ describe('Floors (greedy bot as the Apprentice)', () => {
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.05);
     expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);
   }, 120_000);
+});
+
+/**
+ * A pet's Floor 1 config for a character (Milestone 17): like `realConfig` with no vault dice, but
+ * with the paint the pet needs unlocked too (Cinder needs Gold, so Floor 4 cleared). The baseline
+ * it's compared against is the same config with no pet, so only the pet differs.
+ */
+function petConfig(id: CharacterId, pet: PetId | null, gateOf: PetId | null = pet): RunConfig {
+  const gate = gateOf === null ? undefined : PETS[gateOf].requiredColor;
+  const cleared = Math.max(characterFloor(CHARACTERS[id]), gate ? floorUnlocking(gate) : 0);
+  return runConfigFor(id, 1, unlockedColorsFor(cleared), [], pet);
+}
+
+/**
+ * Pets are side-grades (RULES.md §4, Pets): averaged over the characters, each pet must raise the
+ * bot's Floor 1 win rate (none is useless) but not by so much that it's a must-pick. Support and
+ * Plaguemancer win most Floor 1 runs with or without a pet, so they're reported but not averaged.
+ * The bot uses every pet (it arms Scrape and fires Hum), though less cleverly than a player.
+ */
+const PET_GAIN_MIN = 0;
+// Loose on purpose (Milestone 17): Cinder's Bounty gold and Prism Beetle's extra drop sit near +30,
+// kept as they are because later Floors will make the game harder.
+const PET_GAIN_MAX = 0.35;
+
+describe('pets (greedy bot, Floor 1, no vault dice)', () => {
+  it('each pet helps a little, and none is a must-pick', () => {
+    const rows: string[] = [];
+    const gains = new Map<PetId, number[]>();
+    for (const id of CHARACTER_ORDER) {
+      const baselines = new Map<string, number>();
+      const cells: string[] = [];
+      for (const pet of PET_ORDER) {
+        const gateKey = PETS[pet].requiredColor ?? '';
+        if (!baselines.has(gateKey)) baselines.set(gateKey, winRate(petConfig(id, null, pet)));
+        const base = baselines.get(gateKey)!;
+        const gain = winRate(petConfig(id, pet)) - base;
+        if (!STRONG_ON_EARLY_FLOORS.has(id)) gains.set(pet, [...(gains.get(pet) ?? []), gain]);
+        cells.push(`${pet} ${gain >= 0 ? '+' : ''}${(gain * 100).toFixed(1)}`);
+      }
+      rows.push(`  ${id} (no pet ${(baselines.get('')! * 100).toFixed(1)}%): ${cells.join(', ')}`);
+    }
+    const average = (pet: PetId) => {
+      const g = gains.get(pet)!;
+      return g.reduce((a, b) => a + b, 0) / g.length;
+    };
+    console.log(
+      `Pets (win-rate change in points vs no pet, ${SEEDS} seeds):\n${rows.join('\n')}\n` +
+        `  average (without ${[...STRONG_ON_EARLY_FLOORS].join(', ')}): ` +
+        PET_ORDER.map((p) => `${p} ${(average(p) * 100).toFixed(1)}`).join(', '),
+    );
+    for (const pet of PET_ORDER) {
+      expect(average(pet), `${pet} is useless`).toBeGreaterThan(PET_GAIN_MIN);
+      expect(average(pet), `${pet} is a must-pick`).toBeLessThanOrEqual(PET_GAIN_MAX);
+    }
+  }, 1_800_000);
 });
 
 // Not a balance band: a report of how often the bot earns each in-run achievement (Milestone 16),

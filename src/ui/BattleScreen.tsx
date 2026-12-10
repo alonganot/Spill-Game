@@ -12,6 +12,7 @@ import {
   silenceResisted,
   silenceWasted,
   type AttackDefinition,
+  enemyStatusConfig,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -22,27 +23,28 @@ import {
   type EnemyState,
   type Effect,
   type MixRecipe,
+  type RunPetConfig,
   type VictoryGold,
 } from '../engine';
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
-import { STAIN_SPRITE, enemySprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { STAIN_SPRITE, enemySprite, petSprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { PixelSprite } from './PixelSprite';
 import { Badges, FrameGems, HpBar } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
-import { EnemyStage, HeroStage, Projectile } from './Fighters';
+import { EnemyStage, HeroStage, PetStage, Projectile } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t } from '../i18n';
-import { colorName } from './names';
+import { colorName, petCost, petDescription, petKindName, petName } from './names';
 import { useLocale } from './useLocale';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
-import { Tip } from './Tooltip';
-import { beforeOpeningRoll, buildTimeline, diceAtBeat } from './timeline';
+import { Tip, type TipLine } from './Tooltip';
+import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
 import { useDesktop, useWindowSize } from './useMediaQuery';
@@ -161,10 +163,13 @@ export function BattleScreen({
   const desktop = useDesktop();
   const { width: windowWidth, height: windowHeight } = useWindowSize();
   const enemyCount = config.enemies.length;
-  const pixel = fighterPixel(windowWidth, windowHeight, config.dice.length);
+  const pet = config.pet ?? null;
+  const pixel = fighterPixel(windowWidth, windowHeight, config.dice.length, pet !== null);
   const crowd = enemyCount >= 3 ? CROWD_SCALE[3] : enemyCount === 2 ? CROWD_SCALE[2] : 1;
   const enemySize = desktop ? 22 * Math.max(3, Math.floor(pixel * crowd)) : enemyCount >= 3 ? 56 : enemyCount === 2 ? 68 : 88;
   const heroSize = desktop ? 22 * pixel : 66;
+  // The pet is a small creature: about half the hero's pixel scale, in whole pixels.
+  const petSize = desktop ? 22 * Math.max(2, Math.floor(pixel / 2)) : 44;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
 
   // While the beats play, show the numbers of the current beat, not the final ones.
@@ -201,6 +206,12 @@ export function BattleScreen({
   }, [beatKey]);
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
+  const petStageRef = useRef<HTMLDivElement>(null);
+  // Smear's Poison and Cinder's Bounty fly from the pet to their enemy as it acts.
+  const petBolt =
+    beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && (beatEvent.pet === 'smear' || beatEvent.pet === 'cinder')
+      ? { enemy: beatEvent.enemy, color: beatEvent.pet === 'smear' ? COLOR_HEX.green : COLOR_HEX.gold }
+      : null;
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.
   // Spells that only touch the player (Block, Heal, Cleanse, Gold) send none.
   const castAttack =
@@ -394,7 +405,8 @@ export function BattleScreen({
     locked,
     autoCast,
     recipes: config.recipes,
-    status: config.status,
+    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn).
+    status: enemyStatusConfig(config.status, config.pet),
     dropClass,
     chipPointerDown,
     chipClick,
@@ -606,7 +618,7 @@ export function BattleScreen({
                 <div className="card-title">
                   <h2>{label}</h2>
                   {/* A defeated enemy's leftover statuses never tick, so they aren't shown. */}
-                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={config.status} />}
+                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyStatusConfig(config.status, config.pet)} />}
                 </div>
                 {intent && plan && !isOver && (
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
@@ -620,6 +632,11 @@ export function BattleScreen({
                     </span>
                   </Tip>
                 )}
+                {pet && step.pet.guarding === i && !down && !isOver && (
+                  <span className="guard-tag" aria-label={t('battle.petGuardedLabel', { pet: petName(pet.id), name: label })}>
+                    {t('battle.petGuardedTag')}
+                  </span>
+                )}
                 <HpBar combatant={enemy} />
               </div>
               {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
@@ -631,17 +648,38 @@ export function BattleScreen({
       <BattleLog lines={logLines} />
 
       <section className="card player with-sprite" data-tutorial="player">
-        <HeroStage
-          ref={heroStageRef}
-          sprite={heroSprite}
-          vitals={player}
-          touched={cleansedOverlays(beatEvent)}
-          fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
-          floats={floatsFor(beatEvent, 'player')}
-          beatKey={beatKey}
-          defeated={player.hp === 0}
-          size={heroSize}
-        />
+        {/* The pet flies at the hero's back: drawn first and placed behind him (DESIGN.md §5). */}
+        <div
+          className={`hero-party${pet ? ' has-pet' : ''}`}
+          style={pet ? ({ '--pet-size': `${petSize}px` } as CSSProperties) : undefined}
+        >
+          {pet && (
+            <Tip text={petTip(pet, config, step.pet, labels)} focusable className="pet-tip">
+              <PetStage
+                ref={petStageRef}
+                sprite={petSprite(pet.id, config.petColor ? COLOR_HEX[config.petColor] : null)}
+                name={t('battle.pet', { pet: petName(pet.id) })}
+                fx={beatEvent ? stageFxFor(beatEvent, 'pet') : null}
+                floats={floatsFor(beatEvent, 'pet')}
+                beatKey={beatKey}
+                size={petSize}
+                charged={pet.id === 'hum' && step.pet.meter >= pet.numbers.meterSize}
+                glow={config.petColor ? glowHex(config.petColor) : undefined}
+              />
+            </Tip>
+          )}
+          <HeroStage
+            ref={heroStageRef}
+            sprite={heroSprite}
+            vitals={player}
+            touched={cleansedOverlays(beatEvent)}
+            fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
+            floats={floatsFor(beatEvent, 'player')}
+            beatKey={beatKey}
+            defeated={player.hp === 0}
+            size={heroSize}
+          />
+        </div>
         <div className="card-body">
           <div className="card-row">
             <div className="card-title">
@@ -655,6 +693,16 @@ export function BattleScreen({
               <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
             </span>
           </div>
+          {pet && (
+            <PetControls
+              pet={pet}
+              config={config}
+              shown={step.pet}
+              targetName={labels[target] ?? ''}
+              locked={locked}
+              onArm={() => act({ type: 'armPet', target })}
+            />
+          )}
           <HpBar combatant={player} />
         </div>
       </section>
@@ -766,6 +814,10 @@ export function BattleScreen({
           />
         ))}
 
+      {petBolt && (
+        <Projectile key={`${beatKey}-pet`} from={petStageRef} to={enemyStageRefs[petBolt.enemy]!} color={petBolt.color} />
+      )}
+
       {playing && <button type="button" className="skip-layer" aria-label={t('battle.skip')} onClick={skip} />}
 
       {isOver && !playing && (
@@ -826,6 +878,12 @@ function ArenaBackdrop() {
   );
 }
 
+/**
+ * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at about half the
+ * hero's scale (11 of his pixels wide) and flies with 45% of itself past his back.
+ */
+const PET_WIDTH = 5;
+
 /** How much smaller each enemy is drawn in a fight with two or three of them. */
 const CROWD_SCALE = { 2: 0.8, 3: 0.6 } as const;
 
@@ -843,11 +901,12 @@ const DICE_MIN_WIDTH = 136;
  * and a lone enemy fits under the top bar and dice, so the hero never changes
  * size when more enemies appear.
  */
-export function fighterPixel(windowWidth: number, windowHeight: number, diceCount: number): number {
+export function fighterPixel(windowWidth: number, windowHeight: number, diceCount: number, hasPet = false): number {
   // Half the window, less the page padding (24px each side), the 20px gap, and the arena's own padding.
   const arena = (windowWidth - 68) / 2 - 32;
   // Across: hero (22) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
-  const byWidth = Math.floor((arena - 48) / (22 + 3 * 22 * CROWD_SCALE[3]));
+  // A pet flying at the hero's back sticks out a little behind him.
+  const byWidth = Math.floor((arena - 48) / (22 + (hasPet ? PET_WIDTH : 0) + 3 * 22 * CROWD_SCALE[3]));
   // Down: a lone enemy (22) has to fit what the rest of the arena leaves.
   const perRow = Math.max(1, Math.floor(arena / DICE_MIN_WIDTH));
   const diceRows = Math.max(1, Math.ceil(diceCount / perRow));
@@ -900,7 +959,7 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
         <dt>{t('battle.victoryGold')}</dt>
         <dd>{coinText(t('gold.plus', { amount: reward.base }))}</dd>
       </div>
-      {reward.leftover > 0 && (
+      {reward.bonus > 0 && (
         <div className="gold-line">
           <dt>{coinText(t('battle.unusedPaint', { count: reward.leftover, per: reward.perColor }))}</dt>
           <dd>{coinText(t('gold.plus', { amount: reward.bonus }))}</dd>
@@ -926,4 +985,96 @@ function defeatLine(state: BattleState, labels: readonly string[]): string {
   return standing.length === 1
     ? t('battle.standingOne', { enemy: standing[0]! })
     : t('battle.standingMany', { enemies: joinList(standing) });
+}
+
+/** The pet's tooltip: its name and kind, what it does and costs, and Hum's meter or Scrape's guard right now. */
+function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, labels: readonly string[]): TipLine[] {
+  const name = petName(pet.id);
+  const effect = petDescription(pet.id);
+  const drawback = petCost(pet.id);
+  // The effect in green and the drawback in red, unlabeled on screen; screen readers hear the labels.
+  const lines: TipLine[] = [
+    t('tip.petTitle', { pet: name, kind: petKindName(pet.kind) }),
+    { text: effect, tone: 'good', spoken: t('pet.effect', { text: effect }) },
+    { text: drawback, tone: 'bad', spoken: t('pet.drawback', { text: drawback }) },
+  ];
+  if (pet.id === 'hum' && config.petColor) {
+    const { meterSize, spellMultiplier, stingHp } = pet.numbers;
+    lines.push(
+      shown.meter >= meterSize
+        ? t('tip.petHumCharged', { multiplier: `×${formatNumber(spellMultiplier)}`, hp: stingHp })
+        : t('tip.petHum', { color: colorName(config.petColor), meter: shown.meter, size: meterSize }),
+    );
+  }
+  if (pet.id === 'scrape') {
+    if (shown.guarding !== null) lines.push(t('tip.petScrapeGuarding', { name: labels[shown.guarding] ?? '' }));
+    else if (shown.uses > 0) lines.push(t('tip.petScrapeReady', { count: pet.numbers.dropsEaten }));
+    else lines.push(t('tip.petScrapeUsed'));
+  }
+  return lines;
+}
+
+/**
+ * The pet's line on the player card (DESIGN.md §5): Hum's meter as drops of its favorite color, or
+ * Scrape's Arm button, aimed at the target. A Scrape that can't be armed right now keeps its button
+ * (marked unavailable): pressing it shows the game's reason.
+ */
+function PetControls({
+  pet,
+  config,
+  shown,
+  targetName,
+  locked,
+  onArm,
+}: {
+  pet: RunPetConfig;
+  config: BattleConfig;
+  shown: PetVitals;
+  targetName: string;
+  locked: boolean;
+  onArm: () => void;
+}) {
+  const name = petName(pet.id);
+  if (pet.id === 'hum' && config.petColor) {
+    const size = pet.numbers.meterSize;
+    const charged = shown.meter >= size;
+    const label = charged
+      ? t('battle.petMeterCharged', { pet: name })
+      : t('battle.petMeter', { pet: name, meter: shown.meter, size, color: colorName(config.petColor) });
+    return (
+      <div
+        className={`pet-row pet-meter${charged ? ' pet-meter-charged' : ''}`}
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={size}
+        aria-valuenow={shown.meter}
+        style={{ '--pet-glow': glowHex(config.petColor) } as CSSProperties}
+      >
+        {Array.from({ length: size }, (_, i) => (
+          <span key={i} className={`pet-pip${i < shown.meter ? ' filled' : ''}`} aria-hidden="true">
+            <PaintDrop color={config.petColor!} size={16} />
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (pet.id === 'scrape') {
+    const ready = shown.uses > 0 && shown.guarding === null;
+    return (
+      <div className="pet-row">
+        <button
+          type="button"
+          className={`btn btn-secondary pet-arm-btn${ready ? '' : ' pet-arm-spent'}`}
+          onClick={onArm}
+          disabled={locked}
+          aria-disabled={!ready || undefined}
+          aria-label={ready ? t('battle.petArmLabel', { pet: name, name: targetName }) : undefined}
+        >
+          {ready ? t('battle.petArm', { pet: name }) : shown.guarding !== null ? t('battle.petGuarding') : t('battle.petUsed')}
+        </button>
+      </div>
+    );
+  }
+  return null;
 }

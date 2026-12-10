@@ -54,6 +54,9 @@ export type SfxId =
   | 'resisted'
   | 'enemyAct'
   | 'stain'
+  | 'pet'
+  | 'parry'
+  | 'feed'
   | 'victory'
   | 'defeat'
   // Menus
@@ -67,7 +70,7 @@ export type SfxId =
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
   'spellShadow', 'spellArcane', 'spellGold', 'hit', 'hitBig', 'hurt', 'blockedHit', 'poisonTick',
-  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'victory',
+  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'pet', 'parry', 'feed', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
 ];
 
@@ -152,6 +155,17 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
     { wave: 'noise', freq: 2400, slideTo: 350, attack: 0.004, sustain: 0.04, decay: 0.14, volume: 0.22 },
     { wave: 'square', freq: 190, slideTo: 85, attack: 0.005, sustain: 0.05, decay: 0.12, volume: 0.12, lowpass: 900, delay: 0.02 },
   ],
+  // Pets (Milestone 17): a small two-note chirp when the pet acts, a bright metal parry when Scrape
+  // absorbs an enemy's action, and a soft rising blip as Hum's meter fills.
+  pet: [
+    { wave: 'triangle', freq: 988, slideTo: 1319, attack: 0.003, sustain: 0.03, decay: 0.04, volume: 0.16 },
+    { wave: 'triangle', freq: 1319, slideTo: 1568, attack: 0.003, sustain: 0.03, decay: 0.06, volume: 0.14, delay: 0.07 },
+  ],
+  parry: [
+    { wave: 'square', freq: 1760, slideTo: 1320, attack: 0.001, sustain: 0.02, decay: 0.18, volume: 0.12, lowpass: 4000, vibrato: { rate: 45, depth: 0.015 } },
+    { wave: 'noise', freq: 5000, slideTo: 2500, attack: 0.001, sustain: 0.02, decay: 0.06, volume: 0.15 },
+  ],
+  feed: [{ wave: 'sine', freq: 440, slideTo: 880, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.2, vibrato: { rate: 18, depth: 0.03 } }],
   victory: [
     { wave: 'square', freq: 523, arp: [0, 4, 7, 12], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.12, lowpass: 3000 },
     { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.3, decay: 0.4, volume: 0.2, delay: 0.45 },

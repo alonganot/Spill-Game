@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 5 Floors, 15 fights a run in 3 acts, 6 paints and 8 mixes, 27 spells each with a `+` form, 28 enemies (elites and bosses included), 6 vault dice, 45 Floor medals, 29 achievements (none hidden), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 5 Floors, 15 fights a run in 3 acts, 6 paints and 8 mixes, 27 spells each with a `+` form, 28 enemies (elites and bosses included), 6 vault dice, 7 pets, 45 Floor medals, 29 achievements (none hidden), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -90,6 +90,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [*][b]9 characters,[/b] each with their own dice and HP, unlocked with the Essence every run earns.
 [*][b]5 Floors,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint.
 [*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor.
+[*][b]7 pets[/b] to earn through achievements, each a small paint creature with its own help in a fight, and its own price.
 [*][b]Seeded runs[/b] to share with friends.
 [*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [/list]
@@ -136,6 +137,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [*][b]9 personajes,[/b] cada uno con sus propios dados y PV, que se desbloquean con la Esencia que gana cada partida.
 [*][b]5 pisos,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado.
 [*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso.
+[*][b]7 mascotas[/b] que se ganan con logros: pequeñas criaturas de pintura, cada una con su propia ayuda en combate y su propio precio.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
 [*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [/list]
@@ -182,6 +184,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [*][b]9 personagens,[/b] cada um com seus próprios dados e PV, liberados com a Essência que cada partida rende.
 [*][b]5 andares,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado.
 [*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar.
+[*][b]7 mascotes[/b] liberados por conquistas: pequenas criaturas de tinta, cada uma com sua própria ajuda em combate e seu próprio preço.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
 [*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [/list]
@@ -228,6 +231,7 @@ Spill — пошаговый рогалик за верстаком художн
 [*][b]9 персонажей[/b] со своими кубиками и ОЗ. Их открывает Эссенция, которую приносит каждый забег.
 [*][b]5 этажей,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски.
 [*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже.
+[*][b]7 питомцев[/b] за достижения — маленькие существа из краски, у каждого своя помощь в бою и своя цена.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
 [*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [/list]
@@ -274,6 +278,7 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*][b]9 名角色，[/b]各有自己的骰子和生命值，用每次冒险获得的精华解锁。
 [*][b]5 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料。
 [*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在每一层都能赢得一枚奖章。
+[*][b]7 只宠物，[/b]通过成就获得：每只都是颜料小生物，在战斗中各有帮助，也各有代价。
 [*][b]种子冒险，[/b]可以分享给朋友。
 [*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [/list]

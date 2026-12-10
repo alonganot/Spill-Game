@@ -1,8 +1,8 @@
 import type { BattleEvent, Color } from '../engine';
 import { t } from '../i18n';
 
-/** A combatant on screen: the player, or an enemy by index. */
-export type Who = 'player' | number;
+/** Who is on screen: the player, an enemy by index, or the run's pet (it is never a target). */
+export type Who = 'player' | number | 'pet';
 
 /** Whether an event's target is `who`. */
 function aimsAt(event: { target: 'player' | 'enemy'; enemy?: number }, who: Who): boolean {
@@ -55,7 +55,8 @@ export type FloatKind =
   | 'chill'
   | 'resist'
   | 'gold'
-  | 'bounty';
+  | 'bounty'
+  | 'pet';
 
 /** A number that rises from a combatant on one playback beat. */
 export interface FloatText {
@@ -68,7 +69,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   if (!event) return [];
   if (event.type === 'damaged' && aimsAt(event, who)) {
     const floats: FloatText[] = [];
-    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' ? 'damage' : event.source });
+    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source });
     if (event.blocked > 0) floats.push({ text: `🛡−${event.blocked}`, kind: 'blocked' });
     return floats;
   }
@@ -91,11 +92,28 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
     }
   }
-  // Gold from a spell rises off the player; a Bounty's payout rises off the enemy that paid it.
+  // Gold from a spell rises off the player; a Bounty's payout (or Gilt's find) rises off the defeated enemy.
   if (event.type === 'goldGained') {
-    const from: Who = event.source === 'bounty' ? (event.enemy ?? 0) : 'player';
-    return from === who ? [{ text: t('gold.plus', { amount: event.amount }), kind: 'gold' }] : [];
+    return goldFrom(event) === who ? [{ text: t('gold.plus', { amount: event.amount }), kind: 'gold' }] : [];
   }
+  // The pet's own beats (RULES.md §4, Pets) rise off the pet; Scrape's parry rises off you.
+  if (who === 'pet') {
+    switch (event.type) {
+      case 'petActed':
+        return event.pet === 'hum' ? [{ text: t('float.petCharged'), kind: 'pet' }] : [];
+      case 'petFed':
+        return [{ text: `+${event.amount}`, kind: 'pet' }];
+      case 'petDrops':
+        return event.added.length > 0 ? [{ text: `+${event.added.length}`, kind: 'pet' }] : [];
+      case 'petArmed':
+        return [{ text: t('float.petArmed'), kind: 'pet' }];
+      case 'petGuardBack':
+        return [{ text: t('float.petReady'), kind: 'pet' }];
+      default:
+        return [];
+    }
+  }
+  if (event.type === 'petGuarded' && who === 'player') return [{ text: t('float.parried'), kind: 'block' }];
   if (event.type === 'healed' && aimsAt(event, who)) return [{ text: `+${event.amount}`, kind: 'heal' }];
   if (event.type === 'cleansed' && who === 'player') {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
@@ -119,14 +137,20 @@ export type StageFx =
   | 'silence'
   | 'chill'
   | 'bounty'
-  | 'gold';
+  | 'gold'
+  | 'petAct';
+
+/** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
+function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
+  return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
+}
 
 export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null {
   if (!event) return null;
   switch (event.type) {
     case 'damaged':
       if (!aimsAt(event, who) || event.amount === 0) return null;
-      return event.source === 'attack' ? 'hit' : event.source;
+      return event.source === 'attack' || event.source === 'pet' ? 'hit' : event.source;
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':
@@ -136,7 +160,13 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
     case 'cleansed':
       return who === 'player' ? 'cleanse' : null;
     case 'goldGained':
-      return (event.source === 'bounty' ? event.enemy === who : who === 'player') ? 'gold' : null;
+      return goldFrom(event) === who ? 'gold' : null;
+    case 'petActed':
+    case 'petFed':
+    case 'petArmed':
+    case 'petGuardBack':
+      // The pet hops as it acts, eats, arms, or is ready again.
+      return who === 'pet' ? 'petAct' : null;
     case 'enemySkipped':
       return event.enemy === who ? 'silence' : null;
     case 'enemyIntent':

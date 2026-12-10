@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
-import type { BattleEvent } from '../engine';
+import type { BattleConfig, BattleEvent } from '../engine';
+import { runPetConfig, type PetId } from '../data/pets';
 import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, medalSummary } from './format';
 
 const config = defaultBattleConfig();
@@ -62,6 +63,27 @@ describe('formatEvent', () => {
       ...many,
       attacks: [{ id: 'splash', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] }],
     })).toBe('You used Splash on every enemy');
+  });
+});
+
+describe('pet log lines', () => {
+  const withPet = (id: PetId): BattleConfig => ({ ...config, pet: runPetConfig(id), petColor: id === 'hum' ? 'orange' : null });
+  it.each([
+    ['smear', { type: 'petActed', pet: 'smear', enemy: 0 }, 'Smear acts on Ink Blob'],
+    ['smear', { type: 'petActed', pet: 'smear' }, 'Smear acts'],
+    ['hum', { type: 'petActed', pet: 'hum' }, 'Hum is charged: this spell counts ×2'],
+        ['hum', { type: 'petFed', amount: 1, meter: 1 }, 'Hum eats 1 Orange and is charged (1/1)'],
+    ['hum', { type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'pet' }, 'Hum stings you for 2'],
+    ['scrape', { type: 'petActed', pet: 'scrape', enemy: 0 }, null],
+    ['scrape', { type: 'petArmed', enemy: 0, eaten: ['red', 'blue'] }, 'Scrape guards you from Ink Blob (ate Red, Blue)'],
+    ['scrape', { type: 'petGuarded', enemy: 0 }, 'Scrape parries Ink Blob'],
+    ['scrape', { type: 'petGuardBack', enemy: 0 }, "Ink Blob didn't act, so Scrape can guard again"],
+    ['prism_beetle', { type: 'petDrops', added: ['purple'], discarded: [] }, 'Prism Beetle makes 1 more Purple'],
+    ['prism_beetle', { type: 'petDrops', added: [], discarded: ['purple'] }, 'Prism Beetle makes more Purple, but the pool is full (1 lost)'],
+    ['gilt', { type: 'goldGained', amount: 3, source: 'pet', enemy: 0 }, 'Gilt finds +3{coin} on Ink Blob'],
+    ['quill', { type: 'petUpgraded', attackId: 'ember' }, null],
+  ] as [PetId, BattleEvent, string | null][])('%s: %o -> %s', (id, event, expected) => {
+    expect(formatEvent(event, withPet(id))).toBe(expected);
   });
 });
 

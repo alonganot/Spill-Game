@@ -164,3 +164,24 @@ describe('Gold and Bounty effects', () => {
     expect(COLOR_HEX.gold).not.toBe(COLOR_HEX.orange);
   });
 });
+
+describe('Pet effects', () => {
+  it("floats Gilt's gold off the defeated enemy, not the player", () => {
+    const found: BattleEvent = { type: 'goldGained', amount: 2, source: 'pet', enemy: 1 };
+    expect(floatsFor(found, 1)).toEqual([{ text: '+2{coin}', kind: 'gold' }]);
+    expect(floatsFor(found, 'player')).toEqual([]);
+    expect(stageFxFor(found, 1)).toBe('gold');
+  });
+
+  it("makes the pet hop as it acts, rises its own beats off it, and Scrape's parry off you", () => {
+    expect(stageFxFor({ type: 'petActed', pet: 'smear', enemy: 0 }, 'pet')).toBe('petAct');
+    expect(stageFxFor({ type: 'petActed', pet: 'smear', enemy: 0 }, 0)).toBeNull();
+    expect(floatsFor({ type: 'petFed', amount: 2, meter: 3 }, 'pet')).toEqual([{ text: '+2', kind: 'pet' }]);
+    expect(floatsFor({ type: 'petDrops', added: ['purple'], discarded: [] }, 'pet')).toEqual([{ text: '+1', kind: 'pet' }]);
+    expect(floatsFor({ type: 'petDrops', added: [], discarded: ['purple'] }, 'pet')).toEqual([]);
+    expect(floatsFor({ type: 'petGuarded', enemy: 0 }, 'player')).toHaveLength(1);
+    expect(floatsFor({ type: 'petGuarded', enemy: 0 }, 'pet')).toEqual([]);
+    expect(floatsFor({ type: 'petActed', pet: 'hum' }, 'pet')).toHaveLength(1);
+    expect(floatsFor({ type: 'petActed', pet: 'smear', enemy: 0 }, 'pet')).toEqual([]);
+  });
+});

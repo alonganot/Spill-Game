@@ -1,15 +1,18 @@
 import { applyEffect, settleDefeat, silenceWasted } from './attacks';
-import { createCombatant, gainBlock, isDefeated, takeDamage } from './combat';
+import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
+import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers } from './pets';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import type {
+  ActionError,
   ActionResult,
   BattleAction,
   BattleConfig,
   BattleEvent,
   BattleState,
+  Color,
   DieDefinition,
   EnemyIntent,
   EnemyState,
@@ -57,13 +60,27 @@ function settleIntents(state: BattleState, config: BattleConfig): BattleState {
   return { ...state, enemies };
 }
 
-/** Starts a battle and rolls the first turn's dice. */
+/**
+ * Starts a battle and rolls the first turn's dice. With Smear (RULES.md §4, Pets) you start
+ * it Poisoned: that comes first, before the roll.
+ */
 export function createBattle(config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
+  const events: BattleEvent[] = [];
+  let player = createCombatant(config.playerMaxHp, config.playerStartHp);
+  const selfPoison = petNumbers(config.pet, 'smear')?.startingSelfPoison ?? 0;
+  if (selfPoison > 0) {
+    events.push({ type: 'petActed', pet: 'smear' }, { type: 'statusApplied', target: 'player', status: 'poison', stacks: selfPoison });
+    player = { ...player, statuses: { ...player.statuses, poison: player.statuses.poison + selfPoison } };
+  }
   const initial: BattleState = {
     turn: 0,
     phase: 'player',
     pool: [],
-    player: createCombatant(config.playerMaxHp, config.playerStartHp),
+    mixesThisFight: 0,
+    petMeter: 0,
+    petUses: petNumbers(config.pet, 'scrape')?.usesPerFight ?? 0,
+    guarding: null,
+    player,
     enemies: config.enemies.map((enemy) => ({
       ...createCombatant(enemy.maxHp),
       intentIndex: 0,
@@ -75,7 +92,8 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
       bounty: 0,
     })),
   };
-  return startPlayerTurn(initial, config, rng);
+  const started = startPlayerTurn(initial, config, rng);
+  return { state: started.state, events: [...events, ...started.events] };
 }
 
 /** Enemy `index`'s next action, shown to the player as its intent. */
@@ -105,14 +123,21 @@ export function applyAction(
       const [a, b] = action.colors;
       const result = mixColors(state.pool, config.recipes, a, b);
       if (!result.ok) return { ok: false, state, error: result.error };
-      return {
-        ok: true,
-        state: { ...state, pool: result.pool },
-        events: [{ type: 'mixed', inputs: action.colors, output: result.output }],
-      };
+      const events: BattleEvent[] = [{ type: 'mixed', inputs: action.colors, output: result.output }];
+      let pool = result.pool;
+      // Prism Beetle (RULES.md §4, Pets): the fight's first mix makes more drops of its color; any that don't fit are lost.
+      const drops = petNumbers(config.pet, 'prism_beetle')?.firstMixDrops ?? 1;
+      if (state.mixesThisFight === 0 && drops > 1) {
+        const extra = addToPool(pool, Array<Color>(drops - 1).fill(result.output), config.maxPoolSize);
+        pool = extra.pool;
+        events.push({ type: 'petActed', pet: 'prism_beetle' }, { type: 'petDrops', added: extra.pool.slice(result.pool.length), discarded: extra.discarded });
+      }
+      return { ok: true, state: { ...state, pool, mixesThisFight: state.mixesThisFight + 1 }, events };
     }
     case 'trigger':
       return triggerAttack(state, action.attackId, action.target, config);
+    case 'armPet':
+      return armPet(state, action.target, config, rng);
     case 'endTurn':
       return endTurn(state, config, rng);
   }
@@ -134,15 +159,71 @@ function triggerAttack(
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
-  let { player, enemies } = state;
+  let { player, enemies, petMeter } = state;
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
-  for (const effect of attack.effects) {
-    const result = applyEffect(effect, player, enemies, target, config.status);
+  // A charged Hum (RULES.md §4, Pets) multiplies this spell's numbers, then stings you.
+  const hum = petNumbers(config.pet, 'hum');
+  const charged = hum !== null && petMeter >= hum.meterSize;
+  if (charged) events.push({ type: 'petActed', pet: 'hum' });
+  const effects = charged ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+  for (const effect of effects) {
+    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null);
     player = result.player;
     enemies = result.enemies;
     events.push(...result.events);
   }
-  return { ok: true, state: checkOutcome({ ...state, pool, player, enemies }, events), events };
+  if (charged) {
+    // The sting ignores Block and never takes you below 1 HP; the meter starts again.
+    const { combatant, dealt } = loseHp(player, Math.min(hum.stingHp, player.hp - 1));
+    player = combatant;
+    if (dealt > 0) events.push({ type: 'damaged', target: 'player', amount: dealt, blocked: 0, source: 'pet' });
+    petMeter = 0;
+  } else if (hum && config.petColor) {
+    // Its favorite color spent on this spell fills the meter, up to full.
+    const fed = Math.min(hum.meterSize, petMeter + (attack.cost[config.petColor] ?? 0)) - petMeter;
+    if (fed > 0) {
+      petMeter += fed;
+      events.push({ type: 'petFed', amount: fed, meter: petMeter });
+    }
+  }
+  return { ok: true, state: checkOutcome({ ...state, pool, player, enemies, petMeter }, events), events };
+}
+
+/**
+ * Why Scrape can't be armed on enemy `target` right now (RULES.md §4, Pets), or null if it can:
+ * the run has Scrape with a use left this fight and no guard armed, the enemy is alive with an
+ * Attack, Poison, Burn, or Stain intent, and the pool holds enough clean (non-Dirty) drops to eat.
+ */
+export function armPetError(state: BattleState, config: BattleConfig, target: number): ActionError | null {
+  if (state.phase !== 'player') return 'battle_over';
+  const scrape = petNumbers(config.pet, 'scrape');
+  if (!scrape || state.petUses <= 0 || state.guarding !== null) return 'pet_unavailable';
+  const enemy = state.enemies[target];
+  if (!enemy || isDefeated(enemy)) return 'invalid_target';
+  if (!isGuardable(getEnemyIntent(state, config, target))) return 'not_guardable';
+  if (state.pool.filter((c) => c !== 'dirty').length < scrape.dropsEaten) return 'missing_colors';
+  return null;
+}
+
+/** Arms Scrape on enemy `target`: it eats random clean drops (from `rng`) and guards against that enemy's action. */
+function armPet(state: BattleState, target: number, config: BattleConfig, rng: Rng): ActionResult {
+  const error = armPetError(state, config, target);
+  const scrape = petNumbers(config.pet, 'scrape');
+  if (error || !scrape) return { ok: false, state, error: error ?? 'pet_unavailable' };
+  const ate = eatDrops(state.pool, scrape.dropsEaten, rng);
+  if (!ate) return { ok: false, state, error: 'missing_colors' };
+  const events: BattleEvent[] = [
+    { type: 'petActed', pet: 'scrape', enemy: target },
+    { type: 'petArmed', enemy: target, eaten: ate.eaten },
+  ];
+  return { ok: true, state: { ...state, pool: ate.pool, petUses: state.petUses - 1, guarding: target }, events };
+}
+
+/** Scrape's guard on enemy `index` comes back unused (the enemy didn't act): its use returns for a later turn. */
+function guardBack(state: BattleState, index: number, events: BattleEvent[]): BattleState {
+  if (state.guarding !== index) return state;
+  events.push({ type: 'petGuardBack', enemy: index });
+  return { ...state, guarding: null, petUses: state.petUses + 1 };
 }
 
 function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): ActionResult {
@@ -152,18 +233,19 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   let current = state;
   const over = () => current.phase !== 'player';
 
-  // 1. Status effects: each living enemy in order, then the player.
+  // 1. Status effects: each living enemy in order, then the player. Cinder weakens only enemies' Burn.
+  const enemyStatus = enemyStatusConfig(config.status, config.pet);
   for (let i = 0; i < current.enemies.length; i++) {
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
-    const resolved = resolveStatuses(enemy, 'enemy', config.status, i, bonus);
+    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus);
     events.push(...resolved.events);
     // A Poison or Burn kill pays the enemy's Bounty, before any victory. Poison ticks first,
     // so it is the killer when its own damage reached the enemy's HP.
     const poisonHit = resolved.events.find((e) => e.type === 'damaged' && e.source === 'poison');
     const by = poisonHit?.type === 'damaged' && poisonHit.amount >= enemy.hp ? 'poison' : 'burn';
-    const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by);
+    const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by, config.pet ?? null);
     current = checkOutcome(withEnemy(current, i, ticked), events);
     if (over()) return { ok: true, state: current, events };
   }
@@ -178,7 +260,10 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   //    A Silenced enemy skips its intent (which still counts as used) and becomes
   //    immune to Silence (unless Hush+ silenced it); an enemy that really acts loses its Chill and immunity.
   for (let i = 0; i < current.enemies.length; i++) {
-    if (isDefeated(current.enemies[i]!)) continue;
+    if (isDefeated(current.enemies[i]!)) {
+      current = guardBack(current, i, events);
+      continue;
+    }
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0 };
@@ -192,12 +277,23 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
         silenceNoImmunity: false,
         intentIndex: enemy.intentIndex + 1,
       });
+      current = guardBack(current, i, events);
       continue;
     }
     current = withEnemy(current, i, enemy);
     events.push({ type: 'enemyIntent', enemy: i, intent });
-    if (intent.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events) };
-    else current = performIntent(current, i, intent, config, events);
+    // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
+    let acting: EnemyIntent | null = intent;
+    if (current.guarding === i && isGuardable(intent)) {
+      events.push({ type: 'petActed', pet: 'scrape', enemy: i }, { type: 'petGuarded', enemy: i });
+      current = { ...current, guarding: null };
+      const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
+      acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
+    }
+    if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events) };
+    else if (acting) current = performIntent(current, i, acting, config, events);
+    // A guard on an enemy that acted without being absorbed can't stay armed: it comes back.
+    current = guardBack(current, i, events);
     const acted = current.enemies[i]!;
     current = withEnemy(current, i, {
       ...acted,
@@ -292,7 +388,10 @@ function withEnemy(state: BattleState, index: number, enemy: EnemyState): Battle
   return { ...state, enemies: state.enemies.map((e, i) => (i === index ? enemy : e)) };
 }
 
-/** Player block expires at the start of their turn; then dice are rolled into the pool. */
+/**
+ * Player block expires at the start of their turn; then dice are rolled into the pool.
+ * Then an every-turn pet acts: Smear Poisons a random living enemy (one draw from the fight's RNG).
+ */
 function startPlayerTurn(
   state: BattleState,
   config: BattleConfig,
@@ -302,10 +401,20 @@ function startPlayerTurn(
   const rolled = faces.map((face, i) => config.dice[i]!.faces[face]!);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
-  return {
-    state: { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } },
-    events: [{ type: 'rolled', colors: rolled, faces, discarded }],
-  };
+  const events: BattleEvent[] = [{ type: 'rolled', colors: rolled, faces, discarded }];
+  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } };
+  return { state: smearTurn(next, config, rng, events), events };
+}
+
+/** Smear's every-turn Poison on one random living enemy (RULES.md §4, Pets); other pets do nothing here. */
+function smearTurn(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  const stacks = petNumbers(config.pet, 'smear')?.poisonPerTurn ?? 0;
+  const living = state.enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
+  if (stacks <= 0 || living.length === 0) return state;
+  const index = living[Math.min(Math.floor(rng() * living.length), living.length - 1)]!;
+  const enemy = state.enemies[index]!;
+  events.push({ type: 'petActed', pet: 'smear', enemy: index }, { type: 'statusApplied', target: 'enemy', enemy: index, status: 'poison', stacks });
+  return withEnemy(state, index, { ...enemy, statuses: { ...enemy.statuses, poison: enemy.statuses.poison + stacks } });
 }
 
 /** Sets victory once every enemy is down, or defeat if the player is (enemies checked first), and logs it. */

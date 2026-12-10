@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import { STATUS_CONFIG } from '../data/balance';
+import { PET_NUMBERS, runPetConfig } from '../data/pets';
 import {
   applyAction,
   canAfford,
@@ -47,6 +48,30 @@ describe('buildTimeline', () => {
     expect(steps).toHaveLength(1);
     expect(steps[0]!.event).toBeNull();
     expect(steps[0]!.player.hp).toBe(after.player.hp);
+  });
+
+  it("shows Hum's meter filling and emptying, and Scrape's guard arming and ending, beat by beat", () => {
+    const before = battle({ petMeter: 3, petUses: 1, guarding: null });
+    const events: BattleEvent[] = [
+      { type: 'petFed', amount: 1, meter: 4 },
+      { type: 'petActed', pet: 'hum' },
+      { type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'pet' },
+      { type: 'petActed', pet: 'scrape', enemy: 0 },
+      { type: 'petArmed', enemy: 0, eaten: ['red', 'blue'] },
+      { type: 'petGuarded', enemy: 0 },
+      { type: 'petGuardBack', enemy: 0 },
+    ];
+    const after = battle({ petMeter: 0, petUses: 1, guarding: null });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => s.pet)).toEqual([
+      { meter: 4, uses: 1, guarding: null },
+      { meter: 4, uses: 1, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+      { meter: 0, uses: 0, guarding: 0 },
+      { meter: 0, uses: 0, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+    ]);
   });
 
   it('lets block absorb damage before HP drops', () => {
@@ -158,6 +183,18 @@ describe('beforeOpeningRoll', () => {
   it('returns the state unchanged when nothing was rolled', () => {
     const after = battle({ pool: ['red'] });
     expect(beforeOpeningRoll(after, []).pool).toEqual(['red']);
+  });
+
+  it("takes back Smear's opening Poison, so the playback ends where the fight starts", () => {
+    const config = { ...defaultBattleConfig(), pet: runPetConfig('smear') };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect(before.player.statuses.poison).toBe(0);
+    expect(before.enemies.every((e) => e.statuses.poison === 0)).toBe(true);
+    const steps = buildTimeline(before, events, state, config.status);
+    const selfPoison = steps.find((s) => s.event?.type === 'statusApplied' && s.event.target === 'player');
+    expect(selfPoison?.player.statuses.poison).toBe(PET_NUMBERS.smear.startingSelfPoison);
+    expect(steps.at(-1)?.enemies.map((e) => e.statuses.poison)).toEqual(state.enemies.map((e) => e.statuses.poison));
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { calculateProgressionSummary, recordCharacterFloorClear, runEssence } from './meta';
+import { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEssence } from './meta';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
@@ -90,20 +90,21 @@ describe('runEssence', () => {
 });
 
 describe('calculateProgressionSummary', () => {
-  // 5 Floors + 2 characters + 3 dice + 2 medal characters × 5 Floors + 2 achievements = 22 items.
+  // 5 Floors + 2 characters + 3 dice + 2 medal characters × 5 Floors + 2 achievements + 2 pets = 24 items.
   const catalogs = {
     floors: 5,
     characters: ['a', 'b'],
     dice: ['x', 'y', 'z'],
     medalCharacters: ['starter', 'a'],
     achievements: ['p', 'q'],
+    pets: ['cat', 'dog'],
   };
-  const none = { floorsCleared: 0, unlocked: [], unlockedDice: [], characterFloorClears: {}, achievements: [] };
+  const none = { floorsCleared: 0, unlocked: [], unlockedDice: [], characterFloorClears: {}, achievements: [], unlockedPets: [] };
 
   it('is 0% with nothing done', () => {
     expect(calculateProgressionSummary(none, catalogs)).toEqual({
       completedCount: 0,
-      totalCount: 22,
+      totalCount: 24,
       percentage: 0,
       breakdown: {
         floors: { done: 0, total: 5 },
@@ -111,11 +112,12 @@ describe('calculateProgressionSummary', () => {
         dice: { done: 0, total: 3 },
         medals: { done: 0, total: 10 },
         achievements: { done: 0, total: 2 },
+        pets: { done: 0, total: 2 },
       },
     });
   });
 
-  it('counts partial progress, medals and achievements included, and rounds down', () => {
+  it('counts partial progress, medals, achievements, and pets included, and rounds down', () => {
     const summary = calculateProgressionSummary(
       {
         floorsCleared: 2,
@@ -123,15 +125,17 @@ describe('calculateProgressionSummary', () => {
         unlockedDice: [],
         characterFloorClears: { starter: [1, 2], a: [1] },
         achievements: ['q', 'not-counted'],
+        unlockedPets: ['dog', 'gone'],
       },
       catalogs,
     );
     expect(summary.breakdown.characters).toEqual({ done: 1, total: 2 });
     expect(summary.breakdown.medals).toEqual({ done: 3, total: 10 });
     expect(summary.breakdown.achievements).toEqual({ done: 1, total: 2 });
-    expect(summary.completedCount).toBe(7);
-    // 7 of 22 is 31.8%.
-    expect(summary.percentage).toBe(31);
+    expect(summary.breakdown.pets).toEqual({ done: 1, total: 2 });
+    expect(summary.completedCount).toBe(8);
+    // 8 of 24 is 33.3%.
+    expect(summary.percentage).toBe(33);
   });
 
   it('ignores ids outside the catalog (the starter, removed content) and bad medals', () => {
@@ -142,6 +146,7 @@ describe('calculateProgressionSummary', () => {
         unlockedDice: ['old'],
         characterFloorClears: { gone: [1], a: [0, 6, 1.5, 2, 2] },
         achievements: [],
+        unlockedPets: [],
       },
       catalogs,
     );
@@ -157,13 +162,15 @@ describe('calculateProgressionSummary', () => {
       unlockedDice: catalogs.dice,
       characterFloorClears: allMedals,
       achievements: catalogs.achievements,
+      unlockedPets: catalogs.pets,
     };
     expect(calculateProgressionSummary(all, catalogs).percentage).toBe(100);
-    // 21 of 22 is 95.5%.
+    // 23 of 24 is 95.8%.
     expect(calculateProgressionSummary({ ...all, characterFloorClears: { ...allMedals, a: [1, 2, 3, 4] } }, catalogs).percentage).toBe(95);
     expect(calculateProgressionSummary({ ...all, achievements: ['p'] }, catalogs).percentage).toBe(95);
+    expect(calculateProgressionSummary({ ...all, unlockedPets: ['cat'] }, catalogs).percentage).toBe(95);
     // 994 of 1000 is 99.4%: still not 100.
-    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [], achievements: [] };
+    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [], achievements: [], pets: [] };
     expect(calculateProgressionSummary({ ...none, floorsCleared: 5, unlockedDice: big.dice.slice(1) }, big).percentage).toBe(99);
   });
 
@@ -173,7 +180,7 @@ describe('calculateProgressionSummary', () => {
 
   it('is 0% for an empty catalog', () => {
     expect(
-      calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [], achievements: [] }).percentage,
+      calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [], achievements: [], pets: [] }).percentage,
     ).toBe(0);
   });
 });
@@ -188,5 +195,17 @@ describe('recordCharacterFloorClear', () => {
   it('keeps a repeat win as the same object', () => {
     const clears = { warrior: [1, 2] };
     expect(recordCharacterFloorClear<string, number>(clears, 'warrior', 2)).toBe(clears);
+  });
+});
+
+describe('petAvailable (RULES.md §4, Pets)', () => {
+  it('needs the achievement, and the paint when the pet names one', () => {
+    const quill = { unlockAchievement: 'tower_climber' };
+    const cinder = { unlockAchievement: 'trial_by_fire', requiredColor: 'gold' };
+    expect(petAvailable(quill, [], ['red'])).toBe(false);
+    expect(petAvailable(quill, ['tower_climber'], ['red'])).toBe(true);
+    expect(petAvailable(cinder, ['trial_by_fire'], ['red', 'white', 'black'])).toBe(false);
+    expect(petAvailable(cinder, [], ['gold'])).toBe(false);
+    expect(petAvailable(cinder, ['trial_by_fire'], ['red', 'gold'])).toBe(true);
   });
 });

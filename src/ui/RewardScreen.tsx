@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { paintTier, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
+import { paintTier, type AttackDefinition, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
 import { t } from '../i18n';
 import { colorName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
@@ -9,10 +9,17 @@ import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { FrameGems } from './components';
 import { UpgradePreview } from './SpellUpgrade';
 import { CoinIcon } from './CoinIcon';
+import type { PetId } from '../data/pets';
+import { petSprite } from '../data/sprites';
+import { petName } from './names';
+import { PixelSprite } from './PixelSprite';
 
 interface RewardScreenProps {
   run: RunState;
   config: RunConfig;
+  /** The run's pet, and the spells it just upgraded for free (Quill, after an elite win). */
+  pet?: PetId | null;
+  petUpgrades?: readonly string[];
   onChoose: (index: number, repaint?: FaceTarget) => void;
 }
 
@@ -53,13 +60,15 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
   }
 }
 
-export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
+export function RewardScreen({ run, config, pet = null, petUpgrades = [], onChoose }: RewardScreenProps) {
   const [repainting, setRepainting] = useState<number | null>(null);
   const tube = repainting === null ? undefined : run.rewardOffers[repainting];
+  const upgraded = petUpgrades.flatMap((id) => config.battle.attacks.find((a) => a.id === id) ?? []);
 
   return (
     <section className="panel">
       <h2>{t('reward.title')}</h2>
+      {pet && upgraded.length > 0 && <PetUpgradeNotice pet={pet} attacks={upgraded} />}
       <div className="choices">
         {run.rewardOffers.map((option, index) => {
           const { icon, title, detail } = describe(option, run, config);
@@ -103,5 +112,23 @@ export function RewardScreen({ run, config, onChoose }: RewardScreenProps) {
         />
       )}
     </section>
+  );
+}
+
+/** Quill's free upgrade after an elite win (RULES.md §4, Pets): the pet, then each spell it upgraded. */
+function PetUpgradeNotice({ pet, attacks }: { pet: PetId; attacks: readonly AttackDefinition[] }) {
+  return (
+    <div className="pet-upgrade ornate-frame" role="status">
+      <FrameGems />
+      <span className="pet-upgrade-sprite" aria-hidden="true">
+        <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+      </span>
+      <span className="pet-upgrade-body">
+        <span className="pet-upgrade-title">{t('reward.petUpgraded', { pet: petName(pet) })}</span>
+        {attacks.map((attack) => (
+          <UpgradePreview key={attack.id} attack={attack} />
+        ))}
+      </span>
+    </div>
   );
 }

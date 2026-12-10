@@ -85,6 +85,10 @@ Change a term here first, then in every message that uses it. English is the sou
 | Achievement unlocked! | ¡Logro desbloqueado! | Conquista desbloqueada! | Достижение получено! | 成就已解锁！ |
 | Extreme (achievement tag) | Extremo | Extrema | Экстрим | 极限 |
 | Completion | Progreso | Progresso | Прогресс | 完成度 |
+| pet (Milestone 17) | mascota | mascote | питомец | 宠物 |
+| No pet | Sin mascota | Sem mascote | Без питомца | 不带宠物 |
+| Effect / Drawback (a pet's) | Efecto / Desventaja | Efeito / Desvantagem | Эффект / Недостаток | 效果 / 代价 |
+| pet kinds: Passive / Every turn / Fed / Tap | Pasiva / Cada turno / Se alimenta / Activa | Passivo / Todo turno / Alimentado / Ativo | Пассивный / Каждый ход / Кормление / Активный | 被动 / 每回合 / 喂养 / 主动 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 
 ## Colors
@@ -119,6 +123,8 @@ Change a term here first, then in every message that uses it. English is the sou
 ## Names
 
 Spell, enemy, die, and character names are translated (they're descriptive, like "Tidal Wall" or "Puddle Slime"), using the terms above. The guide, **The Erasure**, is: es *El Borrón*, pt *O Apagão*, ru *Стиратель*, zh *抹除者*. **The Blot** (a different boss): es *La Mancha*, pt *A Mancha*, ru *Клякса*, zh *墨渍*.
+
+Pet names (placeholders until their sprites, Milestone 17): **Scrape** es *Raspón*, pt *Raspa*, ru *Скребок*, zh *刮刮*; **Quill** *Pluma*, *Pena*, *Перо*, *羽笔*; **Hum** *Zumbido*, *Zumbido*, *Гудок*, *嗡嗡*; **Smear** *Untón*, *Lambuzo*, *Мазок*, *涂涂* (not es *Borrón*, the guide, or pt *Borrão*, Grand Smudge); **Cinder** *Ceniza*, *Brasa*, *Уголёк*, *余烬*; **Gilt** *Oropel*, *Ouropel*, *Позолота*, *镀金*; **Prism Beetle** *Escarabajo prisma*, *Besouro-prisma*, *Призменный жук*, *棱彩甲虫*.
 
 Some names were changed so they don't clash with a term or another name in the same language:
 - **Grand Smudge:** es *Gran Tiznón*, not *Borrón*, which is the guide.

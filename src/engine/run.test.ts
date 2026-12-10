@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../data/characters';
 import { paintTiersFor } from '../data/colors';
 import { defaultRunConfig, runConfigFor } from '../data/run';
+import { PET_NUMBERS } from '../data/pets';
 import { createSeededRng } from './rng';
 import {
   applyRunAction,
@@ -10,14 +11,16 @@ import {
   capUpgradePrice,
   createRun,
   draftRepaintPrice,
+  drawFavoriteColor,
   drawPaints,
   goldFromEvents,
   paintTier,
   runFoe,
+  runPoolSize,
   victoryGold,
 } from './run';
 import { botAction } from './testBot';
-import { fixedDie, noopRng, testConfig } from './testUtils';
+import { fixedDie, noopRng, testConfig, testPet } from './testUtils';
 import type { Color, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
 
 function enemy(id: string, maxHp = 10): EnemyDefinition {
@@ -70,6 +73,8 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     essenceMultiplier: 1,
     repaintColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
     paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
+    pet: null,
+    secondaryColors: ['purple', 'cyan', 'orange'],
     ...overrides,
   };
 }
@@ -127,6 +132,61 @@ describe('createRun', () => {
     const real = start(defaultRunConfig());
     expect(real.dice.map((d) => d.id)).toEqual(['standard', 'standard']);
     expect(real.diceCap).toBe(3);
+  });
+});
+
+describe('pets at run start (Milestone 17)', () => {
+  it('starts without a pet when none is picked', () => {
+    expect(createRun(config, noopRng).state.pet).toBeNull();
+  });
+
+  it('carries a pet that draws nothing, and draws nothing for it', () => {
+    const rngA = createSeededRng(4);
+    const rngB = createSeededRng(4);
+    const withGilt = createRun(runConfigFor('apprentice', 1, undefined, [], 'gilt'), rngA).state;
+    const without = createRun(runConfigFor('apprentice'), rngB).state;
+    expect(withGilt.pet).toEqual({ id: 'gilt', favoriteColor: null });
+    // Same draws: the same fights, the same first roll, and the RNG left in the same place.
+    expect({ ...withGilt, pet: null }).toEqual(without);
+    expect(rngA()).toBe(rngB());
+  });
+
+  it("draws Hum's favorite color from the run RNG, among the secondary colors the run can mix", () => {
+    const seen = new Set<Color>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], 'hum');
+      const a = createRun(cfg, createSeededRng(seed)).state;
+      const b = createRun(cfg, createSeededRng(seed)).state;
+      expect(a.pet).toEqual(b.pet);
+      expect(a.pet?.id).toBe('hum');
+      seen.add(a.pet!.favoriteColor!);
+    }
+    // Red, Blue, and Green mix only Purple, Cyan, and Orange; each shows up.
+    expect([...seen].sort()).toEqual(['cyan', 'orange', 'purple']);
+  });
+
+  it("lets the character's own dice widen Hum's colors (the Healer's White)", () => {
+    const seen = new Set<Color>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const cfg = runConfigFor('healer', 1, ['red', 'blue', 'green'], [], 'hum');
+      seen.add(createRun(cfg, createSeededRng(seed)).state.pet!.favoriteColor!);
+    }
+    expect([...seen].sort()).toEqual(['cyan', 'frost', 'orange', 'pink', 'purple']);
+  });
+
+  it('picks evenly among the outputs, ignoring repeats, and none without recipes', () => {
+    const recipes = [
+      { inputs: ['red', 'blue'], output: 'purple' },
+      { inputs: ['blue', 'red'], output: 'purple' },
+      { inputs: ['blue', 'green'], output: 'cyan' },
+    ] as const;
+    const secondary = ['purple', 'cyan'] as const;
+    expect(drawFavoriteColor(recipes, secondary, () => 0.49)).toBe('purple');
+    expect(drawFavoriteColor(recipes, secondary, () => 0.5)).toBe('cyan');
+    expect(drawFavoriteColor(recipes, secondary, () => 0.9999999)).toBe('cyan');
+    expect(drawFavoriteColor([], secondary, () => 0.5)).toBeNull();
+    // Never a base color, even if a recipe made one.
+    expect(drawFavoriteColor([{ inputs: ['red', 'red'], output: 'red' }], secondary, () => 0.5)).toBeNull();
   });
 });
 
@@ -867,3 +927,218 @@ describe('gold earned mid-fight (Gold spells, Bounty)', () => {
     }
   });
 });
+
+describe('pets in a run (RULES.md §4, Pets)', () => {
+  const continueRun = (run: RunState, cfg: RunConfig) => {
+    const result = applyRunAction(run, { type: 'continue' }, cfg, noopRng);
+    if (!result.ok) throw new Error(result.error);
+    return result;
+  };
+
+  it('hands the fight its pet, and the real config carries PET_NUMBERS', () => {
+    const smear = testPet('smear', { poisonPerTurn: 1, startingSelfPoison: 2 });
+    const cfg = testRunConfig({ pet: smear });
+    expect(battleConfigFor(start(cfg), cfg).pet).toBe(smear);
+    expect(battleConfigFor(start(), config).pet).toBeNull();
+    expect(runConfigFor('apprentice', 1, undefined, [], 'cinder').pet).toEqual({
+      id: 'cinder',
+      kind: 'passive',
+      numbers: PET_NUMBERS.cinder,
+    });
+  });
+
+  it('Smear: every fight starts with you Poisoned', () => {
+    const cfg = testRunConfig({ pet: testPet('smear', { poisonPerTurn: 1, startingSelfPoison: 2 }) });
+    const first = start(cfg);
+    expect(first.battle!.player.statuses.poison).toBe(2);
+    const second = act(act(act(winFight(first), { type: 'continue' }, cfg), { type: 'chooseReward', index: 0 }, cfg), { type: 'leaveShop' }, cfg);
+    expect(second.stageIndex).toBe(1);
+    expect(second.battle!.player.statuses.poison).toBe(2);
+  });
+
+  describe('Prism Beetle', () => {
+    const cfg = testRunConfig({ pet: testPet('prism_beetle', { firstMixDrops: 2, poolSizeChange: -1 }) });
+
+    it('makes the pool one drop smaller in every fight', () => {
+      expect(runPoolSize(cfg)).toBe(config.battle.maxPoolSize - 1);
+      expect(battleConfigFor(start(cfg), cfg).maxPoolSize).toBe(config.battle.maxPoolSize - 1);
+      expect(runPoolSize(config)).toBe(config.battle.maxPoolSize);
+    });
+
+    it("rolls into the smaller pool and doubles the fight's first mix", () => {
+      const run = start(cfg);
+      const full = { ...run, battle: { ...run.battle!, pool: ['red', 'blue', 'green', 'green', 'green'] as Color[] } };
+      const turn = act(full, { type: 'battle', action: { type: 'endTurn' } }, cfg);
+      expect(turn.battle!.pool).toHaveLength(cfg.battle.maxPoolSize - 1);
+      const mixed = act(turn, { type: 'battle', action: { type: 'mix', colors: ['red', 'blue'] } }, cfg);
+      expect(mixed.battle!.pool.filter((c) => c === 'purple')).toHaveLength(2);
+    });
+  });
+
+  describe('Gilt', () => {
+    const cfg = testRunConfig({ pet: testPet('gilt', { goldPerKill: 2, goldPerBounty: 1 }) });
+
+    it('puts its kill gold into the run gold', () => {
+      const run = start(cfg);
+      const rigged: RunState = { ...run, battle: { ...run.battle!, pool: ['red'], enemies: run.battle!.enemies.map((e) => ({ ...e, hp: 1, bounty: 2 })) } };
+      const won = act(rigged, { type: 'battle', action: { type: 'trigger', attackId: 'hit' } }, cfg);
+      expect(won.gold).toBe(run.gold + 2 * cfg.battle.status.bountyGold + 2 + 2);
+    });
+
+    it('pays no leftover paint bonus for a won fight', () => {
+      const won = winFight({ ...start(cfg) });
+      const left = { ...won, battle: { ...won.battle!, pool: ['blue', 'green', 'green'] as Color[] } };
+      expect(victoryGold(left, cfg)).toMatchObject({ leftover: 3, perColor: 0, bonus: 0, total: 10 });
+      expect(victoryGold(left, config)).toMatchObject({ leftover: 3, perColor: 2, bonus: 6 });
+      expect(continueRun(left, cfg).state.gold).toBe(left.gold + 10);
+    });
+  });
+
+  describe('Quill', () => {
+    const upgradable = (id: string) => ({ id, cost: { blue: 1 }, effects: [{ type: 'block', amount: 1 }], upgrade: { effects: [{ type: 'block', amount: 2 }] } }) as const;
+    const quill = testPet('quill', { upgradesPerEliteWin: 1 });
+    const spells = (pet: RunConfig['pet']) =>
+      testRunConfig({
+        pet,
+        battle: { ...config.battle, attacks: [...config.battle.attacks, upgradable('ward'), upgradable('wall')] },
+        economy: { ...config.economy, upgradeRewardChance: 1 },
+      });
+    /** The run at fight 2 (the elite), won. */
+    const eliteWon = (cfg: RunConfig) => {
+      const shop = act(act(winFight(start(cfg)), { type: 'continue' }, cfg), { type: 'chooseReward', index: 0 }, cfg);
+      return winFight(act(shop, { type: 'leaveShop' }, cfg));
+    };
+
+    it('upgrades a random spell for free after an elite win, before the Reward', () => {
+      const cfg = spells(quill);
+      const won = eliteWon(cfg);
+      expect(currentStageKind(won)).toBe('elite');
+      const { state, events } = continueRun(won, cfg);
+      expect(state.upgradedSpells).toEqual(['ward']);
+      expect(state.purchases.upgrade).toBe(0);
+      expect(events).toEqual([{ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: 'ward' }]);
+      // Its cost: the Reward's third offer is a paint tube, even at a 100% upgrade chance.
+      expect(state.rewardOffers[2]?.type).toBe('repaint');
+    });
+
+    it('does nothing after a normal win, or once no spell is left to upgrade', () => {
+      const cfg = spells(quill);
+      const normal = continueRun(winFight(start(cfg)), cfg);
+      expect(normal.state.upgradedSpells).toEqual([]);
+      expect(normal.events).toEqual([]);
+      expect(normal.state.rewardOffers[2]?.type).toBe('repaint');
+      const won = eliteWon(cfg);
+      const allDone = continueRun({ ...won, upgradedSpells: ['ward', 'wall'] }, cfg);
+      expect(allDone.state.upgradedSpells).toEqual(['ward', 'wall']);
+      expect(allDone.events).toEqual([]);
+    });
+
+    it('leaves the Reward offering upgrades without Quill', () => {
+      const cfg = spells(null);
+      const { state, events } = continueRun(eliteWon(cfg), cfg);
+      expect(state.upgradedSpells).toEqual([]);
+      expect(events).toEqual([]);
+      expect(state.rewardOffers[2]?.type).toBe('upgrade');
+    });
+  });
+
+  /** From a won fight, through the Reward and the shop, into the next fight. */
+  const nextFight = (won: RunState, cfg: RunConfig) =>
+    act(act(act(won, { type: 'continue' }, cfg), { type: 'chooseReward', index: 0 }, cfg), { type: 'leaveShop' }, cfg);
+
+  describe('Hum', () => {
+    const cfg = testRunConfig({ pet: testPet('hum', { meterSize: 4, spellMultiplier: 2, stingHp: 2 }) });
+    const withPurple = (run: RunState): RunState => ({ ...run, pet: { id: 'hum', favoriteColor: 'purple' } });
+
+    it("hands the fight Hum's favorite color, and none without a fed pet", () => {
+      const run = start(cfg);
+      expect(run.pet?.favoriteColor).not.toBeNull();
+      expect(battleConfigFor(run, cfg).petColor).toBe(run.pet!.favoriteColor);
+      expect(battleConfigFor(start(), config).petColor).toBeNull();
+    });
+
+    it('fills its meter in a fight, and starts the next fight empty', () => {
+      const run = withPurple(start(cfg));
+      const rigged = { ...run, battle: { ...run.battle!, pool: ['purple'] as Color[] } };
+      const fed = act(rigged, { type: 'battle', action: { type: 'trigger', attackId: 'blast' } }, cfg);
+      expect(fed.battle!.petMeter).toBe(1);
+      const next = nextFight(winFight(fed), cfg);
+      expect(next.stageIndex).toBe(1);
+      expect(next.battle!.petMeter).toBe(0);
+    });
+
+    it("counts the sting as HP lost in the fight (it costs Untouchable), and the doubled spell's paint as spent", () => {
+      const run = withPurple(start(cfg));
+      const rigged = { ...run, battle: { ...run.battle!, pool: ['purple'] as Color[], petMeter: 4 } };
+      const fired = act(rigged, { type: 'battle', action: { type: 'trigger', attackId: 'blast' } }, cfg);
+      expect(fired.stats.battle.hpLost).toBe(2);
+      expect(fired.stats.colorsSpent).toEqual({ purple: 1 });
+    });
+  });
+
+  describe('Scrape', () => {
+    const cfg = testRunConfig({ pet: testPet('scrape', { usesPerFight: 1, dropsEaten: 2 }) });
+
+    it('is armed with a run action; the drops it eats are not paint spent', () => {
+      const run = start(cfg);
+      const armed = act(run, { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg);
+      expect(armed.battle).toMatchObject({ guarding: 0, petUses: 0, pool: [] });
+      expect(armed.stats.colorsSpent).toEqual({});
+      // Its hit is absorbed: no HP lost this turn.
+      const turn = act(armed, { type: 'battle', action: { type: 'endTurn' } }, cfg);
+      expect(turn.battle!.player.hp).toBe(run.battle!.player.hp);
+      expect(turn.stats.battle.hpLost).toBe(0);
+    });
+
+    it('is ready again in the next fight', () => {
+      const armed = act(start(cfg), { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg);
+      const refused = applyRunAction(armed, { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg, noopRng);
+      expect(refused).toMatchObject({ ok: false, error: 'pet_unavailable' });
+      const next = nextFight(winFight(armed), cfg);
+      expect(next.battle).toMatchObject({ petUses: 1, guarding: null });
+    });
+  });
+
+  it('has the bot fire Hum and arm Scrape in real runs', () => {
+    for (const pet of ['hum', 'scrape'] as const) {
+      // Floor 1's paints, so Hum's favorite color is one the Apprentice's dice can mix.
+      const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], pet);
+      let used = 0;
+      for (let seed = 1; seed <= 5; seed++) {
+        const rng = createSeededRng(seed);
+        let run = createRun(cfg, rng).state;
+        for (let i = 0; i < 2000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
+          const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+          if (!result.ok) throw new Error(`${pet}: ${result.error}`);
+          used += result.events.filter((e) => e.type === 'petActed' && e.pet === pet).length;
+          run = result.state;
+        }
+      }
+      expect(used, pet).toBeGreaterThan(0);
+    }
+  });
+
+  it('plays seeded runs with each pet to the end, the same way twice', () => {
+    for (const pet of ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle'] as const) {
+      const play = () => {
+        const cfg = runConfigFor('apprentice', 1, undefined, [], pet);
+        const rng = createSeededRng(21);
+        let run = createRun(cfg, rng).state;
+        for (let i = 0; i < 2000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
+          const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+          if (!result.ok) throw new Error(`${pet}: ${result.error}`);
+          run = result.state;
+          if (run.battle) expect(run.battle.pool.length).toBeLessThanOrEqual(runPoolSize(cfg));
+        }
+        return run;
+      };
+      const a = play();
+      expect(['victory', 'defeat']).toContain(a.phase);
+      expect(play()).toEqual(a);
+    }
+  });
+});
+
+function currentStageKind(run: RunState) {
+  return run.stages[run.stageIndex]?.kind;
+}

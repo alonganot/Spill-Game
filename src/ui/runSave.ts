@@ -2,6 +2,7 @@ import { isCharacterId, type CharacterId } from '../data/characters';
 import { mirrorSave } from '../desktop/saves';
 import { BASE_COLORS } from '../data/colors';
 import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
+import { isPetId, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { isVaultDieId, type VaultDieId } from '../data/vault';
 import {
@@ -17,8 +18,8 @@ import {
 } from '../engine';
 
 /**
- * What a run starts with besides its seed: the character, the Floor, and the
- * paints and vault dice unlocked when it started (RULES.md §4, Floors and Vault). A run keeps these even
+ * What a run starts with besides its seed: the character, the Floor, the pet, and the
+ * paints and vault dice unlocked when it started (RULES.md §4, Floors, Vault, and Pets). A run keeps these even
  * if another run unlocks more meanwhile, so its save always replays the same.
  */
 export interface RunSetup {
@@ -27,20 +28,22 @@ export interface RunSetup {
   unlockedColors: readonly BaseColor[];
   /** Vault dice that may show up in the shop. */
   unlockedDice: readonly VaultDieId[];
+  /** The run's pet; null for none. */
+  pet: PetId | null;
 }
 
 /**
  * The setup of a run started from a typed seed: Floor 1, the base paints, and no vault dice,
- * whatever the player has unlocked, so the same seed and character give
+ * whatever the player has unlocked, so the same seed, character, and pet give
  * everyone the same run.
  */
-export function seededSetup(characterId: CharacterId): RunSetup {
-  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [] };
+export function seededSetup(characterId: CharacterId, pet: PetId | null): RunSetup {
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet };
 }
 
-/** The config a run plays with: its character, its Floor, and only the paints and vault dice it had unlocked. */
+/** The config a run plays with: its character, its Floor, its pet, and only the paints and vault dice it had unlocked. */
 export function setupConfig(setup: RunSetup): RunConfig {
-  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors, setup.unlockedDice);
+  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors, setup.unlockedDice, setup.pet);
 }
 
 /**
@@ -49,15 +52,15 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 10;
+  version: 11;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
 }
 
 /** The setup a saved run replays with. */
-export function saveSetup({ characterId, floor, unlockedColors, unlockedDice }: RunSave): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice };
+export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet }: RunSave): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
@@ -70,8 +73,9 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice }: 
 // Draft Repaint replaced Targeted, so the repaint actions and the reward and shop draws changed.
 // v10 (Issue #36): Ink Blob and Grand Smudge Stain a die face Dirty, which draws from the run RNG,
 // so the fights against them and everything after them replay differently.
+// v11 (Milestone 17): a run has a pet, and Hum draws its favorite color from the run RNG at run start.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v10';
+export const SAVE_KEY = 'spill.run.v11';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -83,6 +87,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v7',
   'spill.run.v8',
   'spill.run.v9',
+  'spill.run.v10',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -136,17 +141,19 @@ export function parseSave(text: string | null): RunSave | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { version, seed, seeded, characterId, floor, unlockedColors, actions } = data as Record<string, unknown>;
+  const { version, seed, seeded, characterId, floor, unlockedColors, pet, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
-  if (version !== 10) return null;
+  if (version !== 11) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
   if (!isCharacterId(characterId) || !isFloorId(floor) || !isColorList(unlockedColors)) return null;
   if (!isDieList(unlockedDice)) return null;
+  // No pet is saved as null; a pet this version doesn't know would replay without its effect.
+  if (pet !== null && !isPetId(pet)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, actions };
+  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, pet, actions };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;
@@ -156,6 +163,13 @@ export interface ReplayedRun {
   run: RunState;
   /** The current fight's latest dice roll, so a restored battle can show the dice as rolled. */
   lastRoll: RolledEvent | null;
+  /** The spells the pet upgraded with the last action (Quill, after an elite win), so a restored Reward still shows them. */
+  petUpgrades: string[];
+}
+
+/** The spells a pet upgraded among `events` (Quill's free upgrades), in order. */
+export function petUpgradesIn(events: readonly BattleEvent[]): string[] {
+  return events.flatMap((e) => (e.type === 'petUpgraded' ? [e.attackId] : []));
 }
 
 /** The roll among `events`, if any. */
@@ -174,13 +188,15 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
     const started = createRun(config, rng);
     let run = started.state;
     let lastRoll = findRoll(started.events);
+    let petUpgrades: string[] = [];
     for (const action of save.actions) {
       const result = applyRunAction(run, action, config, rng);
       if (!result.ok) return null;
       run = result.state;
       lastRoll = run.battle ? (findRoll(result.events) ?? lastRoll) : null;
+      petUpgrades = petUpgradesIn(result.events);
     }
-    return { rng, run, lastRoll };
+    return { rng, run, lastRoll, petUpgrades };
   } catch {
     // A malformed action can throw deep in the engine; treat it like a failed replay.
     return null;
