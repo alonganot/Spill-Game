@@ -122,7 +122,8 @@ export function buildTimeline(
         break;
       case 'mixed':
       case 'triggered':
-        // Mixing and attacking change the pool once, at the start of the action.
+      case 'petArmed':
+        // Mixing, attacking, and arming Scrape (it eats drops) change the pool once, at the start of the action.
         pool = after.pool;
         break;
       case 'victory':

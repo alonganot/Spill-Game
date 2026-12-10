@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { toughened } from '../data/enemies';
 import { applyAction, createBattle, getEnemyIntent, healTargets } from './battle';
+import { multiplySpellEffects } from './pets';
 import { createSeededRng } from './rng';
 import { countingRng, DUMMY, fixedDie, noopRng, patchEnemy, sequenceRng, testConfig, testPet, withState } from './testUtils';
 import type { BattleAction, BattleConfig, BattleEvent, BattleState, EnemyDefinition, EnemyIntent, HealTarget } from './types';
@@ -772,6 +773,252 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
     it('makes one drop without the pet', () => {
       const s = withState(start(), { pool: ['red', 'blue'] });
       expect(act(s, { type: 'mix', colors: ['red', 'blue'] }).state.pool).toEqual(['purple']);
+    });
+  });
+
+  describe('Hum', () => {
+    const hum = testPet('hum', { meterSize: 4, spellMultiplier: 2, stingHp: 2 });
+    const humConfig = (overrides: Partial<BattleConfig> = {}) => testConfig({ pet: hum, petColor: 'purple', enemies: [calm], ...overrides });
+
+    it('fills its meter with its favorite color spent on spells, up to full, and not from mixes', () => {
+      const config = humConfig({ attacks: [...testConfig().attacks, { id: 'double', cost: { purple: 2 }, effects: [{ type: 'damage', amount: 1 }] }] });
+      let s = withState(start(config), { pool: ['red', 'blue', 'purple', 'purple', 'purple', 'purple'] });
+      s = act(s, { type: 'mix', colors: ['red', 'blue'] }, config).state;
+      expect(s.petMeter).toBe(0);
+      const one = act(s, { type: 'trigger', attackId: 'blast' }, config);
+      expect(one.state.petMeter).toBe(1);
+      expect(one.events.at(-1)).toEqual({ type: 'petFed', amount: 1, meter: 1 });
+      // Other colors feed nothing.
+      const red = act(withState(one.state, { pool: [...one.state.pool, 'red'] }), { type: 'trigger', attackId: 'hit' }, config);
+      expect(red.state.petMeter).toBe(1);
+      expect(red.events.map((e) => e.type)).not.toContain('petFed');
+      const two = act(red.state, { type: 'trigger', attackId: 'double' }, config).state;
+      // At 3, two more purple would make 5 of 4: it fills only up to full.
+      const three = act(withState(two, { petMeter: 3 }), { type: 'trigger', attackId: 'double' }, config);
+      expect(three.state.petMeter).toBe(4);
+      expect(three.events.at(-1)).toEqual({ type: 'petFed', amount: 1, meter: 4 });
+    });
+
+    it('charged, doubles the next spell, then stings you for 2 HP through Block, and starts again from 0', () => {
+      const config = humConfig();
+      const s = { ...withState(start(config), { pool: ['purple'], petMeter: 4 }), player: { ...start(config).player, block: 5 } };
+      const { state, events } = act(s, { type: 'trigger', attackId: 'blast' }, config);
+      expect(events).toEqual([
+        { type: 'triggered', attackId: 'blast', target: 0 },
+        { type: 'petActed', pet: 'hum' },
+        { type: 'damaged', target: 'enemy', enemy: 0, amount: 16, blocked: 0, source: 'attack' },
+        { type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'pet' },
+      ]);
+      // The firing spell's own purple feeds nothing: the meter starts again from 0.
+      expect(state.petMeter).toBe(0);
+      expect(state.player).toMatchObject({ hp: 18, block: 5 });
+    });
+
+    it('doubles every number of the spell, area effects too; Curse, Silence, Chill, and a full Cleanse stay', () => {
+      expect(
+        multiplySpellEffects(
+          [
+            { type: 'damage', amount: 3, area: true },
+            { type: 'block', amount: 2, cleanAmount: 5 },
+            { type: 'heal', amount: 3 },
+            { type: 'cleanse', stacks: 1 },
+            { type: 'cleanse' },
+            { type: 'poison', stacks: 2 },
+            { type: 'burn', area: true },
+            { type: 'bounty', stacks: 1 },
+            { type: 'gold', amount: 4 },
+            { type: 'multiplyPoison', factor: 2 },
+            { type: 'curse' },
+            { type: 'silence', noImmunity: true },
+            { type: 'chill', area: true },
+          ],
+          2,
+        ),
+      ).toEqual([
+        { type: 'damage', amount: 6, area: true },
+        { type: 'block', amount: 4, cleanAmount: 10 },
+        { type: 'heal', amount: 6 },
+        { type: 'cleanse', stacks: 2 },
+        { type: 'cleanse' },
+        { type: 'poison', stacks: 4 },
+        { type: 'burn', area: true },
+        { type: 'burn', area: true },
+        { type: 'bounty', stacks: 2 },
+        { type: 'gold', amount: 8 },
+        // A Poison multiplier adds twice the stacks: ×2 adds 1× the Poison, doubled it adds 2× (so ×3).
+        { type: 'multiplyPoison', factor: 3 },
+        { type: 'curse' },
+        { type: 'silence', noImmunity: true },
+        { type: 'chill', area: true },
+      ]);
+    });
+
+    it('puts 2 Burn stacks on an enemy with a doubled Burn spell', () => {
+      const config = humConfig();
+      const s = withState(start(config), { pool: ['red', 'red'], petMeter: 4 });
+      const { state, events } = act(s, { type: 'trigger', attackId: 'scorch' }, config);
+      expect(state.enemies[0]!.statuses.burn).toBe(2);
+      expect(events.filter((e) => e.type === 'statusApplied')).toHaveLength(2);
+    });
+
+    it('never stings you below 1 HP', () => {
+      const config = humConfig();
+      const s = withState(start(config), { pool: ['purple', 'purple'], petMeter: 4 });
+      const at2 = act({ ...s, player: { ...s.player, hp: 2 } }, { type: 'trigger', attackId: 'blast' }, config);
+      expect(at2.state.player.hp).toBe(1);
+      expect(at2.events.at(-1)).toEqual({ type: 'damaged', target: 'player', amount: 1, blocked: 0, source: 'pet' });
+      const at1 = act({ ...withState(at2.state, { petMeter: 4 }) }, { type: 'trigger', attackId: 'blast' }, config);
+      expect(at1.state.player.hp).toBe(1);
+      expect(at1.events.filter((e) => e.type === 'damaged' && e.target === 'player')).toEqual([]);
+      expect(at1.state.petMeter).toBe(0);
+    });
+
+    it('keeps its meter across turns, and starts each fight empty', () => {
+      const config = humConfig();
+      const fed = act(withState(start(config), { pool: ['purple'] }), { type: 'trigger', attackId: 'blast' }, config).state;
+      expect(act(fed, { type: 'endTurn' }, config).state.petMeter).toBe(1);
+      expect(start(config).petMeter).toBe(0);
+    });
+
+    it('stays empty with no favorite color, and does nothing without Hum', () => {
+      const none = humConfig({ petColor: null });
+      expect(act(withState(start(none), { pool: ['purple'] }), { type: 'trigger', attackId: 'blast' }, none).state.petMeter).toBe(0);
+      const noPet = testConfig({ petColor: 'purple', enemies: [calm] });
+      const s = withState(start(noPet), { pool: ['purple'], petMeter: 4 });
+      const { state, events } = act(s, { type: 'trigger', attackId: 'blast' }, noPet);
+      expect(events.map((e) => e.type)).toEqual(['triggered', 'damaged']);
+      expect(state.enemies[0]!.hp).toBe(30 - 8);
+    });
+  });
+
+  describe('Scrape', () => {
+    const scrape = testPet('scrape', { usesPerFight: 1, dropsEaten: 2 });
+    const hitter: EnemyDefinition = { id: 'hitter', maxHp: 30, intents: [{ type: 'attack', amount: 6 }] };
+    const scrapeConfig = (overrides: Partial<BattleConfig> = {}) => testConfig({ pet: scrape, enemies: [hitter], ...overrides });
+    const arm = (state: BattleState, config: BattleConfig, target = 0, rng = noopRng) => {
+      const result = applyAction(state, { type: 'armPet', target }, config, rng);
+      if (!result.ok) throw new Error(`Arming failed: ${result.error}`);
+      return result;
+    };
+
+    it('eats 2 random clean drops (never Dirty) and guards the enemy', () => {
+      const config = scrapeConfig();
+      const s = withState(start(config), { pool: ['red', 'dirty', 'blue', 'green'] });
+      // Clean drops: red, blue, green. 0.9 picks the third (green), then 0 the first left (red).
+      const { state, events } = arm(s, config, 0, sequenceRng([0.9, 0]));
+      expect(state.pool).toEqual(['dirty', 'blue']);
+      expect(state).toMatchObject({ petUses: 0, guarding: 0 });
+      expect(events).toEqual([
+        { type: 'petActed', pet: 'scrape', enemy: 0 },
+        { type: 'petArmed', enemy: 0, eaten: ['green', 'red'] },
+      ]);
+    });
+
+    it('refuses to arm without Scrape, twice, on a defeated enemy, on a Block or Heal, or with too few clean drops', () => {
+      const config = scrapeConfig({ enemies: [hitter, calm] });
+      const s = withState(start(config), { pool: ['red', 'blue', 'green', 'red'] });
+      const error = (state: BattleState, target: number, cfg = config) => {
+        const result = applyAction(state, { type: 'armPet', target }, cfg, noopRng);
+        return result.ok ? null : result.error;
+      };
+      expect(error(s, 0, testConfig({ enemies: [hitter, calm] }))).toBe('pet_unavailable');
+      expect(error(s, 1)).toBe('not_guardable');
+      expect(error(patchEnemy(s, { hp: 0 }, 0), 0)).toBe('invalid_target');
+      expect(error(s, 5)).toBe('invalid_target');
+      expect(error(withState(s, { pool: ['red', 'dirty', 'dirty'] }), 0)).toBe('missing_colors');
+      expect(error(arm(s, config).state, 0)).toBe('pet_unavailable');
+    });
+
+    it("absorbs a guarded attack, and only that enemy's", () => {
+      const config = scrapeConfig({ enemies: [hitter, hitter] });
+      const armed = arm(withState(start(config), { pool: ['red', 'blue'] }), config, 1).state;
+      const { state, events } = act(armed, { type: 'endTurn' }, config);
+      expect(events.filter((e) => e.type === 'damaged')).toEqual([
+        { type: 'damaged', target: 'player', amount: 6, blocked: 0, source: 'attack' },
+      ]);
+      const second = events.findIndex((e) => e.type === 'enemyIntent' && e.enemy === 1);
+      expect(events.slice(second + 1, second + 3)).toEqual([
+        { type: 'petActed', pet: 'scrape', enemy: 1 },
+        { type: 'petGuarded', enemy: 1 },
+      ]);
+      expect(state.player.hp).toBe(20 - 6);
+      expect(state).toMatchObject({ guarding: null, petUses: 0 });
+      // The enemy still acted: its intent moved on.
+      expect(state.enemies[1]!.intentIndex).toBe(1);
+    });
+
+    it("absorbs only a multi-hit attack's first hit, before Block", () => {
+      const triple: EnemyDefinition = { id: 'triple', maxHp: 30, intents: [{ type: 'attack', amount: 3, hits: 3 }] };
+      const config = scrapeConfig({ enemies: [triple] });
+      const armed = arm(withState(start(config), { pool: ['red', 'blue'] }), config).state;
+      const blocked = { ...armed, player: { ...armed.player, block: 2 } };
+      const { state, events } = act(blocked, { type: 'endTurn' }, config);
+      expect(events.filter((e) => e.type === 'damaged')).toEqual([
+        { type: 'damaged', target: 'player', amount: 1, blocked: 2, source: 'attack' },
+        { type: 'damaged', target: 'player', amount: 3, blocked: 0, source: 'attack' },
+      ]);
+      expect(state.player.hp).toBe(20 - 4);
+    });
+
+    it('absorbs a whole Poison, Burn, or Stain (the Stain draws nothing)', () => {
+      for (const intent of [{ type: 'poison', stacks: 3 }, { type: 'burn' }, { type: 'stain' }] as const) {
+        const enemy: EnemyDefinition = { id: 'foe', maxHp: 30, intents: [intent] };
+        const config = scrapeConfig({ enemies: [enemy] });
+        const armed = arm(withState(start(config), { pool: ['red', 'blue'] }), config).state;
+        const rng = countingRng();
+        const result = applyAction(armed, { type: 'endTurn' }, config, rng);
+        if (!result.ok) throw new Error(result.error);
+        expect(result.events.map((e) => e.type)).not.toContain('statusApplied');
+        expect(result.events.map((e) => e.type)).not.toContain('stained');
+        expect(result.events).toContainEqual({ type: 'petGuarded', enemy: 0 });
+        expect(result.state.player.statuses).toEqual({ poison: 0, burn: 0 });
+        // Only the next roll's three dice drew.
+        expect(rng.draws()).toBe(3);
+      }
+    });
+
+    it('comes back when the guarded enemy is Silenced, and can be armed again (eating 2 more drops)', () => {
+      const config = scrapeConfig();
+      const armed = patchEnemy(arm(withState(start(config), { pool: ['red', 'blue'] }), config).state, { silenced: true });
+      const { state, events } = act(armed, { type: 'endTurn' }, config);
+      expect(events).toContainEqual({ type: 'petGuardBack', enemy: 0 });
+      expect(events.map((e) => e.type)).not.toContain('petGuarded');
+      expect(state).toMatchObject({ guarding: null, petUses: 1 });
+      // The eaten drops stay spent: only the new roll is in the pool.
+      expect(state.pool).toEqual(['red', 'blue', 'green']);
+      const again = arm(state, config);
+      expect(again.state).toMatchObject({ guarding: 0, petUses: 0, pool: ['green'] });
+    });
+
+    it('comes back when the guarded enemy is defeated first, by a spell or by a tick', () => {
+      const config = scrapeConfig({ enemies: [hitter, hitter] });
+      const armed = arm(withState(start(config), { pool: ['red', 'blue', 'red'] }), config, 0).state;
+      // Killed by a spell during your turn: the guard comes back at the enemy step.
+      const killed = act(patchEnemy(armed, { hp: 5 }, 0), { type: 'trigger', attackId: 'hit', target: 0 }, config).state;
+      expect(killed.guarding).toBe(0);
+      const byHit = act(killed, { type: 'endTurn' }, config);
+      expect(byHit.events).toContainEqual({ type: 'petGuardBack', enemy: 0 });
+      expect(byHit.state).toMatchObject({ guarding: null, petUses: 1 });
+      // Killed by its Poison tick at the end of the turn.
+      const poisoned = patchEnemy(armed, { hp: 2, statuses: { poison: 3, burn: 0 } }, 0);
+      const byTick = act(poisoned, { type: 'endTurn' }, config);
+      expect(byTick.events).toContainEqual({ type: 'petGuardBack', enemy: 0 });
+      expect(byTick.state).toMatchObject({ guarding: null, petUses: 1, phase: 'player' });
+      // The other enemy's hit still lands.
+      expect(byTick.state.player.hp).toBe(20 - 6);
+    });
+
+    it('is ready again when the next fight starts, even after a fight won with it armed', () => {
+      const config = scrapeConfig();
+      const armed = arm(withState(start(config), { pool: ['red', 'blue', 'red'] }), config).state;
+      const won = act(patchEnemy(armed, { hp: 5 }), { type: 'trigger', attackId: 'hit' }, config).state;
+      expect(won.phase).toBe('victory');
+      expect(applyAction(won, { type: 'armPet', target: 0 }, config, noopRng)).toMatchObject({ ok: false, error: 'battle_over' });
+      expect(start(config)).toMatchObject({ petUses: 1, guarding: null });
+    });
+
+    it('has no uses without Scrape', () => {
+      expect(start(testConfig())).toMatchObject({ petUses: 0, guarding: null, petMeter: 0 });
     });
   });
 });

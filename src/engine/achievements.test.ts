@@ -202,6 +202,50 @@ describe('pet effects count (RULES.md §4, Pets)', () => {
   });
 });
 
+describe('Hum and Scrape count (RULES.md §4, Pets)', () => {
+  const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
+  const humCfg: RunConfig = {
+    ...config,
+    battle: { ...config.battle, attacks: [...config.battle.attacks, { id: 'bulwark', cost: { blue: 1 }, effects: [{ type: 'block', amount: GOALS.block / 2 }] }] },
+    pet: testPet('hum', { meterSize: 4, spellMultiplier: 2, stingHp: 2 }),
+  };
+  /** A run with Hum (favorite color purple), charged. */
+  const charged = (run: RunState): RunState => withBattle({ ...run, pet: { id: 'hum', favoriteColor: 'purple' } }, (b) => ({ ...b, petMeter: 4 }));
+
+  it("Fortress and Trial by Fire: a charged Hum's doubled Block and Burn count", () => {
+    const run = charged(withBattle(createRun(humCfg, noopRng).state, (b) => ({ ...b, pool: ['blue', 'red', 'red'] })));
+    expect(step(run, cast('bulwark'), humCfg).earned).toContain('fortress');
+    expect(step({ ...run, pet: null }, cast('bulwark'), { ...humCfg, pet: null }).earned).not.toContain('fortress');
+    // Two Burn from one doubled cast, after 3 this turn already.
+    const burning = { ...run, stats: { ...run.stats, battle: { ...run.stats.battle, burnThisTurn: [GOALS.burnInTurn - 2] } } };
+    expect(step(burning, cast('scorch', 0), humCfg).earned).toContain('trial_by_fire');
+  });
+
+  it("Untouchable: Hum's sting is HP lost", () => {
+    const run = createRun(humCfg, noopRng).state;
+    const boss = charged({ ...run, stageIndex: 1, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: ['blue'] } });
+    const won = step(boss, cast('smite', 0), humCfg);
+    expect(won.run.battle!.phase).toBe('victory');
+    expect(won.run.stats.battle.hpLost).toBe(2);
+    expect(won.earned).not.toContain('untouchable');
+  });
+
+  it("Untouchable: a hit Scrape absorbs is no HP lost", () => {
+    const scrape = { ...config, pet: testPet('scrape', { usesPerFight: 1, dropsEaten: 2 }) };
+    const run = createRun(scrape, noopRng).state;
+    const boss: RunState = { ...run, stageIndex: 1, battle: { ...run.battle!, enemies: [run.battle!.enemies[0]!], pool: ['blue', 'blue'] } };
+    const play = (guard: boolean) => {
+      const armed = guard ? step(boss, { type: 'battle', action: { type: 'armPet', target: 0 } }, scrape).run : boss;
+      const turned = step(armed, endTurn, scrape).run;
+      return step(turned, cast('smite', 0), scrape);
+    };
+    const guarded = play(true);
+    expect(guarded.run.battle!.phase).toBe('victory');
+    expect(guarded.earned).toContain('untouchable');
+    expect(play(false).earned).not.toContain('untouchable');
+  });
+});
+
 describe('boss feats', () => {
   it('Untouchable: Block absorbing hits is fine, losing HP is not (Poison included)', () => {
     expect(step(atBoss(), cast('smite')).earned).toContain('untouchable');

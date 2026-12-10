@@ -68,7 +68,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   if (!event) return [];
   if (event.type === 'damaged' && aimsAt(event, who)) {
     const floats: FloatText[] = [];
-    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' ? 'damage' : event.source });
+    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source });
     if (event.blocked > 0) floats.push({ text: `🛡−${event.blocked}`, kind: 'blocked' });
     return floats;
   }
@@ -126,7 +126,7 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
   switch (event.type) {
     case 'damaged':
       if (!aimsAt(event, who) || event.amount === 0) return null;
-      return event.source === 'attack' ? 'hit' : event.source;
+      return event.source === 'attack' || event.source === 'pet' ? 'hit' : event.source;
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':

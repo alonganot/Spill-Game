@@ -1041,8 +1041,84 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
     });
   });
 
+  /** From a won fight, through the Reward and the shop, into the next fight. */
+  const nextFight = (won: RunState, cfg: RunConfig) =>
+    act(act(act(won, { type: 'continue' }, cfg), { type: 'chooseReward', index: 0 }, cfg), { type: 'leaveShop' }, cfg);
+
+  describe('Hum', () => {
+    const cfg = testRunConfig({ pet: testPet('hum', { meterSize: 4, spellMultiplier: 2, stingHp: 2 }) });
+    const withPurple = (run: RunState): RunState => ({ ...run, pet: { id: 'hum', favoriteColor: 'purple' } });
+
+    it("hands the fight Hum's favorite color, and none without a fed pet", () => {
+      const run = start(cfg);
+      expect(run.pet?.favoriteColor).not.toBeNull();
+      expect(battleConfigFor(run, cfg).petColor).toBe(run.pet!.favoriteColor);
+      expect(battleConfigFor(start(), config).petColor).toBeNull();
+    });
+
+    it('fills its meter in a fight, and starts the next fight empty', () => {
+      const run = withPurple(start(cfg));
+      const rigged = { ...run, battle: { ...run.battle!, pool: ['purple'] as Color[] } };
+      const fed = act(rigged, { type: 'battle', action: { type: 'trigger', attackId: 'blast' } }, cfg);
+      expect(fed.battle!.petMeter).toBe(1);
+      const next = nextFight(winFight(fed), cfg);
+      expect(next.stageIndex).toBe(1);
+      expect(next.battle!.petMeter).toBe(0);
+    });
+
+    it("counts the sting as HP lost in the fight (it costs Untouchable), and the doubled spell's paint as spent", () => {
+      const run = withPurple(start(cfg));
+      const rigged = { ...run, battle: { ...run.battle!, pool: ['purple'] as Color[], petMeter: 4 } };
+      const fired = act(rigged, { type: 'battle', action: { type: 'trigger', attackId: 'blast' } }, cfg);
+      expect(fired.stats.battle.hpLost).toBe(2);
+      expect(fired.stats.colorsSpent).toEqual({ purple: 1 });
+    });
+  });
+
+  describe('Scrape', () => {
+    const cfg = testRunConfig({ pet: testPet('scrape', { usesPerFight: 1, dropsEaten: 2 }) });
+
+    it('is armed with a run action; the drops it eats are not paint spent', () => {
+      const run = start(cfg);
+      const armed = act(run, { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg);
+      expect(armed.battle).toMatchObject({ guarding: 0, petUses: 0, pool: [] });
+      expect(armed.stats.colorsSpent).toEqual({});
+      // Its hit is absorbed: no HP lost this turn.
+      const turn = act(armed, { type: 'battle', action: { type: 'endTurn' } }, cfg);
+      expect(turn.battle!.player.hp).toBe(run.battle!.player.hp);
+      expect(turn.stats.battle.hpLost).toBe(0);
+    });
+
+    it('is ready again in the next fight', () => {
+      const armed = act(start(cfg), { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg);
+      const refused = applyRunAction(armed, { type: 'battle', action: { type: 'armPet', target: 0 } }, cfg, noopRng);
+      expect(refused).toMatchObject({ ok: false, error: 'pet_unavailable' });
+      const next = nextFight(winFight(armed), cfg);
+      expect(next.battle).toMatchObject({ petUses: 1, guarding: null });
+    });
+  });
+
+  it('has the bot fire Hum and arm Scrape in real runs', () => {
+    for (const pet of ['hum', 'scrape'] as const) {
+      // Floor 1's paints, so Hum's favorite color is one the Apprentice's dice can mix.
+      const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], pet);
+      let used = 0;
+      for (let seed = 1; seed <= 5; seed++) {
+        const rng = createSeededRng(seed);
+        let run = createRun(cfg, rng).state;
+        for (let i = 0; i < 2000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
+          const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+          if (!result.ok) throw new Error(`${pet}: ${result.error}`);
+          used += result.events.filter((e) => e.type === 'petActed' && e.pet === pet).length;
+          run = result.state;
+        }
+      }
+      expect(used, pet).toBeGreaterThan(0);
+    }
+  });
+
   it('plays seeded runs with each pet to the end, the same way twice', () => {
-    for (const pet of ['quill', 'smear', 'cinder', 'gilt', 'prism_beetle'] as const) {
+    for (const pet of ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle'] as const) {
       const play = () => {
         const cfg = runConfigFor('apprentice', 1, undefined, [], pet);
         const rng = createSeededRng(21);

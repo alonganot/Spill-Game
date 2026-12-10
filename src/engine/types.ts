@@ -124,6 +124,8 @@ export interface BattleConfig {
   enemies: readonly EnemyDefinition[];
   /** The run's pet and its numbers (RULES.md §4, Pets); left out or null without one. */
   pet?: RunPetConfig | null;
+  /** A fed pet's favorite color (Hum): drops of it spent on spells fill its meter. Left out or null otherwise. */
+  petColor?: SecondaryColor | null;
 }
 
 export interface Statuses {
@@ -181,12 +183,20 @@ export interface BattleState {
   enemies: EnemyState[];
   /** Mixes made this player turn (Prism Beetle's first mix makes extra drops); reset by the roll. */
   mixesThisTurn: number;
+  /** Hum's meter this fight (RULES.md §4, Pets): charged once it reaches `meterSize`. Always 0 without Hum. */
+  petMeter: number;
+  /** Times Scrape can still be armed this fight (0 without Scrape); a guard that comes back adds its use back. */
+  petUses: number;
+  /** The enemy Scrape guards against (armed, not yet used), or null. */
+  guarding: number | null;
 }
 
 export type BattleAction =
   | { type: 'mix'; colors: readonly [Color, Color] }
   /** `target` is an enemy index; when left out it is the first living enemy. */
   | { type: 'trigger'; attackId: string; target?: number }
+  /** Arms a tap pet (Scrape) on enemy `target` (RULES.md §4, Pets). */
+  | { type: 'armPet'; target: number }
   | { type: 'endTurn' };
 
 export type Target = 'player' | 'enemy';
@@ -198,7 +208,8 @@ export type BattleEvent =
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
-  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' }
+  /** `source` `pet` is Hum's sting (on the player, ignoring Block). */
+  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /** Poison, Burn, and Bounty (enemies only) add `stacks`; Curse, Silence, and Chill (enemies only) are on/off, with `stacks` 1. */
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
@@ -224,13 +235,23 @@ export type BattleEvent =
   /**
    * The run's pet acts (RULES.md §4, Pets), at enemy `enemy` when it has one; its results follow as
    * their own events: Smear's `statusApplied` Poison (on an enemy, or on you as a fight starts),
-   * Cinder's `statusApplied` Bounty, Gilt's `goldGained`, Prism Beetle's `petDrops`, Quill's `petUpgraded`.
+   * Cinder's `statusApplied` Bounty, Gilt's `goldGained`, Prism Beetle's `petDrops`, Quill's `petUpgraded`,
+   * Scrape's `petArmed` and `petGuarded`, and a charged Hum's doubled spell results and its sting
+   * (`damaged`, source `pet`).
    */
   | { type: 'petActed'; pet: PetId; enemy?: number }
   /** Extra drops of a mix's color the pet added (Prism Beetle): `added` landed in the pool, `discarded` didn't fit. */
   | { type: 'petDrops'; added: readonly Color[]; discarded: readonly Color[] }
   /** The pet upgraded spell `attackId` for free (Quill, after an elite win; from the `continue` run action). */
   | { type: 'petUpgraded'; attackId: string }
+  /** Hum's meter filled by `amount` (its favorite color spent on a spell), to `meter`. */
+  | { type: 'petFed'; amount: number; meter: number }
+  /** Scrape was armed on enemy `enemy`, eating the drops `eaten` from the pool. */
+  | { type: 'petArmed'; enemy: number; eaten: readonly Color[] }
+  /** Scrape absorbed enemy `enemy`'s action: an Attack's first hit, or its whole Poison, Burn, or Stain. */
+  | { type: 'petGuarded'; enemy: number }
+  /** Enemy `enemy` didn't act (Silenced or defeated), so Scrape's guard comes back for a later turn. */
+  | { type: 'petGuardBack'; enemy: number }
   | { type: 'victory' }
   | { type: 'defeat' };
 
@@ -241,7 +262,11 @@ export type ActionError =
   | 'unknown_attack'
   | 'invalid_target'
   /** A spell that only Silences, aimed only at enemies immune to Silence (it would do nothing). */
-  | 'silence_immune';
+  | 'silence_immune'
+  /** No tap pet, or it's already used (or armed) this fight. */
+  | 'pet_unavailable'
+  /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */
+  | 'not_guardable';
 
 export type ActionResult =
   | { ok: true; state: BattleState; events: BattleEvent[] }

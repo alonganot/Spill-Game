@@ -1,4 +1,4 @@
-import type { PetId, PetNumbers, RunPetConfig, StatusConfig } from './types';
+import type { Color, Effect, EnemyIntent, PetId, PetNumbers, Rng, RunPetConfig, StatusConfig } from './types';
 
 // Pet rules shared by the fight and the run (RULES.md §4, Pets). Every number comes from the
 // run config's pet (`PET_NUMBERS` in `src/data/pets.ts`).
@@ -19,4 +19,64 @@ export function enemyStatusConfig(status: StatusConfig, pet: RunPetConfig | null
   const cinder = petNumbers(pet, 'cinder');
   if (!cinder) return status;
   return { ...status, burnDamage: Math.max(0, status.burnDamage - cinder.burnTickReduction) };
+}
+
+/**
+ * A spell's effects as a charged Hum casts them (RULES.md §4, Pets): every number times
+ * `multiplier`. Damage, Block (its clean amount too), Heal, a limited Cleanse, Poison, Bounty, and
+ * gold are multiplied; each Burn stack is repeated; a Poison multiplier adds `multiplier` times the
+ * stacks it would. Curse, Silence, Chill, and an unlimited Cleanse have no number and stay as they are.
+ */
+export function multiplySpellEffects(effects: readonly Effect[], by: number): Effect[] {
+  // Numbers stay whole: a tuned multiplier is rounded, and never below 1.
+  const multiplier = Math.max(1, Math.round(by));
+  return effects.flatMap((effect): Effect[] => {
+    switch (effect.type) {
+      case 'damage':
+      case 'heal':
+      case 'gold':
+        return [{ ...effect, amount: effect.amount * multiplier }];
+      case 'block':
+        return [
+          effect.cleanAmount === undefined
+            ? { ...effect, amount: effect.amount * multiplier }
+            : { ...effect, amount: effect.amount * multiplier, cleanAmount: effect.cleanAmount * multiplier },
+        ];
+      case 'poison':
+      case 'bounty':
+        return [{ ...effect, stacks: effect.stacks * multiplier }];
+      case 'cleanse':
+        return effect.stacks === undefined ? [effect] : [{ ...effect, stacks: effect.stacks * multiplier }];
+      case 'burn':
+        return Array<Effect>(multiplier).fill(effect);
+      case 'multiplyPoison':
+        return [{ ...effect, factor: 1 + (effect.factor - 1) * multiplier }];
+      case 'curse':
+      case 'silence':
+      case 'chill':
+        return [effect];
+    }
+  });
+}
+
+/** Whether Scrape can be armed against this intent: an Attack, Poison, Burn, or Stain (not a Block or Heal). */
+export function isGuardable(intent: EnemyIntent | undefined): boolean {
+  return intent !== undefined && intent.type !== 'block' && intent.type !== 'heal';
+}
+
+/**
+ * Scrape eats `count` random drops from the pool, never Dirty ones: one RNG draw per drop, evenly
+ * among the clean drops left. Null (and no draw) when the pool has fewer than `count` clean drops.
+ */
+export function eatDrops(pool: readonly Color[], count: number, rng: Rng): { pool: Color[]; eaten: Color[] } | null {
+  if (pool.filter((c) => c !== 'dirty').length < count) return null;
+  const left = [...pool];
+  const eaten: Color[] = [];
+  for (let k = 0; k < count; k++) {
+    const clean = left.flatMap((c, i) => (c === 'dirty' ? [] : [i]));
+    const at = clean[Math.min(Math.floor(rng() * clean.length), clean.length - 1)]!;
+    eaten.push(left[at]!);
+    left.splice(at, 1);
+  }
+  return { pool: left, eaten };
 }

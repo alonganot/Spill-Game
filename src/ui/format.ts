@@ -139,6 +139,8 @@ export function formatEvent(
     }
     case 'damaged': {
       const enemy = event.target === 'enemy';
+      // Hum's sting gets its line with the pets' text (Milestone 17, Stage 6).
+      if (event.source === 'pet') return null;
       if (event.source !== 'attack') {
         const poison = event.source === 'poison';
         return enemy
@@ -207,6 +209,10 @@ export function formatEvent(
     case 'petActed':
     case 'petDrops':
     case 'petUpgraded':
+    case 'petFed':
+    case 'petArmed':
+    case 'petGuarded':
+    case 'petGuardBack':
       return null;
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });

@@ -67,6 +67,10 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'petActed':
     case 'petDrops':
     case 'petUpgraded':
+    case 'petFed':
+    case 'petArmed':
+    case 'petGuarded':
+    case 'petGuardBack':
       return null;
     case 'victory':
       return 'victory';

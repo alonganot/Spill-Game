@@ -125,7 +125,7 @@ export function runPoolSize(config: RunConfig): number {
   return petPoolSize(config.battle.maxPoolSize, config.pet);
 }
 
-/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), and pet. */
+/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, and its favorite color. */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
   const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
@@ -133,6 +133,7 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
     ...config.battle,
     maxPoolSize: runPoolSize(config),
     pet: config.pet,
+    petColor: run.pet?.favoriteColor ?? null,
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
     dice: run.dice,
