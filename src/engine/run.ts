@@ -1,4 +1,5 @@
 import { applyAction, applyStain, createBattle } from './battle';
+import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats } from './stats';
 import {
   canUpgrade,
@@ -119,12 +120,19 @@ export function runFoe(run: Pick<RunState, 'stages' | 'stageIndex' | 'phase'>): 
   return foe?.id;
 }
 
-/** Battle config for the current stage: the run's dice, HP, enemies, and spells (`+` forms included). */
+/** The run's pool size: Prism Beetle holds fewer drops (RULES.md §4, Pets). */
+export function runPoolSize(config: RunConfig): number {
+  return petPoolSize(config.battle.maxPoolSize, config.pet);
+}
+
+/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), and pet. */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
   const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
   return {
     ...config.battle,
+    maxPoolSize: runPoolSize(config),
+    pet: config.pet,
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
     dice: run.dice,
@@ -151,15 +159,15 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
 }
 
 /**
- * What winning the current fight pays: base gold for its kind, a bonus per color left in the pool,
- * and interest on the gold held before this fight's gold is added.
+ * What winning the current fight pays: base gold for its kind, a bonus per color left in the pool
+ * (none with Gilt, RULES.md §4 Pets), and interest on the gold held before this fight's gold is added.
  */
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const stage = currentStage(run);
   const base = stage ? config.economy.goldPerWin[stage.kind] : 0;
   // Dirty drops are worth nothing, here too (RULES.md §4).
   const leftover = run.battle?.pool.filter((c) => c !== 'dirty').length ?? 0;
-  const perColor = config.economy.leftoverColorGold;
+  const perColor = petNumbers(config.pet, 'gilt') ? 0 : config.economy.leftoverColorGold;
   const bonus = leftover * perColor;
   const interestRule = config.economy.interest;
   const interest = calculateGoldInterest(run.gold, interestRule);
@@ -225,14 +233,17 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       if (battle.phase === 'defeat') return done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
       const stage = currentStage(run)!;
-      const won: RunState = {
+      const paid: RunState = {
         ...run,
         hp: battle.player.hp,
         gold: run.gold + victoryGold(run, config).total,
         battle: null,
       };
-      if (run.stageIndex >= run.stages.length - 1) return done({ ...won, phase: 'victory' });
-      return done({ ...won, phase: 'reward', rewardOffers: rewardOffersFor(won, stage, config, rng) });
+      if (run.stageIndex >= run.stages.length - 1) return done({ ...paid, phase: 'victory' });
+      // Quill's free upgrade comes before the Reward, so the Reward's draws see it.
+      const events: BattleEvent[] = [];
+      const won = stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid;
+      return done({ ...won, phase: 'reward', rewardOffers: rewardOffersFor(won, stage, config, rng) }, events);
     }
 
     case 'chooseReward': {
@@ -424,11 +435,30 @@ function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: R
   return { state: { ...next, phase: 'battle', battle }, events };
 }
 
-/** Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left) or a Free paint tube of a drawn color. */
+/**
+ * Quill (RULES.md §4, Pets), after an elite win: random upgradable spells upgraded for free, drawn
+ * from the run RNG (no draw once none is left). Other pets change nothing.
+ */
+function quillUpgrades(run: RunState, config: RunConfig, rng: Rng, events: BattleEvent[]): RunState {
+  const count = petNumbers(config.pet, 'quill')?.upgradesPerEliteWin ?? 0;
+  let next = run;
+  for (let i = 0; i < count; i++) {
+    const [spell] = drawDistinct(upgradableSpells(next, config), 1, rng);
+    if (!spell) break;
+    events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
+    next = upgrade(next, spell.id);
+  }
+  return next;
+}
+
+/**
+ * Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left)
+ * or a Free paint tube of a drawn color. With Quill it's always the paint tube (no upgrade chance drawn).
+ */
 function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfig, rng: Rng): RewardOption[] {
   const amounts = config.economy.rewards[stage.kind];
   const offers: RewardOption[] = [{ type: 'gold', amount: amounts.gold }, { type: 'heal', amount: amounts.heal }];
-  const spells = upgradableSpells(run, config);
+  const spells = petNumbers(config.pet, 'quill') ? [] : upgradableSpells(run, config);
   if (spells.length > 0 && rng() < config.economy.upgradeRewardChance) {
     const [spell] = drawDistinct(spells, 1, rng);
     return [...offers, { type: 'upgrade', attackId: spell!.id }];

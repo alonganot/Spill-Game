@@ -63,6 +63,11 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'stain';
     case 'stainFizzled':
       return 'resisted';
+    // Pet beats get their sounds with the pets' look (Milestone 17, Stage 6).
+    case 'petActed':
+    case 'petDrops':
+    case 'petUpgraded':
+      return null;
     case 'victory':
       return 'victory';
     case 'defeat':

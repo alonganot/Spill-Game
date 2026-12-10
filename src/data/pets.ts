@@ -1,4 +1,4 @@
-import type { AchievementId, PetId, PetKind, RunPetConfig } from '../engine/types';
+import type { AchievementId, PetId, PetKind, PetNumbers, RunPetConfig } from '../engine/types';
 import type { LockedColor } from './floors';
 
 export type { PetId, PetKind } from '../engine/types';
@@ -34,9 +34,9 @@ export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', '
 
 /**
  * Each pet's effect and cost numbers (RULES.md §4, Pets), read by the engine through the run config
- * once the effects exist. Quill's cost (Rewards offer no Free Spell Upgrade) has no number.
+ * (`runPetConfig`). Quill's cost (Rewards offer no Free Spell Upgrade) has no number.
  */
-export const PET_NUMBERS = {
+export const PET_NUMBERS: Readonly<PetNumbers> = {
   /** Once per fight, guards one enemy action; arming eats random drops. */
   scrape: { usesPerFight: 1, dropsEaten: 2 },
   /** A free spell upgrade after each elite win. */
@@ -51,13 +51,14 @@ export const PET_NUMBERS = {
   gilt: { goldPerKill: 2, goldPerBounty: 1 },
   /** The first mix each turn makes extra drops; the pool holds fewer. */
   prism_beetle: { firstMixDrops: 2, poolSizeChange: -1 },
-} satisfies Record<PetId, Record<string, number>>;
+};
 
 export function isPetId(value: unknown): value is PetId {
   return typeof value === 'string' && Object.hasOwn(PETS, value);
 }
 
-/** The run config's pet for a picked pet (or none). */
+/** The run config's pet for a picked pet (or none), with its numbers. */
 export function runPetConfig(id: PetId | null): RunPetConfig | null {
-  return id === null ? null : { id, kind: PETS[id].kind };
+  // Each id gets its own numbers; TypeScript can't follow that through a generic id.
+  return id === null ? null : ({ id, kind: PETS[id].kind, numbers: PET_NUMBERS[id] } as RunPetConfig);
 }

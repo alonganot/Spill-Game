@@ -52,6 +52,7 @@ describe('pets (RULES.md §4, Pets)', () => {
 
   it("builds the run config's pet", () => {
     expect(runPetConfig(null)).toBeNull();
-    expect(runPetConfig('hum')).toEqual({ id: 'hum', kind: 'fed' });
+    expect(runPetConfig('hum')).toEqual({ id: 'hum', kind: 'fed', numbers: PET_NUMBERS.hum });
+    for (const id of PET_ORDER) expect(runPetConfig(id)?.numbers).toBe(PET_NUMBERS[id]);
   });
 });

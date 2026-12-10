@@ -1,5 +1,6 @@
 import { gainBlock, isDefeated, takeDamage } from './combat';
-import type { AttackDefinition, BattleEvent, Combatant, Effect, EnemyDefeat, EnemyState, StatusConfig } from './types';
+import { petNumbers } from './pets';
+import type { AttackDefinition, BattleEvent, Combatant, Effect, EnemyDefeat, EnemyState, RunPetConfig, StatusConfig } from './types';
 
 /** Whether an effect hits every living enemy instead of just the target. */
 export function isAreaEffect(effect: Effect): boolean {
@@ -51,7 +52,8 @@ function isPlayerEffect(effect: Effect): effect is PlayerEffect {
 /**
  * Settles enemy `index` if it was alive before and is defeated after: records how it
  * went down (`defeat`), then pays its Bounty (a `goldGained` event) and clears the
- * stacks so it can never pay twice.
+ * stacks so it can never pay twice. With Gilt (RULES.md §4, Pets), the kill also pays
+ * the pet's gold, per kill and per Bounty stack, right after.
  */
 export function settleDefeat(
   before: EnemyState,
@@ -60,13 +62,19 @@ export function settleDefeat(
   status: StatusConfig,
   events: BattleEvent[],
   by: EnemyDefeat['by'],
+  pet: RunPetConfig | null = null,
 ): EnemyState {
   if (isDefeated(before) || !isDefeated(after)) return after;
   const defeated = { ...after, defeat: { by, poison: before.statuses.poison, bounty: after.bounty } };
-  if (after.bounty <= 0) return defeated;
-  const amount = after.bounty * status.bountyGold;
-  if (amount > 0) events.push({ type: 'goldGained', amount, source: 'bounty', enemy: index });
-  return { ...defeated, bounty: 0 };
+  const bountyGold = after.bounty * status.bountyGold;
+  if (bountyGold > 0) events.push({ type: 'goldGained', amount: bountyGold, source: 'bounty', enemy: index });
+  const gilt = petNumbers(pet, 'gilt');
+  const giltGold = gilt ? gilt.goldPerKill + Math.max(0, after.bounty) * gilt.goldPerBounty : 0;
+  if (giltGold > 0) {
+    events.push({ type: 'petActed', pet: 'gilt', enemy: index });
+    events.push({ type: 'goldGained', amount: giltGold, source: 'pet', enemy: index });
+  }
+  return after.bounty > 0 ? { ...defeated, bounty: 0 } : defeated;
 }
 
 /** Block, Heal, Cleanse, and Gold: effects on the player (Gold goes to the run's purse). */
@@ -106,6 +114,7 @@ function applyToEnemy(
   index: number,
   status: StatusConfig,
   events: BattleEvent[],
+  pet: RunPetConfig | null,
 ): EnemyState {
   const applied = (s: 'poison' | 'burn' | 'bounty' | 'curse' | 'silence' | 'chill', stacks: number) =>
     events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: s, stacks });
@@ -114,7 +123,7 @@ function applyToEnemy(
       const amount = effect.amount + (enemy.cursed ? status.curseBonus : 0);
       const { combatant, blocked, dealt } = takeDamage(enemy, amount);
       events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
-      return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack');
+      return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack', pet);
     }
     case 'bounty':
       applied('bounty', effect.stacks);
@@ -122,9 +131,16 @@ function applyToEnemy(
     case 'poison':
       applied('poison', effect.stacks);
       return { ...enemy, statuses: { ...enemy.statuses, poison: enemy.statuses.poison + effect.stacks } };
-    case 'burn':
+    case 'burn': {
       applied('burn', 1);
-      return { ...enemy, statuses: { ...enemy.statuses, burn: enemy.statuses.burn + 1 } };
+      const burning = { ...enemy, statuses: { ...enemy.statuses, burn: enemy.statuses.burn + 1 } };
+      // Cinder (RULES.md §4, Pets): each Burn stack you put on an enemy also puts Bounty on it.
+      const bounty = petNumbers(pet, 'cinder')?.bountyPerBurn ?? 0;
+      if (bounty <= 0) return burning;
+      events.push({ type: 'petActed', pet: 'cinder', enemy: index });
+      applied('bounty', bounty);
+      return { ...burning, bounty: burning.bounty + bounty };
+    }
     case 'multiplyPoison': {
       const poison = enemy.statuses.poison * effect.factor;
       const added = poison - enemy.statuses.poison;
@@ -156,7 +172,8 @@ function applyToEnemy(
 /**
  * Applies one attack effect. Enemy effects hit enemy `target`, or every living
  * enemy for an area effect; Block, Heal, Cleanse, and Gold go to the player.
- * A hit that defeats an enemy with Bounty pays it out (`goldGained`).
+ * A hit that defeats an enemy with Bounty pays it out (`goldGained`). `pet` is the
+ * run's pet, for the passive pets that change a spell's results (Cinder, Gilt).
  */
 export function applyEffect(
   effect: Effect,
@@ -164,6 +181,7 @@ export function applyEffect(
   enemies: readonly EnemyState[],
   target: number,
   status: StatusConfig,
+  pet: RunPetConfig | null = null,
 ): EffectResult {
   if (isPlayerEffect(effect)) {
     return { ...applyToPlayer(effect, player), enemies: [...enemies] };
@@ -172,7 +190,7 @@ export function applyEffect(
   const events: BattleEvent[] = [];
   const next = enemies.map((enemy, index) => {
     const hit = isAreaEffect(effect) ? !isDefeated(enemy) : index === target;
-    return hit ? applyToEnemy(effect, enemy, index, status, events) : enemy;
+    return hit ? applyToEnemy(effect, enemy, index, status, events, pet) : enemy;
   });
   return { player, enemies: next, events };
 }

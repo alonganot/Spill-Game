@@ -7,7 +7,7 @@ export { applyAction, attackHitDamage, createBattle, firstLivingEnemy, getEnemyI
 export { isDefeated } from './combat';
 export { isAreaEffect, isAreaSpell, silenceResisted, silenceWasted } from './attacks';
 export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';
-export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, paintTier, victoryGold } from './run';
+export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, paintTier, runPoolSize, victoryGold } from './run';
 export {
   canUpgrade,
   runAttacks,
@@ -17,3 +17,4 @@ export {
 } from './upgrades';
 export { metaAchievements, runAchievements, type MetaProgress, type RunStep } from './achievements';
 export { emptyRunStats } from './stats';
+export { enemyStatusConfig, petNumbers, petPoolSize } from './pets';

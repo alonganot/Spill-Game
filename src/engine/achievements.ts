@@ -1,5 +1,5 @@
 import { isAreaSpell } from './attacks';
-import { currentStage } from './run';
+import { currentStage, runPoolSize } from './run';
 import { runAttacks } from './upgrades';
 import type {
   AchievementGoals,
@@ -61,8 +61,9 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
 
   if (battle) {
     // Dirty drops fill slots by themselves (they can't be spent), so they don't count toward a full pool.
+    // The pool's maximum is the run's own (one less with Prism Beetle).
     const paint = battle.pool.filter((c) => c !== 'dirty').length;
-    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && paint >= config.battle.maxPoolSize) {
+    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && paint >= runPoolSize(config)) {
       earned.push('palette_overflow');
     }
     if (after.stats.battle.burnThisTurn.some((stacks) => stacks >= goals.burnInTurn)) earned.push('trial_by_fire');

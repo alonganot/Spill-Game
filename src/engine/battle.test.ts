@@ -3,8 +3,8 @@ import { defaultBattleConfig } from '../data/battles';
 import { toughened } from '../data/enemies';
 import { applyAction, createBattle, getEnemyIntent, healTargets } from './battle';
 import { createSeededRng } from './rng';
-import { DUMMY, fixedDie, noopRng, patchEnemy, sequenceRng, testConfig, withState } from './testUtils';
-import type { BattleAction, BattleConfig, BattleEvent, BattleState, EnemyIntent, HealTarget } from './types';
+import { countingRng, DUMMY, fixedDie, noopRng, patchEnemy, sequenceRng, testConfig, testPet, withState } from './testUtils';
+import type { BattleAction, BattleConfig, BattleEvent, BattleState, EnemyDefinition, EnemyIntent, HealTarget } from './types';
 
 function start(config: BattleConfig = testConfig()): BattleState {
   return createBattle(config, noopRng).state;
@@ -620,5 +620,158 @@ describe('simulation with default data', () => {
       return state;
     };
     expect(run()).toEqual(run());
+  });
+});
+
+describe('pets in a fight (RULES.md §4, Pets)', () => {
+  const smear = testPet('smear', { poisonPerTurn: 1, startingSelfPoison: 2 });
+  const cinder = testPet('cinder', { bountyPerBurn: 1, burnTickReduction: 1 });
+  const gilt = testPet('gilt', { goldPerKill: 2, goldPerBounty: 1 });
+  const beetle = testPet('prism_beetle', { firstMixDrops: 2, poolSizeChange: -1 });
+  const calm: EnemyDefinition = { id: 'calm', maxHp: 30, intents: [{ type: 'block', amount: 1 }] };
+
+  it('draws nothing extra without a pet, or with a pet that has no random part', () => {
+    for (const pet of [null, cinder, gilt, beetle]) {
+      const rng = countingRng();
+      createBattle(testConfig({ pet, enemies: [calm, calm] }), rng);
+      expect(rng.draws()).toBe(3);
+    }
+  });
+
+  describe('Smear', () => {
+    it('starts you Poisoned, then Poisons a random living enemy right after the roll', () => {
+      const config = testConfig({ pet: smear, enemies: [calm, calm] });
+      // Three dice, then Smear's draw: 0.9 of two living enemies is the second.
+      const { state, events } = createBattle(config, sequenceRng([0, 0, 0, 0.9]));
+      expect(state.player.statuses.poison).toBe(2);
+      expect(state.enemies.map((e) => e.statuses.poison)).toEqual([0, 1]);
+      expect(events.map((e) => e.type)).toEqual(['petActed', 'statusApplied', 'rolled', 'petActed', 'statusApplied']);
+      expect(events[0]).toEqual({ type: 'petActed', pet: 'smear' });
+      expect(events[1]).toEqual({ type: 'statusApplied', target: 'player', status: 'poison', stacks: 2 });
+      expect(events[3]).toEqual({ type: 'petActed', pet: 'smear', enemy: 1 });
+      expect(events[4]).toEqual({ type: 'statusApplied', target: 'enemy', enemy: 1, status: 'poison', stacks: 1 });
+    });
+
+    it('acts every turn, only on living enemies, and your own Poison ticks and can be Cleansed', () => {
+      const config = testConfig({
+        pet: smear,
+        enemies: [calm, calm],
+        attacks: [...testConfig().attacks, { id: 'purify', cost: { blue: 1 }, effects: [{ type: 'cleanse' }] }],
+      });
+      const begun = createBattle(config, noopRng).state;
+      const s = patchEnemy(begun, { hp: 0 }, 0);
+      const { state, events } = applyAction(s, { type: 'endTurn' }, config, noopRng) as { state: BattleState; events: BattleEvent[] };
+      // Your 2 Poison ticked (and decayed); Smear's new stack went to the only living enemy.
+      expect(events).toContainEqual({ type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'poison' });
+      expect(state.player.statuses.poison).toBe(1);
+      expect(events.filter((e) => e.type === 'petActed')).toEqual([{ type: 'petActed', pet: 'smear', enemy: 1 }]);
+      // The defeated enemy keeps the stack the opening turn gave it, and gets no more.
+      expect(state.enemies[0]!.statuses.poison).toBe(s.enemies[0]!.statuses.poison);
+      expect(state.enemies[1]!.statuses.poison).toBe(s.enemies[1]!.statuses.poison + 1);
+      expect(act(state, { type: 'trigger', attackId: 'purify' }, config).state.player.statuses.poison).toBe(0);
+    });
+  });
+
+  describe('Cinder', () => {
+    it('puts Bounty on an enemy with each Burn stack, area Burn included', () => {
+      const area = { id: 'wildfire', cost: { red: 1 }, effects: [{ type: 'burn', area: true } as const] };
+      const config = testConfig({ pet: cinder, enemies: [calm, calm], attacks: [...testConfig().attacks, area] });
+      const s = withState(start(config), { pool: ['red', 'red', 'red'] });
+      const once = act(s, { type: 'trigger', attackId: 'scorch' }, config);
+      expect(once.state.enemies[0]).toMatchObject({ bounty: 1, statuses: { burn: 1 } });
+      expect(once.events.slice(1)).toEqual([
+        { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'burn', stacks: 1 },
+        { type: 'petActed', pet: 'cinder', enemy: 0 },
+        { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bounty', stacks: 1 },
+      ]);
+      const both = act(once.state, { type: 'trigger', attackId: 'wildfire' }, config).state;
+      expect(both.enemies.map((e) => e.bounty)).toEqual([2, 1]);
+    });
+
+    it("weakens enemies' Burn ticks by 1 per stack, not yours", () => {
+      const config = testConfig({ pet: cinder, enemies: [calm] });
+      const s = patchEnemy(start(config), { statuses: { poison: 0, burn: 3 } });
+      const burning = { ...s, player: { ...s.player, statuses: { poison: 0, burn: 2 } } };
+      const { events } = act(burning, { type: 'endTurn' }, config);
+      expect(events).toContainEqual({ type: 'damaged', target: 'enemy', enemy: 0, amount: 9, blocked: 0, source: 'burn' });
+      expect(events).toContainEqual({ type: 'damaged', target: 'player', amount: 8, blocked: 0, source: 'burn' });
+    });
+
+    it('still lets Curse add to a weakened tick', () => {
+      const config = testConfig({ pet: cinder, enemies: [calm] });
+      const s = patchEnemy(start(config), { cursed: true, statuses: { poison: 0, burn: 1 } });
+      expect(act(s, { type: 'endTurn' }, config).events).toContainEqual({
+        type: 'damaged', target: 'enemy', enemy: 0, amount: 3 + 3, blocked: 0, source: 'burn',
+      });
+    });
+  });
+
+  describe('Gilt', () => {
+    it('pays gold for each kill and each Bounty stack, after the Bounty itself', () => {
+      const config = testConfig({ pet: gilt, enemies: [calm] });
+      const s = patchEnemy(withState(start(config), { pool: ['red'] }), { hp: 5, bounty: 2 });
+      const { events } = act(s, { type: 'trigger', attackId: 'hit' }, config);
+      expect(events.slice(2)).toEqual([
+        { type: 'goldGained', amount: 6, source: 'bounty', enemy: 0 },
+        { type: 'petActed', pet: 'gilt', enemy: 0 },
+        { type: 'goldGained', amount: 2 + 2, source: 'pet', enemy: 0 },
+        { type: 'victory' },
+      ]);
+    });
+
+    it('pays for a kill without Bounty, and for a Poison tick kill', () => {
+      const config = testConfig({ pet: gilt, enemies: [calm, calm] });
+      const s = patchEnemy(patchEnemy(withState(start(config), { pool: ['red'] }), { hp: 5 }, 0), { hp: 2, statuses: { poison: 3, burn: 0 } }, 1);
+      const hit = act(s, { type: 'trigger', attackId: 'hit', target: 0 }, config);
+      expect(hit.events).toContainEqual({ type: 'goldGained', amount: 2, source: 'pet', enemy: 0 });
+      const ticked = act(hit.state, { type: 'endTurn' }, config);
+      expect(ticked.events).toContainEqual({ type: 'goldGained', amount: 2, source: 'pet', enemy: 1 });
+      expect(ticked.state.phase).toBe('victory');
+    });
+
+    it('pays nothing without Gilt but the Bounty', () => {
+      const s = patchEnemy(withState(start(testConfig({ enemies: [calm] })), { pool: ['red'] }), { hp: 5, bounty: 2 });
+      const gold = act(s, { type: 'trigger', attackId: 'hit' }, testConfig({ enemies: [calm] })).events.filter((e) => e.type === 'goldGained');
+      expect(gold).toEqual([{ type: 'goldGained', amount: 6, source: 'bounty', enemy: 0 }]);
+    });
+  });
+
+  describe('Prism Beetle', () => {
+    it("makes 2 drops with the turn's first mix only", () => {
+      const config = testConfig({ pet: beetle, enemies: [calm] });
+      const s = withState(start(config), { pool: ['red', 'blue', 'red', 'blue'] });
+      const first = act(s, { type: 'mix', colors: ['red', 'blue'] }, config);
+      expect(first.state.pool).toEqual(['red', 'blue', 'purple', 'purple']);
+      expect(first.events).toEqual([
+        { type: 'mixed', inputs: ['red', 'blue'], output: 'purple' },
+        { type: 'petActed', pet: 'prism_beetle' },
+        { type: 'petDrops', added: ['purple'], discarded: [] },
+      ]);
+      const second = act(first.state, { type: 'mix', colors: ['red', 'blue'] }, config);
+      expect(second.state.pool).toEqual(['purple', 'purple', 'purple']);
+      expect(second.events).toHaveLength(1);
+    });
+
+    it('counts mixes again from the next roll', () => {
+      const config = testConfig({ pet: beetle, enemies: [calm] });
+      const mixed = act(withState(start(config), { pool: ['red', 'blue'] }), { type: 'mix', colors: ['red', 'blue'] }, config).state;
+      expect(mixed.mixesThisTurn).toBe(1);
+      const next = act(mixed, { type: 'endTurn' }, config).state;
+      expect(next.mixesThisTurn).toBe(0);
+      expect(act(next, { type: 'mix', colors: ['red', 'blue'] }, config).events.map((e) => e.type)).toContain('petDrops');
+    });
+
+    it('loses extra drops that would overflow the pool', () => {
+      const config = testConfig({ pet: testPet('prism_beetle', { firstMixDrops: 3, poolSizeChange: 0 }), maxPoolSize: 4, enemies: [calm] });
+      const s = withState(start(config), { pool: ['red', 'blue', 'green', 'green'] });
+      const { state, events } = act(s, { type: 'mix', colors: ['red', 'blue'] }, config);
+      expect(state.pool).toEqual(['green', 'green', 'purple', 'purple']);
+      expect(events.at(-1)).toEqual({ type: 'petDrops', added: ['purple'], discarded: ['purple'] });
+    });
+
+    it('makes one drop without the pet', () => {
+      const s = withState(start(), { pool: ['red', 'blue'] });
+      expect(act(s, { type: 'mix', colors: ['red', 'blue'] }).state.pool).toEqual(['purple']);
+    });
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import { STATUS_CONFIG } from '../data/balance';
+import { PET_NUMBERS, runPetConfig } from '../data/pets';
 import {
   applyAction,
   canAfford,
@@ -158,6 +159,18 @@ describe('beforeOpeningRoll', () => {
   it('returns the state unchanged when nothing was rolled', () => {
     const after = battle({ pool: ['red'] });
     expect(beforeOpeningRoll(after, []).pool).toEqual(['red']);
+  });
+
+  it("takes back Smear's opening Poison, so the playback ends where the fight starts", () => {
+    const config = { ...defaultBattleConfig(), pet: runPetConfig('smear') };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect(before.player.statuses.poison).toBe(0);
+    expect(before.enemies.every((e) => e.statuses.poison === 0)).toBe(true);
+    const steps = buildTimeline(before, events, state, config.status);
+    const selfPoison = steps.find((s) => s.event?.type === 'statusApplied' && s.event.target === 'player');
+    expect(selfPoison?.player.statuses.poison).toBe(PET_NUMBERS.smear.startingSelfPoison);
+    expect(steps.at(-1)?.enemies.map((e) => e.statuses.poison)).toEqual(state.enemies.map((e) => e.statuses.poison));
   });
 });
 

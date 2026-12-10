@@ -173,6 +173,8 @@ export function formatEvent(
       return null;
     }
     case 'goldGained':
+      // The pet's gold gets its own line with the pets' text (Milestone 17, Stage 6).
+      if (event.source === 'pet') return null;
       return event.source === 'bounty'
         ? t('log.bountyPaid', { name: name(event.enemy), amount: event.amount })
         : t('log.minted', { amount: event.amount });
@@ -201,6 +203,11 @@ export function formatEvent(
       return t('log.stained', { name: name(event.enemy), color: colorName(event.from) });
     case 'stainFizzled':
       return t('log.stainFizzled', { name: name(event.enemy) });
+    // Pet lines come with the pets' text (Milestone 17, Stage 6); their results log as usual.
+    case 'petActed':
+    case 'petDrops':
+    case 'petUpgraded':
+      return null;
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':

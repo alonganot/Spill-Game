@@ -2,6 +2,7 @@ import { applyEffect, settleDefeat, silenceWasted } from './attacks';
 import { createCombatant, gainBlock, isDefeated, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
+import { enemyStatusConfig, petNumbers } from './pets';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import type {
@@ -10,6 +11,7 @@ import type {
   BattleConfig,
   BattleEvent,
   BattleState,
+  Color,
   DieDefinition,
   EnemyIntent,
   EnemyState,
@@ -57,13 +59,24 @@ function settleIntents(state: BattleState, config: BattleConfig): BattleState {
   return { ...state, enemies };
 }
 
-/** Starts a battle and rolls the first turn's dice. */
+/**
+ * Starts a battle and rolls the first turn's dice. With Smear (RULES.md §4, Pets) you start
+ * it Poisoned: that comes first, before the roll.
+ */
 export function createBattle(config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
+  const events: BattleEvent[] = [];
+  let player = createCombatant(config.playerMaxHp, config.playerStartHp);
+  const selfPoison = petNumbers(config.pet, 'smear')?.startingSelfPoison ?? 0;
+  if (selfPoison > 0) {
+    events.push({ type: 'petActed', pet: 'smear' }, { type: 'statusApplied', target: 'player', status: 'poison', stacks: selfPoison });
+    player = { ...player, statuses: { ...player.statuses, poison: player.statuses.poison + selfPoison } };
+  }
   const initial: BattleState = {
     turn: 0,
     phase: 'player',
     pool: [],
-    player: createCombatant(config.playerMaxHp, config.playerStartHp),
+    mixesThisTurn: 0,
+    player,
     enemies: config.enemies.map((enemy) => ({
       ...createCombatant(enemy.maxHp),
       intentIndex: 0,
@@ -75,7 +88,8 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
       bounty: 0,
     })),
   };
-  return startPlayerTurn(initial, config, rng);
+  const started = startPlayerTurn(initial, config, rng);
+  return { state: started.state, events: [...events, ...started.events] };
 }
 
 /** Enemy `index`'s next action, shown to the player as its intent. */
@@ -105,11 +119,16 @@ export function applyAction(
       const [a, b] = action.colors;
       const result = mixColors(state.pool, config.recipes, a, b);
       if (!result.ok) return { ok: false, state, error: result.error };
-      return {
-        ok: true,
-        state: { ...state, pool: result.pool },
-        events: [{ type: 'mixed', inputs: action.colors, output: result.output }],
-      };
+      const events: BattleEvent[] = [{ type: 'mixed', inputs: action.colors, output: result.output }];
+      let pool = result.pool;
+      // Prism Beetle (RULES.md §4, Pets): the turn's first mix makes more drops of its color; any that don't fit are lost.
+      const drops = petNumbers(config.pet, 'prism_beetle')?.firstMixDrops ?? 1;
+      if (state.mixesThisTurn === 0 && drops > 1) {
+        const extra = addToPool(pool, Array<Color>(drops - 1).fill(result.output), config.maxPoolSize);
+        pool = extra.pool;
+        events.push({ type: 'petActed', pet: 'prism_beetle' }, { type: 'petDrops', added: extra.pool.slice(result.pool.length), discarded: extra.discarded });
+      }
+      return { ok: true, state: { ...state, pool, mixesThisTurn: state.mixesThisTurn + 1 }, events };
     }
     case 'trigger':
       return triggerAttack(state, action.attackId, action.target, config);
@@ -137,7 +156,7 @@ function triggerAttack(
   let { player, enemies } = state;
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
   for (const effect of attack.effects) {
-    const result = applyEffect(effect, player, enemies, target, config.status);
+    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null);
     player = result.player;
     enemies = result.enemies;
     events.push(...result.events);
@@ -152,18 +171,19 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   let current = state;
   const over = () => current.phase !== 'player';
 
-  // 1. Status effects: each living enemy in order, then the player.
+  // 1. Status effects: each living enemy in order, then the player. Cinder weakens only enemies' Burn.
+  const enemyStatus = enemyStatusConfig(config.status, config.pet);
   for (let i = 0; i < current.enemies.length; i++) {
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
-    const resolved = resolveStatuses(enemy, 'enemy', config.status, i, bonus);
+    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus);
     events.push(...resolved.events);
     // A Poison or Burn kill pays the enemy's Bounty, before any victory. Poison ticks first,
     // so it is the killer when its own damage reached the enemy's HP.
     const poisonHit = resolved.events.find((e) => e.type === 'damaged' && e.source === 'poison');
     const by = poisonHit?.type === 'damaged' && poisonHit.amount >= enemy.hp ? 'poison' : 'burn';
-    const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by);
+    const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by, config.pet ?? null);
     current = checkOutcome(withEnemy(current, i, ticked), events);
     if (over()) return { ok: true, state: current, events };
   }
@@ -292,7 +312,10 @@ function withEnemy(state: BattleState, index: number, enemy: EnemyState): Battle
   return { ...state, enemies: state.enemies.map((e, i) => (i === index ? enemy : e)) };
 }
 
-/** Player block expires at the start of their turn; then dice are rolled into the pool. */
+/**
+ * Player block expires at the start of their turn; then dice are rolled into the pool.
+ * Then an every-turn pet acts: Smear Poisons a random living enemy (one draw from the fight's RNG).
+ */
 function startPlayerTurn(
   state: BattleState,
   config: BattleConfig,
@@ -302,10 +325,20 @@ function startPlayerTurn(
   const rolled = faces.map((face, i) => config.dice[i]!.faces[face]!);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
-  return {
-    state: { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } },
-    events: [{ type: 'rolled', colors: rolled, faces, discarded }],
-  };
+  const events: BattleEvent[] = [{ type: 'rolled', colors: rolled, faces, discarded }];
+  const next: BattleState = { ...settled, turn: state.turn + 1, pool, mixesThisTurn: 0, player: { ...state.player, block: 0 } };
+  return { state: smearTurn(next, config, rng, events), events };
+}
+
+/** Smear's every-turn Poison on one random living enemy (RULES.md §4, Pets); other pets do nothing here. */
+function smearTurn(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  const stacks = petNumbers(config.pet, 'smear')?.poisonPerTurn ?? 0;
+  const living = state.enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
+  if (stacks <= 0 || living.length === 0) return state;
+  const index = living[Math.min(Math.floor(rng() * living.length), living.length - 1)]!;
+  const enemy = state.enemies[index]!;
+  events.push({ type: 'petActed', pet: 'smear', enemy: index }, { type: 'statusApplied', target: 'enemy', enemy: index, status: 'poison', stacks });
+  return withEnemy(state, index, { ...enemy, statuses: { ...enemy.statuses, poison: enemy.statuses.poison + stacks } });
 }
 
 /** Sets victory once every enemy is down, or defeat if the player is (enemies checked first), and logs it. */

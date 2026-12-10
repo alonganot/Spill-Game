@@ -12,6 +12,7 @@ import {
   silenceResisted,
   silenceWasted,
   type AttackDefinition,
+  enemyStatusConfig,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -394,7 +395,8 @@ export function BattleScreen({
     locked,
     autoCast,
     recipes: config.recipes,
-    status: config.status,
+    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn).
+    status: enemyStatusConfig(config.status, config.pet),
     dropClass,
     chipPointerDown,
     chipClick,
@@ -606,7 +608,7 @@ export function BattleScreen({
                 <div className="card-title">
                   <h2>{label}</h2>
                   {/* A defeated enemy's leftover statuses never tick, so they aren't shown. */}
-                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={config.status} />}
+                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyStatusConfig(config.status, config.pet)} />}
                 </div>
                 {intent && plan && !isOver && (
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
@@ -900,7 +902,7 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
         <dt>{t('battle.victoryGold')}</dt>
         <dd>{coinText(t('gold.plus', { amount: reward.base }))}</dd>
       </div>
-      {reward.leftover > 0 && (
+      {reward.bonus > 0 && (
         <div className="gold-line">
           <dt>{coinText(t('battle.unusedPaint', { count: reward.leftover, per: reward.perColor }))}</dt>
           <dd>{coinText(t('gold.plus', { amount: reward.bonus }))}</dd>

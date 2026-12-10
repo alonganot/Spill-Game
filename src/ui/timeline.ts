@@ -145,14 +145,24 @@ export function buildTimeline(
 }
 
 /**
- * The state just before a fresh battle's opening roll, so the first turn's
- * dice can play back too: same combatants, minus the colors that roll added.
+ * The state just before a fresh battle starts, so its opening events can play back too: same
+ * combatants, minus the colors the opening roll added and the Poison a pet put on anyone
+ * (Smear's, on you as the fight starts and on an enemy after the roll).
  */
 export function beforeOpeningRoll(after: BattleState, events: readonly BattleEvent[]): BattleState {
   const roll = events.find((e) => e.type === 'rolled');
-  if (!roll) return after;
-  const added = roll.colors.length - roll.discarded.length;
-  return { ...after, pool: after.pool.slice(0, Math.max(0, after.pool.length - added)) };
+  const added = roll ? roll.colors.length - roll.discarded.length : 0;
+  let before: BattleState = { ...after, pool: after.pool.slice(0, Math.max(0, after.pool.length - added)) };
+  const unpoison = <C extends Combatant>(c: C, stacks: number): C => ({
+    ...c,
+    statuses: { ...c.statuses, poison: Math.max(0, c.statuses.poison - stacks) },
+  });
+  for (const e of events) {
+    if (e.type !== 'statusApplied' || e.status !== 'poison') continue;
+    if (e.target === 'player') before = { ...before, player: unpoison(before.player, e.stacks) };
+    else before = { ...before, enemies: before.enemies.map((v, i) => (i === e.enemy ? unpoison(v, e.stacks) : v)) };
+  }
+  return before;
 }
 
 /**
