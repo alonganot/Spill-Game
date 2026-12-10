@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Issue #36 (Dirty Paint)** is built and balanced on `issue-36`, waiting for your review (and of its translated strings). **Milestone 16: Achievements** is built on `milestone-16`, waiting for your review (and of its translated strings); creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Milestone 17: Pets** is being built on `milestone-17`: the concept and rules are done (Stage 1); next is Stage 2, data and run state. Issue #36 (Dirty Paint) and Milestone 16 (Achievements) are merged; their translated strings still wait for your review, and creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -312,14 +312,26 @@ Tasks:
   - **Code review** (the whole branch, 3 findings, all fixed): cleaning a Dirty face off a die that was one color besides it (a Stained Golden die) no longer earns Monochrome Obsession; Dirty drops no longer count toward Palette Overflow (both in `achievements.ts`, `RULES.md` §4, with tests); `src/desktop/saves.ts` and its tests name `spill.run.v10`.
 
 ### Milestone 17: Pets
-A new concept, so it starts with rules.
-- [ ] **Rules first** (`RULES.md`): what a pet is, when it acts in the turn order (§3), what it can do (attack, Block, statuses, color help), whether enemies can hit it, how many you bring (one per run?), and whether it levels up within a run.
-- [ ] **Unlocks** from achievements (Milestone 16); choose the pet on the New run screen next to the character and Floor.
-- [ ] **Engine and data** (`src/engine/`, `src/data/pets.ts`), with unit tests; pet beats in the combat playback.
-- [ ] **Sprites** (22×22 like the heroes, `DESIGN.md`), and sounds for their actions.
-- [ ] **Balance:** the simulation runs each character with and without each pet; no pet should be a must-pick.
-- [ ] Save format change (run state holds the pet): a **major** release.
-- Open questions: the first pets and what each one does.
+A new concept, so it starts with rules. The full rules and the roster are in `RULES.md` §4 Pets.
+
+Decided (brainstorm, 2026-12-10):
+- **One pet per run, or none,** picked on the New run screen; kept all run. Seeded runs use the selected pet, like the character.
+- **Pets can't be hurt** (no HP, never targeted) and **don't grow** in a run.
+- **Side-grades:** every pet has a themed cost, so "no pet" stays a real choice.
+- **Four ways a pet works,** mixed across the roster: Passive, Every turn, Fed (a meter filled by its favorite color), and Tap.
+- **7 pets:** Scrape (tap parry), Quill (free upgrade per elite win), Hum (fed by a random secondary color each run; doubles your next spell), Smear (Poison on a random enemy each turn), Cinder (Burn adds Bounty), Gilt (gold per kill), Prism Beetle (first mix makes 2). Names are placeholders until sprites; numbers are tuned in Stage 7.
+- **Unlocks:** an achievement makes a pet available, then it's bought with Essence (500–1,000) in the Vault; Cinder also needs Gold. Pets count toward Completion (92 → 99 items).
+- Pet effects count toward achievements. Scrape's guard comes back if the guarded enemy doesn't act.
+- One PR on `milestone-17`; the run save changes (run state holds the pet and Hum's color): a **major** release.
+
+Stages (each in a fresh session; stop and hand over a prompt after each):
+- [x] **1. Rules** (`RULES.md` §3 turn hooks, §4 Pets, Progression count; this section).
+- [ ] **2. Data and run state:** `src/data/pets.ts` (ids, kinds, numbers, costs, unlock achievement, Essence, paint gate); `RunState.pet` (and Hum's color) set at run start and replayed from the seed; run save bump (`src/ui/runSave.ts`, `src/desktop/saves.ts`, `.github/CLAUDE.md`); meta save `unlockedPets` (`src/ui/metaSave.ts`, `src/engine/meta.ts`). No effects yet. Code review: yes. Balance: none.
+- [ ] **3. Engine, passive and every-turn pets:** Quill, Smear, Cinder, Gilt, Prism Beetle and their costs, with battle events and unit tests. Code review: yes. Balance: ask (one character).
+- [ ] **4. Engine, fed and tap pets:** Hum's meter and doubling; Scrape's arm action, its drop cost and absorb; tests (Silenced or defeated guarded enemy, multi-hit, fight end); the bot (`src/engine/testBot.ts`) uses them. Code review: yes. Balance: ask (quick).
+- [ ] **5. Unlocks and choosing a pet:** Vault pet cards with achievement and paint gating (`src/ui/VaultScreen.tsx`), the New run picker (`src/ui/CharacterSelect.tsx`), Completion +7 and its tooltip line, strings in all five catalogs (`src/i18n/`). Code review: yes. Balance: none.
+- [ ] **6. In combat:** 22×22 pet sprites (`src/data/sprites.ts`, `DESIGN.md`), the pet beside the hero (`src/ui/Fighters.tsx`), Hum's meter and Scrape's arm control, pet beats in the playback (`src/ui/usePlayback.ts`, `timeline.ts`), battle log lines, sounds (`src/audio/`); checked at 1280×768, 375×812, and with the pseudo-locale; `DESIGN.md` updated. Code review: yes. Balance: none.
+- [ ] **7. Balance and wrap-up:** the sim runs each character with and without each pet (`src/engine/balance.sim.test.ts`); tune `src/data/pets.ts` so no pet is a must-pick and none is useless; `docs/steam/store-page.md` kept true; open the PR. Code review: yes (whole branch). Balance: full, asked first.
 
 ### Milestone 18: More Content
 Large, so split it into sub-milestones (18.1, 18.2, …) as each piece is designed. Late in the order so new spells and enemies can account for pets, and so their text and sounds land in systems that already exist.
