@@ -50,6 +50,30 @@ describe('buildTimeline', () => {
     expect(steps[0]!.player.hp).toBe(after.player.hp);
   });
 
+  it("shows Hum's meter filling and emptying, and Scrape's guard arming and ending, beat by beat", () => {
+    const before = battle({ petMeter: 3, petUses: 1, guarding: null });
+    const events: BattleEvent[] = [
+      { type: 'petFed', amount: 1, meter: 4 },
+      { type: 'petActed', pet: 'hum' },
+      { type: 'damaged', target: 'player', amount: 2, blocked: 0, source: 'pet' },
+      { type: 'petActed', pet: 'scrape', enemy: 0 },
+      { type: 'petArmed', enemy: 0, eaten: ['red', 'blue'] },
+      { type: 'petGuarded', enemy: 0 },
+      { type: 'petGuardBack', enemy: 0 },
+    ];
+    const after = battle({ petMeter: 0, petUses: 1, guarding: null });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => s.pet)).toEqual([
+      { meter: 4, uses: 1, guarding: null },
+      { meter: 4, uses: 1, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+      { meter: 0, uses: 0, guarding: 0 },
+      { meter: 0, uses: 0, guarding: null },
+      { meter: 0, uses: 1, guarding: null },
+    ]);
+  });
+
   it('lets block absorb damage before HP drops', () => {
     const before = withVitals(battle(), 'player', 30, 5);
     const events: BattleEvent[] = [

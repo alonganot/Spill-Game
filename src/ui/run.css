@@ -668,6 +668,32 @@ button.face.face-drop.selected {
   color: var(--muted);
 }
 
+/* Quill's free upgrade (Milestone 17): the pet beside the spell it upgraded, above the reward cards. */
+.pet-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+}
+
+.pet-upgrade-sprite {
+  flex: none;
+  line-height: 0;
+}
+
+.pet-upgrade-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pet-upgrade-title {
+  font-weight: 700;
+}
+
 .choice-upgrade .choice-detail {
   margin-top: 2px;
 }

@@ -2,6 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom';
 import { coinText } from './CoinIcon';
 
+/** A line that already ends a sentence (the pet tooltip's effect and drawback) needs no added period. */
+const SENTENCE_END = /[.!?。！？]$/;
+
 /** Gap between the anchor and the bubble, and the bubble and the window edge. */
 const GAP_PX = 8;
 
@@ -82,7 +85,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       {children}
       {/* Always in the page for screen readers; the visible bubble is a copy. */}
       <span id={id} className="sr-only">
-        {lines ? lines.map((line, i) => <span key={i}>{coinText(line)}. </span>) : coinText(content)}
+        {lines ? lines.map((line, i) => <span key={i}>{coinText(line)}{SENTENCE_END.test(line) ? ' ' : '. '}</span>) : coinText(content)}
       </span>
       {open &&
         createPortal(

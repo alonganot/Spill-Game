@@ -12,6 +12,7 @@ import {
   clearRun,
   findRoll,
   loadRun,
+  petUpgradesIn,
   replayRun,
   saveRun,
   saveSetup,
@@ -67,6 +68,11 @@ export interface RunView {
   lastRoll: RolledEvent | null;
   /** The battle as it was before the most recent action, when that action was a battle action. */
   prevBattle: BattleState | null;
+  /**
+   * The spells the pet upgraded for free with the most recent action (Quill, as an elite fight's
+   * win is confirmed), for the Reward screen. Rebuilt by the replay after a reload, so the save needn't keep it.
+   */
+  petUpgrades: string[];
   error: RunError | null;
   /** Increments on every successful action; used to replay feedback animations. */
   actionCount: number;
@@ -102,6 +108,7 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
     events,
     lastRoll: findRoll(events),
     prevBattle: null,
+    petUpgrades: [],
     error: null,
     actionCount: 0,
     actions: [],
@@ -134,6 +141,7 @@ function restoreView(): RunView | null {
     events: [],
     lastRoll: replayed.lastRoll,
     prevBattle: null,
+    petUpgrades: replayed.petUpgrades,
     error: null,
     actionCount: save.actions.length,
     actions: save.actions,
@@ -285,6 +293,8 @@ export function useRun(): RunControls {
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
     playSfx(runActionSfx(action, result.ok));
+    // Quill's free upgrade (from the `continue` after an elite win) chirps as its notice appears.
+    if (result.ok && petUpgradesIn(result.events).length > 0) playSfx('pet');
     if (!result.ok) {
       commit({ ...current, error: result.error });
       return;
@@ -297,6 +307,7 @@ export function useRun(): RunControls {
       lastRoll: result.state.battle ? (findRoll(result.events) ?? current.lastRoll) : null,
       // Only a battle action continues the same fight; anything else starts a new one.
       prevBattle: action.type === 'battle' ? current.run.battle : null,
+      petUpgrades: petUpgradesIn(result.events),
       error: null,
       actionCount: current.actionCount + 1,
       actions: [...current.actions, action],

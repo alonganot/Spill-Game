@@ -20,6 +20,19 @@ export interface Step {
   pool: readonly Color[];
   /** Gold this action has earned so far, up to and including this beat (Gold spells, Bounty payouts). */
   goldGained: number;
+  /** The pet as this beat shows it (RULES.md §4, Pets). */
+  pet: PetVitals;
+}
+
+/** What the pet shows beat by beat: Hum's meter, Scrape's uses left and the enemy it guards. */
+export interface PetVitals {
+  meter: number;
+  uses: number;
+  guarding: number | null;
+}
+
+function petVitals(state: BattleState): PetVitals {
+  return { meter: state.petMeter, uses: state.petUses, guarding: state.guarding };
 }
 
 function vitals(c: Combatant | EnemyState): Vitals {
@@ -43,6 +56,7 @@ export function buildTimeline(
   let enemies = before.enemies.map(vitals);
   let pool: readonly Color[] = before.pool;
   let goldGained = 0;
+  let pet = petVitals(before);
   const steps: Step[] = [];
   /** Applies `change` to the player, or to the enemy the event names. */
   const update = (target: 'player' | 'enemy', index: number | undefined, change: (v: Vitals) => Vitals) => {
@@ -67,6 +81,8 @@ export function buildTimeline(
                 : v.statuses,
         });
         update(event.target, event.enemy, hit);
+        // Hum's sting: it has fired, and its meter starts again.
+        if (source === 'pet') pet = { ...pet, meter: 0 };
         break;
       }
       case 'blockGained':
@@ -122,15 +138,28 @@ export function buildTimeline(
         break;
       case 'mixed':
       case 'triggered':
-      case 'petArmed':
-        // Mixing, attacking, and arming Scrape (it eats drops) change the pool once, at the start of the action.
+        // Mixing and attacking change the pool once, at the start of the action.
         pool = after.pool;
+        break;
+      case 'petArmed':
+        // Arming Scrape eats its drops, and it guards against that enemy.
+        pool = after.pool;
+        pet = { ...pet, uses: Math.max(0, pet.uses - 1), guarding: event.enemy };
+        break;
+      case 'petFed':
+        pet = { ...pet, meter: event.meter };
+        break;
+      case 'petGuarded':
+        pet = { ...pet, guarding: null };
+        break;
+      case 'petGuardBack':
+        pet = { ...pet, uses: pet.uses + 1, guarding: null };
         break;
       case 'victory':
       case 'defeat':
         break;
     }
-    steps.push({ event, player, enemies, pool, goldGained });
+    steps.push({ event, player, enemies, pool, goldGained, pet });
   }
 
   const final: Step = {
@@ -139,6 +168,7 @@ export function buildTimeline(
     enemies: after.enemies.map(vitals),
     pool: after.pool,
     goldGained,
+    pet: petVitals(after),
   };
   if (steps.length === 0) return [final];
   steps[steps.length - 1] = final;

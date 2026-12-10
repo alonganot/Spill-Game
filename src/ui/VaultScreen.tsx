@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
 import { floorUnlocking, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetDef, type PetId } from '../data/pets';
-import { HERO_SPRITES } from '../data/sprites';
+import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DieFaces } from './DieFaces';
@@ -378,6 +378,9 @@ function VaultPetCard({ def, unlocked, gate, affordable, onUnlock }: VaultPetCar
       className={`character-card vault-pet-card${unlocked ? '' : ' locked'}`}
       aria-label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
     >
+      <div className="character-sprite" aria-hidden="true">
+        <PixelSprite sprite={petSprite(def.id)} frame="idle" size={66} label="" />
+      </div>
       <div className="character-info">
         <div className="character-name-row">
           <h5 className="character-name">{name}</h5>

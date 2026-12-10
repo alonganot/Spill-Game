@@ -252,6 +252,23 @@ export const zhHans: Catalog = {
   'log.enemySkipped': '{name}被沉默，跳过了{intent}',
   'log.stained': '{name}把一面{color}色骰面染成了污色',
   'log.stainFizzled': '{name}找不到干净的骰面可以污染',
+  'log.petActs': '{pet}行动了',
+  'log.petActsOn': '{pet}对{name}行动了',
+  'log.petCharged': '{pet}释放了：这个法术效果{multiplier}',
+  'log.petDrops': plural({
+    other: '{pet}额外制造了{count}滴{color}色颜料',
+  }),
+  'log.petDropsSomeLost': plural({
+    other: '{pet}额外制造了{count}滴{color}色颜料（颜料池已满，损失{lost}）',
+  }),
+  'log.petDropsLost': '{pet}想额外制造{color}色颜料，但颜料池已满（损失{lost}）',
+  'log.petFed': '{pet}吃下了{amount}滴{color}色颜料（{meter}/{size}）',
+  'log.petFedFull': '{pet}吃下了{amount}滴{color}色颜料，已充满（{meter}/{size}）',
+  'log.petArmed': '{pet}为你防备{name}（吃掉了{colors}）',
+  'log.petGuarded': '{pet}挡下了{name}的行动',
+  'log.petGuardBack': '{name}没有行动，{pet}可以再次防备',
+  'log.petGold': '{pet}在{name}身上找到了+{amount}{coin}',
+  'log.petSting': '{pet}蛰了你，造成{amount}点伤害',
   'log.enemyIntent': '{name}：{intent}',
   'log.victoryAll': '所有敌人都被击败了！',
   'log.victoryOne': '{name}被击败了！',
@@ -277,6 +294,14 @@ export const zhHans: Catalog = {
   'tip.blockPlayer': '格挡{amount}：抵挡接下来{amount}点攻击伤害。持续到你的下个回合开始。',
   'tip.blockEnemy': '格挡{amount}：抵挡你的法术接下来造成的{amount}点伤害。持续到{name}再次行动。',
   'tip.interestRule': '每持有{step}{coin}+1{coin}，最多+{max}{coin}',
+  'tip.petTitle': '{pet}（{kind}）',
+  'tip.petHum': '它喜爱的颜色是{color}色：已有{meter}/{size}。',
+  'tip.petHumCharged': '已充满！你的下一个法术效果{multiplier}，之后它会蛰你，损失{hp}点生命。',
+  'tip.petScrapeReady': plural({
+    other: '将它布置在你瞄准的敌人身上。会随机吃掉{count}滴颜料。',
+  }),
+  'tip.petScrapeGuarding': '它正在为你防备{name}。',
+  'tip.petScrapeUsed': '本场战斗已使用。',
   'tip.interestMax': '下一场胜利后将获得最高利息+{max}{coin}（{rule}）。',
   'tip.interestNone': '暂无利息：持有{step}{coin}，下一场胜利后可得+1{coin}（{rule}）。',
   'tip.interestSome': '下一场胜利后将获得+{interest}{coin}利息（{rule}）。持有{hold}{coin}可得+{next}{coin}。',
@@ -361,6 +386,15 @@ export const zhHans: Catalog = {
   'battle.standingEntry': '{name}（{hp}生命）',
   'battle.standingOne': '{enemy}仍然站着。',
   'battle.standingMany': '仍然站着的：{enemies}。',
+  'battle.pet': '你的宠物：{pet}',
+  'battle.petArm': '布置{pet}',
+  'battle.petArmLabel': '布置{pet}，为你防备{name}',
+  'battle.petGuarding': '防备中',
+  'battle.petUsed': '已使用',
+  'battle.petGuardedTag': '被防备',
+  'battle.petGuardedLabel': '{pet}正在为你防备{name}',
+  'battle.petMeter': '{pet}：{meter}/{size}（{color}色）',
+  'battle.petMeterCharged': '{pet}已充满',
 
   // ---------- Battle log ----------
   'battleLog.title': '战斗记录',
@@ -418,6 +452,10 @@ export const zhHans: Catalog = {
   'float.bounty': '悬赏+{stacks}',
   'float.immune': '免疫',
   'float.skips': '跳过',
+  'float.petCharged': '充满！',
+  'float.petArmed': '防备',
+  'float.petReady': '就绪',
+  'float.parried': '挡下',
 
   // ---------- Shop ----------
   'shop.title': '商店',
@@ -477,6 +515,7 @@ export const zhHans: Catalog = {
   'reward.paintTube': '免费{color}色颜料',
   'reward.paintTubeDetail': '用它涂你骰子的一面。',
   'reward.title': '战斗胜利！选择一项奖励',
+  'reward.petUpgraded': '{pet}免费升级了一个法术！',
 
   // ---------- Dialogs ----------
   'dialog.cancel': '取消',

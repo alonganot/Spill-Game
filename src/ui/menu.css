@@ -943,6 +943,23 @@
   font-weight: 700;
 }
 
+/* The picked pet's sprite beside its details (66px: 3px per sprite pixel). */
+.pet-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pet-detail-sprite {
+  flex: none;
+  line-height: 0;
+}
+
+.pet-detail-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Floor picker (Milestone 10.7): Floors 1-5 as a row of buttons, then the picked Floor's details. */
 .floor-picker {
   display: flex;

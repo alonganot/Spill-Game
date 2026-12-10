@@ -502,6 +502,95 @@
 }
 
 
+/* Scrape's guard on an enemy (Milestone 17): a steel tag under its intent while it's armed. */
+.guard-tag {
+  align-self: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--frame);
+  color: var(--bg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* The hero and the run's pet stand together (DESIGN.md §5): the pet at the hero's side, feet level. */
+.hero-party {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.pet-tip {
+  display: block;
+  line-height: 0;
+}
+
+.pet-stage {
+  position: relative;
+  flex: none;
+  line-height: 0;
+}
+
+/* Hum charged: a steady glow in its favorite color (no pulse, so reduced motion keeps it). */
+.pet-charged .pet-sprite {
+  filter: drop-shadow(0 0 4px var(--pet-glow, var(--accent))) drop-shadow(0 0 1px var(--pet-glow, var(--accent)));
+}
+
+/* The pet's line on the player card: Hum's meter, or Scrape's Arm button. */
+.pet-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
+
+/* Hum's meter: a recessed strip of drops in its favorite color; empty ones are faded wells. */
+.pet-meter {
+  gap: 2px;
+  min-height: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--frame-dark);
+  background: var(--recess);
+}
+
+.pet-pip {
+  display: inline-flex;
+  line-height: 0;
+  opacity: 0.4;
+  filter: grayscale(1) brightness(0.7);
+}
+
+.pet-pip.filled {
+  opacity: 1;
+  filter: none;
+}
+
+.pet-meter-charged .pet-pip {
+  filter: drop-shadow(0 0 3px var(--pet-glow, var(--accent)));
+}
+
+/* The secondary button's steel look, at its own width (not the full card). */
+.btn.pet-arm-btn {
+  width: auto;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Armed or used: it still answers a press (with the reason), but looks flat. */
+.btn.pet-arm-btn.pet-arm-spent {
+  color: var(--muted);
+  border-style: dashed;
+  box-shadow: none;
+}
+
 /* Battle log: a fixed-height button; the history opens over the screen. */
 .battle-log {
   position: relative;

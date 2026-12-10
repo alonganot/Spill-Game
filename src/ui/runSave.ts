@@ -163,6 +163,13 @@ export interface ReplayedRun {
   run: RunState;
   /** The current fight's latest dice roll, so a restored battle can show the dice as rolled. */
   lastRoll: RolledEvent | null;
+  /** The spells the pet upgraded with the last action (Quill, after an elite win), so a restored Reward still shows them. */
+  petUpgrades: string[];
+}
+
+/** The spells a pet upgraded among `events` (Quill's free upgrades), in order. */
+export function petUpgradesIn(events: readonly BattleEvent[]): string[] {
+  return events.flatMap((e) => (e.type === 'petUpgraded' ? [e.attackId] : []));
 }
 
 /** The roll among `events`, if any. */
@@ -181,13 +188,15 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
     const started = createRun(config, rng);
     let run = started.state;
     let lastRoll = findRoll(started.events);
+    let petUpgrades: string[] = [];
     for (const action of save.actions) {
       const result = applyRunAction(run, action, config, rng);
       if (!result.ok) return null;
       run = result.state;
       lastRoll = run.battle ? (findRoll(result.events) ?? lastRoll) : null;
+      petUpgrades = petUpgradesIn(result.events);
     }
-    return { rng, run, lastRoll };
+    return { rng, run, lastRoll, petUpgrades };
   } catch {
     // A malformed action can throw deep in the engine; treat it like a failed replay.
     return null;

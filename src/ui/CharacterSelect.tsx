@@ -3,7 +3,7 @@ import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from
 import { floorBoss } from '../data/encounters';
 import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
-import { HERO_SPRITES } from '../data/sprites';
+import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
@@ -220,13 +220,18 @@ function PetPicker({
         {picked === null ? (
           <p className="muted small">{t('newRun.noPetDesc')}</p>
         ) : (
-          <>
-            <p className="floor-detail-title">
-              <strong>{petName(picked)}</strong>
-              <span className="pet-kind">{petKindName(PETS[picked].kind)}</span>
-            </p>
-            <PetText id={picked} />
-          </>
+          <div className="pet-detail-row">
+            <span className="pet-detail-sprite bob" aria-hidden="true">
+              <PixelSprite sprite={petSprite(picked)} frame="idle" size={66} label="" />
+            </span>
+            <div className="pet-detail-text">
+              <p className="floor-detail-title">
+                <strong>{petName(picked)}</strong>
+                <span className="pet-kind">{petKindName(PETS[picked].kind)}</span>
+              </p>
+              <PetText id={picked} />
+            </div>
+          </div>
         )}
       </div>
       {locked > 0 && (

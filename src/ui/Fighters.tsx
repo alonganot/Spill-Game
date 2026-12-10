@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
 import { spritePixel, type OverlayKind } from './overlayLayers';
@@ -116,6 +116,41 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
         {(!defeated || fx) && (
           <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
         )}
+      </div>
+      <Floats key={`floats-${beatKey}`} floats={floats} />
+    </div>
+  );
+});
+
+/**
+ * The run's pet beside the hero (RULES.md §4, Pets; DESIGN.md §5): it can't be hurt, so it has no
+ * HP or statuses, only its idle bob and blink, a hop on the beats it acts, and its own floats.
+ * `charged` (Hum, full) makes it glow in `glow`, its favorite color.
+ */
+export const PetStage = forwardRef<
+  HTMLDivElement,
+  {
+    sprite: SpriteSheet<PetFrame>;
+    name: string;
+    fx: StageFx | null;
+    floats: readonly FloatText[];
+    beatKey: string;
+    size: number;
+    charged: boolean;
+    glow?: string;
+  }
+>(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow }, ref) {
+  const blinking = useBlink();
+  return (
+    <div
+      className={`pet-stage${charged ? ' pet-charged' : ''}`}
+      ref={ref}
+      style={glow ? ({ '--pet-glow': glow } as CSSProperties) : undefined}
+    >
+      <div className="bob">
+        <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter pet-sprite${fx ? ` fx-${fx}` : ''}`}>
+          <PixelSprite sprite={sprite} frame={blinking ? 'blink' : 'idle'} size={size} label={name} />
+        </div>
       </div>
       <Floats key={`floats-${beatKey}`} floats={floats} />
     </div>

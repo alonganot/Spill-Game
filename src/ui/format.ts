@@ -14,7 +14,7 @@ import {
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
 import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
-import { colorName, enemyName, spellName } from './names';
+import { colorName, enemyName, petName, spellName } from './names';
 
 /**
  * A spell's effects as they are shown: repeated Burn effects (each adds one stack) merge into
@@ -122,6 +122,8 @@ export function formatEvent(
   labels: readonly string[] = enemyLabels(config),
 ): string | null {
   const name = (index: number | undefined) => labels[index ?? 0] ?? t('log.enemyFallback');
+  // Pet events only come from the run's pet.
+  const pet = config.pet ? petName(config.pet.id) : '';
   switch (event.type) {
     case 'rolled': {
       const colors = joinList(event.colors.map(colorName));
@@ -139,8 +141,7 @@ export function formatEvent(
     }
     case 'damaged': {
       const enemy = event.target === 'enemy';
-      // Hum's sting gets its line with the pets' text (Milestone 17, Stage 6).
-      if (event.source === 'pet') return null;
+      if (event.source === 'pet') return t('log.petSting', { pet, amount: event.amount });
       if (event.source !== 'attack') {
         const poison = event.source === 'poison';
         return enemy
@@ -175,8 +176,7 @@ export function formatEvent(
       return null;
     }
     case 'goldGained':
-      // The pet's gold gets its own line with the pets' text (Milestone 17, Stage 6).
-      if (event.source === 'pet') return null;
+      if (event.source === 'pet') return t('log.petGold', { pet, amount: event.amount, name: name(event.enemy) });
       return event.source === 'bounty'
         ? t('log.bountyPaid', { name: name(event.enemy), amount: event.amount })
         : t('log.minted', { amount: event.amount });
@@ -205,19 +205,59 @@ export function formatEvent(
       return t('log.stained', { name: name(event.enemy), color: colorName(event.from) });
     case 'stainFizzled':
       return t('log.stainFizzled', { name: name(event.enemy) });
-    // Pet lines come with the pets' text (Milestone 17, Stage 6); their results log as usual.
     case 'petActed':
-    case 'petDrops':
-    case 'petUpgraded':
-    case 'petFed':
+      return petActedLine(event, config, pet, name);
+    case 'petDrops': {
+      const color = colorName(event.added[0] ?? event.discarded[0] ?? 'dirty');
+      const params = { pet, color, count: event.added.length, lost: event.discarded.length };
+      if (event.added.length === 0) return t('log.petDropsLost', params);
+      return t(event.discarded.length > 0 ? 'log.petDropsSomeLost' : 'log.petDrops', params);
+    }
+    case 'petFed': {
+      const size = config.pet?.id === 'hum' ? config.pet.numbers.meterSize : event.meter;
+      const color = config.petColor ? colorName(config.petColor) : '';
+      const params = { pet, amount: event.amount, color, meter: event.meter, size };
+      return t(event.meter >= size ? 'log.petFedFull' : 'log.petFed', params);
+    }
     case 'petArmed':
+      return t('log.petArmed', { pet, name: name(event.enemy), colors: joinList(event.eaten.map(colorName)) });
     case 'petGuarded':
+      return t('log.petGuarded', { pet, name: name(event.enemy) });
     case 'petGuardBack':
+      return t('log.petGuardBack', { pet, name: name(event.enemy) });
+    // Quill's upgrade comes after the fight, on the Reward screen.
+    case 'petUpgraded':
       return null;
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':
       return t('log.defeat');
+  }
+}
+
+/**
+ * The line for a pet acting, or null when the beat after it already names the pet (Scrape's arming
+ * and parry, Prism Beetle's drops, Gilt's gold; Quill acts outside the fight).
+ */
+function petActedLine(
+  event: Extract<BattleEvent, { type: 'petActed' }>,
+  config: BattleConfig,
+  pet: string,
+  name: (index: number | undefined) => string,
+): string | null {
+  switch (event.pet) {
+    case 'hum':
+      return config.pet?.id === 'hum'
+        ? t('log.petCharged', { pet, multiplier: `×${formatNumber(config.pet.numbers.spellMultiplier)}` })
+        : t('log.petActs', { pet });
+    case 'smear':
+    case 'cinder':
+      return event.enemy === undefined ? t('log.petActs', { pet }) : t('log.petActsOn', { pet, name: name(event.enemy) });
+    case 'scrape':
+    case 'prism_beetle':
+    case 'gilt':
+    case 'quill':
+      return null;
   }
 }
 

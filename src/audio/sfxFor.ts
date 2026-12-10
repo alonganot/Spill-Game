@@ -63,14 +63,18 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'stain';
     case 'stainFizzled':
       return 'resisted';
-    // Pet beats get their sounds with the pets' look (Milestone 17, Stage 6).
+    // Pets (DESIGN.md §11): the pet chirps as it acts; its results make their own sounds after it.
     case 'petActed':
-    case 'petDrops':
-    case 'petUpgraded':
-    case 'petFed':
-    case 'petArmed':
-    case 'petGuarded':
     case 'petGuardBack':
+      return 'pet';
+    case 'petGuarded':
+      return 'parry';
+    case 'petFed':
+      return 'feed';
+    // The chirp before them already says the pet acted; Quill's upgrade plays outside the fight.
+    case 'petDrops':
+    case 'petArmed':
+    case 'petUpgraded':
       return null;
     case 'victory':
       return 'victory';

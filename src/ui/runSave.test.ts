@@ -19,6 +19,7 @@ import {
   loadRun,
   OLD_SAVE_KEYS,
   parseSave,
+  petUpgradesIn,
   replayRun,
   SAVE_KEY,
   saveRun,
@@ -187,6 +188,35 @@ describe('replayRun', () => {
     const replayed = replayRun(save, setupConfig(saveSetup(save)));
     expect(replayed?.run).toEqual(run);
     expect(replayed?.run.stages).toEqual(createRun(cfg, createSeededRng(21)).state.stages);
+  });
+
+  it("keeps Quill's free upgrade from the last action, so a restored Reward still shows it", () => {
+    const setup: RunSetup = { ...SETUP, pet: 'quill' };
+    const cfg = setupConfig(setup);
+    // Plays seeds with the bot until one wins an elite fight (fight 3) and reaches its Reward.
+    for (let seed = 1; seed <= 30; seed++) {
+      const rng = createSeededRng(seed);
+      let run = createRun(cfg, rng).state;
+      const actions: RunAction[] = [];
+      while (run.phase !== 'victory' && run.phase !== 'defeat' && actions.length < 400) {
+        const action = botAction(run, cfg);
+        const result = applyRunAction(run, action, cfg, rng);
+        if (!result.ok) throw new Error(result.error);
+        run = result.state;
+        actions.push(action);
+        if (run.phase !== 'reward' || run.stages[run.stageIndex]?.kind !== 'elite') continue;
+        const upgraded = petUpgradesIn(result.events);
+        expect(upgraded).toHaveLength(1);
+        const replayed = replayRun({ version: 11, ...setup, seed, seeded: false, actions }, cfg);
+        expect(replayed?.petUpgrades).toEqual(upgraded);
+        expect(replayed?.run.upgradedSpells).toContain(upgraded[0]);
+        // Picking the reward moves on: the notice is gone.
+        const picked = applyRunAction(run, { type: 'chooseReward', index: 0 }, cfg, rng);
+        expect(petUpgradesIn(picked.ok ? picked.events : [])).toEqual([]);
+        return;
+      }
+    }
+    throw new Error('no seed reached an elite Reward');
   });
 
   it('returns null when a saved action no longer applies', () => {
