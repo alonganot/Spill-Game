@@ -920,6 +920,36 @@
   color: var(--muted);
 }
 
+/* New run's two steps share one spot: both panels (and both footer buttons) sit in the same grid
+   cell, the inactive one hidden but still taking its room, so the screen never changes height. */
+.step-stack {
+  display: grid;
+}
+
+.step-stack > .step-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.step-stack > div.step-layer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.step-stack > .step-hidden {
+  visibility: hidden;
+}
+
+/* Each step's panel fills the shared spot, so its frame doesn't move either; the pet's content sits centered. */
+.step-stack > .step-layer > .hero-carousel {
+  flex: 1 0 auto;
+}
+
+.step-stack > .step-layer > .pet-carousel {
+  justify-content: center;
+}
+
 /* New run, pet step: the chosen hero in the middle with the pet flying at his back (behind him, up
    and to the left, since heroes face right). The party reserves the pet's overhang on its left. */
 .picker-party {

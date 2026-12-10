@@ -33,23 +33,27 @@ interface CharacterSelectProps {
   onBack: () => void;
 }
 
-/**
- * Before a new run (RULES.md §4), in two steps. First the Floor picker and a carousel of the
- * unlocked characters with the selected one big in the middle. Then, once a pet is unlocked,
- * the pet step: the chosen hero in the middle with the pet flying at his back, ◀ ▶ to switch
- * pets (No pet first), and its details. Characters and pets are unlocked in the Vault, not here.
- */
 /** The New run screen's steps: the Floor and character, then the pet. */
 export type NewRunStep = 'character' | 'pet';
 
+/**
+ * Before a new run (RULES.md §4), in two steps under the same Floor picker. First a carousel of
+ * the unlocked characters with the selected one big in the middle; then, once a pet is unlocked,
+ * the pet step in its place: the chosen hero in the middle with the pet flying at his back, ◀ ▶
+ * to switch pets (No pet first), and its details. Both steps' panels share one spot (stacked,
+ * the inactive one hidden), so the screen keeps its height when the step changes.
+ * Characters and pets are unlocked in the Vault, not here.
+ */
 export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, step, onStep, onStart, onOpenVault, onBack }: CharacterSelectProps) {
   const startRef = useRef<HTMLButtonElement>(null);
   const selected = CHARACTERS[meta.selected];
   const owned = CHARACTER_ORDER.filter((id) => isUnlocked(meta, id));
   const locked = CHARACTER_ORDER.length - owned.length;
   const ownedPets = PET_ORDER.filter((id) => isPetUnlocked(meta, id));
+  const lockedPets = PET_ORDER.length - ownedPets.length;
   // With no pet unlocked there's nothing to pick, so the character step starts the run itself.
-  const petStep = step === 'pet' && ownedPets.length > 0;
+  const hasPetStep = ownedPets.length > 0;
+  const petStep = step === 'pet' && hasPetStep;
 
   // Keyboard users land on the step's main button (Choose a pet, or Start run).
   useEffect(() => {
@@ -77,40 +81,30 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, st
           character: characterName(selected.id),
           pet: petName(meta.selectedPet),
         });
-
-  if (petStep) {
-    return (
-      <main className="screen character-select" aria-labelledby="character-select-title">
-        <header className="character-head">
-          <button type="button" className="icon-btn" aria-label={t('newRun.backToCharacter')} onClick={() => onStep('character')}>
-            ←
-          </button>
-          <h2 id="character-select-title">{t('newRun.petTitle')}</h2>
-          <span className="essence-balance" aria-label={t('ui.essence', { amount: meta.essence })}>
-            {formatEssence(meta.essence)}
-          </span>
-        </header>
-
-        <PetCarousel hero={selected.id} owned={ownedPets} picked={meta.selectedPet} onSelectPet={onSelectPet} />
-
-        {ownedPets.length < PET_ORDER.length && <MorePets count={PET_ORDER.length - ownedPets.length} onOpenVault={onOpenVault} />}
-
-        <footer className="character-footer">
-          <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
-            {startLabel}
-          </button>
-        </footer>
-      </main>
-    );
-  }
+  /** One step's part of a shared spot: shown, or hidden but still taking its room (and out of reach). */
+  const layer = (active: boolean, extra = '') => ({
+    className: `${extra}step-layer${active ? '' : ' step-hidden'}`,
+    inert: !active,
+    'aria-hidden': !active || undefined,
+  });
+  const vaultLink = (
+    <button type="button" className="link-btn" onClick={onOpenVault}>
+      {t('newRun.vault')}
+    </button>
+  );
 
   return (
     <main className="screen character-select" aria-labelledby="character-select-title">
       <header className="character-head">
-        <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={petStep ? t('newRun.backToCharacter') : t('ui.back')}
+          onClick={petStep ? () => onStep('character') : onBack}
+        >
           ←
         </button>
-        <h2 id="character-select-title">{t('newRun.title')}</h2>
+        <h2 id="character-select-title">{petStep ? t('newRun.petTitle') : t('newRun.title')}</h2>
         <span className="essence-balance" aria-label={t('ui.essence', { amount: meta.essence })}>
           {formatEssence(meta.essence)}
         </span>
@@ -118,36 +112,44 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, st
 
       <FloorPicker meta={meta} onSelectFloor={onSelectFloor} />
 
-      <HeroCarousel owned={owned} selected={meta.selected} clears={meta.characterFloorClears} onSelect={onSelect} />
+      <div className="step-stack">
+        <div {...layer(!petStep)}>
+          <HeroCarousel owned={owned} selected={meta.selected} clears={meta.characterFloorClears} onSelect={onSelect} />
+        </div>
+        {hasPetStep && (
+          <div {...layer(petStep)}>
+            <PetCarousel hero={selected.id} owned={ownedPets} picked={meta.selectedPet} onSelectPet={onSelectPet} />
+          </div>
+        )}
+      </div>
 
-      {locked > 0 && (
-        <p className="carousel-vault muted small">
-          {tRich(
-            'newRun.moreToUnlock',
-            {
-              vault: (
-                <button type="button" className="link-btn" onClick={onOpenVault}>
-                  {t('newRun.vault')}
-                </button>
-              ),
-            },
-            { count: locked },
-          )}
-        </p>
+      {/* What's left to unlock: its own shared spot under the panels, so they stay the same height. */}
+      {(locked > 0 || lockedPets > 0) && (
+        <div className="step-stack">
+          <div {...layer(!petStep)}>
+            {locked > 0 && <p className="carousel-vault muted small">{tRich('newRun.moreToUnlock', { vault: vaultLink }, { count: locked })}</p>}
+            {!hasPetStep && <MorePets count={lockedPets} onOpenVault={onOpenVault} />}
+          </div>
+          {hasPetStep && <div {...layer(petStep)}>{lockedPets > 0 && <MorePets count={lockedPets} onOpenVault={onOpenVault} />}</div>}
+        </div>
       )}
 
-      {ownedPets.length === 0 && <MorePets count={PET_ORDER.length} onOpenVault={onOpenVault} />}
-
       <footer className="character-footer">
-        {ownedPets.length > 0 ? (
-          <button type="button" ref={startRef} className="btn btn-primary" onClick={() => onStep('pet')}>
-            {t('newRun.toPet')}
-          </button>
-        ) : (
-          <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
+        <div className="step-stack">
+          {hasPetStep && (
+            <button type="button" ref={petStep ? undefined : startRef} {...layer(!petStep, 'btn btn-primary ')} onClick={() => onStep('pet')}>
+              {t('newRun.toPet')}
+            </button>
+          )}
+          <button
+            type="button"
+            ref={petStep || !hasPetStep ? startRef : undefined}
+            {...layer(petStep || !hasPetStep, 'btn btn-primary ')}
+            onClick={onStart}
+          >
             {startLabel}
           </button>
-        )}
+        </div>
       </footer>
     </main>
   );
