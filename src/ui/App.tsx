@@ -4,12 +4,22 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
-import type { PetId } from '../data/pets';
 import { CharacterSelect } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
-import { completeTutorial, earnedAchievements, progressionSummary, selectCharacter, selectFloor, unlockCharacter, unlockDie, unlockedColors } from './metaSave';
+import {
+  completeTutorial,
+  earnedAchievements,
+  progressionSummary,
+  selectCharacter,
+  selectFloor,
+  selectPet,
+  unlockCharacter,
+  unlockDie,
+  unlockedColors,
+  unlockPet,
+} from './metaSave';
 import { RunScreen } from './RunScreen';
 import { useScreenFlow } from './screenFlow';
 import { useAudio } from './useAudio';
@@ -67,8 +77,8 @@ export function App() {
   // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
   const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
   const finishTutorial = () => changeMeta(completeTutorial);
-  // No pet until the New run screen can pick one (Milestone 17, Stage 5); seeded runs use it too.
-  const selectedPet: PetId | null = null;
+  // The pet picked on the New run screen (or none); seeded runs use it too, like the character.
+  const selectedPet = meta.selectedPet;
   /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
   const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
     if (intent.kind === 'seeded') newRun(seededSetup(meta.selected, selectedPet), intent.seed);
@@ -86,7 +96,7 @@ export function App() {
     else if (carryOn) goNewRun(intent, true);
     else flow.reset(['menu']);
   };
-  // A new run: the selected character and Floor, with the paints and vault dice unlocked so far.
+  // A new run: the selected character, Floor, and pet, with the paints and vault dice unlocked so far.
   const nextSetup: RunSetup = {
     characterId: meta.selected,
     floor: meta.selectedFloor,
@@ -133,6 +143,7 @@ export function App() {
           meta={meta}
           onSelect={(id) => changeMeta((m) => selectCharacter(m, id))}
           onSelectFloor={(floor) => changeMeta((m) => selectFloor(m, floor))}
+          onSelectPet={(id) => changeMeta((m) => selectPet(m, id))}
           onStart={() => newRun(nextSetup)}
           onOpenVault={() => flow.push('vault')}
           onBack={flow.back}
@@ -148,6 +159,10 @@ export function App() {
           onUnlockDie={(id) => {
             if (unlockDie(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockDie(m, id) ?? m);
+          }}
+          onUnlockPet={(id) => {
+            if (unlockPet(meta, id)) playSfx('unlock');
+            changeMeta((m) => unlockPet(m, id) ?? m);
           }}
           onBack={flow.back}
         />

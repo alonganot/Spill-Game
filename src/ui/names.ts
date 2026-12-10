@@ -6,6 +6,7 @@ import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP } from '../data/balance';
 import { CHARACTERS } from '../data/characters';
+import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
 
 // Display names for what the engine and data know only by id. The catalog test checks that every
 // id in `src/data/` has its key; a test fixture's made-up id shows as the id itself.
@@ -97,4 +98,47 @@ function achievementParams(id: AchievementId): Record<string, string | number> {
 /** What an achievement asks. Penny Pincher's holds `{coin}`: show it through `coinText`. */
 export function achievementDescription(id: AchievementId): string {
   return tId(`achievement.${id}.description`, achievementParams(id));
+}
+
+export function petName(id: PetId): string {
+  return tId(`pet.${id}.name`);
+}
+
+/** How a pet works (Passive, Every turn, Fed, Tap). */
+export function petKindName(kind: PetKind): string {
+  return tId(`petKind.${kind}`);
+}
+
+/** The numbers a pet's effect and drawback name, from the data (so a balance change shows the right one). */
+function petParams(id: PetId): { effect: Record<string, string | number>; cost: Record<string, string | number> } {
+  const n = PET_NUMBERS;
+  switch (id) {
+    case 'scrape':
+      return { effect: { count: n.scrape.usesPerFight }, cost: { count: n.scrape.dropsEaten } };
+    case 'quill':
+      return { effect: { count: n.quill.upgradesPerEliteWin }, cost: {} };
+    case 'hum':
+      return {
+        effect: { meter: n.hum.meterSize, multiplier: `×${formatNumber(n.hum.spellMultiplier)}` },
+        cost: { hp: n.hum.stingHp },
+      };
+    case 'smear':
+      return { effect: { count: n.smear.poisonPerTurn }, cost: { count: n.smear.startingSelfPoison } };
+    case 'cinder':
+      return { effect: { count: n.cinder.bountyPerBurn }, cost: { count: n.cinder.burnTickReduction } };
+    case 'gilt':
+      return { effect: { kill: n.gilt.goldPerKill, bounty: n.gilt.goldPerBounty }, cost: {} };
+    case 'prism_beetle':
+      return { effect: { count: n.prism_beetle.firstMixDrops }, cost: { count: -n.prism_beetle.poolSizeChange } };
+  }
+}
+
+/** What a pet does. Gilt's holds `{coin}`: show it through `coinText`. */
+export function petDescription(id: PetId): string {
+  return tId(`pet.${id}.description`, petParams(id).effect);
+}
+
+/** A pet's drawback. */
+export function petCost(id: PetId): string {
+  return tId(`pet.${id}.cost`, petParams(id).cost);
 }

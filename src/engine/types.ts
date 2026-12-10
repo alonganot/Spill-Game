@@ -385,6 +385,7 @@ export interface ProgressionSummary {
     dice: ProgressCount;
     medals: ProgressCount;
     achievements: ProgressCount;
+    pets: ProgressCount;
   };
 }
 

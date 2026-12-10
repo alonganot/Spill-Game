@@ -26,6 +26,8 @@ const ERRORS_WITH_TEXT: readonly RunError[] = [
   'sold_out',
   'invalid_target',
   'silence_immune',
+  'pet_unavailable',
+  'not_guardable',
 ];
 const ERROR_TOAST_MS = 2500;
 

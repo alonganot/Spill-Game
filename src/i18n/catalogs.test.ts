@@ -6,6 +6,7 @@ import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS } from '../data/colors';
 import { DICE } from '../data/dice';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER } from '../data/floors';
+import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
 import { en } from './catalogs/en';
@@ -54,6 +55,10 @@ describe('the English catalog', () => {
       ...FLOOR_ORDER.flatMap((id) => [`floor.${id}.description`, `medal.${id}`]),
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
       ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),
+      ...PET_ORDER.flatMap((id) => [`pet.${id}.name`, `pet.${id}.description`, `pet.${id}.cost`, `petKind.${PETS[id].kind}`]),
+      // Every battle error the pets add has its own message.
+      'error.pet_unavailable',
+      'error.not_guardable',
     ];
     const missing = keys.filter((key) => !(key in english));
     expect(missing).toEqual([]);

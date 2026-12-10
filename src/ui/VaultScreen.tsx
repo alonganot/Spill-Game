@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
-import type { FloorId } from '../data/floors';
+import { floorUnlocking, type FloorId } from '../data/floors';
+import { PET_ORDER, PETS, type PetDef, type PetId } from '../data/pets';
 import { HERO_SPRITES } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -8,8 +9,19 @@ import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
 import { dieTip, formatEssence } from './format';
-import { characterDescription, characterName, dieName } from './names';
-import { canBuyCharacter, canBuyDie, isDieUnlocked, isUnlocked, type MetaSave } from './metaSave';
+import { achievementName, characterDescription, characterName, colorName, dieName, petKindName, petName } from './names';
+import {
+  canBuyCharacter,
+  canBuyDie,
+  canBuyPet,
+  earnedAchievements,
+  isColorUnlocked,
+  isDieUnlocked,
+  isPetUnlocked,
+  isUnlocked,
+  type MetaSave,
+} from './metaSave';
+import { PetText } from './PetText';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 import { useDesktop } from './useMediaQuery';
@@ -21,6 +33,8 @@ interface VaultScreenProps {
   onUnlockCharacter: (id: CharacterId) => void;
   /** Spends the die's cost; it joins the shop's dice in later runs. */
   onUnlockDie: (id: VaultDieId) => void;
+  /** Spends the pet's cost; it can then be picked on the New run screen. */
+  onUnlockPet: (id: PetId) => void;
   onBack: () => void;
 }
 
@@ -32,7 +46,7 @@ function tierTitle(tier: CharacterTier): string {
 
 /** Something waiting for the unlock confirm: what it is, its name and cost, and what confirming does. */
 interface Pending {
-  kind: 'character' | 'die';
+  kind: 'character' | 'die' | 'pet';
   name: string;
   cost: number;
   unlock: () => void;
@@ -40,10 +54,10 @@ interface Pending {
 
 /**
  * Every Essence unlock in one place (RULES.md §4, Characters and Vault): the
- * characters, then the vault dice. Unlocking only; the character for a run is
- * picked on the New run screen.
+ * characters, the vault dice, then the pets (RULES.md §4, Pets). Unlocking only; the
+ * character and pet for a run are picked on the New run screen.
  */
-export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: VaultScreenProps) {
+export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet, onBack }: VaultScreenProps) {
   const [pending, setPending] = useState<Pending | null>(null);
 
   return (
@@ -124,10 +138,35 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
         />
       </section>
 
+      <section className="vault-section" aria-labelledby="vault-pets">
+        <h3 id="vault-pets" className="vault-title">
+          {t('vault.pets')}
+        </h3>
+        <p className="muted small vault-note">{t('vault.petsNote')}</p>
+        <VaultRow
+          label={t('vault.pets')}
+          className="vault-pets"
+          items={PET_ORDER.map((id) => ({
+            key: id,
+            node: (
+              <VaultPetCard
+                def={PETS[id]}
+                unlocked={isPetUnlocked(meta, id)}
+                gate={petGate(meta, id)}
+                affordable={meta.essence >= PETS[id].unlockCost}
+                onUnlock={() =>
+                  setPending({ kind: 'pet', name: petName(id), cost: PETS[id].unlockCost, unlock: () => onUnlockPet(id) })
+                }
+              />
+            ),
+          }))}
+        />
+      </section>
+
       {pending && (
         <ConfirmDialog
-          title={t(pending.kind === 'die' ? 'vault.unlockDie' : 'vault.unlockCharacter', { name: pending.name })}
-          body={t(pending.kind === 'die' ? 'vault.unlockDieBody' : 'vault.unlockBody', {
+          title={t(CONFIRM_TITLE[pending.kind], { name: pending.name })}
+          body={t(CONFIRM_BODY[pending.kind], {
             essence: formatEssence(meta.essence - pending.cost),
           })}
           confirmLabel={t('vault.unlockButton', { essence: formatEssence(pending.cost) })}
@@ -140,6 +179,26 @@ export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onBack }: Va
       )}
     </main>
   );
+}
+
+const CONFIRM_TITLE = { character: 'vault.unlockCharacter', die: 'vault.unlockDie', pet: 'vault.unlockPet' } as const;
+const CONFIRM_BODY = { character: 'vault.unlockBody', die: 'vault.unlockDieBody', pet: 'vault.unlockPetBody' } as const;
+
+/**
+ * Why a pet can't be bought yet (RULES.md §4, Pets), or undefined once it can: its achievement
+ * first, then the paint it needs (Cinder: Gold).
+ */
+function petGate(meta: MetaSave, id: PetId): string | undefined {
+  // Whether it's gated comes from the same rule the unlock uses; this only picks the reason.
+  if (canBuyPet(meta, id)) return undefined;
+  const { unlockAchievement, requiredColor } = PETS[id];
+  if (!earnedAchievements(meta).includes(unlockAchievement)) {
+    return t('vault.needsAchievement', { achievement: achievementName(unlockAchievement) });
+  }
+  if (requiredColor !== undefined && !isColorUnlocked(meta, requiredColor)) {
+    return t('vault.needsPaint', { color: colorName(requiredColor), floor: floorUnlocking(requiredColor) });
+  }
+  return t('vault.cardLocked', { name: petName(id) });
 }
 
 /** Cards shown at once in a Vault row: three on desktop, one on phones. */
@@ -190,17 +249,17 @@ function UnlockAction(props: {
   unlocked: boolean;
   cost: number;
   affordable: boolean;
-  /** Undefined when it isn't gated (or the gate is passed). */
-  gateFloor?: number;
+  /** Why it can't be bought yet; undefined when it isn't gated (or the gate is passed). */
+  gate?: string;
   onUnlock: () => void;
 }) {
-  const { unlocked, cost, affordable, gateFloor, onUnlock } = props;
+  const { unlocked, cost, affordable, gate, onUnlock } = props;
   if (unlocked) return <span className="character-selected-tag">{t('vault.unlocked')}</span>;
   return (
-    <button type="button" className="btn btn-buy" disabled={!affordable || gateFloor !== undefined} onClick={onUnlock}>
+    <button type="button" className="btn btn-buy" disabled={!affordable || gate !== undefined} onClick={onUnlock}>
       {t('vault.unlockButton', { essence: formatEssence(cost) })}
-      {gateFloor !== undefined ? (
-        <span className="buy-reason">{t('vault.unlocksAfter', { floor: gateFloor })}</span>
+      {gate !== undefined ? (
+        <span className="buy-reason">{gate}</span>
       ) : (
         !affordable && <span className="buy-reason">{t('vault.notEnoughEssence')}</span>
       )}
@@ -250,7 +309,7 @@ function CharacterCard({ character, unlocked, clearedFloors, buyable, affordable
             unlocked={unlocked}
             cost={character.unlockCost}
             affordable={affordable}
-            gateFloor={buyable ? undefined : characterFloor(character)}
+            gate={buyable ? undefined : t('vault.unlocksAfter', { floor: characterFloor(character) })}
             onUnlock={onUnlock}
           />
         </div>
@@ -293,9 +352,40 @@ function VaultDieCard({ def, unlocked, buyable, affordable, onUnlock }: VaultDie
             unlocked={unlocked}
             cost={def.unlockCost}
             affordable={affordable}
-            gateFloor={buyable ? undefined : vaultDieFloor(die.id)}
+            gate={buyable ? undefined : t('vault.unlocksAfter', { floor: vaultDieFloor(die.id) })}
             onUnlock={onUnlock}
           />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+interface VaultPetCardProps {
+  def: PetDef;
+  unlocked: boolean;
+  /** Why it can't be bought yet (its achievement, or its paint); undefined once it can. */
+  gate: string | undefined;
+  affordable: boolean;
+  onUnlock: () => void;
+}
+
+/** A pet in the Vault: its name, how it works, its effect and drawback, and the unlock (RULES.md §4, Pets). */
+function VaultPetCard({ def, unlocked, gate, affordable, onUnlock }: VaultPetCardProps) {
+  const name = petName(def.id);
+  return (
+    <article
+      className={`character-card vault-pet-card${unlocked ? '' : ' locked'}`}
+      aria-label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
+    >
+      <div className="character-info">
+        <div className="character-name-row">
+          <h5 className="character-name">{name}</h5>
+          <span className="pet-kind">{petKindName(def.kind)}</span>
+        </div>
+        <PetText id={def.id} />
+        <div className="character-action">
+          <UnlockAction unlocked={unlocked} cost={def.unlockCost} affordable={affordable} gate={gate} onUnlock={onUnlock} />
         </div>
       </div>
     </article>

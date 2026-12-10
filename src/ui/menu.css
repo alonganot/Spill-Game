@@ -561,7 +561,8 @@
 .character-card.locked .character-sprite,
 .character-card.locked .character-desc,
 .character-card.locked .character-dice,
-.character-card.locked .floor-medals {
+.character-card.locked .floor-medals,
+.character-card.locked .pet-text {
   opacity: 0.5;
 }
 
@@ -890,6 +891,56 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+/* Pets (Milestone 17): the Vault's pet cards and the New run pet picker. */
+.vault-pet-card .character-info {
+  gap: 8px;
+}
+
+.pet-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pet-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.pet-text p {
+  margin: 0;
+}
+
+.pet-drawback {
+  color: var(--muted);
+}
+
+.pet-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-picker .carousel-vault {
+  margin: 0;
+}
+
+.pet-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.floor-btn.pet-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-weight: 700;
 }
 
 /* Floor picker (Milestone 10.7): Floors 1-5 as a row of buttons, then the picked Floor's details. */

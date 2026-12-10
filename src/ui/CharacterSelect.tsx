@@ -2,14 +2,16 @@ import { useEffect, useRef } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
 import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
+import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { HERO_SPRITES } from '../data/sprites';
 import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
 import { formatEssence, formatMultiplier } from './format';
-import { characterDescription, characterName, colorName, dieName, enemyName, floorDescription, floorName } from './names';
+import { characterDescription, characterName, colorName, dieName, enemyName, floorDescription, floorName, petKindName, petName } from './names';
 import { tRich } from './rich';
-import { isFloorUnlocked, isUnlocked, type MetaSave } from './metaSave';
+import { isFloorUnlocked, isPetUnlocked, isUnlocked, type MetaSave } from './metaSave';
+import { PetText } from './PetText';
 import { PaintDrop } from './PaintDrop';
 import { FrameGems } from './components';
 import { PixelSprite } from './PixelSprite';
@@ -19,19 +21,21 @@ interface CharacterSelectProps {
   meta: MetaSave;
   onSelect: (id: CharacterId) => void;
   onSelectFloor: (floor: FloorId) => void;
+  /** Picks the run's pet, or none (null). */
+  onSelectPet: (id: PetId | null) => void;
   /** Starts a run on the selected Floor as the selected character. */
   onStart: () => void;
-  /** Opens the Vault, where characters are unlocked. */
+  /** Opens the Vault, where characters and pets are unlocked. */
   onOpenVault: () => void;
   onBack: () => void;
 }
 
 /**
- * Before a new run (RULES.md §4): the Floor picker, then a carousel of the
- * unlocked characters with the selected one big in the middle. Characters are
- * unlocked in the Vault, not here.
+ * Before a new run (RULES.md §4): the Floor picker, a carousel of the unlocked
+ * characters with the selected one big in the middle, then the pet picker.
+ * Characters and pets are unlocked in the Vault, not here.
  */
-export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpenVault, onBack }: CharacterSelectProps) {
+export function CharacterSelect({ meta, onSelect, onSelectFloor, onSelectPet, onStart, onOpenVault, onBack }: CharacterSelectProps) {
   const startRef = useRef<HTMLButtonElement>(null);
   const selected = CHARACTERS[meta.selected];
   const owned = CHARACTER_ORDER.filter((id) => isUnlocked(meta, id));
@@ -74,9 +78,17 @@ export function CharacterSelect({ meta, onSelect, onSelectFloor, onStart, onOpen
         </p>
       )}
 
+      <PetPicker meta={meta} onSelectPet={onSelectPet} onOpenVault={onOpenVault} />
+
       <footer className="character-footer">
         <button type="button" ref={startRef} className="btn btn-primary" onClick={onStart}>
-          {t('newRun.start', { floor: floorName(meta.selectedFloor), character: characterName(selected.id) })}
+          {meta.selectedPet === null
+            ? t('newRun.start', { floor: floorName(meta.selectedFloor), character: characterName(selected.id) })
+            : t('newRun.startWithPet', {
+                floor: floorName(meta.selectedFloor),
+                character: characterName(selected.id),
+                pet: petName(meta.selectedPet),
+              })}
         </button>
       </footer>
     </main>
@@ -165,6 +177,74 @@ function SideHero({ character, side, onClick }: { character: CharacterDef; side:
       <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
       <span className="carousel-side-name">{characterName(character.id)}</span>
     </button>
+  );
+}
+
+/**
+ * The run's pet (RULES.md §4, Pets): "No pet" and every unlocked pet as a row of buttons, then
+ * the picked one's details (how it works, its effect and drawback). A muted line links the
+ * Vault while pets are still locked.
+ */
+function PetPicker({
+  meta,
+  onSelectPet,
+  onOpenVault,
+}: {
+  meta: MetaSave;
+  onSelectPet: (id: PetId | null) => void;
+  onOpenVault: () => void;
+}) {
+  const owned = PET_ORDER.filter((id) => isPetUnlocked(meta, id));
+  const locked = PET_ORDER.length - owned.length;
+  const picked = meta.selectedPet;
+  const choices: readonly (PetId | null)[] = [null, ...owned];
+  return (
+    <section className="pet-picker" aria-labelledby="pet-picker-title">
+      <h3 id="pet-picker-title" className="subhead tier-title">
+        {t('newRun.pet')}
+      </h3>
+      <div className="pet-buttons" role="group" aria-label={t('newRun.pet')}>
+        {choices.map((id) => (
+          <button
+            key={id ?? 'none'}
+            type="button"
+            className={`floor-btn pet-btn${picked === id ? ' selected' : ''}`}
+            aria-pressed={picked === id}
+            onClick={() => onSelectPet(id)}
+          >
+            {id === null ? t('newRun.noPet') : petName(id)}
+          </button>
+        ))}
+      </div>
+      <div className="floor-detail pet-detail" aria-live="polite">
+        {picked === null ? (
+          <p className="muted small">{t('newRun.noPetDesc')}</p>
+        ) : (
+          <>
+            <p className="floor-detail-title">
+              <strong>{petName(picked)}</strong>
+              <span className="pet-kind">{petKindName(PETS[picked].kind)}</span>
+            </p>
+            <PetText id={picked} />
+          </>
+        )}
+      </div>
+      {locked > 0 && (
+        <p className="carousel-vault muted small">
+          {tRich(
+            'newRun.morePets',
+            {
+              vault: (
+                <button type="button" className="link-btn" onClick={onOpenVault}>
+                  {t('newRun.vault')}
+                </button>
+              ),
+            },
+            { count: locked },
+          )}
+        </p>
+      )}
+    </section>
   );
 }
 

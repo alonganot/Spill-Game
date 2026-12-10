@@ -3,6 +3,7 @@ import type { AchievementId } from '../engine';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER, COMPLETION_ACHIEVEMENTS } from '../data/achievements';
 import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
 import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
+import { PET_ORDER } from '../data/pets';
 import {
   earnedAchievements,
   grantAchievements,
@@ -18,6 +19,7 @@ import {
   grantEssence,
   hasMoreProgress,
   canBuyPet,
+  selectPet,
   isPetUnlocked,
   unlockPet,
   isFloorUnlocked,
@@ -55,6 +57,7 @@ describe('parseMeta', () => {
       lifetimeEssence: 4000,
       lastFoe: 'grandSmudge',
       unlockedPets: ['quill', 'hum'],
+      selectedPet: 'hum',
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -108,6 +111,7 @@ describe('Floors in the meta save', () => {
       lifetimeEssence: 1750,
       lastFoe: null,
       unlockedPets: [],
+      selectedPet: null,
     });
   });
 
@@ -322,6 +326,25 @@ describe('pets in the meta save (Milestone 17)', () => {
     expect(unlockPet({ ...twice!, essence: 749, unlockedPets: ['quill'] }, 'hum')).toBeNull();
   });
 
+  it('picks an unlocked pet for the next run, or none', () => {
+    const owned: MetaSave = { ...DEFAULT_META, unlockedPets: ['gilt'] };
+    expect(DEFAULT_META.selectedPet).toBeNull();
+    const picked = selectPet(owned, 'gilt');
+    expect(picked.selectedPet).toBe('gilt');
+    expect(selectPet(picked, 'gilt')).toBe(picked);
+    expect(selectPet(picked, 'hum')).toBe(picked);
+    expect(selectPet(picked, null).selectedPet).toBeNull();
+  });
+
+  it('reads back the picked pet only while it is unlocked', () => {
+    const parse = (patch: object) => parseMeta(JSON.stringify({ version: 1, unlockedPets: ['gilt'], ...patch })).selectedPet;
+    expect(parse({ selectedPet: 'gilt' })).toBe('gilt');
+    expect(parse({ selectedPet: 'hum' })).toBeNull();
+    expect(parse({ selectedPet: 'dragon' })).toBeNull();
+    expect(parse({})).toBeNull();
+    expect(parseMeta(JSON.stringify(selectPet({ ...DEFAULT_META, unlockedPets: ['gilt'] }, 'gilt'))).selectedPet).toBe('gilt');
+  });
+
   it('hasMoreProgress counts pets as unlocks', () => {
     expect(hasMoreProgress({ ...DEFAULT_META, unlockedPets: ['gilt'] }, { ...DEFAULT_META, essence: 900 })).toBe(true);
   });
@@ -358,24 +381,26 @@ describe('Floor medals and progression (Issue #26)', () => {
     expect(recordHeroClear(won, 'warrior', 1).characterFloorClears).toEqual({ warrior: [1, 2] });
   });
 
-  it("sums Floors, purchasable characters, vault dice, every character's medals, and achievements", () => {
-    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 28 achievements (not Workshop Completionist) = 92.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 92, percentage: 0 });
+  it("sums Floors, purchasable characters, vault dice, every character's medals, achievements, and pets", () => {
+    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 28 achievements (not Workshop Completionist) + 7 pets = 99.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 99, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
       unlocked: ['apprentice', 'tank'],
       characterFloorClears: { apprentice: [1, 2], tank: [1] },
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
+      unlockedPets: ['quill'],
     });
-    // 8 of 92 is 8.7%; Workshop Completionist itself isn't counted.
-    expect(some).toMatchObject({ completedCount: 8, percentage: 8 });
+    // 9 of 99 is 9.1%; Workshop Completionist itself isn't counted.
+    expect(some).toMatchObject({ completedCount: 9, percentage: 9 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 5 },
       characters: { done: 1, total: 8 },
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
       achievements: { done: 2, total: 28 },
+      pets: { done: 1, total: 7 },
     });
   });
 });
@@ -472,6 +497,7 @@ describe('achievements in the meta save (Milestone 16)', () => {
       highestFloorCleared: 4,
       unlocked: [...CHARACTER_ORDER],
       unlockedDice: [...VAULT_DIE_ORDER],
+      unlockedPets: [...PET_ORDER],
       // Every medal but Floor 5's: clearing Floor 5 is the last step.
       characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4]])),
       lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
@@ -487,6 +513,22 @@ describe('achievements in the meta save (Milestone 16)', () => {
     expect(granted.achievements).toMatchObject({ master_of_the_spectrum: 2, chroma_champion: 2, workshop_completionist: 2 });
     expect(earnedAchievements(granted)).toHaveLength(ACHIEVEMENT_ORDER.length);
     expect(progressionSummary(granted).percentage).toBe(100);
+  });
+
+  it('holds Workshop Completionist back while a pet is still locked', () => {
+    const everything: MetaSave = {
+      ...DEFAULT_META,
+      highestFloorCleared: 5,
+      unlocked: [...CHARACTER_ORDER],
+      unlockedDice: [...VAULT_DIE_ORDER],
+      unlockedPets: PET_ORDER.slice(1),
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5]])),
+      lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
+      achievements: Object.fromEntries(COMPLETION_ACHIEVEMENTS.map((id) => [id, 1])),
+    };
+    expect(earnedAchievements(grantProgressAchievements(everything, 2))).not.toContain('workshop_completionist');
+    const allPets = grantProgressAchievements({ ...everything, unlockedPets: [...PET_ORDER] }, 2);
+    expect(allPets.achievements.workshop_completionist).toBe(2);
   });
 
   it('hasMoreProgress counts achievements before Essence', () => {

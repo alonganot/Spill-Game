@@ -196,7 +196,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - Pets **can't be hurt:** they have no HP, and enemies never target them.
 - Pets **don't grow** in a run: no levels, no `+` form.
 - Every pet has an **effect** and a **cost** (its drawback), so playing without a pet stays a real choice.
-- **Unlocking:** a pet's **achievement** (Milestone 16) makes it available in the **Vault**, where it's bought with Essence, like a character. A pet whose effect needs a paint also needs that paint unlocked (Cinder: Gold). Unlocks are permanent.
+- **Unlocking:** a pet's **achievement** (Milestone 16) makes it available in the **Vault**, where it's bought with Essence, like a character. A pet whose effect needs a paint also needs that paint unlocked (Cinder: Gold). Unlocks are permanent. The New run screen offers **No pet** and every unlocked pet, and remembers the last pick (`selectedPet` in `spill.meta.v1`; saves from before pets have none picked).
 - Every pet works in one of four ways: **Passive** (an always-on rule change), **Every turn** (acts by itself at a set moment), **Fed** (spending its favorite color fills a meter; it acts when full), or **Tap** (you use it, a limited number of times).
 - Pet effects count toward achievements like your own spells do (e.g. Smear's Poison toward Toxic Overload, Cinder's Bounty toward Wanted Dead).
 - Values live in `src/data/pets.ts`; the numbers below are the starting ones.

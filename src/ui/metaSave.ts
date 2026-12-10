@@ -12,7 +12,7 @@ import {
 } from '../data/floors';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
-import { isPetId, PETS, type PetId } from '../data/pets';
+import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
   calculateProgressionSummary,
@@ -58,6 +58,8 @@ export interface MetaSave {
   lastFoe: string | null;
   /** Pets bought with Essence (RULES.md §4, Pets), in the order bought. */
   unlockedPets: PetId[];
+  /** The pet picked for the next run, or none (null); always unlocked. */
+  selectedPet: PetId | null;
 }
 
 export type Achievements = Readonly<Partial<Record<AchievementId, number>>>;
@@ -83,6 +85,7 @@ export const DEFAULT_META: MetaSave = {
   lifetimeEssence: 0,
   lastFoe: null,
   unlockedPets: [],
+  selectedPet: null,
 };
 
 /**
@@ -163,6 +166,7 @@ export function parseMeta(text: string | null): MetaSave {
     lifetimeEssence,
     lastFoe,
     unlockedPets,
+    selectedPet,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -200,6 +204,7 @@ export function parseMeta(text: string | null): MetaSave {
     lifetimeEssence: Math.max(lifetime, balance),
     lastFoe: typeof lastFoe === 'string' && enemySprite(lastFoe) ? lastFoe : null,
     unlockedPets: pets,
+    selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
   };
 }
 
@@ -274,6 +279,12 @@ export function unlockPet(meta: MetaSave, id: PetId): MetaSave | null {
   return { ...meta, essence: meta.essence - cost, unlockedPets: [...meta.unlockedPets, id] };
 }
 
+/** Picks the pet for the next run, or none (null); unchanged if that pet is locked. */
+export function selectPet(meta: MetaSave, id: PetId | null): MetaSave {
+  if (id === meta.selectedPet || (id !== null && !isPetUnlocked(meta, id))) return meta;
+  return { ...meta, selectedPet: id };
+}
+
 /** A Floor is open once the one below it is cleared (Floor 1 always). */
 export function isFloorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, floor: FloorId): boolean {
   return floor <= meta.highestFloorCleared + 1;
@@ -318,9 +329,12 @@ export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor:
 /** The characters bought with Essence: everything the Vault sells besides the free starter. */
 const PURCHASABLE_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((id) => CHARACTERS[id].unlockCost > 0);
 
-/** Overall completion (RULES.md §4, Progression): Floors cleared, characters and vault dice unlocked, Floor medals and achievements earned. */
+/**
+ * Overall completion (RULES.md §4, Progression): Floors cleared, characters, vault dice, and pets
+ * unlocked, Floor medals and achievements earned.
+ */
 export function progressionSummary(
-  meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears' | 'achievements'>,
+  meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears' | 'achievements' | 'unlockedPets'>,
 ): ProgressionSummary {
   return calculateProgressionSummary(
     {
@@ -329,6 +343,7 @@ export function progressionSummary(
       unlockedDice: meta.unlockedDice,
       characterFloorClears: meta.characterFloorClears,
       achievements: earnedAchievements(meta),
+      unlockedPets: meta.unlockedPets,
     },
     {
       floors: FLOOR_ORDER.length,
@@ -336,6 +351,7 @@ export function progressionSummary(
       dice: VAULT_DIE_ORDER,
       medalCharacters: CHARACTER_ORDER,
       achievements: COMPLETION_ACHIEVEMENTS,
+      pets: PET_ORDER,
     },
   );
 }
