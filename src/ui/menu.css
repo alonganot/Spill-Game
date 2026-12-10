@@ -974,26 +974,21 @@
   visibility: hidden;
 }
 
-/* Each step's panel fills the shared spot, so its frame doesn't move either; the pet's content sits centered. */
+/* Each step's panel fills the shared spot, so its frame doesn't move either. Content starts at the top,
+   so the hero and arrows stay put whatever the text under them (a pet's two lines, or No pet's one). */
 .step-stack > .step-layer > .hero-carousel {
   flex: 1 0 auto;
 }
 
-.step-stack > .step-layer > .pet-carousel {
-  justify-content: center;
-}
-
 /* New run, pet step: the chosen hero in the middle with the pet flying at his back (behind him, up
-   and to the left, since heroes face right). The party reserves the pet's overhang on its left. */
+   and to the left, since heroes face right). The party always reserves the pet's overhang, on both
+   sides, so the hero stays centered and doesn't move when switching to or from No pet. */
 .picker-party {
   position: relative;
   display: flex;
   align-items: flex-end;
+  margin-inline: calc(var(--pet-size) * 0.45);
   line-height: 0;
-}
-
-.picker-party.has-pet {
-  margin-left: calc(var(--pet-size) * 0.45);
 }
 
 .picker-pet {

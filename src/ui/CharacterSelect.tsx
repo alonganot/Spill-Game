@@ -274,7 +274,7 @@ function PetCarousel({
         </button>
         <div className="carousel-hero" aria-live="polite">
           <div
-            className={`picker-party${picked ? ' has-pet' : ''}`}
+            className="picker-party"
             style={{ '--pet-size': `${petSize}px` } as CSSProperties}
             aria-hidden="true"
           >
@@ -304,8 +304,19 @@ function PetCarousel({
           <span className="carousel-arrow-icon" aria-hidden="true" />
         </button>
       </div>
-      <div className="carousel-details">
-        {picked === null ? <p className="muted">{t('newRun.noPetDesc')}</p> : <PetText id={picked} />}
+      {/* Every choice's text in one spot, only the picked one shown: the panel is as tall as the longest,
+          so nothing moves (or brings a scrollbar) when switching pets. */}
+      <div className="carousel-details step-stack">
+        {choices.map((id) => (
+          <div
+            key={id ?? 'none'}
+            className={`step-layer${id === picked ? '' : ' step-hidden'}`}
+            inert={id !== picked}
+            aria-hidden={id !== picked || undefined}
+          >
+            {id === null ? <p className="muted">{t('newRun.noPetDesc')}</p> : <PetText id={id} />}
+          </div>
+        ))}
       </div>
     </section>
   );
