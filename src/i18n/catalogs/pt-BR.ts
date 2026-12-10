@@ -705,7 +705,7 @@ export const ptBR: Catalog = {
   }),
   'pet.quill.cost': 'As recompensas nunca oferecem um Aprimoramento de feitiço grátis.',
   'pet.hum.name': 'Zumbido',
-  'pet.hum.description': 'Gastar a cor favorita dele (uma cor misturada aleatória a cada partida) em feitiços o enche. Com {meter}, seu próximo feitiço tem cada número {multiplier}.',
+  'pet.hum.description': 'Gaste a cor favorita dele para enchê-lo. Com {meter}, seu próximo feitiço vale {multiplier}.',
   'pet.hum.cost': 'Ferroa você em {hp} PV ao disparar.',
   'pet.smear.name': 'Lambuzo',
   'pet.smear.description': 'No início de cada turno seu, aplica {count} de Veneno em um inimigo aleatório.',

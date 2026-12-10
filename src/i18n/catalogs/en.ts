@@ -688,7 +688,7 @@ export const en = {
   }),
   'pet.quill.cost': 'Rewards never offer a Free Spell Upgrade.',
   'pet.hum.name': 'Hum',
-  'pet.hum.description': 'Spending its favorite color (a random mixed color each run) on spells fills it. At {meter}, your next spell has every number {multiplier}.',
+  'pet.hum.description': 'Spend its favorite color to fill it. At {meter}, your next spell is {multiplier}.',
   'pet.hum.cost': 'Stings you for {hp} HP when it fires.',
   'pet.smear.name': 'Smear',
   'pet.smear.description': 'Puts {count} Poison on a random enemy at the start of each of your turns.',

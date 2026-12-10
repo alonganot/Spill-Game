@@ -679,7 +679,7 @@ export const zhHans: Catalog = {
   }),
   'pet.quill.cost': '奖励中不再出现免费法术升级。',
   'pet.hum.name': '嗡嗡',
-  'pet.hum.description': '在法术上花费它喜爱的颜色（每次冒险随机一种调和色）会为它充能。充满{meter}点后，你的下一个法术所有数值{multiplier}。',
+  'pet.hum.description': '花费它喜爱的颜色为它充能。充满{meter}点后，下一个法术效果{multiplier}。',
   'pet.hum.cost': '发动时蜇你，损失{hp}点生命。',
   'pet.smear.name': '涂涂',
   'pet.smear.description': '你的每个回合开始时，对一个随机敌人施加{count}层中毒。',

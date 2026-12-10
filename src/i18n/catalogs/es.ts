@@ -705,7 +705,7 @@ export const es: Catalog = {
   }),
   'pet.quill.cost': 'Las recompensas nunca ofrecen una Mejora de hechizo gratis.',
   'pet.hum.name': 'Zumbido',
-  'pet.hum.description': 'Gastar su color favorito (un color mezclado al azar en cada partida) en hechizos lo llena. Con {meter}, tu siguiente hechizo tiene cada número {multiplier}.',
+  'pet.hum.description': 'Gasta su color favorito para llenarlo. Con {meter}, tu siguiente hechizo vale {multiplier}.',
   'pet.hum.cost': 'Te pica por {hp} PV al activarse.',
   'pet.smear.name': 'Untón',
   'pet.smear.description': 'Al empezar cada uno de tus turnos, pone {count} de Veneno a un enemigo al azar.',
