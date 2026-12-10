@@ -1,0 +1,63 @@
+import type { AchievementId, PetId, PetKind, RunPetConfig } from '../engine/types';
+import type { LockedColor } from './floors';
+
+export type { PetId, PetKind } from '../engine/types';
+
+/**
+ * Pets (RULES.md §4, Pets): one per run, or none. Each is made available by an achievement,
+ * then bought with Essence in the Vault; a pet whose effect needs a paint also needs that paint
+ * unlocked. The numbers are the starting ones, tuned in Milestone 17's balance stage.
+ */
+export interface PetDef {
+  id: PetId;
+  kind: PetKind;
+  /** The achievement that makes it available in the Vault. */
+  unlockAchievement: AchievementId;
+  /** Essence to buy it once available. */
+  unlockCost: number;
+  /** Can't be bought until this paint is unlocked (Cinder: Gold, for Bounty). */
+  requiredColor?: LockedColor;
+}
+
+export const PETS: Readonly<Record<PetId, PetDef>> = {
+  scrape: { id: 'scrape', kind: 'tap', unlockAchievement: 'untouchable', unlockCost: 750 },
+  quill: { id: 'quill', kind: 'passive', unlockAchievement: 'tower_climber', unlockCost: 500 },
+  hum: { id: 'hum', kind: 'fed', unlockAchievement: 'palette_overflow', unlockCost: 750 },
+  smear: { id: 'smear', kind: 'everyTurn', unlockAchievement: 'toxic_overload', unlockCost: 750 },
+  cinder: { id: 'cinder', kind: 'passive', unlockAchievement: 'trial_by_fire', unlockCost: 1000, requiredColor: 'gold' },
+  gilt: { id: 'gilt', kind: 'passive', unlockAchievement: 'penny_pincher', unlockCost: 750 },
+  prism_beetle: { id: 'prism_beetle', kind: 'passive', unlockAchievement: 'double_trouble', unlockCost: 1000 },
+};
+
+/** Display order (the Vault, the New run picker). */
+export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle'];
+
+/**
+ * Each pet's effect and cost numbers (RULES.md §4, Pets), read by the engine through the run config
+ * once the effects exist. Quill's cost (Rewards offer no Free Spell Upgrade) has no number.
+ */
+export const PET_NUMBERS = {
+  /** Once per fight, guards one enemy action; arming eats random drops. */
+  scrape: { usesPerFight: 1, dropsEaten: 2 },
+  /** A free spell upgrade after each elite win. */
+  quill: { upgradesPerEliteWin: 1 },
+  /** Fed by its favorite color: full, it multiplies the next spell, then stings you. */
+  hum: { meterSize: 4, spellMultiplier: 2, stingHp: 2 },
+  /** Poison on a random enemy each turn; you start each fight Poisoned. */
+  smear: { poisonPerTurn: 1, startingSelfPoison: 2 },
+  /** Bounty per Burn stack put on an enemy; enemy Burn ticks weaker per stack. */
+  cinder: { bountyPerBurn: 1, burnTickReduction: 1 },
+  /** Gold per enemy defeated and per Bounty stack; no leftover paint bonus. */
+  gilt: { goldPerKill: 2, goldPerBounty: 1 },
+  /** The first mix each turn makes extra drops; the pool holds fewer. */
+  prism_beetle: { firstMixDrops: 2, poolSizeChange: -1 },
+} satisfies Record<PetId, Record<string, number>>;
+
+export function isPetId(value: unknown): value is PetId {
+  return typeof value === 'string' && Object.hasOwn(PETS, value);
+}
+
+/** The run config's pet for a picked pet (or none). */
+export function runPetConfig(id: PetId | null): RunPetConfig | null {
+  return id === null ? null : { id, kind: PETS[id].kind };
+}

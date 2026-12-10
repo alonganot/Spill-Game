@@ -93,6 +93,21 @@ export function calculateProgressionSummary(progress: ProgressionInput, catalogs
   };
 }
 
+/** What a pet needs before the Vault sells it (RULES.md §4, Pets): its achievement, and maybe a paint. */
+export interface PetGate {
+  unlockAchievement: string;
+  requiredColor?: string;
+}
+
+/**
+ * Whether a pet is available to buy (RULES.md §4, Pets): its achievement is earned and, for a
+ * pet whose effect needs a paint, that paint is unlocked. Essence is checked separately.
+ */
+export function petAvailable(gate: PetGate, earned: readonly string[], unlockedColors: readonly string[]): boolean {
+  if (!earned.includes(gate.unlockAchievement)) return false;
+  return gate.requiredColor === undefined || unlockedColors.includes(gate.requiredColor);
+}
+
 /** The Floors won with each character (its medals), never changed in place. */
 export type FloorClears<C extends string, F extends number> = Readonly<Partial<Record<C, readonly F[]>>>;
 

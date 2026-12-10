@@ -4,6 +4,7 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
+import type { PetId } from '../data/pets';
 import { CharacterSelect } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -66,9 +67,11 @@ export function App() {
   // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
   const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
   const finishTutorial = () => changeMeta(completeTutorial);
+  // No pet until the New run screen can pick one (Milestone 17, Stage 5); seeded runs use it too.
+  const selectedPet: PetId | null = null;
   /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
   const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
-    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected), intent.seed);
+    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected, selectedPet), intent.seed);
     else if (afterTutorialPlayed) flow.reset(['menu', 'characters']);
     else flow.push('characters');
   };
@@ -89,6 +92,7 @@ export function App() {
     floor: meta.selectedFloor,
     unlockedColors: unlockedColors(meta),
     unlockedDice: meta.unlockedDice,
+    pet: selectedPet,
   };
 
   return (

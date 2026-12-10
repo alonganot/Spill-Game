@@ -9,7 +9,7 @@ import {
   type SaveSlot,
 } from './saves';
 
-const KEYS: Record<SaveSlot, string> = { meta: 'spill.meta.v1', run: 'spill.run.v10' };
+const KEYS: Record<SaveSlot, string> = { meta: 'spill.meta.v1', run: 'spill.run.v11' };
 
 function memoryStorage(entries: Record<string, string> = {}): Storage {
   const map = new Map(Object.entries(entries));
@@ -43,7 +43,7 @@ afterEach(() => {
 describe('parseMirroredSave', () => {
   it('reads a save file', () => {
     expect(parseMirroredSave(file('spill.meta.v1', '{"essence":3}'))).toEqual({ key: 'spill.meta.v1', value: '{"essence":3}' });
-    expect(parseMirroredSave(file('spill.run.v10', null))).toEqual({ key: 'spill.run.v10', value: null });
+    expect(parseMirroredSave(file('spill.run.v11', null))).toEqual({ key: 'spill.run.v11', value: null });
   });
 
   it('rejects anything else', () => {
@@ -74,8 +74,8 @@ describe('syncSave', () => {
   });
 
   it('ignores a file from another save version', () => {
-    expect(syncSave({ key: 'spill.run.v9', value: 'old' }, 'spill.run.v10', 'local')).toEqual({ kind: 'export', value: 'local' });
-    expect(syncSave({ key: 'spill.run.v9', value: 'old' }, 'spill.run.v10', null)).toEqual({ kind: 'keep' });
+    expect(syncSave({ key: 'spill.run.v10', value: 'old' }, 'spill.run.v11', 'local')).toEqual({ kind: 'export', value: 'local' });
+    expect(syncSave({ key: 'spill.run.v10', value: 'old' }, 'spill.run.v11', null)).toEqual({ kind: 'keep' });
   });
 });
 
@@ -89,28 +89,28 @@ describe('adoptDesktopSaves', () => {
 
   it('writes existing saves out on the first launch with save files (GitHub players carry over)', () => {
     const writeSave = stubBridge({});
-    const storage = memoryStorage({ 'spill.meta.v1': 'm', 'spill.run.v10': 'r' });
+    const storage = memoryStorage({ 'spill.meta.v1': 'm', 'spill.run.v11': 'r' });
     adoptDesktopSaves(KEYS, storage);
     expect(writeSave).toHaveBeenCalledWith('meta', file('spill.meta.v1', 'm'));
-    expect(writeSave).toHaveBeenCalledWith('run', file('spill.run.v10', 'r'));
+    expect(writeSave).toHaveBeenCalledWith('run', file('spill.run.v11', 'r'));
     expect(storage.getItem(MIRROR_MARKER_KEY)).toBe('1');
   });
 
   it("loads another PC's saves into localStorage", () => {
-    const writeSave = stubBridge({ meta: file('spill.meta.v1', 'cloud meta'), run: file('spill.run.v10', 'cloud run') });
+    const writeSave = stubBridge({ meta: file('spill.meta.v1', 'cloud meta'), run: file('spill.run.v11', 'cloud run') });
     const storage = memoryStorage({ [MIRROR_MARKER_KEY]: '1', 'spill.meta.v1': 'old meta' });
     adoptDesktopSaves(KEYS, storage);
     expect(storage.getItem('spill.meta.v1')).toBe('cloud meta');
-    expect(storage.getItem('spill.run.v10')).toBe('cloud run');
+    expect(storage.getItem('spill.run.v11')).toBe('cloud run');
     expect(storage.getItem(backupKey('spill.meta.v1'))).toBeNull();
     expect(writeSave).not.toHaveBeenCalled();
   });
 
   it('drops a run that was finished on another PC', () => {
-    stubBridge({ run: file('spill.run.v10', null) });
-    const storage = memoryStorage({ [MIRROR_MARKER_KEY]: '1', 'spill.run.v10': 'stale run' });
+    stubBridge({ run: file('spill.run.v11', null) });
+    const storage = memoryStorage({ [MIRROR_MARKER_KEY]: '1', 'spill.run.v11': 'stale run' });
     adoptDesktopSaves(KEYS, storage);
-    expect(storage.getItem('spill.run.v10')).toBeNull();
+    expect(storage.getItem('spill.run.v11')).toBeNull();
   });
 
   it('backs up what a file replaces on the first sync, in case two PCs each had progress', () => {
@@ -164,9 +164,9 @@ describe('mirrorSave', () => {
   it('writes the key and value to the slot, and a cleared run as null', () => {
     const writeSave = stubBridge({});
     mirrorSave('meta', 'spill.meta.v1', 'm');
-    mirrorSave('run', 'spill.run.v10', null);
+    mirrorSave('run', 'spill.run.v11', null);
     expect(writeSave).toHaveBeenCalledWith('meta', file('spill.meta.v1', 'm'));
-    expect(writeSave).toHaveBeenCalledWith('run', file('spill.run.v10', null));
+    expect(writeSave).toHaveBeenCalledWith('run', file('spill.run.v11', null));
   });
 
   it('swallows a failed write', async () => {

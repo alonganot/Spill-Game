@@ -12,10 +12,12 @@ import {
 } from '../data/floors';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
+import { isPetId, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
   calculateProgressionSummary,
   metaAchievements,
+  petAvailable,
   recordCharacterFloorClear,
   type AchievementId,
   type BaseColor,
@@ -25,7 +27,7 @@ import {
 
 /**
  * Progress kept between runs (RULES.md §4, Characters & Essence, and Floors):
- * the Essence balance, unlocked characters and vault dice, the character picked for the next run,
+ * the Essence balance, unlocked characters, vault dice, and pets, the character picked for the next run,
  * the runs that already paid out, and how far up the tower the player has
  * cleared. Separate from the run save, so dropping one never touches the other.
  */
@@ -54,6 +56,8 @@ export interface MetaSave {
   lifetimeEssence: number;
   /** The enemy the last finished run ended on (the one it lost to, or the final boss), shown on the main menu; null before any. */
   lastFoe: string | null;
+  /** Pets bought with Essence (RULES.md §4, Pets), in the order bought. */
+  unlockedPets: PetId[];
 }
 
 export type Achievements = Readonly<Partial<Record<AchievementId, number>>>;
@@ -78,6 +82,7 @@ export const DEFAULT_META: MetaSave = {
   achievements: {},
   lifetimeEssence: 0,
   lastFoe: null,
+  unlockedPets: [],
 };
 
 /**
@@ -109,9 +114,10 @@ function parseAchievements(value: unknown): Achievements {
  * Lifetime Essence for a save from before it was counted: the balance plus what its
  * unlocks cost, so Essence spent in the Vault still counts.
  */
-function essenceSpentOn(unlocked: readonly CharacterId[], dice: readonly VaultDieId[]): number {
+function essenceSpentOn(unlocked: readonly CharacterId[], dice: readonly VaultDieId[], pets: readonly PetId[]): number {
   const characters = unlocked.reduce((sum, id) => sum + CHARACTERS[id].unlockCost, 0);
-  return characters + dice.reduce((sum, id) => sum + VAULT_DICE[id].unlockCost, 0);
+  const vault = dice.reduce((sum, id) => sum + VAULT_DICE[id].unlockCost, 0);
+  return characters + vault + pets.reduce((sum, id) => sum + PETS[id].unlockCost, 0);
 }
 
 /**
@@ -156,6 +162,7 @@ export function parseMeta(text: string | null): MetaSave {
     achievements,
     lifetimeEssence,
     lastFoe,
+    unlockedPets,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -171,10 +178,12 @@ export function parseMeta(text: string | null): MetaSave {
   // Saves from before the tutorial: anyone who has already played isn't offered it.
   const played = balance > 0 || cleared > 0 || ids.size > 1 || granted.length > 0;
   const dice = Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [];
+  // Saves from before pets have none.
+  const pets = Array.isArray(unlockedPets) ? [...new Set(unlockedPets.filter(isPetId))] : [];
   const lifetime =
     typeof lifetimeEssence === 'number' && Number.isSafeInteger(lifetimeEssence) && lifetimeEssence >= 0
       ? lifetimeEssence
-      : balance + essenceSpentOn([...ids], dice);
+      : balance + essenceSpentOn([...ids], dice, pets);
   return {
     version: 1,
     essence: balance,
@@ -190,6 +199,7 @@ export function parseMeta(text: string | null): MetaSave {
     // Never below the balance: every Essence held was earned once.
     lifetimeEssence: Math.max(lifetime, balance),
     lastFoe: typeof lastFoe === 'string' && enemySprite(lastFoe) ? lastFoe : null,
+    unlockedPets: pets,
   };
 }
 
@@ -246,6 +256,22 @@ export function unlockDie(meta: MetaSave, id: VaultDieId): MetaSave | null {
   const cost = VAULT_DICE[id].unlockCost;
   if (isDieUnlocked(meta, id) || meta.essence < cost || !canBuyDie(meta, id)) return null;
   return { ...meta, essence: meta.essence - cost, unlockedDice: [...meta.unlockedDice, id] };
+}
+
+export function isPetUnlocked(meta: Pick<MetaSave, 'unlockedPets'>, id: PetId): boolean {
+  return meta.unlockedPets.includes(id);
+}
+
+/** Whether a pet can be bought yet (RULES.md §4, Pets): its achievement is earned and any paint it needs is unlocked. */
+export function canBuyPet(meta: Pick<MetaSave, 'achievements' | 'highestFloorCleared'>, id: PetId): boolean {
+  return petAvailable(PETS[id], earnedAchievements(meta), unlockedColors(meta));
+}
+
+/** Spends Essence to unlock a pet; null if it's already unlocked, too expensive, or still gated. */
+export function unlockPet(meta: MetaSave, id: PetId): MetaSave | null {
+  const cost = PETS[id].unlockCost;
+  if (isPetUnlocked(meta, id) || meta.essence < cost || !canBuyPet(meta, id)) return null;
+  return { ...meta, essence: meta.essence - cost, unlockedPets: [...meta.unlockedPets, id] };
 }
 
 /** A Floor is open once the one below it is cleared (Floor 1 always). */
@@ -381,14 +407,14 @@ export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave
 
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
- * (characters and Vault dice), then more medals, then more achievements, then more Essence. Used when two PCs
+ * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
   const medals = (m: MetaSave) => Object.values(m.characterFloorClears).reduce((n, floors) => n + (floors?.length ?? 0), 0);
   const score = (m: MetaSave) => [
     m.highestFloorCleared,
-    m.unlocked.length + m.unlockedDice.length,
+    m.unlocked.length + m.unlockedDice.length + m.unlockedPets.length,
     medals(m),
     earnedAchievements(m).length,
     m.essence,

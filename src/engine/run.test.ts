@@ -10,6 +10,7 @@ import {
   capUpgradePrice,
   createRun,
   draftRepaintPrice,
+  drawFavoriteColor,
   drawPaints,
   goldFromEvents,
   paintTier,
@@ -70,6 +71,8 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     essenceMultiplier: 1,
     repaintColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
     paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
+    pet: null,
+    secondaryColors: ['purple', 'cyan', 'orange'],
     ...overrides,
   };
 }
@@ -127,6 +130,61 @@ describe('createRun', () => {
     const real = start(defaultRunConfig());
     expect(real.dice.map((d) => d.id)).toEqual(['standard', 'standard']);
     expect(real.diceCap).toBe(3);
+  });
+});
+
+describe('pets at run start (Milestone 17)', () => {
+  it('starts without a pet when none is picked', () => {
+    expect(createRun(config, noopRng).state.pet).toBeNull();
+  });
+
+  it('carries a pet that draws nothing, and draws nothing for it', () => {
+    const rngA = createSeededRng(4);
+    const rngB = createSeededRng(4);
+    const withGilt = createRun(runConfigFor('apprentice', 1, undefined, [], 'gilt'), rngA).state;
+    const without = createRun(runConfigFor('apprentice'), rngB).state;
+    expect(withGilt.pet).toEqual({ id: 'gilt', favoriteColor: null });
+    // Same draws: the same fights, the same first roll, and the RNG left in the same place.
+    expect({ ...withGilt, pet: null }).toEqual(without);
+    expect(rngA()).toBe(rngB());
+  });
+
+  it("draws Hum's favorite color from the run RNG, among the secondary colors the run can mix", () => {
+    const seen = new Set<Color>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], 'hum');
+      const a = createRun(cfg, createSeededRng(seed)).state;
+      const b = createRun(cfg, createSeededRng(seed)).state;
+      expect(a.pet).toEqual(b.pet);
+      expect(a.pet?.id).toBe('hum');
+      seen.add(a.pet!.favoriteColor!);
+    }
+    // Red, Blue, and Green mix only Purple, Cyan, and Orange; each shows up.
+    expect([...seen].sort()).toEqual(['cyan', 'orange', 'purple']);
+  });
+
+  it("lets the character's own dice widen Hum's colors (the Healer's White)", () => {
+    const seen = new Set<Color>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const cfg = runConfigFor('healer', 1, ['red', 'blue', 'green'], [], 'hum');
+      seen.add(createRun(cfg, createSeededRng(seed)).state.pet!.favoriteColor!);
+    }
+    expect([...seen].sort()).toEqual(['cyan', 'frost', 'orange', 'pink', 'purple']);
+  });
+
+  it('picks evenly among the outputs, ignoring repeats, and none without recipes', () => {
+    const recipes = [
+      { inputs: ['red', 'blue'], output: 'purple' },
+      { inputs: ['blue', 'red'], output: 'purple' },
+      { inputs: ['blue', 'green'], output: 'cyan' },
+    ] as const;
+    const secondary = ['purple', 'cyan'] as const;
+    expect(drawFavoriteColor(recipes, secondary, () => 0.49)).toBe('purple');
+    expect(drawFavoriteColor(recipes, secondary, () => 0.5)).toBe('cyan');
+    expect(drawFavoriteColor(recipes, secondary, () => 0.9999999)).toBe('cyan');
+    expect(drawFavoriteColor([], secondary, () => 0.5)).toBeNull();
+    // Never a base color, even if a recipe made one.
+    expect(drawFavoriteColor([{ inputs: ['red', 'red'], output: 'red' }], secondary, () => 0.5)).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { calculateProgressionSummary, recordCharacterFloorClear, runEssence } from './meta';
+import { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEssence } from './meta';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
@@ -188,5 +188,17 @@ describe('recordCharacterFloorClear', () => {
   it('keeps a repeat win as the same object', () => {
     const clears = { warrior: [1, 2] };
     expect(recordCharacterFloorClear<string, number>(clears, 'warrior', 2)).toBe(clears);
+  });
+});
+
+describe('petAvailable (RULES.md §4, Pets)', () => {
+  it('needs the achievement, and the paint when the pet names one', () => {
+    const quill = { unlockAchievement: 'tower_climber' };
+    const cinder = { unlockAchievement: 'trial_by_fire', requiredColor: 'gold' };
+    expect(petAvailable(quill, [], ['red'])).toBe(false);
+    expect(petAvailable(quill, ['tower_climber'], ['red'])).toBe(true);
+    expect(petAvailable(cinder, ['trial_by_fire'], ['red', 'white', 'black'])).toBe(false);
+    expect(petAvailable(cinder, [], ['gold'])).toBe(false);
+    expect(petAvailable(cinder, ['trial_by_fire'], ['red', 'gold'])).toBe(true);
   });
 });

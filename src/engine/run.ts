@@ -17,6 +17,7 @@ import type {
   EnemyDefinition,
   Color,
   InterestRule,
+  MixRecipe,
   PaintTier,
   RepaintTarget,
   RewardOption,
@@ -25,7 +26,9 @@ import type {
   RunActionResult,
   RunConfig,
   RunError,
+  RunPet,
   RunState,
+  SecondaryColor,
   ShopDieOffer,
   ShopRepaint,
   ShopUpgrades,
@@ -50,10 +53,35 @@ export function drawStages(encounters: readonly EncounterSlot[], rng: Rng): Stag
   });
 }
 
-/** Starts a new run: draws its fights, then starts the first one. */
+/**
+ * A fed pet's favorite color (RULES.md §4, Pets: Hum): one of the secondary colors the run can
+ * mix (`secondary`: the secondary colors, so never a base one), drawn evenly from the run RNG.
+ * Null when the run can mix none.
+ */
+export function drawFavoriteColor(recipes: readonly MixRecipe[], secondary: readonly SecondaryColor[], rng: Rng): SecondaryColor | null {
+  const colors = [...new Set(recipes.map((r) => r.output))].filter((c): c is SecondaryColor =>
+    (secondary as readonly Color[]).includes(c),
+  );
+  if (colors.length === 0) return null;
+  return colors[Math.min(Math.floor(rng() * colors.length), colors.length - 1)]!;
+}
+
+/**
+ * The pet a run carries (RULES.md §4, Pets). Only a fed pet draws from the run RNG, so a run
+ * without one (or with any other pet) draws exactly what it did before pets.
+ */
+function startPet(config: RunConfig, rng: Rng): RunPet | null {
+  if (config.pet === null) return null;
+  const favoriteColor = config.pet.kind === 'fed' ? drawFavoriteColor(config.battle.recipes, config.secondaryColors, rng) : null;
+  return { id: config.pet.id, favoriteColor };
+}
+
+/** Starts a new run: draws its fights and its pet's favorite color, then starts the first fight. */
 export function createRun(config: RunConfig, rng: Rng): Started {
+  const stages = drawStages(config.encounters, rng);
+  const pet = startPet(config, rng);
   const initial: RunState = {
-    stages: drawStages(config.encounters, rng),
+    stages,
     stageIndex: 0,
     phase: 'battle',
     hp: config.battle.playerMaxHp,
@@ -69,6 +97,7 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     shopUpgrades: NO_SHOP_UPGRADES,
     shopRepaint: NO_SHOP_REPAINT,
     stats: emptyRunStats(),
+    pet,
   };
   return startStage(initial, 0, config, rng);
 }

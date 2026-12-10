@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { isAchievementId } from './achievements';
+import { isPetId, PET_NUMBERS, PET_ORDER, PETS, runPetConfig } from './pets';
+
+describe('pets (RULES.md §4, Pets)', () => {
+  it('lists all seven pets once, each under its own id', () => {
+    expect(PET_ORDER).toHaveLength(7);
+    expect(new Set(PET_ORDER).size).toBe(7);
+    expect([...PET_ORDER].sort()).toEqual(Object.keys(PETS).sort());
+    for (const id of PET_ORDER) expect(PETS[id].id).toBe(id);
+  });
+
+  it('unlocks each pet with a real achievement and 500–1,000 Essence', () => {
+    for (const id of PET_ORDER) {
+      expect(isAchievementId(PETS[id].unlockAchievement)).toBe(true);
+      expect(PETS[id].unlockCost).toBeGreaterThanOrEqual(500);
+      expect(PETS[id].unlockCost).toBeLessThanOrEqual(1000);
+    }
+  });
+
+  it('matches the rules table: kinds, unlocks, Essence, and the paint gate', () => {
+    const table = PET_ORDER.map((id) => [id, PETS[id].kind, PETS[id].unlockAchievement, PETS[id].unlockCost, PETS[id].requiredColor]);
+    expect(table).toEqual([
+      ['scrape', 'tap', 'untouchable', 750, undefined],
+      ['quill', 'passive', 'tower_climber', 500, undefined],
+      ['hum', 'fed', 'palette_overflow', 750, undefined],
+      ['smear', 'everyTurn', 'toxic_overload', 750, undefined],
+      ['cinder', 'passive', 'trial_by_fire', 1000, 'gold'],
+      ['gilt', 'passive', 'penny_pincher', 750, undefined],
+      ['prism_beetle', 'passive', 'double_trouble', 1000, undefined],
+    ]);
+  });
+
+  it('has the starting numbers from the rules', () => {
+    expect(PET_NUMBERS).toEqual({
+      scrape: { usesPerFight: 1, dropsEaten: 2 },
+      quill: { upgradesPerEliteWin: 1 },
+      hum: { meterSize: 4, spellMultiplier: 2, stingHp: 2 },
+      smear: { poisonPerTurn: 1, startingSelfPoison: 2 },
+      cinder: { bountyPerBurn: 1, burnTickReduction: 1 },
+      gilt: { goldPerKill: 2, goldPerBounty: 1 },
+      prism_beetle: { firstMixDrops: 2, poolSizeChange: -1 },
+    });
+  });
+
+  it('recognizes pet ids', () => {
+    expect(isPetId('hum')).toBe(true);
+    expect(isPetId('dragon')).toBe(false);
+    expect(isPetId('toString')).toBe(false);
+    expect(isPetId(null)).toBe(false);
+  });
+
+  it("builds the run config's pet", () => {
+    expect(runPetConfig(null)).toBeNull();
+    expect(runPetConfig('hum')).toEqual({ id: 'hum', kind: 'fed' });
+  });
+});

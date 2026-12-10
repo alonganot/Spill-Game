@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AchievementId } from '../engine';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER, COMPLETION_ACHIEVEMENTS } from '../data/achievements';
 import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
 import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
@@ -16,6 +17,9 @@ import {
   GRANTED_RUNS_KEPT,
   grantEssence,
   hasMoreProgress,
+  canBuyPet,
+  isPetUnlocked,
+  unlockPet,
   isFloorUnlocked,
   loadMeta,
   META_KEY,
@@ -50,6 +54,7 @@ describe('parseMeta', () => {
       achievements: { tower_climber: 1_700_000_000_000 },
       lifetimeEssence: 4000,
       lastFoe: 'grandSmudge',
+      unlockedPets: ['quill', 'hum'],
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -102,6 +107,7 @@ describe('Floors in the meta save', () => {
       // The balance plus the Tank's 500.
       lifetimeEssence: 1750,
       lastFoe: null,
+      unlockedPets: [],
     });
   });
 
@@ -267,6 +273,57 @@ describe('vault dice', () => {
     expect(unlockDie(twice!, 'alchemist')).toBeNull();
     // Unlocking a die never changes the character choice.
     expect(twice!.selected).toBe(meta.selected);
+  });
+});
+
+describe('pets in the meta save (Milestone 17)', () => {
+  const earned = (...ids: AchievementId[]): MetaSave => ({
+    ...rich,
+    achievements: Object.fromEntries(ids.map((id) => [id, 1])),
+  });
+
+  it('starts a save from before pets with none, keeping everything else', () => {
+    const old = { version: 1, essence: 900, unlocked: ['apprentice', 'warrior'], highestFloorCleared: 2, unlockedDice: ['storm'] };
+    const parsed = parseMeta(JSON.stringify(old));
+    expect(parsed.unlockedPets).toEqual([]);
+    expect(parsed).toMatchObject({ essence: 900, unlocked: ['apprentice', 'warrior'], highestFloorCleared: 2, unlockedDice: ['storm'] });
+    expect(DEFAULT_META.unlockedPets).toEqual([]);
+  });
+
+  it('repairs a bad pet list: unknown ids and repeats dropped, non-arrays emptied', () => {
+    const parse = (unlockedPets: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 77, unlockedPets }));
+    expect(parse(['gilt', 'dragon', 'gilt', 3, 'scrape'])).toMatchObject({ essence: 77, unlockedPets: ['gilt', 'scrape'] });
+    expect(parse('gilt').unlockedPets).toEqual([]);
+    expect(parse(null).unlockedPets).toEqual([]);
+  });
+
+  it("counts bought pets in an old save's lifetime Essence", () => {
+    const old = { version: 1, essence: 100, unlockedPets: ['quill', 'cinder'] };
+    expect(parseMeta(JSON.stringify(old)).lifetimeEssence).toBe(100 + 500 + 1000);
+  });
+
+  it('gates a pet behind its achievement, and Cinder behind Gold too', () => {
+    expect(canBuyPet(rich, 'quill')).toBe(false);
+    expect(canBuyPet(earned('tower_climber'), 'quill')).toBe(true);
+    expect(canBuyPet(earned('tower_climber'), 'hum')).toBe(false);
+    expect(canBuyPet(earned('trial_by_fire'), 'cinder')).toBe(false);
+    expect(canBuyPet({ ...earned('trial_by_fire'), highestFloorCleared: 4 }, 'cinder')).toBe(true);
+    expect(unlockPet(rich, 'quill')).toBeNull();
+  });
+
+  it('spends Essence once per pet, and refuses when short', () => {
+    const meta = { ...earned('tower_climber', 'palette_overflow'), essence: 1300 };
+    const once = unlockPet(meta, 'quill');
+    expect(once).toMatchObject({ essence: 800, unlockedPets: ['quill'] });
+    expect(isPetUnlocked(once!, 'quill')).toBe(true);
+    expect(unlockPet(once!, 'quill')).toBeNull();
+    const twice = unlockPet(once!, 'hum');
+    expect(twice).toMatchObject({ essence: 50, unlockedPets: ['quill', 'hum'] });
+    expect(unlockPet({ ...twice!, essence: 749, unlockedPets: ['quill'] }, 'hum')).toBeNull();
+  });
+
+  it('hasMoreProgress counts pets as unlocks', () => {
+    expect(hasMoreProgress({ ...DEFAULT_META, unlockedPets: ['gilt'] }, { ...DEFAULT_META, essence: 900 })).toBe(true);
   });
 });
 

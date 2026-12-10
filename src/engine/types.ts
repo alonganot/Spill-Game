@@ -365,6 +365,31 @@ export interface RunConfig {
   repaintColors: readonly BaseColor[];
   /** The colors a repaint (reward or shop) may paint, by rarity tier, with each tier's draw weight. */
   paintTiers: readonly PaintTierPool[];
+  /** The run's pet (RULES.md §4, Pets); null for a run without one. */
+  pet: RunPetConfig | null;
+  /** The secondary colors (never base ones): a fed pet's favorite color is drawn among those the run can mix. */
+  secondaryColors: readonly SecondaryColor[];
+}
+
+// ---------- Pets (Milestone 17) ----------
+
+/** The pets (RULES.md §4, Pets); their numbers live in `src/data/pets.ts`. */
+export type PetId = 'scrape' | 'quill' | 'hum' | 'smear' | 'cinder' | 'gilt' | 'prism_beetle';
+
+/** How a pet works: an always-on rule, by itself each turn, fed by its favorite color, or tapped. */
+export type PetKind = 'passive' | 'everyTurn' | 'fed' | 'tap';
+
+/** The pet a run is set up with. */
+export interface RunPetConfig {
+  id: PetId;
+  kind: PetKind;
+}
+
+/** The pet a run carries, fixed when the run starts. */
+export interface RunPet {
+  id: PetId;
+  /** A fed pet's favorite color (Hum), drawn from the run RNG at run start; null for other pets. */
+  favoriteColor: SecondaryColor | null;
 }
 
 /** Repaint's rarity tiers (RULES.md §4). */
@@ -446,6 +471,8 @@ export interface RunState {
   shopRepaint: ShopRepaint;
   /** What the run has done so far, rebuilt from its actions (for achievements, RULES.md §4). */
   stats: RunStats;
+  /** The run's pet, kept all run; null without one. */
+  pet: RunPet | null;
 }
 
 // ---------- Achievements ----------
