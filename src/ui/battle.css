@@ -1849,13 +1849,41 @@ button.attack-mix-tag {
   list-style: none;
 }
 
-/* Toned lines (a pet's effect and drawback): green for good, red for bad. */
-.tip-list .tip-good {
-  color: var(--heal);
+/* Toned lines (a pet's effect and drawback): the same gem marks as the Vault's (DESIGN.md §7),
+   a green + for good and a red - for bad, the text in that color. */
+.tip-list .tip-good,
+.tip-list .tip-bad {
+  --tone: var(--heal);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--tone);
 }
 
 .tip-list .tip-bad {
-  color: var(--drawback);
+  --tone: var(--drawback);
+}
+
+.tip-list .tip-good::before,
+.tip-list .tip-bad::before {
+  content: '+';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  background: var(--tone);
+  color: var(--recess);
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tip-list .tip-bad::before {
+  content: '-';
 }
 
 .dice-rack .tip-anchor {

@@ -908,21 +908,49 @@
 .pet-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 0.85rem;
+  text-align: left;
 }
 
-.pet-text p {
+/* A pet's effect and drawback (DESIGN.md §7): a recessed strip tinted in its color, with a 3px edge
+   and a square gem holding a pixel + or -, the text in the same color. No labels on screen. */
+.pet-line {
+  --tone: var(--heal);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-left: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 7%, var(--recess));
+  color: var(--tone);
+  line-height: 1.35;
 }
 
-/* A pet's effect reads green and its drawback red, with no labels on screen (screen readers hear them). */
-.pet-effect {
-  color: var(--heal);
+.pet-line.pet-drawback {
+  --tone: var(--drawback);
 }
 
-.pet-drawback {
-  color: var(--drawback);
+.pet-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  background: var(--tone);
+  color: var(--recess);
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25), 0 0 6px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+.pet-line-text {
+  min-width: 0;
 }
 
 /* New run's two steps share one spot: both panels (and both footer buttons) sit in the same grid

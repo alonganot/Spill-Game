@@ -108,7 +108,8 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
               <ul className="tip-list">
                 {lines.map((line, i) => (
                   <li key={i} className={typeof line !== 'string' && line.tone ? `tip-${line.tone}` : undefined}>
-                    {coinText(lineText(line))}
+                    {/* A toned line lays out its mark beside the text, so the text (and its coins) stays one block. */}
+                    {typeof line !== 'string' && line.tone ? <span>{coinText(line.text)}</span> : coinText(lineText(line))}
                   </li>
                 ))}
               </ul>
