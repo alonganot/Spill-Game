@@ -668,7 +668,7 @@ export const zhHans: Catalog = {
   'petKind.tap': '主动',
   'pet.scrape.name': '刮刮',
   'pet.scrape.description': plural({
-    other: '每场战斗{count}次，将它布置在一个敌人身上：吸收该敌人下一次的攻击（一击）、中毒、灼烧或污染。',
+    other: '每场战斗{count}次，吸收一个敌人的下一击、中毒、灼烧或污染。',
   }),
   'pet.scrape.cost': plural({
     other: '布置时会随机吃掉颜料池中的{count}滴颜料。',

@@ -688,9 +688,9 @@ export const ptBR: Catalog = {
   'petKind.tap': 'Ativo',
   'pet.scrape.name': 'Raspa',
   'pet.scrape.description': plural({
-    one: 'Uma vez por combate, arme-o em um inimigo: ele absorve o próximo golpe de Ataque, Veneno, Queimadura ou Mancha desse inimigo.',
-    many: '{count} vezes por combate, arme-o em um inimigo: ele absorve o próximo golpe de Ataque, Veneno, Queimadura ou Mancha desse inimigo.',
-    other: '{count} vezes por combate, arme-o em um inimigo: ele absorve o próximo golpe de Ataque, Veneno, Queimadura ou Mancha desse inimigo.',
+    one: 'Uma vez por combate, absorve o próximo golpe, Veneno, Queimadura ou Mancha de um inimigo.',
+    many: '{count} vezes por combate, absorve o próximo golpe, Veneno, Queimadura ou Mancha de um inimigo.',
+    other: '{count} vezes por combate, absorve o próximo golpe, Veneno, Queimadura ou Mancha de um inimigo.',
   }),
   'pet.scrape.cost': plural({
     one: 'Armá-lo come {count} gota aleatória da sua reserva.',

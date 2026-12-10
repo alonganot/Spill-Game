@@ -688,9 +688,9 @@ export const es: Catalog = {
   'petKind.tap': 'Activa',
   'pet.scrape.name': 'Raspón',
   'pet.scrape.description': plural({
-    one: 'Una vez por combate, ármala sobre un enemigo: absorbe el siguiente golpe de Ataque, Veneno, Quemadura o Mancha de ese enemigo.',
-    many: '{count} veces por combate, ármala sobre un enemigo: absorbe el siguiente golpe de Ataque, Veneno, Quemadura o Mancha de ese enemigo.',
-    other: '{count} veces por combate, ármala sobre un enemigo: absorbe el siguiente golpe de Ataque, Veneno, Quemadura o Mancha de ese enemigo.',
+    one: 'Una vez por combate, absorbe el siguiente golpe, Veneno, Quemadura o Mancha de un enemigo.',
+    many: '{count} veces por combate, absorbe el siguiente golpe, Veneno, Quemadura o Mancha de un enemigo.',
+    other: '{count} veces por combate, absorbe el siguiente golpe, Veneno, Quemadura o Mancha de un enemigo.',
   }),
   'pet.scrape.cost': plural({
     one: 'Armarla se come {count} gota al azar de tu reserva.',

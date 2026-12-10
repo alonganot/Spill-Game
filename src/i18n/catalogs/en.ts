@@ -674,8 +674,8 @@ export const en = {
   'petKind.tap': 'Tap',
   'pet.scrape.name': 'Scrape',
   'pet.scrape.description': plural({
-    one: "Once per fight, arm it on an enemy: it absorbs that enemy's next Attack hit, Poison, Burn, or Stain.",
-    other: "{count} times per fight, arm it on an enemy: it absorbs that enemy's next Attack hit, Poison, Burn, or Stain.",
+    one: "Once per fight, absorbs an enemy's next hit, Poison, Burn, or Stain.",
+    other: "{count} times per fight, absorbs an enemy's next hit, Poison, Burn, or Stain.",
   }),
   'pet.scrape.cost': plural({
     one: 'Arming it eats {count} random drop from your pool.',
