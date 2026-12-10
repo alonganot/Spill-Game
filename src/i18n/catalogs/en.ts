@@ -697,7 +697,7 @@ export const en = {
   'pet.cinder.description': 'Each Burn stack you put on an enemy also puts {count} Bounty on it.',
   'pet.cinder.cost': 'Burn on enemies deals {count} less per stack.',
   'pet.gilt.name': 'Gilt',
-  'pet.gilt.description': 'Each enemy you defeat pays +{kill}{coin}, and each Bounty stack pays +{bounty}{coin} more.',
+  'pet.gilt.description': 'Each enemy you defeat pays +{kill}{coin}, each Bounty stack pays +{bounty}{coin} more.',
   'pet.gilt.cost': 'Won fights pay no leftover paint bonus.',
   'pet.prism_beetle.name': 'Prism Beetle',
   'pet.prism_beetle.description': 'Your first mix each turn makes {count} drops.',
