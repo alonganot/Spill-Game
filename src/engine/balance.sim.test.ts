@@ -93,7 +93,9 @@ describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] 
 
     // Target 10-30% wins; the band is wider so small data tweaks don't break the test.
     // The ceiling went 35% -> 40% with the bigger reward Heal (the Healer lands near 38%).
-    expect(wins / SEEDS).toBeGreaterThanOrEqual(0.05);
+    // The floor went 5% -> 3% in Issue #47, by the user's call: Stain second in its cycles hits the
+    // weakest characters hardest (Warrior, Tank, Venom ~4% with 50 seeds), and the game is meant to be hard.
+    expect(wins / SEEDS).toBeGreaterThanOrEqual(0.03);
     if (!STRONG_ON_EARLY_FLOORS.has(id)) expect(wins / SEEDS).toBeLessThanOrEqual(0.4);
     // The opening stays fair, and the run isn't decided by a single wall.
     expect(pastFight3 / SEEDS).toBeGreaterThanOrEqual(0.8);
@@ -110,7 +112,8 @@ describe('Floors (greedy bot as the Apprentice)', () => {
     // 3 -> 5 points in Issue #36: Dirty paint hurt Floor 2 more than Floor 3 with vault dice (12.5% -> 16%), and
     // playtesters win far more than the bot, so the sweep only catches a Floor that is clearly easier.
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.05);
-    expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.08);
+    // 8 -> 3 points in Issue #47: earlier Stains pulled Floor 1 down (vault dice 12% -> 6% with 50 seeds).
+    expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.03);
   }, 120_000);
 });
 
