@@ -119,7 +119,7 @@ function petParams(id: PetId): { effect: Record<string, string | number>; cost: 
       return { effect: { count: n.quill.upgradesPerEliteWin }, cost: {} };
     case 'hum':
       return {
-        effect: { meter: n.hum.meterSize, multiplier: `×${formatNumber(n.hum.spellMultiplier)}` },
+        effect: { count: n.hum.meterSize, multiplier: `×${formatNumber(n.hum.spellMultiplier)}` },
         cost: { hp: n.hum.stingHp },
       };
     case 'smear':

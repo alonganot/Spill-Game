@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { HERO_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
+import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
 import type { FloatText, StageFx } from './fx';
 import { spritePixel, type OverlayKind } from './overlayLayers';
@@ -122,15 +122,19 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
   );
 });
 
+/** A pose that replaces a pet's idle and blink: Scrape `armed` (on guard) or `asleep` (used for the fight), Hum `furious` (charged). */
+export type PetPose = 'armed' | 'asleep' | 'furious';
+
 /**
  * The run's pet, flying at the hero's back (RULES.md §4, Pets; DESIGN.md §5): it can't be hurt, so
  * it has no HP or statuses, only its flight and blink, a hop on the beats it acts, and its own floats.
- * `charged` (Hum, full) makes it glow in `glow`, its favorite color.
+ * `charged` (Hum, full) makes it glow in `glow`, its favorite color. A `pose` its sheet has (Scrape's
+ * `armed` and `asleep`, Hum's `furious`) holds that frame instead: armed it pulses in `--gem`, asleep it dims and dozes.
  */
 export const PetStage = forwardRef<
   HTMLDivElement,
   {
-    sprite: SpriteSheet<PetFrame>;
+    sprite: SpriteSheet<PetFrame> | SpriteSheet<PetFrame | PetPose>;
     name: string;
     fx: StageFx | null;
     floats: readonly FloatText[];
@@ -138,20 +142,31 @@ export const PetStage = forwardRef<
     size: number;
     charged: boolean;
     glow?: string;
+    pose?: PetPose | null;
   }
->(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow }, ref) {
+>(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow, pose }, ref) {
   const blinking = useBlink();
+  const sheet = sprite as SpriteSheet<string>;
+  const held = pose && sheet.frames[pose] ? pose : null;
+  const frame = held ?? (blinking ? 'blink' : 'idle');
   return (
     <div
-      className={`pet-stage${charged ? ' pet-charged' : ''}`}
+      className={`pet-stage${charged ? ' pet-charged' : ''}${held ? ` pet-${held}` : ''}`}
       ref={ref}
       style={glow ? ({ '--pet-glow': glow } as CSSProperties) : undefined}
     >
       <div className="pet-fly">
         <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter pet-sprite${fx ? ` fx-${fx}` : ''}`}>
-          <PixelSprite sprite={sprite} frame={blinking ? 'blink' : 'idle'} size={size} label={name} />
+          <PixelSprite sprite={sheet} frame={frame} size={size} label={name} />
         </div>
       </div>
+      {held === 'asleep' && (
+        <span className="pet-zzz" aria-hidden="true">
+          {[0, 1].map((i) => (
+            <PixelSprite key={i} sprite={SLEEP_Z_SPRITE} frame="z" size={Math.max(5, Math.round(size / 6))} label="" className={`pet-z pet-z-${i}`} />
+          ))}
+        </span>
+      )}
       <Floats key={`floats-${beatKey}`} floats={floats} />
     </div>
   );

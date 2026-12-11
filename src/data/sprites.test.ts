@@ -94,6 +94,11 @@ describe('sprites', () => {
     for (const id of PET_ORDER) {
       expect(PET_SPRITES[id].frames.idle, id).toHaveLength(22);
       expect(PET_SPRITES[id].frames.idle[0], id).toHaveLength(22);
+      // Every pose too (Scrape's armed and asleep, Hum's furious): a short row would shift the pet.
+      for (const [frame, rows] of Object.entries(PET_SPRITES[id].frames as Record<string, readonly string[]>)) {
+        expect(rows, `${id} ${frame}`).toHaveLength(22);
+        for (const row of rows) expect(row, `${id} ${frame}`).toHaveLength(22);
+      }
     }
     const looks = new Set(PET_ORDER.map((id) => JSON.stringify(PET_SPRITES[id].frames.idle)));
     expect(looks.size).toBe(PET_ORDER.length);
