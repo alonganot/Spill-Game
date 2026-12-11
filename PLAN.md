@@ -395,6 +395,7 @@ Stages (each in a fresh session):
   - `SAVE_KEY` → `spill.run.v12` (`runSave.ts`, `src/desktop/saves.ts` and tests, `RUN_KEY` in `scripts/store-screenshots.mjs`, `trailer-plan.md`). The Steam screenshot saves aren't re-checked yet (Stage 3).
   - Tests: `battle.test.ts` (Stain 2, partial Stain 3, Silenced Stainer), `palette.test.ts` (Hush refused, Eclipse resisted, area Silence), `floors.test.ts` (Stain counts stamped), `run.test.ts` (two faces stay Dirty).
   - Code review: 3 nits. The timeline fix is done; the stale Stain text (Stage 2) and the screenshot saves (Stage 3) wait for their stages.
+  - Balance: the quick sim was skipped, by your call; Stage 3's full sim covers it.
 - [ ] **2. UI and text:** "Stain N" intent and tooltip (can't be Silenced), the Hush refusal's own error and spell label, several splats in one Stain beat; all five catalogs, font subset; checked in the browser. Code review: yes. Balance: none.
 - [ ] **3. Balance and wrap-up:** full sim, tuning in `src/data/enemies.ts`/`floors.ts`, Steam saves and screenshots, store page check, PR. Code review: yes (whole branch). Balance: full, asked first.
 
