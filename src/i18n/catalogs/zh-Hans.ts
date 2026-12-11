@@ -387,12 +387,7 @@ export const zhHans: Catalog = {
   'battle.standingOne': '{enemy}仍然站着。',
   'battle.standingMany': '仍然站着的：{enemies}。',
   'battle.pet': '你的宠物：{pet}',
-  'battle.petArm': '布置{pet}',
   'battle.petArmLabel': '布置{pet}，为你防备{name}',
-  'battle.petGuarding': '防备中',
-  'battle.petUsed': '已使用',
-  'battle.petGuardedTag': '被防备',
-  'battle.petGuardedLabel': '{pet}正在为你防备{name}',
   'battle.petMeter': '{pet}：{meter}/{size}（{color}色）',
   'battle.petMeterCharged': '{pet}已充满',
 
@@ -679,7 +674,9 @@ export const zhHans: Catalog = {
   }),
   'pet.quill.cost': '奖励中不再出现免费法术升级。',
   'pet.hum.name': '嗡嗡',
-  'pet.hum.description': '花费它喜爱的颜色为它充能。充满{meter}点后，下一个法术效果{multiplier}。',
+  'pet.hum.description': plural({
+    other: '花费{count}滴它喜爱的颜色后，你的下一个法术效果{multiplier}。',
+  }),
   'pet.hum.cost': '发动时蜇你，损失{hp}点生命。',
   'pet.smear.name': '涂涂',
   'pet.smear.description': '你的每个回合开始时，对一个随机敌人施加{count}层中毒。',

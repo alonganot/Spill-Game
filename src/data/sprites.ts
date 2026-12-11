@@ -1548,6 +1548,12 @@ export const STAIN_SPRITE: SpriteSheet<'splat'> = {
 
 export type PetFrame = 'idle' | 'blink';
 
+/** Scrape's extra poses: `armed` (blade raised and lit, eyes narrowed) and `asleep` (curled up, eyes shut). */
+export type ScrapeFrame = PetFrame | 'armed' | 'asleep';
+
+/** Hum's extra pose: `furious` (charged: a face flushed orange to red, big glaring eyes under thick brows). */
+export type HumFrame = PetFrame | 'furious';
+
 /** Pets are 22×22 like the fighters (11-wide left halves, mirrored), small creatures standing on the bottom rows. */
 const PET_OUTLINE = '#0f0d1a';
 
@@ -1580,6 +1586,60 @@ const SCRAPE = [
   '..kdddddddd',
   '...kDk...kD',
   '....kk....k',
+];
+
+// Scrape armed: the blade rises and lights up in the gem's cyan, and the eyes narrow (their inner corner cut)
+// around glowing cyan pupils.
+const SCRAPE_ARMED = [
+  '...........',
+  '...........',
+  '..........k',
+  '.........kg',
+  '.........kl',
+  '.........kg',
+  '.........kl',
+  '.........kg',
+  '......kkkkg',
+  '....kklllls',
+  '...klsssdss',
+  '..klssdsssd',
+  '..kssdsssds',
+  '.ksssdssskg',
+  '.kssDDDDDDD',
+  '.ksDDwDDDDD',
+  '.ksDDwgDDDD',
+  '.kssDDDDDDD',
+  '..kssssssss',
+  '..kdddddddd',
+  '..kDk....kD',
+  '..kk......k',
+];
+
+// Scrape asleep (used for this fight): the blade folds away, the gem goes dark, the eyes shut to a pale
+// line, and the legs tuck under.
+const SCRAPE_ASLEEP = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '......kkkkk',
+  '....kklllll',
+  '...klsssdss',
+  '..klssdsssd',
+  '..kssdsssds',
+  '.ksssdssskd',
+  '.kssDDDDDDD',
+  '.ksDDDDDDDD',
+  '.ksDssDDDDD',
+  '.kssDDDDDDD',
+  '..kssssssss',
+  '..kdddddddd',
+  '...kkkkkkkk',
+  '...........',
 ];
 
 // Quill: a round ink-blue bird with a white quill feather for a crest and a gold nib for a beak.
@@ -1624,6 +1684,33 @@ const HUM = [
   '....kyywwyy',
   '....kyywpyy',
   '...kyyyyyyy',
+  '...ksssssss',
+  '...kyyFFFFF',
+  '...kyFFFFFF',
+  '...ksssssss',
+  '...kdyFFFFF',
+  '....kddyyyy',
+  '.....kkdddd',
+  '.......kkkk',
+];
+
+// Hum furious (charged): the face flushes from its yellow brow through orange to red cheeks with crimson
+// edges, and big white eyes glare (crimson irises, dark pupils) under thick brows slammed toward the center.
+const HUM_FURIOUS = [
+  '...........',
+  '...........',
+  '...........',
+  '........k..',
+  '.........k.',
+  '..........k',
+  '.kkk...kkkk',
+  'kAAak.kyyyy',
+  'kAaaakyYYyy',
+  '.kaaakooooo',
+  '..kkkrkkooo',
+  '....krwwkko',
+  '....krwcpwo',
+  '...kcrrrroo',
   '...ksssssss',
   '...kyyFFFFF',
   '...kyFFFFFF',
@@ -1741,34 +1828,54 @@ const PRISM_BEETLE = [
 /** Hum's favorite color when none is known (the Vault and New run picker): Purple paint. */
 const HUM_DEFAULT_FAVORITE = '#a663f0';
 
+/** Hum's sheet, with its `furious` pose (charged, in the fight; DESIGN.md §5). */
+// --coin fuzz with --paint-gold-shine / --paint-gold shades, --black stripes, --frost / --frame-light wings; furious, an --orange / --red / --crimson flush.
+export const HUM_SPRITE: SpriteSheet<HumFrame> = {
+  palette: {
+    k: PET_OUTLINE,
+    y: '#f2c94c',
+    Y: '#fff1a8',
+    d: '#d9a520',
+    s: '#2b2238',
+    a: '#a6ecff',
+    A: '#e6f4ff',
+    F: HUM_DEFAULT_FAVORITE,
+    w: '#ffffff',
+    p: '#14121a',
+    o: '#ff9229',
+    r: '#ef4b4b',
+    c: '#b5173f',
+  },
+  frames: { idle: mirror(HUM), blink: mirror(petBlink(HUM, { 11: 'y' })), furious: mirror(HUM_FURIOUS) },
+};
+
+/** Scrape's sheet, with its `armed` and `asleep` poses (the fight shows them; DESIGN.md §5). */
+// --frame / --frame-light / --stone / --frame-dark steel, a --gem.
+export const SCRAPE_SPRITE: SpriteSheet<ScrapeFrame> = {
+  palette: { k: PET_OUTLINE, s: '#9fb3c8', l: '#e6f4ff', d: '#3e4a62', D: '#1a2638', g: '#2ed3e6', w: '#ffffff', p: '#14121a' },
+  frames: {
+    idle: mirror(SCRAPE),
+    blink: mirror(petBlink(SCRAPE, { 15: 'D' })),
+    armed: mirror(SCRAPE_ARMED),
+    asleep: mirror(SCRAPE_ASLEEP),
+  },
+};
+
+/** A sleeping pet's "z" (5×5), floating up off Scrape once it's used for the fight; --frame-light. */
+export const SLEEP_Z_SPRITE: SpriteSheet<'z'> = {
+  palette: { z: '#e6f4ff' },
+  frames: { z: ['zzzzz', '...z.', '..z..', '.z...', 'zzzzz'] },
+};
+
 /** Each pet's sheet. Every color is a §2 value; Hum's belly (`F`) is its favorite color, from `petSprite`. */
 export const PET_SPRITES: Readonly<Record<PetId, SpriteSheet<PetFrame>>> = {
-  // --frame / --frame-light / --stone / --frame-dark steel, a --gem.
-  scrape: {
-    palette: { k: PET_OUTLINE, s: '#9fb3c8', l: '#e6f4ff', d: '#3e4a62', D: '#1a2638', g: '#2ed3e6', w: '#ffffff', p: '#14121a' },
-    frames: { idle: mirror(SCRAPE), blink: mirror(petBlink(SCRAPE, { 15: 'D' })) },
-  },
+  scrape: SCRAPE_SPRITE,
   // --blue body (light and dark shades as the Apprentice's robe), a --white / --silence quill, a --coin nib.
   quill: {
     palette: { k: PET_OUTLINE, b: '#3f86ff', l: '#86afff', d: '#2a4fb0', f: '#f4f0e6', F: '#c9c3d8', y: '#f2c94c', w: '#ffffff', p: '#14121a' },
     frames: { idle: mirror(QUILL), blink: mirror(petBlink(QUILL, { 11: 'b' })) },
   },
-  // --coin fuzz with --paint-gold-shine / --paint-gold shades, --black stripes, --frost / --frame-light wings.
-  hum: {
-    palette: {
-      k: PET_OUTLINE,
-      y: '#f2c94c',
-      Y: '#fff1a8',
-      d: '#d9a520',
-      s: '#2b2238',
-      a: '#a6ecff',
-      A: '#e6f4ff',
-      F: HUM_DEFAULT_FAVORITE,
-      w: '#ffffff',
-      p: '#14121a',
-    },
-    frames: { idle: mirror(HUM), blink: mirror(petBlink(HUM, { 11: 'y' })) },
-  },
+  hum: HUM_SPRITE,
   // --green with a --heal shine, a deep green shade, and --blight spots.
   smear: {
     palette: { k: PET_OUTLINE, g: '#45c95a', l: '#7dea9a', d: '#1f6b2e', b: '#8e9c1e', w: '#ffffff', p: '#14121a' },

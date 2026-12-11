@@ -36,7 +36,7 @@ import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
-import { EnemyStage, HeroStage, PetStage, Projectile } from './Fighters';
+import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t } from '../i18n';
@@ -632,11 +632,6 @@ export function BattleScreen({
                     </span>
                   </Tip>
                 )}
-                {pet && step.pet.guarding === i && !down && !isOver && (
-                  <span className="guard-tag" aria-label={t('battle.petGuardedLabel', { pet: petName(pet.id), name: label })}>
-                    {t('battle.petGuardedTag')}
-                  </span>
-                )}
                 <HpBar combatant={enemy} />
               </div>
               {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
@@ -653,8 +648,8 @@ export function BattleScreen({
           className={`hero-party${pet ? ' has-pet' : ''}`}
           style={pet ? ({ '--pet-size': `${petSize}px` } as CSSProperties) : undefined}
         >
-          {pet && (
-            <Tip text={petTip(pet, config, step.pet, labels)} focusable className="pet-tip">
+          {pet && (() => {
+            const petStage = (
               <PetStage
                 ref={petStageRef}
                 sprite={petSprite(pet.id, config.petColor ? COLOR_HEX[config.petColor] : null)}
@@ -665,9 +660,41 @@ export function BattleScreen({
                 size={petSize}
                 charged={pet.id === 'hum' && step.pet.meter >= pet.numbers.meterSize}
                 glow={config.petColor ? glowHex(config.petColor) : undefined}
+                pose={petPose(pet, step.pet)}
               />
-            </Tip>
-          )}
+            );
+            const tip = petTip(pet, config, step.pet, labels);
+            if (pet.id !== 'scrape') {
+              return (
+                <Tip text={tip} focusable className="pet-tip">
+                  {petStage}
+                </Tip>
+              );
+            }
+            // Scrape is armed by pressing it, aimed at the target. One that can't be armed now still
+            // answers a press (marked unavailable) with the game's reason.
+            const ready = petPose(pet, step.pet) === null;
+            return (
+              <Tip text={tip} className="pet-tip">
+                {(describedBy) => (
+                  <button
+                    type="button"
+                    className={`pet-arm${ready && !locked ? ' pet-arm-ready' : ''}`}
+                    onClick={() => !locked && act({ type: 'armPet', target })}
+                    aria-disabled={!ready || locked || undefined}
+                    aria-describedby={describedBy}
+                    aria-label={
+                      ready
+                        ? t('battle.petArmLabel', { pet: petName(pet.id), name: labels[target] ?? '' })
+                        : t('battle.pet', { pet: petName(pet.id) })
+                    }
+                  >
+                    {petStage}
+                  </button>
+                )}
+              </Tip>
+            );
+          })()}
           <HeroStage
             ref={heroStageRef}
             sprite={heroSprite}
@@ -693,16 +720,6 @@ export function BattleScreen({
               <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
             </span>
           </div>
-          {pet && (
-            <PetControls
-              pet={pet}
-              config={config}
-              shown={step.pet}
-              targetName={labels[target] ?? ''}
-              locked={locked}
-              onArm={() => act({ type: 'armPet', target })}
-            />
-          )}
           <HpBar combatant={player} />
         </div>
       </section>
@@ -1000,11 +1017,27 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
   ];
   if (pet.id === 'hum' && config.petColor) {
     const { meterSize, spellMultiplier, stingHp } = pet.numbers;
-    lines.push(
-      shown.meter >= meterSize
-        ? t('tip.petHumCharged', { multiplier: `×${formatNumber(spellMultiplier)}`, hp: stingHp })
-        : t('tip.petHum', { color: colorName(config.petColor), meter: shown.meter, size: meterSize }),
+    const charged = shown.meter >= meterSize;
+    const color = config.petColor;
+    // The meter as drops of its favorite color, beside the line that says it in words.
+    const icon = (
+      <span
+        className={`pet-pips${charged ? ' pet-pips-charged' : ''}`}
+        style={{ '--pet-glow': glowHex(color) } as CSSProperties}
+      >
+        {Array.from({ length: meterSize }, (_, i) => (
+          <span key={i} className={`pet-pip${i < shown.meter ? ' filled' : ''}`}>
+            <PaintDrop color={color} size={16} />
+          </span>
+        ))}
+      </span>
     );
+    lines.push({
+      text: charged
+        ? t('tip.petHumCharged', { multiplier: `×${formatNumber(spellMultiplier)}`, hp: stingHp })
+        : t('tip.petHum', { color: colorName(color), meter: shown.meter, size: meterSize }),
+      icon,
+    });
   }
   if (pet.id === 'scrape') {
     if (shown.guarding !== null) lines.push(t('tip.petScrapeGuarding', { name: labels[shown.guarding] ?? '' }));
@@ -1015,66 +1048,12 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
 }
 
 /**
- * The pet's line on the player card (DESIGN.md §5): Hum's meter as drops of its favorite color, or
- * Scrape's Arm button, aimed at the target. A Scrape that can't be armed right now keeps its button
- * (marked unavailable): pressing it shows the game's reason.
+ * The pet's pose: Hum `furious` while charged; Scrape `armed` while it guards, `asleep` once used for
+ * the fight. None otherwise (Scrape: ready to arm).
  */
-function PetControls({
-  pet,
-  config,
-  shown,
-  targetName,
-  locked,
-  onArm,
-}: {
-  pet: RunPetConfig;
-  config: BattleConfig;
-  shown: PetVitals;
-  targetName: string;
-  locked: boolean;
-  onArm: () => void;
-}) {
-  const name = petName(pet.id);
-  if (pet.id === 'hum' && config.petColor) {
-    const size = pet.numbers.meterSize;
-    const charged = shown.meter >= size;
-    const label = charged
-      ? t('battle.petMeterCharged', { pet: name })
-      : t('battle.petMeter', { pet: name, meter: shown.meter, size, color: colorName(config.petColor) });
-    return (
-      <div
-        className={`pet-row pet-meter${charged ? ' pet-meter-charged' : ''}`}
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={size}
-        aria-valuenow={shown.meter}
-        style={{ '--pet-glow': glowHex(config.petColor) } as CSSProperties}
-      >
-        {Array.from({ length: size }, (_, i) => (
-          <span key={i} className={`pet-pip${i < shown.meter ? ' filled' : ''}`} aria-hidden="true">
-            <PaintDrop color={config.petColor!} size={16} />
-          </span>
-        ))}
-      </div>
-    );
-  }
-  if (pet.id === 'scrape') {
-    const ready = shown.uses > 0 && shown.guarding === null;
-    return (
-      <div className="pet-row">
-        <button
-          type="button"
-          className={`btn btn-secondary pet-arm-btn${ready ? '' : ' pet-arm-spent'}`}
-          onClick={onArm}
-          disabled={locked}
-          aria-disabled={!ready || undefined}
-          aria-label={ready ? t('battle.petArmLabel', { pet: name, name: targetName }) : undefined}
-        >
-          {ready ? t('battle.petArm', { pet: name }) : shown.guarding !== null ? t('battle.petGuarding') : t('battle.petUsed')}
-        </button>
-      </div>
-    );
-  }
-  return null;
+function petPose(pet: RunPetConfig, shown: PetVitals): PetPose | null {
+  if (pet.id === 'hum') return shown.meter >= pet.numbers.meterSize ? 'furious' : null;
+  if (pet.id !== 'scrape') return null;
+  if (shown.guarding !== null) return 'armed';
+  return shown.uses > 0 ? null : 'asleep';
 }

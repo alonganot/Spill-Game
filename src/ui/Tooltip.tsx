@@ -10,9 +10,10 @@ const GAP_PX = 8;
 
 /**
  * One line of a list tip: plain text, or text with a tone (`good` green, `bad` red) and what screen
- * readers hear instead (`spoken`, e.g. with the label the color stands for).
+ * readers hear instead (`spoken`, e.g. with the label the color stands for), or with a picture at its
+ * left (`icon`, decorative: the text says the same, e.g. Hum's meter as drops).
  */
-export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string };
+export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string; icon?: ReactNode };
 
 const lineText = (line: TipLine) => (typeof line === 'string' ? line : line.text);
 const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.spoken ?? line.text));
@@ -20,7 +21,11 @@ const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.s
 interface TipProps {
   /** One message, or several shown as a list (one line each). */
   text: string | readonly TipLine[];
-  children: ReactNode;
+  /**
+   * The anchor's content. A function gets the description's id: for one button inside (Scrape) that
+   * takes `aria-describedby` itself; the bubble then also opens when that button gets focus.
+   */
+  children: ReactNode | ((describedBy: string) => ReactNode);
   className?: string;
   /**
    * Makes the anchor itself focusable, for content with nothing focusable
@@ -37,6 +42,7 @@ interface TipProps {
  */
 export function Tip({ text, children, className, focusable = false }: TipProps) {
   const [open, setOpen] = useState(false);
+  const inner = typeof children === 'function' ? children : null;
   const lines = typeof text === 'string' ? null : text;
   // A stable key for the placement effect: a list is a new array on every render.
   const content = lines ? lines.map(lineText).join('\n') : (text as string);
@@ -81,17 +87,17 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       ref={anchorRef}
       className={`tip-anchor${className ? ` ${className}` : ''}`}
       tabIndex={focusable ? 0 : undefined}
-      aria-describedby={id}
+      aria-describedby={inner ? undefined : id}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
       onPointerUp={(e) => {
         // Touch has no hover, so a tap toggles the bubble.
         if (e.pointerType !== 'mouse') setOpen((o) => !o);
       }}
-      onFocus={(e) => e.target === e.currentTarget && setOpen(true)}
+      onFocus={(e) => (inner || e.target === e.currentTarget) && setOpen(true)}
       onBlur={() => setOpen(false)}
     >
-      {children}
+      {inner ? inner(id) : (children as ReactNode)}
       {/* Always in the page for screen readers; the visible bubble is a copy. */}
       <span id={id} className="sr-only">
         {lines
@@ -106,12 +112,17 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
           <span ref={bubbleRef} className="tip" aria-hidden="true">
             {lines ? (
               <ul className="tip-list">
-                {lines.map((line, i) => (
-                  <li key={i} className={typeof line !== 'string' && line.tone ? `tip-${line.tone}` : undefined}>
-                    {/* A toned line lays out its mark beside the text, so the text (and its coins) stays one block. */}
-                    {typeof line !== 'string' && line.tone ? <span>{coinText(line.text)}</span> : coinText(lineText(line))}
-                  </li>
-                ))}
+                {lines.map((line, i) => {
+                  const rich = typeof line === 'string' ? null : line;
+                  const className = rich?.tone ? `tip-${rich.tone}` : rich?.icon ? 'tip-icon-line' : undefined;
+                  return (
+                    <li key={i} className={className}>
+                      {rich?.icon && !rich.tone && <span className="tip-icon">{rich.icon}</span>}
+                      {/* A toned or pictured line lays out its mark beside the text, so the text (and its coins) stays one block. */}
+                      {className ? <span>{coinText(lineText(line))}</span> : coinText(lineText(line))}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               coinText(content)

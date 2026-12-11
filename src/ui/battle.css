@@ -502,20 +502,6 @@
 }
 
 
-/* Scrape's guard on an enemy (Milestone 17): a steel tag under its intent while it's armed. */
-.guard-tag {
-  align-self: center;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--frame);
-  color: var(--bg);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
 /* The hero and the run's pet (DESIGN.md §5): the pet flies at his back, up and to the left (heroes face
    right), drawn before him so he covers it. The party reserves the pet's overhang on its left. */
 .hero-party {
@@ -527,6 +513,16 @@
 
 .hero-party.has-pet {
   margin-left: calc(var(--pet-size) * 0.45);
+}
+
+/* The hero's box covers much of the pet: only his painted pixels catch the pointer, so Scrape can be
+   pressed (and the pet's tooltip found) anywhere it shows. */
+.hero-party.has-pet .hero-stage {
+  pointer-events: none;
+}
+
+.hero-party.has-pet .hero-stage .sprite rect {
+  pointer-events: visiblePainted;
 }
 
 .pet-tip {
@@ -548,55 +544,103 @@
   filter: drop-shadow(0 0 4px var(--pet-glow, var(--accent))) drop-shadow(0 0 1px var(--pet-glow, var(--accent)));
 }
 
-/* The pet's line on the player card: Hum's meter, or Scrape's Arm button. */
-.pet-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 28px;
-}
-
-/* Hum's meter: a recessed strip of drops in its favorite color; empty ones are faded wells. */
-.pet-meter {
-  width: fit-content;
-  gap: 2px;
-  min-height: 0;
-  padding: 2px 6px;
-  border: 1px solid var(--frame-dark);
-  background: var(--recess);
-}
-
-.pet-pip {
-  display: inline-flex;
+/* Scrape is its own Arm button: the pet itself, no button chrome. Ready, it brightens, grows a little,
+   and glows in --gem on hover or focus. */
+.pet-arm {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
   line-height: 0;
-  opacity: 0.4;
-  filter: grayscale(1) brightness(0.7);
+  border-radius: 8px;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.pet-pip.filled {
-  opacity: 1;
-  filter: none;
+.pet-arm.pet-arm-ready {
+  cursor: pointer;
 }
 
-.pet-meter-charged .pet-pip {
-  filter: drop-shadow(0 0 3px var(--pet-glow, var(--accent)));
+.pet-arm .pet-stage {
+  transition: scale 120ms ease;
 }
 
-/* The secondary button's steel look, at its own width (not the full card). */
-.btn.pet-arm-btn {
-  width: auto;
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
+.pet-arm.pet-arm-ready:hover .pet-stage,
+.pet-arm.pet-arm-ready:focus-visible .pet-stage {
+  scale: 1.1;
 }
 
-/* Armed or used: it still answers a press (with the reason), but looks flat. */
-.btn.pet-arm-btn.pet-arm-spent {
-  color: var(--muted);
-  border-style: dashed;
-  box-shadow: none;
+.pet-arm.pet-arm-ready:hover .pet-sprite > .sprite,
+.pet-arm.pet-arm-ready:focus-visible .pet-sprite > .sprite {
+  filter: brightness(1.2) drop-shadow(0 0 3px var(--gem)) drop-shadow(0 0 1px var(--gem));
+}
+
+.pet-arm:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Scrape on guard: its armed pose pulses in --gem (a steady glow under reduced motion). */
+.pet-armed .pet-sprite > .sprite {
+  filter: drop-shadow(0 0 4px var(--gem)) drop-shadow(0 0 1px var(--gem));
+  animation: pet-armed-pulse 1s ease-in-out infinite;
+}
+
+@keyframes pet-armed-pulse {
+  0%, 100% { filter: drop-shadow(0 0 3px var(--gem)) drop-shadow(0 0 1px var(--gem)); }
+  50% { filter: drop-shadow(0 0 7px var(--gem)) drop-shadow(0 0 2px var(--gem)); }
+}
+
+/* Scrape used for the fight: asleep, dimmed, drifting slowly, with two "z" rising off it. */
+.pet-asleep .pet-sprite > .sprite {
+  filter: saturate(0.5) brightness(0.8);
+}
+
+.pet-asleep .pet-fly {
+  animation-duration: 3s;
+}
+
+.pet-zzz {
+  position: absolute;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.pet-z {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  animation: pet-z 2.4s ease-out infinite;
+}
+
+.pet-z-1 {
+  animation-delay: 1.2s;
+}
+
+@keyframes pet-z {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(6px, -18px) scale(1.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-armed .pet-sprite > .sprite,
+  .pet-z {
+    animation: none;
+  }
+
+  .pet-arm .pet-stage {
+    transition: none;
+  }
+
+  /* One "z" held still beside it. */
+  .pet-z-0 {
+    opacity: 0.8;
+    transform: translate(4px, -10px);
+  }
 }
 
 /* Battle log: a fixed-height button; the history opens over the screen. */
@@ -1884,6 +1928,38 @@ button.attack-mix-tag {
 
 .tip-list .tip-bad::before {
   content: '-';
+}
+
+/* A line with a picture at its left (Hum's meter: a drop of its favorite color per point, filled ones
+   in full color and glowing when charged, the rest faded grey wells). */
+.tip-list .tip-icon-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tip-icon {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  line-height: 0;
+}
+
+.pet-pip {
+  display: inline-flex;
+  line-height: 0;
+  opacity: 0.4;
+  filter: grayscale(1) brightness(0.7);
+}
+
+.pet-pip.filled {
+  opacity: 1;
+  filter: none;
+}
+
+.pet-pips-charged .pet-pip {
+  filter: drop-shadow(0 0 3px var(--pet-glow, var(--accent)));
 }
 
 .dice-rack .tip-anchor {
