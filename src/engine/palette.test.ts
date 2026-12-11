@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE_ATTACKS } from '../data/attacks';
-import { silenceResisted, silenceWasted } from './attacks';
+import { silenceResistance, silenceResisted, silenceWasted } from './attacks';
 import { applyAction, createBattle } from './battle';
 import { findMixPlan } from './mixing';
 import { DUMMY, noopRng, patchEnemy, testConfig, withState } from './testUtils';
@@ -243,6 +243,11 @@ describe('Silence', () => {
     const two = [start().enemies[0]!, start().enemies[0]!];
     expect(silenceWasted(area, two, 0, [{ type: 'stain' }, { type: 'attack', amount: 6 }])).toBe(false);
     expect(silenceWasted(area, two, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe(true);
+    expect(silenceResistance(area, two, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe('stain');
+    // One immune, one about to Stain: "immune" is the reason that names every target.
+    const mixed = [{ ...two[0]!, silenceImmune: true }, two[1]!];
+    expect(silenceResistance(area, mixed, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe('immune');
+    expect(silenceResistance(area, two, 0, [{ type: 'stain' }, { type: 'attack', amount: 6 }])).toBeNull();
   });
 
   describe("an enemy about to Stain can't be Silenced (Issue #47)", () => {
@@ -250,7 +255,12 @@ describe('Silence', () => {
 
     it('Hush is refused and its paint stays in the pool', () => {
       const s = withPool(start(cfg), ['black', 'blue']);
-      expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toEqual({ ok: false, state: s, error: 'silence_immune' });
+      expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toEqual({ ok: false, state: s, error: 'silence_stain' });
+    });
+
+    it('an immune enemy about to Stain is refused as immune', () => {
+      const s = withPool(patchEnemy(start(cfg), { silenceImmune: true }), ['black', 'blue']);
+      expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toMatchObject({ ok: false, error: 'silence_immune' });
     });
 
     it("Eclipse still gives its Block; its Silence is resisted and the Stain lands", () => {

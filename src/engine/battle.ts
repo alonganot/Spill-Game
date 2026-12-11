@@ -1,4 +1,4 @@
-import { applyEffect, settleDefeat, silenceWasted } from './attacks';
+import { applyEffect, settleDefeat, silenceResistance, silenceWasted } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
@@ -162,7 +162,10 @@ function triggerAttack(
   // Hush on an enemy that resists Silence (immune, or about to Stain) would only waste the paint.
   // The intents are fixed for the turn, so one read serves every effect below.
   const intents = nextIntents(state, config);
-  if (silenceWasted(attack, state.enemies, target, intents)) return { ok: false, state, error: 'silence_immune' };
+  if (silenceWasted(attack, state.enemies, target, intents)) {
+    const why = silenceResistance(attack, state.enemies, target, intents);
+    return { ok: false, state, error: why === 'stain' ? 'silence_stain' : 'silence_immune' };
+  }
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 

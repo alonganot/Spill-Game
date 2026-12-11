@@ -41,6 +41,25 @@ function silenceTargets(attack: AttackDefinition, enemies: readonly EnemyState[]
   return enemies[target] ? [target] : [];
 }
 
+/** Why a Silence is resisted: Silence Immunity, or the enemy is about to Stain (Issue #47). */
+export type SilenceResistance = 'immune' | 'stain';
+
+/**
+ * Why a spell's Silence would be resisted by every enemy it aims at, or null when it Silences
+ * someone (or doesn't Silence). `stain` only when none of them is immune, so the reason given
+ * holds for every target.
+ */
+export function silenceResistance(
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): SilenceResistance | null {
+  const aimed = silenceTargets(attack, enemies, target);
+  if (aimed.length === 0 || !aimed.every((i) => resistsSilence(enemies[i]!, intents[i]))) return null;
+  return aimed.some((i) => enemies[i]!.silenceImmune) ? 'immune' : 'stain';
+}
+
 /** Whether a spell Silences, and every enemy it would Silence resists it (`resistsSilence`). */
 export function silenceResisted(
   attack: AttackDefinition,
@@ -48,8 +67,7 @@ export function silenceResisted(
   target: number,
   intents: NextIntents,
 ): boolean {
-  const aimed = silenceTargets(attack, enemies, target);
-  return aimed.length > 0 && aimed.every((i) => resistsSilence(enemies[i]!, intents[i]));
+  return silenceResistance(attack, enemies, target, intents) !== null;
 }
 
 /**

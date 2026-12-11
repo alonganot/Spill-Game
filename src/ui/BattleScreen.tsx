@@ -10,7 +10,7 @@ import {
   getEnemyIntent,
   nextIntents,
   attackHitDamage,
-  silenceResisted,
+  silenceResistance,
   silenceWasted,
   type AttackDefinition,
   enemyStatusConfig,
@@ -398,12 +398,11 @@ export function BattleScreen({
   }, [onWorkbench, pool, staging, selectedChip, autoCast, playing, bookOpen, target]);
   // Silence Immunity and the intents live on the settled battle state, not the playback beat.
   const intents = nextIntents(state, config);
-  const silenceCheck = (attack: AttackDefinition): SilenceCheck =>
-    silenceWasted(attack, state.enemies, target, intents)
-      ? 'blocked'
-      : silenceResisted(attack, state.enemies, target, intents)
-        ? 'resisted'
-        : null;
+  const silenceCheck = (attack: AttackDefinition): SilenceCheck => {
+    const reason = silenceResistance(attack, state.enemies, target, intents);
+    if (reason === null) return null;
+    return { kind: silenceWasted(attack, state.enemies, target, intents) ? 'blocked' : 'resisted', reason };
+  };
   const workbench: Workbench = {
     pool,
     staging,
@@ -436,9 +435,9 @@ export function BattleScreen({
     cast: (attackId) => {
       const cost = costs[attackId];
       if (!cost || !spellReady(staging, attackId, cost, pool)) return;
-      // Hush on an immune target would do nothing; the card says so instead.
+      // Hush on a target that resists Silence would do nothing; the card says so instead.
       const attack = config.attacks.find((a) => a.id === attackId);
-      if (attack && silenceCheck(attack) === 'blocked') return;
+      if (attack && silenceCheck(attack)?.kind === 'blocked') return;
       closeBook();
       act({ type: 'trigger', attackId, target });
       const after = spendColors(pool, cost);
@@ -457,7 +456,7 @@ export function BattleScreen({
   const autoCastAt = useRef<number | null>(null);
   const autoReady =
     autoCast && !locked && !paused && fresh
-      ? config.attacks.find((a) => spellReady(staging, a.id, a.cost, pool) && silenceCheck(a) !== 'blocked')?.id
+      ? config.attacks.find((a) => spellReady(staging, a.id, a.cost, pool) && silenceCheck(a)?.kind !== 'blocked')?.id
       : undefined;
   useEffect(() => {
     if (autoReady === undefined || autoCastAt.current === actionCount) return;

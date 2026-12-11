@@ -266,6 +266,8 @@ export type ActionError =
   | 'invalid_target'
   /** A spell that only Silences, aimed only at enemies immune to Silence (it would do nothing). */
   | 'silence_immune'
+  /** A spell that only Silences, aimed only at enemies about to Stain, which can't be Silenced (Issue #47). */
+  | 'silence_stain'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */

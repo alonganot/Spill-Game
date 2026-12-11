@@ -55,6 +55,10 @@ describe('status tooltips', () => {
     expect(intentTip({ type: 'poison', stacks: 3 }, 'Ink Blob', status)).toContain('poisons you for 3');
     expect(intentTip({ type: 'burn' }, 'Ink Blob', { ...status, burnDamage: 6 })).toContain('6 damage');
     expect(intentTip({ type: 'stain' }, 'Ink Blob', status)).toContain('stains one random face of your dice Dirty');
+    expect(intentTip({ type: 'stain' }, 'Ink Blob', status)).toContain("Stain can't be Silenced");
+    const stain2 = intentTip({ type: 'stain', faces: 2 }, 'Ink Blob', status);
+    expect(stain2).toContain('stains 2 different random faces of your dice Dirty');
+    expect(stain2).toContain("Stain can't be Silenced");
   });
 });
 

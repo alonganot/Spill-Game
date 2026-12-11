@@ -396,7 +396,15 @@ Stages (each in a fresh session):
   - Tests: `battle.test.ts` (Stain 2, partial Stain 3, Silenced Stainer), `palette.test.ts` (Hush refused, Eclipse resisted, area Silence), `floors.test.ts` (Stain counts stamped), `run.test.ts` (two faces stay Dirty).
   - Code review: 3 nits. The timeline fix is done; the stale Stain text (Stage 2) and the screenshot saves (Stage 3) wait for their stages.
   - Balance: the quick sim was skipped, by your call; Stage 3's full sim covers it.
-- [ ] **2. UI and text:** "Stain N" intent and tooltip (can't be Silenced), the Hush refusal's own error and spell label, several splats in one Stain beat; all five catalogs, font subset; checked in the browser. Code review: yes. Balance: none.
+- [x] **2. UI and text:** "Stain N" intent and tooltip (can't be Silenced), the Hush refusal's own error and spell label, several splats in one Stain beat; all five catalogs, font subset; checked in the browser. Code review: yes. Balance: none.
+  - The intent reads `Stain` for one face and `Stain {count}` for more (`intent.stain` / `intent.stainFaces`: two keys, since Chinese has one plural form); `tip.intentStain` is a plural with the face count, says Stain can't be Silenced, and says it stains every clean face left when fewer remain.
+  - `silenceResistance` (`attacks.ts`) says why a Silence is resisted (`immune` or `stain`; `immune` wins when any target is immune). Hush on a Stainer returns the new `silence_stain` error with its own toast. The Spellbook's `SilenceCheck` carries the reason, so the card says `🤐 Stain can't be Silenced` (Hush) or `Target will Stain: no Silence` (Eclipse), via `silenceNote` (`format.ts`).
+  - A Stain on several faces plays one `stained` beat per face, so the splats land one after another (`diceAtBeat` was already right; a test now covers two faces of one die).
+  - The resisted-Silence float reads `Resists` instead of `Immune` (`float.resists`), since the enemy may only be about to Stain.
+  - es, pt-BR, ru, and zh-Hans text are **drafts for your review**. No new glossary terms. Font subset rebuilt. `DESIGN.md` (intent label, Silence warning, multi-face splat) and `RULES.md` §2 updated.
+  - Tests: `palette.test.ts`, `format.test.ts`, `tooltips.test.ts`, `timeline.test.ts`, `catalogs.test.ts`, `petText.test.ts`, `fx.test.ts`.
+  - Checked in the browser on a Floor 3 Demon run against Ink Blob, at 1280×768, 375×812, and the pseudo-locale: `Stain 2` with its tooltip, Hush's note shown and Cast disabled, two faces splat Dirty 470 ms apart. The `silence_stain` toast is a backstop the UI never reaches (Cast is disabled first), so it's covered by a unit test only.
+  - Code review: 3 findings, all fixed (the `Immune` float, the stale `RULES.md` card text, the Stain N tooltip when few faces are clean).
 - [ ] **3. Balance and wrap-up:** full sim, tuning in `src/data/enemies.ts`/`floors.ts`, Steam saves and screenshots, store page check, PR. Code review: yes (whole branch). Balance: full, asked first.
 
 ### Milestone 18: More Content

@@ -26,6 +26,7 @@ const ERRORS_WITH_TEXT: readonly RunError[] = [
   'sold_out',
   'invalid_target',
   'silence_immune',
+  'silence_stain',
   'pet_unavailable',
   'not_guardable',
 ];

@@ -1,5 +1,5 @@
 import { createContext, useContext, type PointerEvent as ReactPointerEvent } from 'react';
-import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine';
+import type { AttackDefinition, Color, MixRecipe, SilenceResistance, StatusConfig } from '../engine';
 import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
 import { PaintDrop, dropPalette } from './PaintDrop';
@@ -40,8 +40,8 @@ export interface Workbench {
   cast: (attackId: string) => void;
   /**
    * How the current target takes a spell's Silence: 'blocked' when the spell only
-   * Silences and the target is immune (it can't be cast), 'resisted' when its
-   * other effects still work, or null.
+   * Silences and the target resists (it can't be cast), 'resisted' when its other
+   * effects still work, or null; `reason` says why (immune, or about to Stain).
    */
   silenceCheck: (attack: AttackDefinition) => SilenceCheck;
   /** Puts the chips a craftable spell's next mix needs into the bowl. */
@@ -50,7 +50,7 @@ export interface Workbench {
   hint: (attackId: string | null) => void;
 }
 
-export type SilenceCheck = 'blocked' | 'resisted' | null;
+export type SilenceCheck = { kind: 'blocked' | 'resisted'; reason: SilenceResistance } | null;
 
 const WorkbenchContext = createContext<Workbench | null>(null);
 

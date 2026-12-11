@@ -10,6 +10,7 @@ import {
   type EnemyIntent,
   type InterestRule,
   type MixRecipe,
+  type SilenceResistance,
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
@@ -82,8 +83,10 @@ export function describeIntent(intent: EnemyIntent): string {
       return t('intent.poison', { stacks: intent.stacks });
     case 'burn':
       return t('intent.burn');
-    case 'stain':
-      return t('intent.stain');
+    case 'stain': {
+      const faces = intent.faces ?? 1;
+      return faces > 1 ? t('intent.stainFaces', { count: faces }) : t('intent.stain');
+    }
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':
@@ -313,6 +316,12 @@ export function interestTip(gold: number, rule: InterestRule): string {
   return t('tip.interestSome', { interest, rule: ruleText, hold: (interest + 1) * rule.step, next: interest + 1 });
 }
 
+/** The Spellbook card's note when the target resists a spell's Silence (`SilenceCheck`). */
+export function silenceNote(check: { kind: 'blocked' | 'resisted'; reason: SilenceResistance }): string {
+  if (check.reason === 'stain') return check.kind === 'blocked' ? t('spell.silenceBlockedStain') : t('spell.silenceWastedStain');
+  return check.kind === 'blocked' ? t('spell.silenceBlocked') : t('spell.silenceWasted');
+}
+
 /** How an enemy's intent is changed: skipped (Silenced) or softened (Chilled). */
 export type IntentMark = 'skipped' | 'chilled';
 
@@ -338,7 +347,7 @@ function intentText(intent: EnemyIntent, name: string, status: StatusConfig): st
     case 'burn':
       return t('tip.intentBurn', { name, damage: status.burnDamage });
     case 'stain':
-      return t('tip.intentStain', { name });
+      return t('tip.intentStain', { name, count: intent.faces ?? 1 });
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':

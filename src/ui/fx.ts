@@ -118,7 +118,8 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   if (event.type === 'cleansed' && who === 'player') {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
-  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: t('float.immune'), kind: 'resist' }];
+  // Immune, or about to Stain (Issue #47): the event doesn't say which, so the float doesn't either.
+  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: t('float.resists'), kind: 'resist' }];
   if (event.type === 'enemySkipped' && event.enemy === who) return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
   return [];
 }
