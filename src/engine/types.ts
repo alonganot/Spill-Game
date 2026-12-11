@@ -84,8 +84,11 @@ export type EnemyIntent =
    * itself included). Skipped at the start of a turn when no one it would heal is hurt (RULES.md §3).
    */
   | { type: 'heal'; amount: number; target?: HealTarget }
-  /** Turns one random non-Dirty face of the player's dice Dirty, for the rest of the run (RULES.md §3). */
-  | { type: 'stain' };
+  /**
+   * Turns `faces` (default 1) distinct random non-Dirty faces of the player's dice Dirty, for the rest
+   * of the run (RULES.md §3). Enemy tables leave `faces` out; the Floor's Stain count sets it. Can't be Silenced.
+   */
+  | { type: 'stain'; faces?: number };
 
 /** Who an enemy's heal intent restores. */
 export type HealTarget = 'self' | 'all' | 'lowest';
@@ -263,6 +266,8 @@ export type ActionError =
   | 'invalid_target'
   /** A spell that only Silences, aimed only at enemies immune to Silence (it would do nothing). */
   | 'silence_immune'
+  /** A spell that only Silences, aimed only at enemies about to Stain, which can't be Silenced (Issue #47). */
+  | 'silence_stain'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */

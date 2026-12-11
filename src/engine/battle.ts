@@ -1,4 +1,4 @@
-import { applyEffect, settleDefeat, silenceWasted } from './attacks';
+import { applyEffect, settleDefeat, silenceResistance, silenceWasted } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
@@ -104,6 +104,11 @@ export function getEnemyIntent(state: BattleState, config: BattleConfig, index: 
   return intents[enemy.intentIndex % intents.length];
 }
 
+/** Every enemy's next intent, by index (`getEnemyIntent`). */
+export function nextIntents(state: BattleState, config: BattleConfig): (EnemyIntent | undefined)[] {
+  return state.enemies.map((_, i) => getEnemyIntent(state, config, i));
+}
+
 /** Index of the first enemy still standing, or -1 if none. */
 export function firstLivingEnemy(state: BattleState): number {
   return state.enemies.findIndex((e) => !isDefeated(e));
@@ -154,8 +159,13 @@ function triggerAttack(
   const target = requested ?? firstLivingEnemy(state);
   const aimed = state.enemies[target];
   if (!aimed || isDefeated(aimed)) return { ok: false, state, error: 'invalid_target' };
-  // Hush on an enemy immune to Silence would only waste the paint.
-  if (silenceWasted(attack, state.enemies, target)) return { ok: false, state, error: 'silence_immune' };
+  // Hush on an enemy that resists Silence (immune, or about to Stain) would only waste the paint.
+  // The intents are fixed for the turn, so one read serves every effect below.
+  const intents = nextIntents(state, config);
+  if (silenceWasted(attack, state.enemies, target, intents)) {
+    const why = silenceResistance(attack, state.enemies, target, intents);
+    return { ok: false, state, error: why === 'stain' ? 'silence_stain' : 'silence_immune' };
+  }
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
@@ -167,7 +177,7 @@ function triggerAttack(
   if (charged) events.push({ type: 'petActed', pet: 'hum' });
   const effects = charged ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
   for (const effect of effects) {
-    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null);
+    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null, intents);
     player = result.player;
     enemies = result.enemies;
     events.push(...result.events);
@@ -267,7 +277,9 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0 };
-    if (enemy.silenced) {
+    // Stain can't be Silenced (Issue #47). Casting already refuses a Silence on a Stainer; should one
+    // be Silenced anyway (a state built by hand), it Stains regardless and the Silence clears.
+    if (enemy.silenced && intent.type !== 'stain') {
       const immune = !enemy.silenceNoImmunity;
       events.push(immune ? { type: 'enemySkipped', enemy: i, intent } : { type: 'enemySkipped', enemy: i, intent, noImmunity: true });
       current = withEnemy(current, i, {
@@ -280,7 +292,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
       current = guardBack(current, i, events);
       continue;
     }
-    current = withEnemy(current, i, enemy);
+    current = withEnemy(current, i, { ...enemy, silenced: false, silenceNoImmunity: false });
     events.push({ type: 'enemyIntent', enemy: i, intent });
     // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
     let acting: EnemyIntent | null = intent;
@@ -290,7 +302,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
       const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
       acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
     }
-    if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events) };
+    if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events, acting.faces ?? 1) };
     else if (acting) current = performIntent(current, i, acting, config, events);
     // A guard on an enemy that acted without being absorbed can't stay armed: it comes back.
     current = guardBack(current, i, events);
@@ -311,23 +323,29 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
 }
 
 /**
- * Enemy `enemy`'s Stain: one random face that isn't Dirty yet, among all the dice (one RNG draw),
- * turns Dirty. With every face Dirty it fizzles and draws nothing.
+ * Enemy `enemy`'s Stain (RULES.md §3): `faces` times, one random face that isn't Dirty yet,
+ * among all the dice (one RNG draw each), turns Dirty, so the faces are all different. It stops
+ * early once no clean face is left; with none at the start it fizzles and draws nothing.
  */
 export function stainDice(
   dice: readonly DieDefinition[],
   enemy: number,
   rng: Rng,
   events: BattleEvent[],
+  faces = 1,
 ): readonly DieDefinition[] {
-  const clean = dice.flatMap((d, die) => d.faces.flatMap((color, face) => (color === 'dirty' ? [] : [{ die, face, color }])));
-  if (clean.length === 0) {
-    events.push({ type: 'stainFizzled', enemy });
-    return dice;
+  let stained = dice;
+  for (let n = 0; n < faces; n++) {
+    const clean = stained.flatMap((d, die) => d.faces.flatMap((color, face) => (color === 'dirty' ? [] : [{ die, face, color }])));
+    if (clean.length === 0) {
+      if (n === 0) events.push({ type: 'stainFizzled', enemy });
+      break;
+    }
+    const pick = clean[Math.floor(rng() * clean.length)]!;
+    events.push({ type: 'stained', enemy, die: pick.die, face: pick.face, from: pick.color });
+    stained = applyStain(stained, pick.die, pick.face);
   }
-  const pick = clean[Math.floor(rng() * clean.length)]!;
-  events.push({ type: 'stained', enemy, die: pick.die, face: pick.face, from: pick.color });
-  return applyStain(dice, pick.die, pick.face);
+  return stained;
 }
 
 /** These dice with face `face` of die `die` Dirty. */

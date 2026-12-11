@@ -59,6 +59,8 @@ describe('the English catalog', () => {
       // Every battle error the pets add has its own message.
       'error.pet_unavailable',
       'error.not_guardable',
+      // Hush on an enemy about to Stain has its own message too (Issue #47).
+      'error.silence_stain',
     ];
     const missing = keys.filter((key) => !(key in english));
     expect(missing).toEqual([]);

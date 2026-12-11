@@ -796,6 +796,15 @@ describe('Dirty paint (Issue #36)', () => {
     expect(next.battle?.pool).toEqual(['dirty', 'blue']);
   });
 
+  it("a Stain of 2 marks two of the run's faces, and both last (Issue #47)", () => {
+    const twoConfig = testRunConfig({
+      ...stainConfig,
+      encounters: [{ kind: 'normal', act: 1, groups: [[{ ...stainer, intents: [{ type: 'stain', faces: 2 }] }]] }, ...stainConfig.encounters.slice(1)],
+    });
+    const run = act(createRun(twoConfig, noopRng).state, { type: 'battle', action: { type: 'endTurn' } }, twoConfig);
+    expect(run.dice.map((d) => d.faces)).toEqual([['dirty'], ['dirty']]);
+  });
+
   it('Dirty drops left in the pool pay no leftover gold', () => {
     const won = winFight(stained());
     const left: RunState = { ...won, battle: { ...won.battle!, pool: ['dirty', 'red', 'dirty'] } };

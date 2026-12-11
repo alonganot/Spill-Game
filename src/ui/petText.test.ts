@@ -32,4 +32,10 @@ describe('pet text', () => {
     expect(errorMessage('not_guardable')).toBe('Your pet can only guard against an Attack, Poison, Burn, or Stain.');
     expect(errorMessage('pet_unavailable')).toBe("Your pet can't do that right now.");
   });
+
+  it('gives Hush on an enemy about to Stain its own message (Issue #47)', async () => {
+    await setLocale('en');
+    expect(errorMessage('silence_stain')).toBe("That enemy is about to Stain, and Stain can't be Silenced.");
+    expect(errorMessage('silence_immune')).toBe('That enemy is immune to Silence until it acts.');
+  });
 });

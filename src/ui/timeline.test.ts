@@ -321,6 +321,18 @@ describe('diceAtBeat', () => {
     expect(diceAtBeat(stained, events, 3)).toBe(stained);
   });
 
+  it('splats a Stain 2 one face per beat, even two faces of the same die (Issue #47)', () => {
+    const dice: DieDefinition[] = [{ id: 'a', faces: ['dirty', 'red', 'dirty', 'red', 'blue', 'green'] }];
+    const two: BattleEvent[] = [
+      { type: 'enemyIntent', enemy: 0, intent: { type: 'stain', faces: 2 } },
+      { type: 'stained', enemy: 0, die: 0, face: 2, from: 'blue' },
+      { type: 'stained', enemy: 0, die: 0, face: 0, from: 'red' },
+    ];
+    expect(diceAtBeat(dice, two, 0)[0]!.faces.slice(0, 3)).toEqual(['red', 'red', 'blue']);
+    expect(diceAtBeat(dice, two, 1)[0]!.faces.slice(0, 3)).toEqual(['red', 'red', 'dirty']);
+    expect(diceAtBeat(dice, two, 2)).toBe(dice);
+  });
+
   it('returns the dice themselves when no Stain is still to come', () => {
     expect(diceAtBeat(stained, events, 4)).toBe(stained);
     expect(diceAtBeat(stained, [], 0)).toBe(stained);

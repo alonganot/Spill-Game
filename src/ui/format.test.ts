@@ -3,7 +3,7 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, medalSummary } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, medalSummary, silenceNote } from './format';
 
 const config = defaultBattleConfig();
 
@@ -102,6 +102,10 @@ describe('describe helpers', () => {
     expect(describeIntent({ type: 'poison', stacks: 3 })).toBe('Poison 3');
     expect(describeIntent({ type: 'burn' })).toBe('Burn');
     expect(describeIntent({ type: 'stain' })).toBe('Stain');
+    // Stain N (Issue #47): the count shows only when it stains more than one face.
+    expect(describeIntent({ type: 'stain', faces: 1 })).toBe('Stain');
+    expect(describeIntent({ type: 'stain', faces: 2 })).toBe('Stain 2');
+    expect(describeIntent({ type: 'stain', faces: 3 })).toBe('Stain 3');
   });
 
   it('names Hush+ silence and marks the effects an upgrade changed', () => {
@@ -156,5 +160,14 @@ describe('medalSummary', () => {
     expect(medalSummary([2], 'Tank')).toBe('Tank medals: Floor 2 cleared, 4 to go');
     expect(medalSummary([3, 1], 'Warrior')).toBe('Warrior medals: Floors 1, 3 cleared, 3 to go');
     expect(medalSummary([1, 2, 3, 4, 5], 'Apprentice')).toBe('Apprentice medals: all 5 Floors cleared');
+  });
+});
+
+describe('silenceNote', () => {
+  it('names why the target resists: immune, or about to Stain (Issue #47)', () => {
+    expect(silenceNote({ kind: 'blocked', reason: 'immune' })).toBe('Target is immune to Silence');
+    expect(silenceNote({ kind: 'resisted', reason: 'immune' })).toBe('Target is immune: no Silence');
+    expect(silenceNote({ kind: 'blocked', reason: 'stain' })).toBe("Stain can't be Silenced");
+    expect(silenceNote({ kind: 'resisted', reason: 'stain' })).toBe('Target will Stain: no Silence');
   });
 });

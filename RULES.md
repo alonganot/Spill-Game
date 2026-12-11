@@ -48,7 +48,7 @@
 ### Enemy statuses (from White/Black spells)
 Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, `chillMultiplier`, durations) live in `STATUS_CONFIG` in `src/data/`. None of them stack; applying one again just keeps it on.
 - **Curse:** every instance of damage the enemy takes gets `+curseBonus` (default `3`): each spell damage effect (area included) and each Poison or Burn tick. The bonus is added before Block absorbs damage. Curse **clears at the end of the status step** of the turn it was applied (§3, step 3), so it lasts the rest of the player's turn plus that turn's status ticks.
-- **Silence:** the enemy **skips its next action** (no attack, block, or status on the player). The skipped intent counts as used, so its intent cycle moves on. Silence then clears and the enemy gains **Silence Immunity**, which lasts until the end of its next action, so it always acts on the turn after a silence. Hush+ (Milestone 9) silences without granting this immunity. Silence aimed at an immune enemy does nothing: a spell whose only effect is Silence (Hush, Hush+) **can't be cast** on an immune target (its card says "Target is immune to Silence"), while a spell with other effects (Eclipse) can, and only its Silence is resisted. An enemy can therefore be silenced at most every other turn.
+- **Silence:** the enemy **skips its next action** (no attack, block, or status on the player). The skipped intent counts as used, so its intent cycle moves on. Silence then clears and the enemy gains **Silence Immunity**, which lasts until the end of its next action, so it always acts on the turn after a silence. Hush+ (Milestone 9) silences without granting this immunity. Silence aimed at an immune enemy does nothing: a spell whose only effect is Silence (Hush, Hush+) **can't be cast** on an immune target (its card says "Target is immune to Silence"), while a spell with other effects (Eclipse) can, and only its Silence is resisted. An enemy can therefore be silenced at most every other turn. **Stain can't be Silenced** (Issue #47): an enemy whose next action is a Stain resists Silence the same way, so Hush can't be cast on it (its card says "Stain can't be Silenced") and an area Silence skips it.
 - **Chill:** the enemy's next action, if it is an Attack, deals `chillMultiplier` (default `0.5`) damage per hit, rounded down. Chill clears after the enemy's next action, whatever that action is. A silenced enemy keeps its Chill until the action it actually takes.
 
 ### Bounty (from Gold spells)
@@ -82,7 +82,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
      - **Block:** the enemy gains Block.
      - **Poison:** adds Poison stacks to the player.
      - **Burn:** adds 1 Burn stack to the player.
-     - **Stain** (Issue #36): turns **one random face** of the player's dice **Dirty** (§1), for the **rest of the run**. The face is drawn from the run RNG, evenly among every face of every die that isn't Dirty yet. It changes the run's own dice, so the very next roll (this fight's next turn) already uses it, and so does every later fight, until the face is repainted (§4). If every face is already Dirty, the Stain does nothing. Stain deals no damage and isn't scaled by Act 3 or by Floors. Ink Blob (Act 1 elite) and Grand Smudge (Act 2 boss) Stain.
+     - **Stain** (Issue #36, buffed in Issue #47): turns **N random faces** of the player's dice **Dirty** (§1), for the **rest of the run**. N is the Floor's **Stain count** (Floors below: 1 on Floors 1–2, 2 on Floors 3–4, 3 on Floor 5). Each face is drawn from the run RNG (one draw per face), evenly among every face of every die that isn't Dirty yet, so the N faces are all different. It changes the run's own dice, so the very next roll (this fight's next turn) already uses it, and so does every later fight, until the face is repainted (§4). If fewer than N faces are clean, it stains those that are; if every face is already Dirty, the Stain does nothing. Stain deals no damage, isn't scaled by Act 3, and **can't be Silenced** (§2). Ink Blob (Act 1 elite) and Grand Smudge (Act 2 boss) Stain as their second action, and so do Floor 4's Solvent Wraith and Solvent Leech and Floor 5's Void Painter and The Erasure.
      - **Heal:** the enemy restores HP, each heal capped at max HP, to one of:
        - **itself** (`self`, the default);
        - **every hurt enemy** (`all`), itself included;
@@ -153,15 +153,15 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 
 ### Floors (Milestone 10.7)
 - The tower has **5 Floors** (difficulty tiers). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.
-- Higher Floors scale every enemy (on top of Act 3's own toughening, using the same rule: Block and Poison scale like damage, Burn doesn't), and multiply the run's Essence (rounded down). Values in `src/data/floors.ts`:
+- Higher Floors scale every enemy (on top of Act 3's own toughening, using the same rule: Block and Poison scale like damage, Burn doesn't), and multiply the run's Essence (rounded down). Each Floor also sets how many faces one Stain turns Dirty (its **Stain count**, §3). Values in `src/data/floors.ts`:
 
-| Floor | New enemies (elite) | Final boss | Enemy HP | Enemy attack/Block/Poison/Heal | Essence | First clear unlocks |
-|---|---|---|---|---|---|---|
-| 1 | the original 11 | The Blot (all-rounder) | ×1.00 | ×1.00 | ×1.00 | Floor 2 |
-| 2 | Turp Bat, Lacquer Beetle (Glaze Golem) | Varnish Colossus (tanky: huge HP and Block) | ×1.05 | ×1.05 | ×1.25 | Floor 3 and **White** paint |
-| 3 | Spore Moth, Ember Newt (Mildew Knight) | Mildew Queen (heavy Poison) | ×1.12 | ×1.10 | ×1.50 | Floor 4 and **Black** paint |
-| 4 | Leech Drip, Thinner Slug (Solvent Wraith) | Solvent Leech (heals its weakest) | ×1.16 | ×1.14 | ×1.75 | Floor 5 and **Gold** paint |
-| 5 | Shard Golem, Crackle Hound (Void Painter) | The Erasure (heavy hits, Burn, Poison, heals its weakest) | ×1.18 | ×1.15 | ×2.00 | — |
+| Floor | New enemies (elite) | Final boss | Enemy HP | Enemy attack/Block/Poison/Heal | Stain count | Essence | First clear unlocks |
+|---|---|---|---|---|---|---|---|
+| 1 | the original 11 | The Blot (all-rounder) | ×1.00 | ×1.00 | 1 | ×1.00 | Floor 2 |
+| 2 | Turp Bat, Lacquer Beetle (Glaze Golem) | Varnish Colossus (tanky: huge HP and Block) | ×1.05 | ×1.05 | 1 | ×1.25 | Floor 3 and **White** paint |
+| 3 | Spore Moth, Ember Newt (Mildew Knight) | Mildew Queen (heavy Poison) | ×1.12 | ×1.10 | 2 | ×1.50 | Floor 4 and **Black** paint |
+| 4 | Leech Drip, Thinner Slug (Solvent Wraith, Stains) | Solvent Leech (heals its weakest, Stains) | ×1.16 | ×1.14 | 2 | ×1.75 | Floor 5 and **Gold** paint |
+| 5 | Shard Golem, Crackle Hound (Void Painter, Stains) | The Erasure (heavy hits, Burn, Poison, Stain, heals its weakest) | ×1.18 | ×1.15 | 3 | ×2.00 | — |
 
 - Each Floor's fights mix its new enemies with earlier Floors' ones (never later ones). Its final boss appears only on that Floor, at fight 15. Fights 1–5 keep to lighter enemies; a Floor's new elite shows up from fight 8. Most of a higher Floor's difficulty comes from its enemies; the scaling adds a little on top.
 

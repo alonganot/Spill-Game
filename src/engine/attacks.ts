@@ -1,6 +1,19 @@
 import { gainBlock, isDefeated, takeDamage } from './combat';
 import { petNumbers } from './pets';
-import type { AttackDefinition, BattleEvent, Combatant, Effect, EnemyDefeat, EnemyState, RunPetConfig, StatusConfig } from './types';
+import type {
+  AttackDefinition,
+  BattleEvent,
+  Combatant,
+  Effect,
+  EnemyDefeat,
+  EnemyIntent,
+  EnemyState,
+  RunPetConfig,
+  StatusConfig,
+} from './types';
+
+/** Each enemy's next intent, by index (`nextIntents` in battle.ts); undefined for an enemy with none. */
+export type NextIntents = readonly (EnemyIntent | undefined)[];
 
 /** Whether an effect hits every living enemy instead of just the target. */
 export function isAreaEffect(effect: Effect): boolean {
@@ -12,28 +25,63 @@ export function isAreaSpell(attack: AttackDefinition): boolean {
   return attack.effects.some(isAreaEffect);
 }
 
-/** The enemies a spell aimed at `target` would Silence: the target, or every living enemy for an area Silence. */
-function silenceTargets(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): EnemyState[] {
-  const silence = attack.effects.find((e) => e.type === 'silence');
-  if (!silence) return [];
-  if (isAreaEffect(silence)) return enemies.filter((e) => !isDefeated(e));
-  const aimed = enemies[target];
-  return aimed ? [aimed] : [];
+/**
+ * Whether an enemy resists Silence (RULES.md §2): it has Silence Immunity, or its next
+ * action is a Stain, which can't be Silenced (Issue #47).
+ */
+export function resistsSilence(enemy: EnemyState, intent: EnemyIntent | undefined): boolean {
+  return enemy.silenceImmune || intent?.type === 'stain';
 }
 
-/** Whether a spell Silences, and every enemy it would Silence is immune (RULES.md §2). */
-export function silenceResisted(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): boolean {
+/** The enemies a spell aimed at `target` would Silence (by index): the target, or every living enemy for an area Silence. */
+function silenceTargets(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): number[] {
+  const silence = attack.effects.find((e) => e.type === 'silence');
+  if (!silence) return [];
+  if (isAreaEffect(silence)) return enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
+  return enemies[target] ? [target] : [];
+}
+
+/** Why a Silence is resisted: Silence Immunity, or the enemy is about to Stain (Issue #47). */
+export type SilenceResistance = 'immune' | 'stain';
+
+/**
+ * Why a spell's Silence would be resisted by every enemy it aims at, or null when it Silences
+ * someone (or doesn't Silence). `stain` only when none of them is immune, so the reason given
+ * holds for every target.
+ */
+export function silenceResistance(
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): SilenceResistance | null {
   const aimed = silenceTargets(attack, enemies, target);
-  return aimed.length > 0 && aimed.every((e) => e.silenceImmune);
+  if (aimed.length === 0 || !aimed.every((i) => resistsSilence(enemies[i]!, intents[i]))) return null;
+  return aimed.some((i) => enemies[i]!.silenceImmune) ? 'immune' : 'stain';
+}
+
+/** Whether a spell Silences, and every enemy it would Silence resists it (`resistsSilence`). */
+export function silenceResisted(
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): boolean {
+  return silenceResistance(attack, enemies, target, intents) !== null;
 }
 
 /**
  * Whether casting would do nothing: a spell whose only effect is Silence (Hush),
- * aimed only at enemies immune to Silence. Spells with other effects (Eclipse's
+ * aimed only at enemies that resist it. Spells with other effects (Eclipse's
  * Block) can still be cast; their Silence is just resisted.
  */
-export function silenceWasted(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): boolean {
-  return attack.effects.every((e) => e.type === 'silence') && silenceResisted(attack, enemies, target);
+export function silenceWasted(
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): boolean {
+  return attack.effects.every((e) => e.type === 'silence') && silenceResisted(attack, enemies, target, intents);
 }
 
 /** Whether the player has any Poison or Burn. */
@@ -115,6 +163,7 @@ function applyToEnemy(
   status: StatusConfig,
   events: BattleEvent[],
   pet: RunPetConfig | null,
+  intent: EnemyIntent | undefined,
 ): EnemyState {
   const applied = (s: 'poison' | 'burn' | 'bounty' | 'curse' | 'silence' | 'chill', stacks: number) =>
     events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: s, stacks });
@@ -152,7 +201,7 @@ function applyToEnemy(
       applied('curse', 1);
       return { ...enemy, cursed: true };
     case 'silence':
-      if (enemy.silenceImmune) {
+      if (resistsSilence(enemy, intent)) {
         events.push({ type: 'silenceResisted', enemy: index });
         return enemy;
       }
@@ -174,6 +223,7 @@ function applyToEnemy(
  * enemy for an area effect; Block, Heal, Cleanse, and Gold go to the player.
  * A hit that defeats an enemy with Bounty pays it out (`goldGained`). `pet` is the
  * run's pet, for the passive pets that change a spell's results (Cinder, Gilt).
+ * `intents` are the enemies' next intents, for Silence (`resistsSilence`).
  */
 export function applyEffect(
   effect: Effect,
@@ -181,7 +231,8 @@ export function applyEffect(
   enemies: readonly EnemyState[],
   target: number,
   status: StatusConfig,
-  pet: RunPetConfig | null = null,
+  pet: RunPetConfig | null,
+  intents: NextIntents,
 ): EffectResult {
   if (isPlayerEffect(effect)) {
     return { ...applyToPlayer(effect, player), enemies: [...enemies] };
@@ -190,7 +241,7 @@ export function applyEffect(
   const events: BattleEvent[] = [];
   const next = enemies.map((enemy, index) => {
     const hit = isAreaEffect(effect) ? !isDefeated(enemy) : index === target;
-    return hit ? applyToEnemy(effect, enemy, index, status, events, pet) : enemy;
+    return hit ? applyToEnemy(effect, enemy, index, status, events, pet, intents[index]) : enemy;
   });
   return { player, enemies: next, events };
 }

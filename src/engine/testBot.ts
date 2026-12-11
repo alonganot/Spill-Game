@@ -1,5 +1,5 @@
 // A simple greedy bot for simulation tests. Not part of the game.
-import { isAreaEffect } from './attacks';
+import { isAreaEffect, resistsSilence } from './attacks';
 import { armPetError, attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
@@ -35,7 +35,7 @@ function incomingDamage(state: BattleState, config: BattleConfig): number {
   return state.enemies.reduce((total, _, i) => total + enemyThreat(state, config, i), 0);
 }
 
-/** What the bot thinks a Stain costs it, in HP: a guess, like Poison's ×2 above. */
+/** What the bot thinks one Stained face costs it, in HP: a guess, like Poison's ×2 above. */
 const STAIN_HARM = 3;
 
 /** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn), or undo (a heal). */
@@ -46,7 +46,7 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
   if (intent?.type === 'poison') return intent.stacks * 2;
   if (intent?.type === 'burn') return config.status.burnDamage;
   // A Dirty face costs a little every roll for the rest of the run, until it's repainted.
-  if (intent?.type === 'stain') return STAIN_HARM;
+  if (intent?.type === 'stain') return STAIN_HARM * (intent.faces ?? 1);
   if (intent?.type === 'heal') {
     // The damage it would undo: the HP its targets are missing, up to the amount each.
     return healTargets(state, i, intent).reduce((sum, j) => {
@@ -163,7 +163,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         break;
       case 'silence':
         for (const { e, i } of hit) {
-          if (e.silenced || e.silenceImmune) continue;
+          // A Stain can't be Silenced (Issue #47).
+          if (e.silenced || resistsSilence(e, getEnemyIntent(state, config, i))) continue;
           value += Math.min(intentHarm(state, config, i), uncoveredHit + 6);
         }
         break;

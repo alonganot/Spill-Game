@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE_ATTACKS } from '../data/attacks';
-import { silenceResisted, silenceWasted } from './attacks';
+import { silenceResistance, silenceResisted, silenceWasted } from './attacks';
 import { applyAction, createBattle } from './battle';
 import { findMixPlan } from './mixing';
 import { DUMMY, noopRng, patchEnemy, testConfig, withState } from './testUtils';
-import type { BattleAction, BattleConfig, BattleState, Color, EnemyDefinition } from './types';
+import type { AttackDefinition, BattleAction, BattleConfig, BattleState, Color, EnemyDefinition } from './types';
 
 // White, Pink, and Black spells (RULES.md §2-§3): Heal, Cleanse, Curse, Silence, Chill.
 // The test config: player 20 HP, Dummy 30 HP attacking for 6 every turn,
@@ -227,11 +227,55 @@ describe('Silence', () => {
     const ember = config.attacks.find((a) => a.id === 'ember') ?? config.attacks[0]!;
     const immune = patchEnemy(start(), { silenceImmune: true }).enemies;
     const fresh = start().enemies;
-    expect(silenceWasted(hush, immune, 0)).toBe(true);
-    expect(silenceResisted(eclipse, immune, 0)).toBe(true);
-    expect(silenceWasted(eclipse, immune, 0)).toBe(false);
-    expect(silenceWasted(hush, fresh, 0)).toBe(false);
-    expect(silenceResisted(ember, immune, 0)).toBe(false);
+    const attack = [{ type: 'attack', amount: 6 } as const];
+    expect(silenceWasted(hush, immune, 0, attack)).toBe(true);
+    expect(silenceResisted(eclipse, immune, 0, attack)).toBe(true);
+    expect(silenceWasted(eclipse, immune, 0, attack)).toBe(false);
+    expect(silenceWasted(hush, fresh, 0, attack)).toBe(false);
+    expect(silenceResisted(ember, immune, 0, attack)).toBe(false);
+    // A Stain can't be Silenced (Issue #47): an enemy about to Stain resists like an immune one.
+    expect(silenceWasted(hush, fresh, 0, [{ type: 'stain' }])).toBe(true);
+    expect(silenceResisted(eclipse, fresh, 0, [{ type: 'stain' }])).toBe(true);
+  });
+
+  it("an area Silence is resisted only when every enemy it hits resists (Issue #47)", () => {
+    const area = { id: 'hushAll', cost: { grey: 1 }, effects: [{ type: 'silence', area: true }] } as AttackDefinition;
+    const two = [start().enemies[0]!, start().enemies[0]!];
+    expect(silenceWasted(area, two, 0, [{ type: 'stain' }, { type: 'attack', amount: 6 }])).toBe(false);
+    expect(silenceWasted(area, two, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe(true);
+    expect(silenceResistance(area, two, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe('stain');
+    // One immune, one about to Stain: "immune" is the reason that names every target.
+    const mixed = [{ ...two[0]!, silenceImmune: true }, two[1]!];
+    expect(silenceResistance(area, mixed, 0, [{ type: 'stain' }, { type: 'stain' }])).toBe('immune');
+    expect(silenceResistance(area, two, 0, [{ type: 'stain' }, { type: 'attack', amount: 6 }])).toBeNull();
+  });
+
+  describe("an enemy about to Stain can't be Silenced (Issue #47)", () => {
+    const cfg = { ...config, enemies: [{ ...DUMMY, intents: [{ type: 'stain' }, { type: 'attack', amount: 6 }] }] } as BattleConfig;
+
+    it('Hush is refused and its paint stays in the pool', () => {
+      const s = withPool(start(cfg), ['black', 'blue']);
+      expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toEqual({ ok: false, state: s, error: 'silence_stain' });
+    });
+
+    it('an immune enemy about to Stain is refused as immune', () => {
+      const s = withPool(patchEnemy(start(cfg), { silenceImmune: true }), ['black', 'blue']);
+      expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toMatchObject({ ok: false, error: 'silence_immune' });
+    });
+
+    it("Eclipse still gives its Block; its Silence is resisted and the Stain lands", () => {
+      const s = withPool(start(cfg), ['grey']);
+      const eclipse = cast(s, 'eclipse', 0, cfg);
+      expect(eclipse.state.player.block).toBe(8);
+      expect(eclipse.state.enemies[0]!.silenced).toBe(false);
+      expect(eclipse.events).toContainEqual({ type: 'silenceResisted', enemy: 0 });
+      expect(endTurn(eclipse.state, cfg).events.some((e) => e.type === 'stained')).toBe(true);
+    });
+
+    it('once its next action is no Stain, Hush works again', () => {
+      const s = withPool(endTurn(start(cfg), cfg).state, ['black', 'blue']);
+      expect(cast(s, 'hush', 0, cfg).state.enemies[0]!.silenced).toBe(true);
+    });
   });
 
   it('a Silenced enemy still takes status ticks', () => {

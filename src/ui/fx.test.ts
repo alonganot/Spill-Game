@@ -106,7 +106,7 @@ describe('White, Pink, and Black effects', () => {
   });
 
   it('a resisted Silence and a skipped turn show on that enemy', () => {
-    expect(floatsFor({ type: 'silenceResisted', enemy: 0 }, 0)).toEqual([{ text: 'Immune', kind: 'resist' }]);
+    expect(floatsFor({ type: 'silenceResisted', enemy: 0 }, 0)).toEqual([{ text: 'Resists', kind: 'resist' }]);
     const skipped: BattleEvent = { type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 } };
     expect(floatsFor(skipped, 0)).toEqual([{ text: '🤐 Skips', kind: 'silence' }]);
     expect(stageFxFor(skipped, 0)).toBe('silence');

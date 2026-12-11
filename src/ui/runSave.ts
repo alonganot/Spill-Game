@@ -52,7 +52,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 11;
+  version: 12;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -74,8 +74,10 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // v10 (Issue #36): Ink Blob and Grand Smudge Stain a die face Dirty, which draws from the run RNG,
 // so the fights against them and everything after them replay differently.
 // v11 (Milestone 17): a run has a pet, and Hum draws its favorite color from the run RNG at run start.
+// v12 (Issue #47): Stain moved earlier in its enemies' cycles, more enemies Stain, and a Stain on
+// Floors 3+ stains several faces (more run-RNG draws), so fights replay differently.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v11';
+export const SAVE_KEY = 'spill.run.v12';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -88,6 +90,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v8',
   'spill.run.v9',
   'spill.run.v10',
+  'spill.run.v11',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -144,7 +147,7 @@ export function parseSave(text: string | null): RunSave | null {
   const { version, seed, seeded, characterId, floor, unlockedColors, pet, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
-  if (version !== 11) return null;
+  if (version !== 12) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
