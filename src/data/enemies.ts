@@ -30,15 +30,15 @@ export const ENEMIES = {
       { type: 'block', amount: 3 },
     ],
   },
-  /** Elite. Stains a die face Dirty (Issue #36). */
+  /** Elite. Stains die faces Dirty (Issue #36), as its second action (Issue #47). */
   inkBlob: {
     id: 'inkBlob',
     maxHp: 28,
     intents: [
       { type: 'attack', amount: 6 },
+      { type: 'stain' },
       { type: 'block', amount: 5 },
       { type: 'attack', amount: 9 },
-      { type: 'stain' },
     ],
   },
   /** Act 1 boss. */
@@ -102,16 +102,16 @@ export const ENEMIES = {
       { type: 'attack', amount: 4, hits: 2 },
     ],
   },
-  /** Act 2 boss. Stains a die face Dirty (Issue #36). */
+  /** Act 2 boss. Stains die faces Dirty (Issue #36), as its second action (Issue #47). */
   grandSmudge: {
     id: 'grandSmudge',
     maxHp: 54,
     intents: [
       { type: 'attack', amount: 9 },
+      { type: 'stain' },
       { type: 'poison', stacks: 3 },
       { type: 'block', amount: 8 },
       { type: 'attack', amount: 5, hits: 2 },
-      { type: 'stain' },
     ],
   },
 
@@ -239,23 +239,25 @@ export const ENEMIES = {
       { type: 'block', amount: 4 },
     ],
   },
-  /** Elite: heals the whole group. */
+  /** Elite: heals the whole group, and Stains (Issue #47). */
   solventWraith: {
     id: 'solventWraith',
     maxHp: 42,
     intents: [
       { type: 'attack', amount: 4, hits: 2 },
+      { type: 'stain' },
       { type: 'heal', amount: 6, target: 'all' },
       { type: 'attack', amount: 9 },
       { type: 'poison', stacks: 3 },
     ],
   },
-  /** Floor 4 boss: drains and heals its weakest. */
+  /** Floor 4 boss: drains and heals its weakest, and Stains (Issue #47). */
   solventLeech: {
     id: 'solventLeech',
     maxHp: 125,
     intents: [
       { type: 'attack', amount: 4, hits: 3 },
+      { type: 'stain' },
       { type: 'heal', amount: 14, target: 'lowest' },
       { type: 'attack', amount: 12 },
       { type: 'burn' },
@@ -284,23 +286,25 @@ export const ENEMIES = {
       { type: 'attack', amount: 2, hits: 2 },
     ],
   },
-  /** Elite: Poison, hits, and heals the weakest. */
+  /** Elite: Poison, Stain (Issue #47), hits, and heals the weakest. */
   voidPainter: {
     id: 'voidPainter',
     maxHp: 34,
     intents: [
       { type: 'poison', stacks: 3 },
+      { type: 'stain' },
       { type: 'attack', amount: 4, hits: 2 },
       { type: 'heal', amount: 8, target: 'lowest' },
       { type: 'attack', amount: 9 },
     ],
   },
-  /** Floor 5 boss: heavy hits, Burn, and heals. */
+  /** Floor 5 boss: heavy hits, Stain (Issue #47), Burn, and heals. */
   theErasure: {
     id: 'theErasure',
     maxHp: 135,
     intents: [
       { type: 'attack', amount: 14 },
+      { type: 'stain' },
       { type: 'burn' },
       { type: 'heal', amount: 12, target: 'lowest' },
       { type: 'attack', amount: 5, hits: 3 },
@@ -313,7 +317,7 @@ export const ENEMIES = {
 /**
  * A tougher version of an enemy for later acts: same id (so the same sprite)
  * and name, more HP, and harder-hitting intents. Poison stacks, Block, and
- * Heal scale like damage; Burn and Stain stay as they are.
+ * Heal scale like damage; Burn and Stain stay as they are (a Floor sets Stain's face count, `floorEncounters`).
  */
 export function toughened(enemy: EnemyDefinition, hpScale: number, powerScale: number): EnemyDefinition {
   const scale = (n: number) => Math.round(n * powerScale);

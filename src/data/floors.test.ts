@@ -52,6 +52,10 @@ describe('floors', () => {
     }
   });
 
+  it('a Stain turns 1 face Dirty on Floors 1-2, 2 on Floors 3-4, and 3 on Floor 5 (Issue #47)', () => {
+    expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3]);
+  });
+
   it('Floors 2, 3, and 4 unlock White, Black, and Gold (RULES.md §4)', () => {
     expect(FLOOR_ORDER.map((id) => FLOORS[id].unlocksColor)).toEqual([undefined, 'white', 'black', 'gold', undefined]);
     expect(LOCKED.map(floorUnlocking)).toEqual([2, 3, 4]);
@@ -101,6 +105,28 @@ describe('floorEncounters', () => {
           }),
         );
       });
+    }
+  });
+
+  it("puts the Floor's Stain count on every Stain intent, and nothing else changes kind", () => {
+    for (const id of FLOOR_ORDER) {
+      const raw = FLOOR_ENCOUNTERS[id];
+      const scaled = floorEncounters(id);
+      let stains = 0;
+      raw.forEach((slot, s) =>
+        slot.groups.forEach((group, g) =>
+          group.forEach((enemy, e) =>
+            enemy.intents.forEach((intent, n) => {
+              const after = scaled[s]!.groups[g]![e]!.intents[n]!;
+              expect(after.type).toBe(intent.type);
+              if (after.type !== 'stain') return;
+              stains++;
+              expect(after.faces ?? 1, `Floor ${id} ${enemy.id}`).toBe(FLOORS[id].stainFaces);
+            }),
+          ),
+        ),
+      );
+      expect(stains, `Floor ${id} has Stainers`).toBeGreaterThan(0);
     }
   });
 

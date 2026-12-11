@@ -377,6 +377,27 @@ Stages (each in a fresh session; stop and hand over a prompt after each):
   - Code review (whole branch): 2 nits. A stale comment fixed; Palette Overflow is easier with the Beetle's smaller pool, left as decided in Stage 3.
   - Your feedback after Stage 7: Scrape is armed by pressing the pet itself (hover glow), and its state is drawn on it (an `armed` frame with a `--gem` pulse, an `asleep` frame with rising `z`s once used); the Arm / On guard / Used button and the enemy's **Guarded** tag are gone. Hum's meter strip left the player card: its drops sit in the tooltip beside the meter line, and charged Hum shows a `furious` frame (a face flushed orange to red, with big glaring eyes). Hum's description reads "After you spend 1 drop of its favorite color, your next spell is ×2." in all five catalogs (**drafts for your review**).
 
+### Issue #47: Stain Buff
+Stain (Issue #36) barely mattered: it was the last action in Ink Blob's and Grand Smudge's cycles, so most fights ended before it fired, and Hush could Silence it.
+
+Decided (planning, 2026-12-11):
+- **Stain can't be Silenced:** a Silence is refused on an enemy whose next action is Stain, the way it's refused on an immune enemy (Hush can't be cast; an area Silence lands on the others).
+- **Stain is the second action:** Ink Blob 6, Stain, Block 5, 9; Grand Smudge 9, Stain, Poison 3, Block 8, 5×2.
+- **More Stainers late:** Solvent Wraith and Solvent Leech (Floor 4), Void Painter and The Erasure (Floor 5) Stain as their second action.
+- **Stain N by Floor:** one Stain turns N distinct faces Dirty: Floors 1–2: 1, Floors 3–4: 2, Floor 5: 3 (`FloorDef.stainFaces`).
+- Enemy actions and RNG draws change, so `SAVE_KEY` moves to `spill.run.v12`: a **major** release. One PR on `issue-47`.
+
+Stages (each in a fresh session):
+- [x] **1. Rules, data, engine, save:** `RULES.md`; the `stain` intent's `faces`; `stainDice` stains N faces; Silence refused on a Stainer (`attacks.ts`); the bot; `spill.run.v12`; tests. Code review: yes. Balance: quick, asked first.
+  - `{ type: 'stain'; faces?: number }`; `FloorDef.stainFaces` (1, 1, 2, 2, 3) stamped onto every Stain by `floorEncounters` (`withStainFaces`, `src/data/run.ts`). `stainDice` draws one run-RNG number per face, distinct faces; it stains what's left when fewer are clean and fizzles only with none.
+  - `resistsSilence(enemy, intent)` in `attacks.ts`: immune, or the next intent is a Stain. `silenceResisted`/`silenceWasted`/`applyEffect` take the enemies' next intents (`nextIntents` in `battle.ts`, also used by `BattleScreen.tsx`). Hush on a Stainer returns `silence_immune` for now (Stage 2 gives it its own error). A Silenced Stainer (only reachable by hand) Stains anyway and its Silence clears; the timeline clears it on `enemyIntent` too.
+  - Ink Blob and Grand Smudge Stain second; Solvent Wraith, Solvent Leech, Void Painter, and The Erasure gained a Stain as their second action. The bot rates a Stain at 3 HP per face and doesn't try to Silence one.
+  - `SAVE_KEY` → `spill.run.v12` (`runSave.ts`, `src/desktop/saves.ts` and tests, `RUN_KEY` in `scripts/store-screenshots.mjs`, `trailer-plan.md`). The Steam screenshot saves aren't re-checked yet (Stage 3).
+  - Tests: `battle.test.ts` (Stain 2, partial Stain 3, Silenced Stainer), `palette.test.ts` (Hush refused, Eclipse resisted, area Silence), `floors.test.ts` (Stain counts stamped), `run.test.ts` (two faces stay Dirty).
+  - Code review: 3 nits. The timeline fix is done; the stale Stain text (Stage 2) and the screenshot saves (Stage 3) wait for their stages.
+- [ ] **2. UI and text:** "Stain N" intent and tooltip (can't be Silenced), the Hush refusal's own error and spell label, several splats in one Stain beat; all five catalogs, font subset; checked in the browser. Code review: yes. Balance: none.
+- [ ] **3. Balance and wrap-up:** full sim, tuning in `src/data/enemies.ts`/`floors.ts`, Steam saves and screenshots, store page check, PR. Code review: yes (whole branch). Balance: full, asked first.
+
 ### Milestone 18: More Content
 Large, so split it into sub-milestones (18.1, 18.2, …) as each piece is designed. Late in the order so new spells and enemies can account for pets, and so their text and sounds land in systems that already exist.
 - [ ] **New colors:** each one touches the mixing recipes, dice, the palette and pool UI, spell sockets, `COLOR_HEX`, Floor paint unlocks, and the tutorial's color explanations, so plan them first; they shape which spells can exist.

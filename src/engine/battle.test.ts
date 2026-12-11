@@ -445,10 +445,39 @@ describe('enemy stain intent (Issue #36)', () => {
     expect(draws).toBe(1); // only the roll
   });
 
-  it('a Silenced enemy skips its Stain', () => {
-    const { events } = act(patchEnemy(start(config), { silenced: true }), { type: 'endTurn' }, config);
-    expect(events).toContainEqual({ type: 'enemySkipped', enemy: 0, intent: { type: 'stain' } });
-    expect(events.some((e) => e.type === 'stained')).toBe(false);
+  it("Stains even when Silenced: Stain can't be Silenced, and the Silence clears (Issue #47)", () => {
+    const silenced = patchEnemy(start(config), { silenced: true, silenceNoImmunity: true });
+    const { state, events } = act(silenced, { type: 'endTurn' }, config);
+    expect(events.some((e) => e.type === 'enemySkipped')).toBe(false);
+    expect(events).toContainEqual({ type: 'enemyIntent', enemy: 0, intent: { type: 'stain' } });
+    expect(events.some((e) => e.type === 'stained')).toBe(true);
+    expect(state.enemies[0]).toMatchObject({ silenced: false, silenceImmune: false, silenceNoImmunity: false, intentIndex: 1 });
+  });
+
+  it('a Stain of N turns N distinct faces Dirty, one RNG draw each (Issue #47)', () => {
+    const two = testConfig({ enemies: [{ ...STAINER, intents: [{ type: 'stain', faces: 2 }] }] });
+    // 0.5 of red/blue/green picks Blue; 0.5 of the two left (red/green) picks Green; the roll draws 0s.
+    const result = applyAction(start(two), { type: 'endTurn' }, two, sequenceRng([0.5, 0.5, 0]));
+    if (!result.ok) throw new Error(result.error);
+    expect(result.events.filter((e) => e.type === 'stained')).toEqual([
+      { type: 'stained', enemy: 0, die: 1, face: 0, from: 'blue' },
+      { type: 'stained', enemy: 0, die: 2, face: 0, from: 'green' },
+    ]);
+    expect(result.events.at(-1)).toMatchObject({ type: 'rolled', colors: ['red', 'dirty', 'dirty'] });
+  });
+
+  it('a Stain of N with fewer clean faces stains those left, without fizzling', () => {
+    const three = testConfig({
+      enemies: [{ ...STAINER, intents: [{ type: 'stain', faces: 3 }] }],
+      dice: [{ id: 'd', faces: ['dirty', 'red', 'blue'] }],
+    });
+    let draws = 0;
+    const counting = () => (draws++, 0);
+    const result = applyAction(start(three), { type: 'endTurn' }, three, counting);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.events.filter((e) => e.type === 'stained').map((e) => e.type === 'stained' && e.face)).toEqual([1, 2]);
+    expect(result.events.some((e) => e.type === 'stainFizzled')).toBe(false);
+    expect(draws).toBe(3); // two stains and the roll
   });
 
   it('a Dirty drop takes a pool slot and carries over, but cannot be mixed or spent', () => {

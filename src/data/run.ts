@@ -1,4 +1,14 @@
-import type { AttackDefinition, BaseColor, Color, DieDefinition, EncounterSlot, MixRecipe, RunConfig } from '../engine/types';
+import type {
+  AttackDefinition,
+  BaseColor,
+  Color,
+  DieDefinition,
+  EncounterSlot,
+  EnemyDefinition,
+  EnemyIntent,
+  MixRecipe,
+  RunConfig,
+} from '../engine/types';
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
@@ -40,12 +50,24 @@ export function defaultRunConfig(): RunConfig {
   };
 }
 
-/** A Floor's encounter table with its enemy scaling applied to every group (Floor 1 is unchanged). */
+/**
+ * A Floor's encounter table with its enemy scaling applied to every group, and its Stain count
+ * on every Stain intent (Floor 1 is unchanged).
+ */
 export function floorEncounters(floor: FloorId): readonly EncounterSlot[] {
   const table = FLOOR_ENCOUNTERS[floor];
-  const { enemyHpScale: hp, enemyPowerScale: power } = FLOORS[floor];
-  if (hp === 1 && power === 1) return table;
-  return table.map((slot) => ({ ...slot, groups: slot.groups.map((g) => g.map((e) => toughened(e, hp, power))) }));
+  const { enemyHpScale: hp, enemyPowerScale: power, stainFaces } = FLOORS[floor];
+  if (hp === 1 && power === 1 && stainFaces === 1) return table;
+  return table.map((slot) => ({
+    ...slot,
+    groups: slot.groups.map((g) => g.map((e) => withStainFaces(toughened(e, hp, power), stainFaces))),
+  }));
+}
+
+/** This enemy with every Stain intent turning `faces` faces Dirty (the same enemy at 1, the default). */
+export function withStainFaces(enemy: EnemyDefinition, faces: number): EnemyDefinition {
+  if (faces === 1 || !enemy.intents.some((i) => i.type === 'stain')) return enemy;
+  return { ...enemy, intents: enemy.intents.map((i): EnemyIntent => (i.type === 'stain' ? { ...i, faces } : i)) };
 }
 
 /** Whether `recipe` can be mixed with only `colors` in the dice. */

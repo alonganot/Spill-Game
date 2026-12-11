@@ -74,8 +74,10 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // v10 (Issue #36): Ink Blob and Grand Smudge Stain a die face Dirty, which draws from the run RNG,
 // so the fights against them and everything after them replay differently.
 // v11 (Milestone 17): a run has a pet, and Hum draws its favorite color from the run RNG at run start.
+// v12 (Issue #47): Stain moved earlier in its enemies' cycles, more enemies Stain, and a Stain on
+// Floors 3+ stains several faces (more run-RNG draws), so fights replay differently.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v11';
+export const SAVE_KEY = 'spill.run.v12';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',

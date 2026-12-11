@@ -127,7 +127,8 @@ export function buildTimeline(
         update('enemy', event.enemy, (v) =>
           event.type === 'enemySkipped'
             ? { ...v, block: 0, silenced: false, silenceImmune: !event.noImmunity }
-            : { ...v, block: 0, chilled: false, silenceImmune: false },
+            : // An enemy that acts is never Silenced after (a Stain acts even when Silenced, Issue #47).
+              { ...v, block: 0, chilled: false, silenced: false, silenceImmune: false },
         );
         break;
       case 'rolled':

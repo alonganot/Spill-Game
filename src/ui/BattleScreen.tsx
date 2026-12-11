@@ -8,6 +8,7 @@ import {
   findMixPlan,
   spendColors,
   getEnemyIntent,
+  nextIntents,
   attackHitDamage,
   silenceResisted,
   silenceWasted,
@@ -395,9 +396,14 @@ export function BattleScreen({
   useEffect(() => {
     onWorkbench?.({ pool, staging, selectedChip, autoCast, playing, bookOpen, target });
   }, [onWorkbench, pool, staging, selectedChip, autoCast, playing, bookOpen, target]);
-  // Silence Immunity lives on the settled battle state, not the playback beat.
+  // Silence Immunity and the intents live on the settled battle state, not the playback beat.
+  const intents = nextIntents(state, config);
   const silenceCheck = (attack: AttackDefinition): SilenceCheck =>
-    silenceWasted(attack, state.enemies, target) ? 'blocked' : silenceResisted(attack, state.enemies, target) ? 'resisted' : null;
+    silenceWasted(attack, state.enemies, target, intents)
+      ? 'blocked'
+      : silenceResisted(attack, state.enemies, target, intents)
+        ? 'resisted'
+        : null;
   const workbench: Workbench = {
     pool,
     staging,

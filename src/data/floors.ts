@@ -16,6 +16,8 @@ export interface FloorDef {
   enemyHpScale: number;
   /** Enemy attack, Block, and Poison multiplier. */
   enemyPowerScale: number;
+  /** How many faces one enemy Stain turns Dirty on this Floor (Issue #47). */
+  stainFaces: number;
   /** A finished run's Essence is multiplied by this (rounded down). */
   essenceMultiplier: number;
   /** The paint the first clear of this Floor unlocks. */
@@ -27,12 +29,14 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     id: 1,
     enemyHpScale: 1,
     enemyPowerScale: 1,
+    stainFaces: 1,
     essenceMultiplier: 1,
   },
   2: {
     id: 2,
     enemyHpScale: 1.05,
     enemyPowerScale: 1.05,
+    stainFaces: 1,
     essenceMultiplier: 1.25,
     unlocksColor: 'white',
   },
@@ -42,6 +46,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     id: 3,
     enemyHpScale: 1.12,
     enemyPowerScale: 1.1,
+    stainFaces: 2,
     essenceMultiplier: 1.5,
     unlocksColor: 'black',
   },
@@ -49,6 +54,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     id: 4,
     enemyHpScale: 1.16,
     enemyPowerScale: 1.14,
+    stainFaces: 2,
     essenceMultiplier: 1.75,
     unlocksColor: 'gold',
   },
@@ -56,6 +62,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     id: 5,
     enemyHpScale: 1.18,
     enemyPowerScale: 1.15,
+    stainFaces: 3,
     essenceMultiplier: 2,
   },
 };

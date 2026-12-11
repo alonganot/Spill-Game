@@ -84,8 +84,11 @@ export type EnemyIntent =
    * itself included). Skipped at the start of a turn when no one it would heal is hurt (RULES.md §3).
    */
   | { type: 'heal'; amount: number; target?: HealTarget }
-  /** Turns one random non-Dirty face of the player's dice Dirty, for the rest of the run (RULES.md §3). */
-  | { type: 'stain' };
+  /**
+   * Turns `faces` (default 1) distinct random non-Dirty faces of the player's dice Dirty, for the rest
+   * of the run (RULES.md §3). Enemy tables leave `faces` out; the Floor's Stain count sets it. Can't be Silenced.
+   */
+  | { type: 'stain'; faces?: number };
 
 /** Who an enemy's heal intent restores. */
 export type HealTarget = 'self' | 'all' | 'lowest';
