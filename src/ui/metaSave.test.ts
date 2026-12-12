@@ -4,6 +4,7 @@ import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER, COMPLETION_ACHIEVEMENTS } from '.
 import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
 import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
 import { PET_ORDER } from '../data/pets';
+import { FLOOR_ORDER } from '../data/floors';
 import {
   earnedAchievements,
   grantAchievements,
@@ -133,12 +134,16 @@ describe('Floors in the meta save', () => {
   it('repairs bad Floor fields: out-of-range or non-integer clears, and a locked or unknown selected Floor', () => {
     const parse = (fields: object) => parseMeta(JSON.stringify({ version: 1, essence: 5, ...fields }));
     expect(parse({ highestFloorCleared: -2 }).highestFloorCleared).toBe(0);
-    expect(parse({ highestFloorCleared: 9 }).highestFloorCleared).toBe(5);
+    expect(parse({ highestFloorCleared: 9 }).highestFloorCleared).toBe(9);
+    expect(parse({ highestFloorCleared: 14 }).highestFloorCleared).toBe(10);
     expect(parse({ highestFloorCleared: 2.5 }).highestFloorCleared).toBe(0);
     expect(parse({ highestFloorCleared: '3' }).highestFloorCleared).toBe(0);
     expect(parse({ highestFloorCleared: 1, selectedFloor: 2 }).selectedFloor).toBe(2);
     expect(parse({ highestFloorCleared: 1, selectedFloor: 3 }).selectedFloor).toBe(1);
-    expect(parse({ highestFloorCleared: 5, selectedFloor: 6 }).selectedFloor).toBe(1);
+    expect(parse({ highestFloorCleared: 5, selectedFloor: 6 }).selectedFloor).toBe(6);
+    expect(parse({ highestFloorCleared: 5, selectedFloor: 7 }).selectedFloor).toBe(1);
+    expect(parse({ highestFloorCleared: 10, selectedFloor: 10 }).selectedFloor).toBe(10);
+    expect(parse({ highestFloorCleared: 10, selectedFloor: 11 }).selectedFloor).toBe(1);
     expect(parse({ selectedFloor: 'top' }).selectedFloor).toBe(1);
     expect(parse({ highestFloorCleared: 'x' }).essence).toBe(5);
   });
@@ -147,11 +152,14 @@ describe('Floors in the meta save', () => {
     expect([1, 2, 3, 4, 5].map((f) => isFloorUnlocked(DEFAULT_META, f as 1))).toEqual([true, false, false, false, false]);
     const two = { ...DEFAULT_META, highestFloorCleared: 2 };
     expect([1, 2, 3, 4, 5].map((f) => isFloorUnlocked(two, f as 1))).toEqual([true, true, true, false, false]);
+    const five = { ...DEFAULT_META, highestFloorCleared: 5 };
+    expect(FLOOR_ORDER.filter((f) => isFloorUnlocked(five, f))).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('selects only open Floors', () => {
     expect(selectFloor(DEFAULT_META, 2)).toBe(DEFAULT_META);
     expect(selectFloor({ ...DEFAULT_META, highestFloorCleared: 1 }, 2).selectedFloor).toBe(2);
+    expect(selectFloor({ ...DEFAULT_META, highestFloorCleared: 9 }, 10).selectedFloor).toBe(10);
   });
 
   it('a first clear opens the next Floor, unlocks its paint, and selects the new Floor; a repeat changes nothing', () => {
@@ -168,10 +176,18 @@ describe('Floors in the meta save', () => {
     expect(again.cleared).toBeNull();
     expect(again.meta).toBe(meta);
 
-    const top = clearFloor({ ...DEFAULT_META, highestFloorCleared: 4, selectedFloor: 5 }, 5);
-    expect(top.cleared).toEqual({ floor: 5 });
-    expect(top.meta).toMatchObject({ highestFloorCleared: 5, selectedFloor: 5 });
     expect(clearFloor({ ...DEFAULT_META, highestFloorCleared: 3 }, 4).cleared).toEqual({ floor: 4, openedFloor: 5, color: 'gold' });
+
+    // Floors 5-9 open Arena 2's next Floor and a Tertiary color, no base paint.
+    const five = clearFloor({ ...DEFAULT_META, highestFloorCleared: 4, selectedFloor: 5 }, 5);
+    expect(five.cleared).toEqual({ floor: 5, openedFloor: 6, tertiary: 'yellow' });
+    expect(five.meta).toMatchObject({ highestFloorCleared: 5, selectedFloor: 6 });
+    expect(unlockedColors(five.meta)).toEqual(['red', 'blue', 'green', 'white', 'black', 'gold']);
+    expect(clearFloor({ ...DEFAULT_META, highestFloorCleared: 8 }, 9).cleared).toEqual({ floor: 9, openedFloor: 10, tertiary: 'silver' });
+
+    const top = clearFloor({ ...DEFAULT_META, highestFloorCleared: 9, selectedFloor: 10 }, 10);
+    expect(top.cleared).toEqual({ floor: 10 });
+    expect(top.meta).toMatchObject({ highestFloorCleared: 10, selectedFloor: 10 });
   });
 
   it('the Healer and Demon can only be bought once White and Black are unlocked', () => {
@@ -362,7 +378,7 @@ describe('Floor medals and progression (Issue #26)', () => {
   });
 
   it('repairs bad medals: unknown characters and Floors dropped, repeats removed, lists sorted', () => {
-    const clears = { warrior: [3, 1, 9, 'x', 1], bogus: [2], tank: 'all', venom: [7] };
+    const clears = { warrior: [3, 1, 11, 0, 'x', 1], bogus: [2], tank: 'all', venom: [12] };
     expect(parseMeta(JSON.stringify({ version: 1, characterFloorClears: clears })).characterFloorClears).toEqual({ warrior: [1, 3] });
     for (const bad of [null, 'yes', [1, 2], 4]) {
       expect(parseMeta(JSON.stringify({ version: 1, essence: 5, characterFloorClears: bad }))).toEqual({
@@ -381,24 +397,32 @@ describe('Floor medals and progression (Issue #26)', () => {
     expect(recordHeroClear(won, 'warrior', 1).characterFloorClears).toEqual({ warrior: [1, 2] });
   });
 
-  it("sums Floors, purchasable characters, vault dice, every character's medals, achievements, and pets", () => {
-    // 5 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 28 achievements (not Workshop Completionist) + 7 pets = 99.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 99, percentage: 0 });
+  it('keeps Floor 6-10 wins (Flame-forged medals) in characterFloorClears, through a save and back', () => {
+    const won = recordHeroClear(recordHeroClear(DEFAULT_META, 'warrior', 8), 'warrior', 10);
+    expect(won.characterFloorClears).toEqual({ warrior: [8, 10] });
+    expect(parseMeta(JSON.stringify(won)).characterFloorClears).toEqual({ warrior: [8, 10] });
+  });
+
+  it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
+    // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
+    // + 28 achievements (not Workshop Completionist) + 7 pets = 149.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 149, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
       unlocked: ['apprentice', 'tank'],
-      characterFloorClears: { apprentice: [1, 2], tank: [1] },
+      characterFloorClears: { apprentice: [1, 2, 6], tank: [1] },
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 9 of 99 is 9.1%; Workshop Completionist itself isn't counted.
-    expect(some).toMatchObject({ completedCount: 9, percentage: 9 });
+    // 10 of 149 is 6.7%; Workshop Completionist itself isn't counted.
+    expect(some).toMatchObject({ completedCount: 10, percentage: 6 });
     expect(some.breakdown).toEqual({
-      floors: { done: 2, total: 5 },
+      floors: { done: 2, total: 10 },
       characters: { done: 1, total: 8 },
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
+      flameForged: { done: 1, total: 45 },
       achievements: { done: 2, total: 28 },
       pets: { done: 1, total: 7 },
     });
@@ -494,20 +518,20 @@ describe('achievements in the meta save (Milestone 16)', () => {
     const runOnes = COMPLETION_ACHIEVEMENTS.filter((id) => !metaIds.has(id));
     const almost: MetaSave = {
       ...DEFAULT_META,
-      highestFloorCleared: 4,
+      highestFloorCleared: 9,
       unlocked: [...CHARACTER_ORDER],
       unlockedDice: [...VAULT_DIE_ORDER],
       unlockedPets: [...PET_ORDER],
-      // Every medal but Floor 5's: clearing Floor 5 is the last step.
-      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4]])),
+      // Every medal and Flame-forged medal but Floor 5's and 10's: clearing them is the last step.
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 6, 7, 8, 9]])),
       lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
       achievements: Object.fromEntries(runOnes.map((id) => [id, 1])),
     };
     expect(earnedAchievements(grantProgressAchievements(almost, 2))).not.toContain('workshop_completionist');
     const done: MetaSave = {
       ...almost,
-      highestFloorCleared: 5,
-      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5]])),
+      highestFloorCleared: 10,
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]])),
     };
     const granted = grantProgressAchievements(done, 2);
     expect(granted.achievements).toMatchObject({ master_of_the_spectrum: 2, chroma_champion: 2, workshop_completionist: 2 });
@@ -518,11 +542,11 @@ describe('achievements in the meta save (Milestone 16)', () => {
   it('holds Workshop Completionist back while a pet is still locked', () => {
     const everything: MetaSave = {
       ...DEFAULT_META,
-      highestFloorCleared: 5,
+      highestFloorCleared: 10,
       unlocked: [...CHARACTER_ORDER],
       unlockedDice: [...VAULT_DIE_ORDER],
       unlockedPets: PET_ORDER.slice(1),
-      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5]])),
+      characterFloorClears: Object.fromEntries(CHARACTER_ORDER.map((id) => [id, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]])),
       lifetimeEssence: ACHIEVEMENT_GOALS.lifetimeEssence,
       achievements: Object.fromEntries(COMPLETION_ACHIEVEMENTS.map((id) => [id, 1])),
     };

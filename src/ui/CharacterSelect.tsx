@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
-import { FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
+import { floorBaseUnlocks, FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { DieFaces } from './DieFaces';
@@ -349,6 +349,8 @@ function MorePets({ count, onOpenVault }: { count: number; onOpenVault: () => vo
 function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (floor: FloorId) => void }) {
   const floor = FLOORS[meta.selectedFloor];
   const cleared = floor.id <= meta.highestFloorCleared;
+  // Only a base paint shows for now; the Tertiary colors get theirs with mixing (Milestone 18.2).
+  const paint = floorBaseUnlocks(floor.id)[0];
   return (
     <section className="floor-picker" aria-labelledby="floor-picker-title">
       <h3 id="floor-picker-title" className="subhead tier-title">
@@ -395,7 +397,7 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
           <li>{t('floorPick.boss', { name: enemyName(floorBoss(floor.id)) })}</li>
         </ul>
         <p className={`floor-unlock${cleared ? ' done' : ''}`}>
-          {floor.unlocksColor && <PaintDrop color={floor.unlocksColor} size={20} />}
+          {paint && <PaintDrop color={paint} size={20} />}
           {firstClearText(floor.id, cleared)}
         </p>
       </div>
@@ -406,7 +408,7 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
 /** What a Floor's first clear opens: the next Floor and maybe a paint, or the top of the tower. */
 function firstClearText(id: FloorId, cleared: boolean): string {
   const next = FLOOR_ORDER.find((f) => f === id + 1);
-  const color = FLOORS[id].unlocksColor;
+  const color = floorBaseUnlocks(id)[0];
   const params = { next: next ?? 0, color: color ? colorName(color) : '' };
   const which = next && color ? 'Both' : next ? 'Floor' : color ? 'Paint' : null;
   if (cleared) return which ? tId(`floorPick.cleared${which}`, params) : t('floorPick.clearedTop');

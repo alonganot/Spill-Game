@@ -2,10 +2,12 @@ import { mirrorSave } from '../desktop/saves';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
+  floorBaseUnlocks,
+  floorTertiaryUnlocks,
   floorUnlocking,
   FLOOR_ORDER,
-  FLOORS,
   isFloorId,
+  MEDAL_FLOORS,
   unlockedColorsFor,
   type FloorId,
   type LockedColor,
@@ -23,6 +25,7 @@ import {
   type BaseColor,
   type FloorClears,
   type ProgressionSummary,
+  type TertiaryColor,
 } from '../engine';
 
 /**
@@ -222,7 +225,7 @@ export function isUnlocked(meta: MetaSave, id: CharacterId): boolean {
   return meta.unlocked.includes(id);
 }
 
-/** The paints unlocked so far: Red, Blue, and Green, plus one for each of Floors 2-4 cleared. */
+/** The base paints unlocked so far: Red, Blue, and Green, plus one for each of Floors 2-4 cleared. */
 export function unlockedColors(meta: Pick<MetaSave, 'highestFloorCleared'>): BaseColor[] {
   return unlockedColorsFor(meta.highestFloorCleared);
 }
@@ -295,13 +298,15 @@ export function selectFloor(meta: MetaSave, floor: FloorId): MetaSave {
   return isFloorUnlocked(meta, floor) ? { ...meta, selectedFloor: floor } : meta;
 }
 
-/** What winning a Floor for the first time opened: the next Floor (if any) and its paint (Floors 2-4). */
+/** What winning a Floor for the first time opened: the next Floor (if any) and its paint (Floors 2-9). */
 export interface FloorClear {
   floor: FloorId;
   /** The Floor this clear opened; undefined after the top Floor. */
   openedFloor?: FloorId;
-  /** The paint this clear unlocked. */
+  /** The base paint this clear unlocked (Floors 2-4). */
   color?: LockedColor;
+  /** The Tertiary color this clear opened (Floors 5-9). */
+  tertiary?: TertiaryColor;
 }
 
 /**
@@ -313,10 +318,16 @@ export interface FloorClear {
 export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cleared: FloorClear | null } {
   if (floor <= meta.highestFloorCleared) return { meta, cleared: null };
   const opened = FLOOR_ORDER.find((f) => f === floor + 1);
-  const color = FLOORS[floor].unlocksColor;
+  const [color] = floorBaseUnlocks(floor);
+  const [tertiary] = floorTertiaryUnlocks(floor);
   return {
     meta: { ...meta, highestFloorCleared: floor, selectedFloor: opened ?? meta.selectedFloor },
-    cleared: { floor, ...(opened !== undefined && { openedFloor: opened }), ...(color && { color }) },
+    cleared: {
+      floor,
+      ...(opened !== undefined && { openedFloor: opened }),
+      ...(color && { color }),
+      ...(tertiary && { tertiary }),
+    },
   };
 }
 
@@ -331,7 +342,7 @@ const PURCHASABLE_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((i
 
 /**
  * Overall completion (RULES.md §4, Progression): Floors cleared, characters, vault dice, and pets
- * unlocked, Floor medals and achievements earned.
+ * unlocked, Floor medals, Flame-forged medals, and achievements earned.
  */
 export function progressionSummary(
   meta: Pick<MetaSave, 'highestFloorCleared' | 'unlocked' | 'unlockedDice' | 'characterFloorClears' | 'achievements' | 'unlockedPets'>,
@@ -350,6 +361,7 @@ export function progressionSummary(
       characters: PURCHASABLE_CHARACTERS,
       dice: VAULT_DIE_ORDER,
       medalCharacters: CHARACTER_ORDER,
+      medalFloors: MEDAL_FLOORS.length,
       achievements: COMPLETION_ACHIEVEMENTS,
       pets: PET_ORDER,
     },
@@ -395,7 +407,8 @@ function progressEarned(meta: MetaSave): AchievementId[] {
   return metaAchievements(
     {
       floorsCleared: meta.highestFloorCleared,
-      floors: FLOOR_ORDER,
+      // Master of the Spectrum and Chroma Champion stay about Arena 1 (Floors 1-5, the medal Floors).
+      floors: MEDAL_FLOORS,
       unlockedColors: unlockedColors(meta),
       characters: CHARACTER_ORDER,
       unlocked: meta.unlocked,

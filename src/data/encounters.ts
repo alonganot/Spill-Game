@@ -182,6 +182,12 @@ export const FLOOR_ENCOUNTERS: Readonly<Record<FloorId, readonly EncounterSlot[]
   3: FLOOR_3,
   4: FLOOR_4,
   5: FLOOR_5,
+  // Placeholders until 18.3 gives Arena 2 its own enemies: Floor 5's fights, under each Floor's own scaling.
+  6: FLOOR_5,
+  7: FLOOR_5,
+  8: FLOOR_5,
+  9: FLOOR_5,
+  10: FLOOR_5,
 };
 
 /** A Floor's final boss: the strongest enemy in its fight 15. */

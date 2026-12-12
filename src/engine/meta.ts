@@ -49,22 +49,30 @@ export interface ProgressionCatalogs {
   characters: readonly string[];
   /** The vault dice. */
   dice: readonly string[];
-  /** Every character that can earn medals (the starter too): one medal per Floor each. */
+  /** Every character that can earn medals (the starter too): one medal per medal slot each. */
   medalCharacters: readonly string[];
+  /**
+   * Medal slots per character (Floors 1..medalFloors earn them). Floors medalFloors + 1 up to twice that
+   * (and no higher than the tower) Flame-forge them, each counted on its own.
+   */
+  medalFloors: number;
   /** The achievements Completion counts (all but the one for reaching 100%, which couldn't count itself). */
   achievements: readonly string[];
   /** The pets. */
   pets: readonly string[];
 }
 
-/** Medals earned: each listed character's distinct Floors that exist in the tower (1..floors). */
-function countMedals(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressCount {
+/**
+ * Medals for wins on Floors `from`..`to`: each listed character's distinct Floors won there. A
+ * character has one slot per Floor in the range (none when it's empty).
+ */
+function countFloorWins(progress: ProgressionInput, characters: readonly string[], from: number, to: number): ProgressCount {
   let done = 0;
-  for (const id of catalogs.medalCharacters) {
+  for (const id of characters) {
     const won = new Set(progress.characterFloorClears[id] ?? []);
-    for (const floor of won) if (Number.isInteger(floor) && floor >= 1 && floor <= catalogs.floors) done++;
+    for (const floor of won) if (Number.isInteger(floor) && floor >= from && floor <= to) done++;
   }
-  return { done, total: catalogs.medalCharacters.length * catalogs.floors };
+  return { done, total: characters.length * Math.max(0, to - from + 1) };
 }
 
 function countIn(catalog: readonly string[], owned: readonly string[]): ProgressCount {
@@ -73,9 +81,9 @@ function countIn(catalog: readonly string[], owned: readonly string[]): Progress
 }
 
 /**
- * Overall completion (RULES.md §4, Progression): every Floor cleared, character
- * unlocked, vault die unlocked, Floor medal earned, achievement earned, and pet unlocked is one item, all weighted the same. The
- * percentage is rounded down, so it only reads 100 once everything is done.
+ * Overall completion (RULES.md §4, Progression): every Floor cleared, character unlocked, vault die
+ * unlocked, Floor medal and Flame-forged medal earned, achievement earned, and pet unlocked is one
+ * item, all weighted the same. The percentage is rounded down, so it only reads 100 once everything is done.
  */
 export function calculateProgressionSummary(progress: ProgressionInput, catalogs: ProgressionCatalogs): ProgressionSummary {
   const floors: ProgressCount = {
@@ -84,17 +92,20 @@ export function calculateProgressionSummary(progress: ProgressionInput, catalogs
   };
   const characters = countIn(catalogs.characters, progress.unlocked);
   const dice = countIn(catalogs.dice, progress.unlockedDice);
-  const medals = countMedals(progress, catalogs);
+  const { medalCharacters, medalFloors } = catalogs;
+  const medalTop = Math.min(medalFloors, catalogs.floors);
+  const medals = countFloorWins(progress, medalCharacters, 1, medalTop);
+  const flameForged = countFloorWins(progress, medalCharacters, medalTop + 1, Math.min(2 * medalTop, catalogs.floors));
   const achievements = countIn(catalogs.achievements, progress.achievements);
   const pets = countIn(catalogs.pets, progress.unlockedPets);
-  const parts = [floors, characters, dice, medals, achievements, pets];
+  const parts = [floors, characters, dice, medals, flameForged, achievements, pets];
   const completedCount = parts.reduce((sum, p) => sum + p.done, 0);
   const totalCount = parts.reduce((sum, p) => sum + p.total, 0);
   return {
     completedCount,
     totalCount,
     percentage: totalCount === 0 ? 0 : Math.floor((100 * completedCount) / totalCount),
-    breakdown: { floors, characters, dice, medals, achievements, pets },
+    breakdown: { floors, characters, dice, medals, flameForged, achievements, pets },
   };
 }
 

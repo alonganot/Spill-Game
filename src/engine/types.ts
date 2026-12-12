@@ -7,6 +7,11 @@ export type SecondaryColor = 'purple' | 'cyan' | 'orange' | 'pink' | 'grey' | 'c
  * mixed or spent, and no repaint draws it. Never a base or secondary color.
  */
 export type HazardColor = 'dirty';
+/**
+ * Two-step mixes (RULES.md §2, Milestone 18): a Secondary color plus a base paint, each opened by a
+ * Floor's first clear. Mix only: never on a face. Not part of `Color` until mixing knows them (18.2).
+ */
+export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
 export type Color = BaseColor | SecondaryColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
@@ -378,7 +383,8 @@ export interface ProgressCount {
   total: number;
 }
 
-/** Overall completion (RULES.md §4, Progression): every Floor, purchasable character, vault die, and Floor medal counts once. */
+/** Overall completion (RULES.md §4, Progression): every Floor, purchasable character, vault die, Floor medal,
+ * Flame-forged medal, achievement, and pet counts once. */
 export interface ProgressionSummary {
   completedCount: number;
   totalCount: number;
@@ -389,6 +395,8 @@ export interface ProgressionSummary {
     characters: ProgressCount;
     dice: ProgressCount;
     medals: ProgressCount;
+    /** Floor medals Flame-forged by a win on Floors 6–10 (Milestone 18). */
+    flameForged: ProgressCount;
     achievements: ProgressCount;
     pets: ProgressCount;
   };

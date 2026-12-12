@@ -1,14 +1,24 @@
-import type { BaseColor } from '../engine/types';
+import type { BaseColor, TertiaryColor } from '../engine/types';
 
 /**
- * Floors (RULES.md §4): five difficulty tiers of the tower, each a full
- * 15-fight run. Clearing a Floor opens the next one, and clearing Floors 2, 3,
- * and 4 for the first time unlocks White, Black, and Gold paint everywhere.
+ * Floors (RULES.md §4): ten difficulty tiers of the tower in two Arenas of five,
+ * each a full 15-fight run. Clearing a Floor opens the next one; the first clear
+ * of Floors 2, 3, and 4 unlocks White, Black, and Gold paint everywhere, and of
+ * Floors 5–9 a Tertiary color.
  */
-export type FloorId = 1 | 2 | 3 | 4 | 5;
+export type FloorId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
-/** Paints that start locked; every other base color is always available. */
+/** The Arenas: Arena 1 is Floors 1–5, Arena 2 Floors 6–10 (the Molten Crucible). */
+export type ArenaId = 1 | 2;
+
+/** A Floor's medal slot (RULES.md §4, Progression): every character has five, I to V. */
+export type MedalFloor = 1 | 2 | 3 | 4 | 5;
+
+/** Base paints that start locked; every other base color is always available. */
 export type LockedColor = 'white' | 'black' | 'gold';
+
+/** Anything a Floor's first clear can unlock: a locked base paint or a Tertiary color. */
+export type UnlockablePaint = LockedColor | TertiaryColor;
 
 export interface FloorDef {
   id: FloorId;
@@ -20,10 +30,11 @@ export interface FloorDef {
   stainFaces: number;
   /** A finished run's Essence is multiplied by this (rounded down). */
   essenceMultiplier: number;
-  /** The paint the first clear of this Floor unlocks. */
-  unlocksColor?: LockedColor;
+  /** The paints the first clear of this Floor unlocks (none on Floors 1 and 10). */
+  unlocks: readonly UnlockablePaint[];
 }
 
+// Floors 6-10 (Milestone 18) are starting values, tuned in 18.3's balance stage.
 export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   1: {
     id: 1,
@@ -31,6 +42,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1,
     stainFaces: 1,
     essenceMultiplier: 1,
+    unlocks: [],
   },
   2: {
     id: 2,
@@ -38,7 +50,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1.05,
     stainFaces: 1,
     essenceMultiplier: 1.25,
-    unlocksColor: 'white',
+    unlocks: ['white'],
   },
   // Raised 1.06/1.06 -> 1.12/1.10 in Milestone 14: Floor 3 is the first with White to
   // repaint, and cheap Spotlight repaints made it easier than Floor 2 (Apprentice bot 23%).
@@ -48,7 +60,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1.1,
     stainFaces: 2,
     essenceMultiplier: 1.5,
-    unlocksColor: 'black',
+    unlocks: ['black'],
   },
   4: {
     id: 4,
@@ -56,7 +68,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1.14,
     stainFaces: 2,
     essenceMultiplier: 1.75,
-    unlocksColor: 'gold',
+    unlocks: ['gold'],
   },
   5: {
     id: 5,
@@ -64,31 +76,111 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1.15,
     stainFaces: 3,
     essenceMultiplier: 2,
+    unlocks: ['yellow'],
+  },
+  6: {
+    id: 6,
+    enemyHpScale: 1.22,
+    enemyPowerScale: 1.18,
+    stainFaces: 3,
+    essenceMultiplier: 2.25,
+    unlocks: ['teal'],
+  },
+  7: {
+    id: 7,
+    enemyHpScale: 1.26,
+    enemyPowerScale: 1.21,
+    stainFaces: 3,
+    essenceMultiplier: 2.5,
+    unlocks: ['amber'],
+  },
+  8: {
+    id: 8,
+    enemyHpScale: 1.3,
+    enemyPowerScale: 1.24,
+    stainFaces: 4,
+    essenceMultiplier: 2.75,
+    unlocks: ['violet'],
+  },
+  9: {
+    id: 9,
+    enemyHpScale: 1.34,
+    enemyPowerScale: 1.27,
+    stainFaces: 4,
+    essenceMultiplier: 3,
+    unlocks: ['silver'],
+  },
+  10: {
+    id: 10,
+    enemyHpScale: 1.38,
+    enemyPowerScale: 1.3,
+    stainFaces: 4,
+    essenceMultiplier: 3.5,
+    unlocks: [],
   },
 };
 
-export const FLOOR_ORDER: readonly FloorId[] = [1, 2, 3, 4, 5];
+export const FLOOR_ORDER: readonly FloorId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/** How many Floors each Arena has; also each character's medal slots. */
+export const FLOORS_PER_ARENA = 5;
+
+/** The medal slots, I to V (Floors 1–5; Floors 6–10 Flame-forge them). */
+export const MEDAL_FLOORS: readonly MedalFloor[] = [1, 2, 3, 4, 5];
 
 export const DEFAULT_FLOOR: FloorId = 1;
 
 /** The paints every run has, before any Floor is cleared. */
 export const BASE_PALETTE: readonly BaseColor[] = ['red', 'blue', 'green'];
 
+const LOCKED_COLORS: readonly UnlockablePaint[] = ['white', 'black', 'gold'];
+
+function isLockedColor(paint: UnlockablePaint): paint is LockedColor {
+  return LOCKED_COLORS.includes(paint);
+}
+
 export function isFloorId(value: unknown): value is FloorId {
   return typeof value === 'number' && (FLOOR_ORDER as readonly number[]).includes(value);
+}
+
+/** The Arena a Floor belongs to: 1 for Floors 1–5, 2 for Floors 6–10. */
+export function arenaFor(floor: FloorId): ArenaId {
+  return floor <= FLOORS_PER_ARENA ? 1 : 2;
+}
+
+/** The medal slot a Floor's win earns (Floor N) or Flame-forges (Floor N + 5). */
+export function medalFloorOf(floor: FloorId): MedalFloor {
+  return (((floor - 1) % FLOORS_PER_ARENA) + 1) as MedalFloor;
+}
+
+/** Whether a win on this Floor Flame-forges its medal (Arena 2) rather than earning it. */
+export function isFlameForgeFloor(floor: FloorId): boolean {
+  return arenaFor(floor) === 2;
+}
+
+/** The locked base paints a Floor's first clear unlocks (at most one; none from Floor 5 up). */
+export function floorBaseUnlocks(floor: FloorId): LockedColor[] {
+  return FLOORS[floor].unlocks.filter(isLockedColor);
+}
+
+/** The Tertiary colors a Floor's first clear opens (Floors 5–9). */
+export function floorTertiaryUnlocks(floor: FloorId): TertiaryColor[] {
+  return FLOORS[floor].unlocks.filter((p): p is TertiaryColor => !isLockedColor(p));
 }
 
 /** Every base color unlocked once Floors 1..`highestCleared` are cleared (0: none), in `BASE_COLORS` order. */
 export function unlockedColorsFor(highestCleared: number): BaseColor[] {
   const colors: BaseColor[] = [...BASE_PALETTE];
-  for (const id of FLOOR_ORDER) {
-    const unlock = FLOORS[id].unlocksColor;
-    if (id <= highestCleared && unlock) colors.push(unlock);
-  }
+  for (const id of FLOOR_ORDER) if (id <= highestCleared) colors.push(...floorBaseUnlocks(id));
   return colors;
 }
 
-/** The Floor whose first clear unlocks `color`. */
-export function floorUnlocking(color: LockedColor): FloorId {
-  return FLOOR_ORDER.find((id) => FLOORS[id].unlocksColor === color)!;
+/** Every Tertiary color opened once Floors 1..`highestCleared` are cleared (0: none), in Floor order. */
+export function unlockedTertiariesFor(highestCleared: number): TertiaryColor[] {
+  return FLOOR_ORDER.filter((id) => id <= highestCleared).flatMap(floorTertiaryUnlocks);
+}
+
+/** The Floor whose first clear unlocks `paint`. */
+export function floorUnlocking(paint: UnlockablePaint): FloorId {
+  return FLOOR_ORDER.find((id) => FLOORS[id].unlocks.includes(paint))!;
 }

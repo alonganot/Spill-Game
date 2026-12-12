@@ -6,7 +6,22 @@ import { upgradableSpells } from '../engine/upgrades';
 import type { BaseColor, RunConfig, RunState } from '../engine/types';
 import { CHARACTERS } from './characters';
 import { BASE_COLORS } from './colors';
-import { BASE_PALETTE, DEFAULT_FLOOR, FLOOR_ORDER, FLOORS, floorUnlocking, isFloorId, unlockedColorsFor } from './floors';
+import {
+  arenaFor,
+  BASE_PALETTE,
+  DEFAULT_FLOOR,
+  floorBaseUnlocks,
+  FLOOR_ORDER,
+  FLOORS,
+  floorTertiaryUnlocks,
+  floorUnlocking,
+  isFlameForgeFloor,
+  isFloorId,
+  MEDAL_FLOORS,
+  medalFloorOf,
+  unlockedColorsFor,
+  unlockedTertiariesFor,
+} from './floors';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { defaultRunConfig, floorEncounters, runConfigFor } from './run';
 
@@ -34,12 +49,30 @@ function firstShop(cfg: RunConfig, seed: number): RunState {
 }
 
 describe('floors', () => {
-  it('lists Floors 1-5 in order, Floor 1 first', () => {
-    expect(FLOOR_ORDER).toEqual([1, 2, 3, 4, 5]);
+  it('lists Floors 1-10 in order, Floor 1 first', () => {
+    expect(FLOOR_ORDER).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(DEFAULT_FLOOR).toBe(1);
     for (const id of FLOOR_ORDER) expect(FLOORS[id].id).toBe(id);
     expect(isFloorId(3)).toBe(true);
-    for (const bad of [0, 6, 2.5, '2', null]) expect(isFloorId(bad)).toBe(false);
+    expect(isFloorId(10)).toBe(true);
+    for (const bad of [0, 11, 2.5, '2', null]) expect(isFloorId(bad)).toBe(false);
+  });
+
+  it('splits the tower into Arena 1 (Floors 1-5) and Arena 2 (Floors 6-10)', () => {
+    expect(FLOOR_ORDER.map(arenaFor)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
+    expect(FLOOR_ORDER.filter(isFlameForgeFloor)).toEqual([6, 7, 8, 9, 10]);
+  });
+
+  it('maps each Floor to its medal slot: Floor N and Floor N + 5 share medal N', () => {
+    expect(MEDAL_FLOORS).toEqual([1, 2, 3, 4, 5]);
+    expect(FLOOR_ORDER.map(medalFloorOf)).toEqual([1, 2, 3, 4, 5, 1, 2, 3, 4, 5]);
+  });
+
+  it('has the RULES.md §4 numbers for Floors 6-10', () => {
+    const arena2 = ([6, 7, 8, 9, 10] as const).map((id) => FLOORS[id]);
+    expect(arena2.map((f) => f.enemyHpScale)).toEqual([1.22, 1.26, 1.3, 1.34, 1.38]);
+    expect(arena2.map((f) => f.enemyPowerScale)).toEqual([1.18, 1.21, 1.24, 1.27, 1.3]);
+    expect(arena2.map((f) => f.essenceMultiplier)).toEqual([2.25, 2.5, 2.75, 3, 3.5]);
   });
 
   it('gets harder and pays more Essence on every Floor', () => {
@@ -52,13 +85,36 @@ describe('floors', () => {
     }
   });
 
-  it('a Stain turns 1 face Dirty on Floors 1-2, 2 on Floors 3-4, and 3 on Floor 5 (Issue #47)', () => {
-    expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3]);
+  it('a Stain turns 1 face Dirty on Floors 1-2, 2 on 3-4, 3 on 5-7, and 4 on 8-10', () => {
+    expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 4, 4]);
   });
 
-  it('Floors 2, 3, and 4 unlock White, Black, and Gold (RULES.md §4)', () => {
-    expect(FLOOR_ORDER.map((id) => FLOORS[id].unlocksColor)).toEqual([undefined, 'white', 'black', 'gold', undefined]);
+  it('Floors 2, 3, and 4 unlock White, Black, and Gold, and Floors 5-9 a Tertiary color (RULES.md §4)', () => {
+    expect(FLOOR_ORDER.map((id) => FLOORS[id].unlocks)).toEqual([
+      [],
+      ['white'],
+      ['black'],
+      ['gold'],
+      ['yellow'],
+      ['teal'],
+      ['amber'],
+      ['violet'],
+      ['silver'],
+      [],
+    ]);
     expect(LOCKED.map(floorUnlocking)).toEqual([2, 3, 4]);
+    expect((['yellow', 'teal', 'amber', 'violet', 'silver'] as const).map(floorUnlocking)).toEqual([5, 6, 7, 8, 9]);
+    expect(floorBaseUnlocks(2)).toEqual(['white']);
+    expect(floorBaseUnlocks(5)).toEqual([]);
+    expect(floorTertiaryUnlocks(2)).toEqual([]);
+    expect(floorTertiaryUnlocks(5)).toEqual(['yellow']);
+  });
+
+  it('opens Tertiary colors as Floors 5-9 are cleared', () => {
+    expect(unlockedTertiariesFor(4)).toEqual([]);
+    expect(unlockedTertiariesFor(5)).toEqual(['yellow']);
+    expect(unlockedTertiariesFor(7)).toEqual(['yellow', 'teal', 'amber']);
+    expect(unlockedTertiariesFor(10)).toEqual(['yellow', 'teal', 'amber', 'violet', 'silver']);
   });
 
   it('unlocks colors as Floors are cleared', () => {
@@ -69,6 +125,7 @@ describe('floors', () => {
     expect(unlockedColorsFor(3)).toEqual(['red', 'blue', 'green', 'white', 'black']);
     expect(unlockedColorsFor(4)).toEqual([...BASE_COLORS]);
     expect(unlockedColorsFor(5)).toEqual([...BASE_COLORS]);
+    expect(unlockedColorsFor(10)).toEqual([...BASE_COLORS]);
   });
 
   it('the Healer needs White and the Demon needs Black; everyone else needs nothing', () => {
@@ -97,7 +154,8 @@ describe('floorEncounters', () => {
           group.forEach((enemy, e) => {
             const before = lower[s]!.groups[g]![e]!;
             expect(enemy.id).toBe(before.id);
-            expect(enemy.maxHp).toBeGreaterThan(before.maxHp);
+            // Rounding can hold a small enemy's HP for a Floor (13 × 1.30 and 13 × 1.34 both round to 17).
+            expect(enemy.maxHp).toBeGreaterThanOrEqual(before.maxHp);
             enemy.intents.forEach((intent, n) => {
               const was = before.intents[n]!;
               if (intent.type === 'attack' && was.type === 'attack') expect(intent.amount).toBeGreaterThanOrEqual(was.amount);
@@ -157,6 +215,16 @@ describe('runConfigFor with Floors and unlocked colors', () => {
     const cfg = runConfigFor('apprentice', 4, BASE_PALETTE);
     expect(cfg).toMatchObject({ floor: 4, essenceMultiplier: FLOORS[4].essenceMultiplier });
     expect(cfg.encounters).toEqual(floorEncounters(4));
+  });
+
+  it('starts a run on every Arena 2 Floor with its own scaling and Essence multiplier', () => {
+    for (const floor of [6, 7, 8, 9, 10] as const) {
+      const cfg = runConfigFor('apprentice', floor);
+      expect(cfg).toMatchObject({ floor, essenceMultiplier: FLOORS[floor].essenceMultiplier });
+      const { state } = createRun(cfg, createSeededRng(floor));
+      expect(state.stages).toHaveLength(15);
+      expect(state.stages.at(-1)!.enemies.map((e) => e.id)).toContain('theErasure');
+    }
   });
 
   it('with only the base palette: no White, Black, or Gold anywhere', () => {

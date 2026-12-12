@@ -1,4 +1,4 @@
-import { FLOOR_ORDER, type FloorId } from '../data/floors';
+import { MEDAL_FLOORS, type FloorId } from '../data/floors';
 import {
   calculateGoldInterest,
   isAreaSpell,
@@ -476,8 +476,8 @@ export function formatMultiplier(value: number): string {
 
 /** One sentence for screen readers: which Floors the character has won, e.g. "Warrior medals: Floors 1, 2, 3 cleared, 2 to go". */
 export function medalSummary(clearedFloors: readonly FloorId[], characterName: string): string {
-  const won = FLOOR_ORDER.filter((f) => clearedFloors.includes(f));
-  const left = FLOOR_ORDER.length - won.length;
+  const won = MEDAL_FLOORS.filter((f) => clearedFloors.includes(f));
+  const left = MEDAL_FLOORS.length - won.length;
   if (won.length === 0) return t('medals.none', { name: characterName });
   if (left === 0) return t('medals.all', { name: characterName, count: won.length });
   return t('medals.some', { name: characterName, count: won.length, floors: joinList(won.map(String)), left });
