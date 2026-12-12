@@ -140,6 +140,7 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
     playerStartHp: run.hp,
     dice: run.dice,
     stains: run.stains,
+    basePaints: config.repaintColors,
     attacks: runAttacks(run, config),
     enemies: stage.enemies,
   };

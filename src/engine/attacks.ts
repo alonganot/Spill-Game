@@ -53,7 +53,7 @@ export function resistsSilence(enemy: EnemyState, intent: EnemyIntent | undefine
   return resistsSkip('silence', enemy, intent);
 }
 
-/** Whether a living enemy can be hit or given statuses by a spell (it isn't Scared, RULES.md §2). */
+/** Whether a living enemy can be hit or given statuses by a spell (it isn't Scared or Hidden, RULES.md §2). */
 export function isTouchable(enemy: EnemyState): boolean {
   return !isDefeated(enemy) && !isUntouchable(enemy);
 }
@@ -329,8 +329,9 @@ function applyToEnemy(
       applied('poison', effect.stacks);
       return { ...enemy, statuses: { ...enemy.statuses, poison: enemy.statuses.poison + effect.stacks } };
     case 'burn': {
-      applied('burn', 1);
-      const burning = { ...enemy, statuses: { ...enemy.statuses, burn: enemy.statuses.burn + 1 } };
+      const stacks = effect.stacks ?? 1;
+      applied('burn', stacks);
+      const burning = { ...enemy, statuses: { ...enemy.statuses, burn: enemy.statuses.burn + stacks } };
       // Cinder (RULES.md §4, Pets): Burn that ignites an enemy (one not already Burning) also puts Bounty on it.
       const bounty = petNumbers(pet, 'cinder')?.bountyPerBurn ?? 0;
       if (bounty <= 0 || enemy.statuses.burn > 0) return burning;
@@ -413,11 +414,55 @@ export function applyEffect(
   // The fight resolves these itself (`SelfEffect`); here they change nothing.
   if (isSelfEffect(effect)) return { player, enemies: [...enemies], events: [] };
 
-  // A Scared enemy is untouchable: an area effect passes it by, and nothing aimed at it lands.
+  // A Scared or Hidden enemy is untouchable: an area effect passes it by, and nothing aimed at it lands.
   const events: BattleEvent[] = [];
+  let you = player;
   const next = enemies.map((enemy, index) => {
-    const hit = isTouchable(enemy) && (isAreaEffect(effect) || index === target);
-    return hit ? applyToEnemy(effect, enemy, index, status, events, pet, intents[index]) : enemy;
+    // Once Thorns have taken you down, the spell stops: the enemies after that one aren't hit.
+    const hit = !isDefeated(you) && isTouchable(enemy) && (isAreaEffect(effect) || index === target);
+    if (!hit) return enemy;
+    const after = applyToEnemy(effect, enemy, index, status, events, pet, intents[index]);
+    if (effect.type === 'damage') you = thornsBack(effect.amount, enemy, after, index, you, status, events);
+    return after;
   });
-  return { player, enemies: next, events };
+  return { player: you, enemies: next, events };
+}
+
+/**
+ * Thorns (RULES.md §2): a spell's damage effect on a Thorned enemy deals `thornsShare` of its amount
+ * (Curse included, before the enemy's Block, rounded down) back to you, through your Block. A hit
+ * that defeats the enemy isn't dealt back.
+ */
+function thornsBack(
+  amount: number,
+  before: EnemyState,
+  after: EnemyState,
+  index: number,
+  player: Combatant,
+  status: StatusConfig,
+  events: BattleEvent[],
+): Combatant {
+  if (!before.thorns || isDefeated(after)) return player;
+  const back = Math.floor((amount + (before.cursed ? status.curseBonus : 0)) * status.thornsShare);
+  if (back <= 0) return player;
+  const { combatant, blocked, dealt } = takeDamage(player, back);
+  events.push({ type: 'thorned', enemy: index }, { type: 'damaged', target: 'player', amount: dealt, blocked, source: 'attack' });
+  return combatant;
+}
+
+/**
+ * A spell's effects as one cast resolves them: each run of adjacent Burns with the same reach becomes
+ * one Burn of that many stacks (Pyroclasm's two area Burns land on each enemy at once, one `statusApplied`).
+ */
+export function mergeBurns(effects: readonly Effect[]): Effect[] {
+  const merged: Effect[] = [];
+  for (const effect of effects) {
+    const last = merged[merged.length - 1];
+    if (effect.type === 'burn' && last?.type === 'burn' && (last.area === true) === (effect.area === true)) {
+      merged[merged.length - 1] = { ...last, stacks: (last.stacks ?? 1) + (effect.stacks ?? 1) };
+    } else {
+      merged.push(effect);
+    }
+  }
+  return merged;
 }

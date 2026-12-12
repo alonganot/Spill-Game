@@ -76,9 +76,21 @@ export function multiplySpellEffects(effects: readonly Effect[], by: number): Ef
   });
 }
 
-/** Whether Scrape can be armed against this intent: an Attack, Poison, Burn, or Stain (not a Block or Heal). */
+/**
+ * Whether Scrape can be armed against this intent: an Attack, Poison, Burn, Stain, Drag, or Scramble
+ * (not a Block or Heal, nor a Hide or Thorns, which are about the enemy itself).
+ */
 export function isGuardable(intent: EnemyIntent | undefined): boolean {
-  return intent !== undefined && intent.type !== 'block' && intent.type !== 'heal';
+  if (intent === undefined) return false;
+  switch (intent.type) {
+    case 'block':
+    case 'heal':
+    case 'hide':
+    case 'thorns':
+      return false;
+    default:
+      return true;
+  }
 }
 
 /**

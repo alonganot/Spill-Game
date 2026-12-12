@@ -200,6 +200,10 @@ function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
 
 /** The sprite reaction to a status landing: each status glows in its own color and flares its overlay. */
 function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['status']): StageFx {
+  // Stopgap for Milestone 18.3 Stage 3: the intents' statuses borrow Scare's, Spikes', and Curse's reactions.
+  if (status === 'hidden') return 'scare';
+  if (status === 'thorns') return 'spikes';
+  if (status === 'dragged') return 'curse';
   return status;
 }
 

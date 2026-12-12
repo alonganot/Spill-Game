@@ -293,6 +293,9 @@ export const zhHans: Catalog = {
   'log.enemyPoisoned': '{name}中毒了（+{stacks}）',
   'log.playerPoisoned': '你中毒了（+{stacks}）',
   'log.enemyBurning': '{name}被点燃了',
+  'log.enemyBurningStacks': plural({
+    other: '{name}被点燃了（{count}层灼烧）',
+  }),
   'log.playerBurning': '你被点燃了',
   'log.enemyCursed': '{name}被诅咒了',
   'log.playerCursed': '你被诅咒了',

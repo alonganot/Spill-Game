@@ -983,6 +983,11 @@ const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
       <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={20} label="" />
     </span>
   ),
+  // Stopgap for Milestone 18.3 Stage 3: the new intents share a placeholder until they get their own icons.
+  drag: '❔',
+  hide: '❔',
+  scramble: '❔',
+  thorns: '❔',
 };
 
 /** Whether two color pairs are the same, in either order. */

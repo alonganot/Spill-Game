@@ -49,7 +49,8 @@ export type Effect =
   /** `cleanAmount`, if set, replaces `amount` when the player has no Poison or Burn. */
   | { type: 'block'; amount: number; cleanAmount?: number }
   | { type: 'poison'; stacks: number; area?: true }
-  | { type: 'burn'; area?: true }
+  /** `stacks` Burn stacks (default 1). Data lists one Burn per stack; a cast merges a spell's adjacent Burns (`mergeBurns`). */
+  | { type: 'burn'; area?: true; stacks?: number }
   /** Restores player HP, capped at max HP. */
   | { type: 'heal'; amount: number }
   /** Removes the player's Poison and Burn: all of it, or up to `stacks` of each. */
@@ -126,7 +127,15 @@ export type EnemyIntent =
    * Turns `faces` (default 1) distinct random non-Dirty faces of the player's dice Dirty, for the rest
    * of the run (RULES.md §3). Enemy tables leave `faces` out; the Floor's Stain count sets it. Can't be Silenced.
    */
-  | { type: 'stain'; faces?: number };
+  | { type: 'stain'; faces?: number }
+  /** Your next roll uses one die fewer (Milestone 18, RULES.md §3); Drags add up, never below 1 die. */
+  | { type: 'drag' }
+  /** This enemy is Hidden (untouchable, like Scared) until its next action, which it still takes. */
+  | { type: 'hide' }
+  /** Up to `drops` clean drops in your pool each turn into another of the run's base paints. */
+  | { type: 'scramble'; drops: number }
+  /** This enemy has Thorns until its next action: part of your spell damage on it comes back to you. */
+  | { type: 'thorns' };
 
 /** Who an enemy's heal intent restores. */
 export type HealTarget = 'self' | 'all' | 'lowest';
@@ -155,6 +164,8 @@ export interface StatusConfig {
   scapegoatMinEnemies: number;
   /** What Amped multiplies your next spell's numbers by (Milestone 18). */
   ampMultiplier: number;
+  /** The share of a spell's damage on a Thorned enemy dealt back to you, rounded down (Milestone 18). */
+  thornsShare: number;
 }
 
 /** A Dirty face of the run's dice and the color it had before its Stain (Sanctuary puts it back). */
@@ -182,6 +193,8 @@ export interface BattleConfig {
   petColor?: SecondaryColor | null;
   /** The color each Dirty face had before its Stain, from the run (Sanctuary); left out: no face can be cleaned. */
   stains?: readonly StainRecord[];
+  /** The run's unlocked base paints, which a Scramble turns drops into; left out: Red, Blue, and Green. */
+  basePaints?: readonly BaseColor[];
 }
 
 export interface Statuses {
@@ -224,6 +237,10 @@ export interface EnemyState extends Combatant {
   confused: boolean;
   /** Other enemies' Attacks, Poison, and Burn hit it instead of you; clears after the enemy phase. */
   scapegoat: boolean;
+  /** Untouchable until its turn to act comes (its Hide intent, Milestone 18); it still acts then. */
+  hidden: boolean;
+  /** Part of your spell damage on it comes back to you, until its turn to act comes (its Thorns intent). */
+  thorns: boolean;
   /** How this enemy went down; set on the hit or tick that defeated it. */
   defeat?: EnemyDefeat;
 }
@@ -238,10 +255,10 @@ export interface EnemyDefeat {
 }
 
 /** Statuses that only enemies carry (from White/Black spells, and the Milestone 18 spells). */
-export type EnemyCondition = 'curse' | 'silence' | 'chill' | 'slow' | 'scare' | 'confuse' | 'scapegoat';
+export type EnemyCondition = 'curse' | 'silence' | 'chill' | 'slow' | 'scare' | 'confuse' | 'scapegoat' | 'hidden' | 'thorns';
 
-/** Statuses only you carry, from your own spells (Milestone 18): both end with the fight. */
-export type PlayerCondition = 'amped' | 'spikes';
+/** Statuses only you carry (Milestone 18): Amped and Spikes from your spells, Dragged from an enemy's Drag. All end with the fight. */
+export type PlayerCondition = 'amped' | 'spikes' | 'dragged';
 
 /** Statuses that make an enemy skip its next action, and that it can resist (RULES.md §2). */
 export type SkipStatus = 'silence' | 'slow' | 'scare';
@@ -269,6 +286,8 @@ export interface BattleState {
   spikes: boolean;
   /** The last spell you cast this turn, Echo Cast aside (Echo Cast copies it); null at the start of a turn. */
   lastCast: string | null;
+  /** Dice your next roll leaves out: one per enemy Drag since your last roll (Milestone 18). */
+  dragged: number;
 }
 
 export type BattleAction =
@@ -283,8 +302,11 @@ export type Target = 'player' | 'enemy';
 
 /** Events that happen to an enemy carry its index in `enemy`; events on the player leave it out. */
 export type BattleEvent =
-  /** `faces` is the index of the face each die landed on, in the same order as `colors`. */
-  | { type: 'rolled'; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
+  /**
+   * `faces` is the index of the face each die landed on, in the same order as `colors`. `dragged` (a Drag,
+   * Milestone 18) lists the dice left out, by index: then `colors` and `faces` are the other dice's, in dice order.
+   */
+  | { type: 'rolled'; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[]; dragged?: readonly number[] }
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
@@ -296,7 +318,7 @@ export type BattleEvent =
    * the other enemy conditions are on/off, with `stacks` 1.
    */
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition | PlayerCondition; stacks: number }
-  /** Your status ended: Amped used up by a spell, or Spikes at the start of your turn. */
+  /** Your status ended: Amped used up by a spell, Spikes at the start of your turn, or Dragged as your dice roll. */
   | { type: 'statusEnded'; target: 'player'; status: PlayerCondition }
   /**
    * Gold for the run, mid-fight: from a Gold spell, a Bounty paid by defeated enemy `enemy`, or the
@@ -321,6 +343,12 @@ export type BattleEvent =
   | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
   /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
   | { type: 'spiked'; enemy: number }
+  /** Enemy `enemy`'s Thorns deal part of your spell's hit back to you (a `damaged` on you follows). */
+  | { type: 'thorned'; enemy: number }
+  /** Enemy `enemy`'s Scramble turned pool drop `index` from `from` to `to`, for each drop it changed (none: no clean drop). */
+  | { type: 'scrambled'; enemy: number; drops: readonly { index: number; from: Color; to: Color }[] }
+  /** Enemy `enemy` is Confused and its Drag or Scramble (just announced by `enemyIntent`) fizzles. */
+  | { type: 'fizzled'; enemy: number }
   /** Sanctuary cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
   | { type: 'cleaned'; die: number; face: number; to: Color }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
@@ -390,7 +418,7 @@ export type ActionError =
   | 'echo_nothing'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
-  /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */
+  /** Scrape can only guard against an Attack, Poison, Burn, Stain, Drag, or Scramble intent. */
   | 'not_guardable';
 
 export type ActionResult =

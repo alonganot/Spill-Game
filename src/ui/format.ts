@@ -18,7 +18,7 @@ import {
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
-import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
+import { formatNumber, joinList, langTag, t, tId, type MessageKey } from '../i18n';
 import { colorName, enemyName, petName, spellName } from './names';
 
 /**
@@ -115,6 +115,12 @@ export function describeIntent(intent: EnemyIntent): string {
       const faces = intent.faces ?? 1;
       return faces > 1 ? t('intent.stainFaces', { count: faces }) : t('intent.stain');
     }
+    // Stopgap for Milestone 18.3 Stage 3: the new intents show their key until they get strings.
+    case 'drag':
+    case 'hide':
+    case 'scramble':
+    case 'thorns':
+      return tId(`intent.${intent.type}`);
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':
@@ -197,6 +203,8 @@ export function formatEvent(
         case 'poison':
           return t(enemy ? 'log.enemyPoisoned' : 'log.playerPoisoned', params);
         case 'burn':
+          // Burns that land together (Pyroclasm's, a doubled Burn) say how many stacks.
+          if (enemy && event.stacks > 1) return t('log.enemyBurningStacks', { name: params.name, count: event.stacks });
           return t(enemy ? 'log.enemyBurning' : 'log.playerBurning', params);
         case 'curse':
           return t(enemy ? 'log.enemyCursed' : 'log.playerCursed', params);
@@ -219,6 +227,11 @@ export function formatEvent(
           return t('log.playerAmped');
         case 'spikes':
           return t('log.playerSpikes');
+        // Stopgap for Milestone 18.3 Stage 3: the intents' statuses show their key until they get strings.
+        case 'dragged':
+        case 'hidden':
+        case 'thorns':
+          return tId(`log.${event.status}`, params);
       }
       return null;
     }
@@ -252,7 +265,15 @@ export function formatEvent(
     case 'redirected':
       return t('log.redirected', { name: name(event.enemy), target: name(event.to) });
     case 'statusEnded':
+      if (event.status === 'dragged') return tId('log.draggedEnded');
       return t(event.status === 'amped' ? 'log.ampedEnded' : 'log.spikesEnded');
+    // Stopgap for Milestone 18.3 Stage 3: the intents' log lines show their key until they get strings.
+    case 'thorned':
+      return tId('log.thorned', { name: name(event.enemy) });
+    case 'scrambled':
+      return tId('log.scrambled', { name: name(event.enemy), count: event.drops.length });
+    case 'fizzled':
+      return tId('log.fizzled', { name: name(event.enemy) });
     case 'echoed':
       return echoedLine(event, config, name);
     case 'recycled': {
@@ -520,6 +541,12 @@ function intentText(intent: EnemyIntent, name: string, status: StatusConfig): st
       return t('tip.intentBurn', { name, damage: status.burnDamage });
     case 'stain':
       return t('tip.intentStain', { name, count: intent.faces ?? 1 });
+    // Stopgap for Milestone 18.3 Stage 3 (as `describeIntent`).
+    case 'drag':
+    case 'hide':
+    case 'scramble':
+    case 'thorns':
+      return tId(`tip.intent.${intent.type}`, { name });
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':

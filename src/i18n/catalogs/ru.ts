@@ -308,6 +308,12 @@ export const ru: Catalog = {
   'log.enemyPoisoned': '{name}: отравление (+{stacks})',
   'log.playerPoisoned': 'Вы отравлены (+{stacks})',
   'log.enemyBurning': '{name}: горит',
+  'log.enemyBurningStacks': plural({
+    one: '{name}: горит ({count} заряд Ожога)',
+    few: '{name}: горит ({count} заряда Ожога)',
+    many: '{name}: горит ({count} зарядов Ожога)',
+    other: '{name}: горит ({count} заряда Ожога)',
+  }),
   'log.playerBurning': 'Вы горите',
   'log.enemyCursed': '{name}: проклятие',
   'log.playerCursed': 'Вы прокляты',

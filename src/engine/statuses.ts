@@ -2,11 +2,11 @@ import { loseHp } from './combat';
 import type { BattleEvent, Combatant, EnemyState, StatusConfig, Target } from './types';
 
 /**
- * Whether an enemy is untouchable (RULES.md §2): while Scared, spells can't be aimed at it, area
- * spells pass it by, and nothing new lands on it. Its own Poison and Burn still tick.
+ * Whether an enemy is untouchable (RULES.md §2): while Scared or Hidden, spells can't be aimed at it,
+ * area spells pass it by, and nothing new lands on it. Its own Poison and Burn still tick.
  */
 export function isUntouchable(enemy: EnemyState): boolean {
-  return enemy.scared > 0;
+  return enemy.scared > 0 || enemy.hidden;
 }
 
 /**

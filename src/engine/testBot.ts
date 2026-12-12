@@ -60,6 +60,11 @@ function incomingDamage(state: BattleState, config: BattleConfig): number {
 
 /** What the bot thinks one Stained face costs it, in HP: a guess, like Poison's ×2 above. */
 const STAIN_HARM = 3;
+/** Guesses for the Milestone 18 intents, in HP: a die fewer next roll, each scrambled drop, a turn its target can't be hit, Thorns on it. */
+const DRAG_HARM = 3;
+const SCRAMBLE_HARM_PER_DROP = 1;
+const HIDE_HARM = 4;
+const THORNS_HARM = 3;
 
 /** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn), or undo (a heal). */
 function intentHarm(state: BattleState, config: BattleConfig, i: number): number {
@@ -76,6 +81,10 @@ function rawHarm(state: BattleState, config: BattleConfig, i: number): number {
   if (intent?.type === 'burn') return config.status.burnDamage;
   // A Dirty face costs a little every roll for the rest of the run, until it's repainted.
   if (intent?.type === 'stain') return STAIN_HARM * (intent.faces ?? 1);
+  if (intent?.type === 'drag') return DRAG_HARM;
+  if (intent?.type === 'scramble') return SCRAMBLE_HARM_PER_DROP * intent.drops;
+  if (intent?.type === 'hide') return HIDE_HARM;
+  if (intent?.type === 'thorns') return THORNS_HARM;
   if (intent?.type === 'heal') {
     // The damage it would undo: the HP its targets are missing, up to the amount each.
     return healTargets(state, i, intent).reduce((sum, j) => {
@@ -177,6 +186,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   const uncoveredHit = Math.max(0, incomingDamage(state, config) - player.block);
   const afflicted = player.statuses.poison > 0 || player.statuses.burn > 0;
   let value = humFeedWorth(attack, state, config);
+  // Thorns (RULES.md §2): HP this spell's hits on Thorned enemies would deal back to you.
+  let thorned = 0;
   for (const effect of castEffects(attack, state, config)) {
     const hit = isAreaEffect(effect) ? living : living.filter(({ i }) => i === target);
     switch (effect.type) {
@@ -187,13 +198,15 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
           const hpAfter = e.hp - Math.max(0, dealt - e.block);
           const undone = hpAfter <= 0 ? 0 : Math.min(dealt, incomingHeal(state, config, i, hpAfter));
           value += dealt - undone * (1 - HEALED_DAMAGE_WORTH);
+          // A hit that kills a Thorned enemy isn't dealt back.
+          if (e.thorns && hpAfter > 0) thorned += Math.floor(dealt * status.thornsShare);
         }
         break;
       case 'poison':
         value += effect.stacks * 2 * hit.length;
         break;
       case 'burn':
-        value += status.burnDamage * hit.length;
+        value += status.burnDamage * (effect.stacks ?? 1) * hit.length;
         break;
       case 'multiplyPoison':
         for (const { e } of hit) value += e.statuses.poison * (effect.factor - 1) * 2;
@@ -241,7 +254,9 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
       case 'confuse':
         // It stops the action reaching you; an Attack turned on another enemy hurts it too.
         for (const { e, i } of hit) {
-          if (e.confused) continue;
+          // A Confused Hide or Thorns happens as normal: nothing to stop.
+          const own = getEnemyIntent(state, config, i)?.type;
+          if (e.confused || own === 'hide' || own === 'thorns') continue;
           const others = living.filter((o) => o.i !== i).length;
           value += Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
           if (others > 0 && reachesPlayer(state, config, i)) value += attackThreat(state, config, i) * CONFUSED_HIT_WORTH;
@@ -313,8 +328,16 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         break;
     }
   }
+  if (thorned > 0) {
+    // Never a spell whose Thorns would take the bot down; otherwise each point back costs more when low.
+    if (thorned >= player.hp + player.block) return -Infinity;
+    value -= Math.max(0, thorned - player.block) * (player.hp < player.maxHp / 2 ? THORNS_HP_WORTH_LOW : 1);
+  }
   return value;
 }
+
+/** What each HP Thorns would take is worth below half HP (1 above). */
+const THORNS_HP_WORTH_LOW = 2;
 
 /** Damage these effects' hits deal to `enemy` (its Curse included), before its Block. */
 function spellDamage(effects: readonly Effect[], enemy: BattleState['enemies'][number], status: StatusConfig): number {
