@@ -918,9 +918,9 @@ body::before {
   pointer-events: none;
 }
 
-/* Arena 2 (Floors 6-10): a fight there, a Floor 6-10 pick on New run, or the main menu while an
-   Arena 2 run is in progress puts the page on the crucible sky under a warmer wash. A run kept
-   hidden under another screen doesn't count. */
+/* Arena 2 (Floors 6-10): a fight there, a Floor 6-10 pick on New run (and the Vault opened from it),
+   or the main menu, Vault, and Achievements while an Arena 2 run is in progress put the page on the
+   crucible sky under a warmer wash. A run kept hidden under another screen doesn't count. */
 body:has(.arena-2:not([hidden] *))::before {
   background:
     radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(10 3 4 / 0.6) 100%),
@@ -1018,14 +1018,14 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), inset 0 2px 0 rgb(255 255 255 / 0.06);
 }
 
-/* Arena 1's Floors keep Arena 1's colors even when the page has gone warm (a Floor 6-10 pick): the
-   :root values, set again here (keep in step with global.css). */
+/* Arena 1's Floors keep Arena 1's colors even when the page has gone warm (a Floor 6-10 pick). */
 .floor-btn.floor-btn-arena-1 {
-  --surface: #0f1630;
-  --surface-2: #141c34;
-  --border: #3e4a62;
-  --text: #eaf4ff;
-  --charged: #6be6ff;
+  --surface: var(--arena1-surface);
+  --surface-2: var(--arena1-surface-2);
+  --border: var(--arena1-border);
+  --text: var(--arena1-text);
+  --accent: var(--arena1-accent);
+  --charged: var(--arena1-accent);
 }
 
 /* Arena 2's Floors (6-10): warm basalt with a gold-veined frame. Picked, they glow like the rest. */

@@ -162,7 +162,8 @@ export function App() {
       {flow.top === 'vault' && (
         <VaultScreen
           meta={meta}
-          arena={runArena}
+          // Opened from New run, it follows the picked Floor, like the screen under it.
+          arena={flow.below === 'characters' ? arenaFor(meta.selectedFloor) : runArena}
           onUnlockCharacter={(id) => {
             if (unlockCharacter(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockCharacter(m, id) ?? m);
