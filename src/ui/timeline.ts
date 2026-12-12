@@ -123,6 +123,8 @@ export function buildTimeline(
           }));
         } else if (applied === 'bounty') {
           update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
+        } else if (applied === 'amped' || applied === 'spikes') {
+          // Your own statuses aren't shown beat by beat yet (18.2 Stage 4).
         } else if (applied === 'scare') {
           update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
@@ -144,6 +146,14 @@ export function buildTimeline(
       case 'statusResisted':
       case 'confused':
       case 'redirected':
+      case 'statusEnded':
+      case 'echoed':
+      case 'spiked':
+      case 'cleaned':
+        break;
+      case 'recycled':
+      case 'rerolled':
+        // The pool already changed with the spell's cast (`triggered`).
         break;
       case 'burnForged':
         // Steam Forge: the target's Burn is gone (its Block arrives as its own beat).
@@ -254,7 +264,8 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
 /**
  * The dice as they stood at beat `index` of an action's `events`. `dice` already carry every Stain
  * the action made (the run's dice change as the action resolves), so a Stain whose beat hasn't
- * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands.
+ * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands (and a face
+ * Sanctuary cleans stays Dirty until its `cleaned` beat).
  * Returns `dice` itself when nothing is undone.
  */
 export function diceAtBeat(
@@ -265,8 +276,10 @@ export function diceAtBeat(
   let shown = dice;
   for (let i = events.length - 1; i > index; i--) {
     const e = events[i]!;
-    if (e.type !== 'stained') continue;
-    shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? e.from : c)) } : d));
+    if (e.type !== 'stained' && e.type !== 'cleaned') continue;
+    // A face Sanctuary cleans stays Dirty until its `cleaned` beat.
+    const was: Color = e.type === 'stained' ? e.from : 'dirty';
+    shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? was : c)) } : d));
   }
   return shown;
 }

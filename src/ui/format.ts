@@ -77,7 +77,16 @@ export function describeEffect(effect: Effect, stacks = 1): string {
     case 'confuse':
     case 'spreadPoison':
     case 'scapegoat':
+    case 'amp':
+    case 'reroll':
+    case 'spikes':
       return tId(`effect.${effect.type}`);
+    case 'recycle':
+      return tId('effect.recycle', { count: effect.drops });
+    case 'echo':
+      return tId(effect.upgraded ? 'effect.echoUpgraded' : 'effect.echo');
+    case 'cleanDice':
+      return tId('effect.cleanDice', { count: effect.faces });
   }
 }
 
@@ -147,6 +156,7 @@ export function formatEvent(
     case 'mixed':
       return t('log.mixed', { a: colorName(event.inputs[0]), b: colorName(event.inputs[1]), output: colorName(event.output) });
     case 'triggered': {
+      // Echo Cast's line reads like a single-target cast; the `echoed` line after it names the copy (18.2 Stage 4 words both).
       const attack = config.attacks.find((a) => a.id === event.attackId);
       const spell = attack ? spellName(attack) : event.attackId;
       if (attack && isAreaSpell(attack)) return t('log.castAll', { spell });
@@ -191,6 +201,9 @@ export function formatEvent(
         case 'confuse':
         case 'scapegoat':
           return tId(`log.enemy.${event.status}`, params);
+        case 'amped':
+        case 'spikes':
+          return tId(`log.player.${event.status}`, params);
       }
       return null;
     }
@@ -221,6 +234,20 @@ export function formatEvent(
       return tId(event.target === 'player' ? 'log.confusedPlayer' : 'log.confusedEnemy', { name: name(event.enemy), target: name(event.at) });
     case 'redirected':
       return tId('log.redirected', { name: name(event.enemy), target: name(event.to) });
+    case 'statusEnded':
+      return tId(`log.player.${event.status}Ended`);
+    case 'echoed': {
+      const attack = config.attacks.find((a) => a.id === event.attackId);
+      return tId(event.upgraded ? 'log.echoedUpgraded' : 'log.echoed', { spell: attack ? spellName(attack) : event.attackId });
+    }
+    case 'recycled':
+      return tId('log.recycled', { colors: joinList(event.added.map(colorName)), lost: event.discarded.length });
+    case 'rerolled':
+      return tId('log.rerolled', { thrown: event.thrown.length, colors: joinList(event.colors.map(colorName)), lost: event.discarded.length });
+    case 'spiked':
+      return tId('log.spiked', { name: name(event.enemy) });
+    case 'cleaned':
+      return tId('log.cleaned', { color: colorName(event.to) });
     case 'enemySkipped':
       return t('log.enemySkipped', { name: name(event.enemy), intent: describeIntent(event.intent) });
     case 'enemyIntent':
@@ -427,7 +454,16 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
     case 'confuse':
     case 'spreadPoison':
     case 'scapegoat':
+    case 'amp':
+    case 'reroll':
+    case 'spikes':
       return tId(`effectText.${effect.type}`);
+    case 'recycle':
+      return tId('effectText.recycle', { count: effect.drops });
+    case 'echo':
+      return tId(effect.upgraded ? 'effectText.echoUpgraded' : 'effectText.echo');
+    case 'cleanDice':
+      return tId('effectText.cleanDice', { count: effect.faces });
   }
 }
 

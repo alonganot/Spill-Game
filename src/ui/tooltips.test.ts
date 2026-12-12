@@ -22,7 +22,7 @@ import {
   spellTip,
 } from './format';
 
-const status: StatusConfig = { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3, confusedStainDamage: 1, scapegoatMinEnemies: 2 };
+const status: StatusConfig = { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3, confusedStainDamage: 1, scapegoatMinEnemies: 2, ampMultiplier: 2 };
 const enemy = { kind: 'enemy', name: 'Ink Blob' } as const;
 const player = { kind: 'player' } as const;
 

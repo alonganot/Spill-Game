@@ -1,10 +1,11 @@
-import { aimsAtTarget, applyEffect, isTouchable, settleDefeat, skipRefusal, type NextIntents } from './attacks';
+import { aimsAtTarget, applyEffect, isSelfEffect, isTouchable, settleDefeat, skipRefusal, type NextIntents, type SelfEffect } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
 import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers } from './pets';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
+import { upgradeAttack } from './upgrades';
 import type {
   ActionError,
   ActionResult,
@@ -18,6 +19,7 @@ import type {
   EnemyIntent,
   EnemyState,
   Rng,
+  StainRecord,
 } from './types';
 
 type HealIntent = Extract<EnemyIntent, { type: 'heal' }>;
@@ -81,6 +83,9 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
     petMeter: 0,
     petUses: petNumbers(config.pet, 'scrape')?.usesPerFight ?? 0,
     guarding: null,
+    amped: false,
+    spikes: false,
+    lastCast: null,
     player,
     enemies: config.enemies.map((enemy) => ({
       ...createCombatant(enemy.maxHp),
@@ -140,6 +145,11 @@ export function castError(
   target: number,
   intents: NextIntents = nextIntents(state, config),
 ): ActionError | null {
+  // Echo Cast is cast as the spell it copies, so that spell's own rules decide (RULES.md §2).
+  if (attack.effects.some((e) => e.type === 'echo')) {
+    const copy = echoCopy(state, config, attack);
+    return copy ? castError(state, config, copy, target, intents) : 'echo_nothing';
+  }
   const aimed = state.enemies[target];
   if (!aimed || isDefeated(aimed)) return 'invalid_target';
   if (aimsAtTarget(attack) && !isTouchable(aimed)) return 'untouchable';
@@ -148,6 +158,19 @@ export function castError(
   const living = state.enemies.filter((e) => !isDefeated(e)).length;
   if (attack.effects.some((e) => e.type === 'scapegoat') && living < config.status.scapegoatMinEnemies) return 'scapegoat_alone';
   return null;
+}
+
+/**
+ * The spell Echo Cast would cast (RULES.md §2): the last spell you cast earlier this turn, as you
+ * cast it (`+` or not), or its `+` form for Echo Cast+. Null for a spell that isn't Echo Cast, or
+ * when nothing was cast this turn yet. It never copies Echo Cast.
+ */
+export function echoCopy(state: BattleState, config: BattleConfig, attack: AttackDefinition): AttackDefinition | null {
+  const echo = attack.effects.find((e) => e.type === 'echo');
+  if (!echo || state.lastCast === null) return null;
+  const copied = config.attacks.find((a) => a.id === state.lastCast);
+  if (!copied || copied.effects.some((e) => e.type === 'echo')) return null;
+  return echo.upgraded ? upgradeAttack(copied) : copied;
 }
 
 /** Applies a player action. Invalid actions return the unchanged state and an error. */
@@ -176,7 +199,7 @@ export function applyAction(
       return { ok: true, state: { ...state, pool, mixesThisFight: state.mixesThisFight + 1 }, events };
     }
     case 'trigger':
-      return triggerAttack(state, action.attackId, action.target, config);
+      return triggerAttack(state, action.attackId, action.target, config, rng);
     case 'armPet':
       return armPet(state, action.target, config, rng);
     case 'endTurn':
@@ -189,6 +212,7 @@ function triggerAttack(
   attackId: string,
   requested: number | undefined,
   config: BattleConfig,
+  rng: Rng,
 ): ActionResult {
   const attack = config.attacks.find((a) => a.id === attackId);
   if (!attack) return { ok: false, state, error: 'unknown_attack' };
@@ -201,19 +225,38 @@ function triggerAttack(
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
-  let { player, enemies, petMeter } = state;
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
-  // A charged Hum (RULES.md §4, Pets) multiplies this spell's numbers, then stings you.
+  // Echo Cast casts the spell it copies (castError made sure there is one); Echo Cast itself is never copied.
+  const echo = echoCopy(state, config, attack);
+  if (echo) events.push({ type: 'echoed', attackId: echo.id, upgraded: echo.upgraded === true });
+  const spell = echo ?? attack;
+  // A charged Hum (RULES.md §4, Pets) and Amped (RULES.md §2) each multiply this spell's numbers: both, ×4.
   const hum = petNumbers(config.pet, 'hum');
-  const charged = hum !== null && petMeter >= hum.meterSize;
-  if (charged) events.push({ type: 'petActed', pet: 'hum' });
-  const effects = charged ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+  const charged = hum !== null && state.petMeter >= hum.meterSize;
+  // Each multiplier is made whole on its own (as `multiplySpellEffects` would), then they multiply.
+  let multiplier = 1;
+  if (charged) {
+    events.push({ type: 'petActed', pet: 'hum' });
+    multiplier *= Math.max(1, Math.round(hum.spellMultiplier));
+  }
+  if (state.amped) {
+    events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
+    multiplier *= Math.max(1, Math.round(config.status.ampMultiplier));
+  }
+  const effects = multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects;
+
+  // Amped is used up before the effects, so Amp up never doubles itself.
+  let current: BattleState = { ...state, pool, amped: false, lastCast: echo ? state.lastCast : attackId };
   for (const effect of effects) {
-    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null, intents);
-    player = result.player;
-    enemies = result.enemies;
+    if (isSelfEffect(effect)) {
+      current = applySelfEffect(current, effect, config, rng, events);
+      continue;
+    }
+    const result = applyEffect(effect, current.player, current.enemies, target, config.status, config.pet ?? null, intents);
+    current = { ...current, player: result.player, enemies: result.enemies };
     events.push(...result.events);
   }
+  let { player, petMeter } = current;
   if (charged) {
     // The sting ignores Block and never takes you below 1 HP; the meter starts again.
     const { combatant, dealt } = loseHp(player, Math.min(hum.stingHp, player.hp - 1));
@@ -221,14 +264,75 @@ function triggerAttack(
     if (dealt > 0) events.push({ type: 'damaged', target: 'player', amount: dealt, blocked: 0, source: 'pet' });
     petMeter = 0;
   } else if (hum && config.petColor) {
-    // Its favorite color spent on this spell fills the meter, up to full.
+    // Its favorite color spent on this spell fills the meter, up to full (an Echo Cast's copy spends nothing).
     const fed = Math.min(hum.meterSize, petMeter + (attack.cost[config.petColor] ?? 0)) - petMeter;
     if (fed > 0) {
       petMeter += fed;
       events.push({ type: 'petFed', amount: fed, meter: petMeter });
     }
   }
-  return { ok: true, state: checkOutcome({ ...state, pool, player, enemies, petMeter }, events), events };
+  return { ok: true, state: checkOutcome({ ...current, player, petMeter }, events), events };
+}
+
+/**
+ * The Milestone 18 effects on you and your paint (RULES.md §2): Amped and Spikes, Tidal Recycle's
+ * drops and Reroll (fight RNG), and Sanctuary's cleaning (run RNG, which the fight shares).
+ */
+function applySelfEffect(state: BattleState, effect: SelfEffect, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  switch (effect.type) {
+    case 'amp':
+      events.push({ type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 });
+      return { ...state, amped: true };
+    case 'spikes':
+      events.push({ type: 'statusApplied', target: 'player', status: 'spikes', stacks: 1 });
+      return { ...state, spikes: true };
+    case 'recycle': {
+      // New paint, drawn among the spell's colors; drops that don't fit are lost.
+      const drawn = Array.from({ length: effect.drops }, () => pick(effect.colors, rng));
+      const { pool, discarded } = addToPool(state.pool, drawn, config.maxPoolSize);
+      events.push({ type: 'recycled', added: pool.slice(state.pool.length), discarded });
+      return { ...state, pool };
+    }
+    case 'reroll': {
+      // Dirty drops stay (nothing removes them); every clean drop goes, then every die rolls as at a turn's start.
+      const thrown = state.pool.filter((c) => c !== 'dirty');
+      const kept = state.pool.filter((c) => c === 'dirty');
+      const faces = rollFaces(config.dice, rng);
+      const colors = faces.map((face, i) => config.dice[i]!.faces[face]!);
+      const { pool, discarded } = addToPool(kept, colors, config.maxPoolSize);
+      events.push({ type: 'rerolled', thrown, colors, faces, discarded });
+      return { ...state, pool };
+    }
+    case 'cleanDice': {
+      // Each face drawn among the Dirty faces whose color before the Stain the run knows.
+      let dirty = cleanableFaces(config.dice, config.stains ?? []);
+      for (let n = 0; n < effect.faces && dirty.length > 0; n++) {
+        const face = pick(dirty, rng);
+        events.push({ type: 'cleaned', die: face.dieIndex, face: face.faceIndex, to: face.from });
+        dirty = dirty.filter((f) => f !== face);
+      }
+      return state;
+    }
+    case 'echo':
+      // Echo Cast is resolved as the spell it copies (`echoCopy`), so its own effect does nothing.
+      return state;
+  }
+}
+
+/** One item of `items` (not empty), drawn evenly from `rng`. */
+function pick<T>(items: readonly T[], rng: Rng): T {
+  return items[Math.min(Math.floor(rng() * items.length), items.length - 1)]!;
+}
+
+/** The Dirty faces of these dice with a known color before their Stain (the latest record of each face), in dice order. */
+export function cleanableFaces(dice: readonly DieDefinition[], stains: readonly StainRecord[]): StainRecord[] {
+  return dice.flatMap((die, dieIndex) =>
+    die.faces.flatMap((color, faceIndex) => {
+      if (color !== 'dirty') return [];
+      const record = [...stains].reverse().find((r) => r.dieIndex === dieIndex && r.faceIndex === faceIndex);
+      return record ? [record] : [];
+    }),
+  );
 }
 
 /**
@@ -516,14 +620,23 @@ function performIntent(
   switch (intent.type) {
     case 'attack': {
       let player = state.player;
+      let attacker = state.enemies[index]!;
       const hits = Math.max(1, intent.hits ?? 1);
-      const amount = attackHitDamage(intent.amount, state.enemies[index]!, config);
-      for (let h = 0; h < hits && !isDefeated(player); h++) {
+      const amount = attackHitDamage(intent.amount, attacker, config);
+      for (let h = 0; h < hits && !isDefeated(player) && !isDefeated(attacker); h++) {
         const { combatant, blocked, dealt } = takeDamage(player, amount);
         player = combatant;
         events.push({ type: 'damaged', target: 'player', amount: dealt, blocked, source: 'attack' });
+        // Spikes (RULES.md §2) deal the hit back: its damage after Chill, before your Block, through the attacker's
+        // Block. A hit that defeats you isn't dealt back: you're down, and a fight can't be won at 0 HP.
+        if (state.spikes && amount > 0 && !isDefeated(player)) {
+          events.push({ type: 'spiked', enemy: index });
+          const back = takeDamage(attacker, amount);
+          events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: back.dealt, blocked: back.blocked, source: 'attack' });
+          attacker = settleDefeat(attacker, { ...attacker, ...back.combatant }, index, config.status, events, 'attack', config.pet ?? null);
+        }
       }
-      return { ...state, player };
+      return withEnemy({ ...state, player }, index, attacker);
     }
     case 'block':
       events.push({ type: 'blockGained', target: 'enemy', enemy: index, amount: intent.amount });
@@ -560,7 +673,7 @@ function withEnemy(state: BattleState, index: number, enemy: EnemyState): Battle
 }
 
 /**
- * Player block expires at the start of their turn; then dice are rolled into the pool.
+ * Player block (and Spikes) expire at the start of their turn; then dice are rolled into the pool.
  * Then an every-turn pet acts: Smear Poisons a random living enemy (one draw from the fight's RNG).
  */
 function startPlayerTurn(
@@ -572,8 +685,10 @@ function startPlayerTurn(
   const rolled = faces.map((face, i) => config.dice[i]!.faces[face]!);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
-  const events: BattleEvent[] = [{ type: 'rolled', colors: rolled, faces, discarded }];
-  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } };
+  // Spikes last until your next turn starts, along with your Block; Echo Cast looks back only this turn.
+  const events: BattleEvent[] = state.spikes ? [{ type: 'statusEnded', target: 'player', status: 'spikes' }] : [];
+  events.push({ type: 'rolled', colors: rolled, faces, discarded });
+  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null };
   return { state: smearTurn(next, config, rng, events), events };
 }
 

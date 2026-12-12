@@ -1,10 +1,10 @@
 // A simple greedy bot for simulation tests. Not part of the game.
 import { isAreaEffect, isTouchable, resistsSkip } from './attacks';
-import { armPetError, attackHitDamage, castError, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
+import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { multiplySpellEffects, petNumbers } from './pets';
-import { canAfford } from './pool';
+import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, repaintDice } from './run';
 import type {
   AttackDefinition,
@@ -122,10 +122,39 @@ const HEALED_DAMAGE_WORTH = 0.5;
 /** What 1 gold is worth to the bot, in damage-equivalent points. */
 const GOLD_WORTH = 0.5;
 
-/** The effects `attack` would have if cast now: a charged Hum multiplies its numbers (RULES.md §4, Pets). */
+/** The effects `attack` would have if cast now: a charged Hum and Amped multiply its numbers (RULES.md §2, §4 Pets). */
 function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
   const hum = petNumbers(config.pet, 'hum');
-  return hum && state.petMeter >= hum.meterSize ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+  const whole = (n: number) => Math.max(1, Math.round(n));
+  const multiplier = (hum && state.petMeter >= hum.meterSize ? whole(hum.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1);
+  return multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects;
+}
+
+/** What one new drop in the pool is worth to the bot (Tidal Recycle, Reroll). */
+const DROP_WORTH = 2;
+/** What Spikes are worth per point of damage they'd deal back. */
+const SPIKES_WORTH = 0.8;
+/** What Amped is worth against the best spell it could double next (that spell isn't sure to come). */
+const AMP_WORTH = 0.7;
+
+/**
+ * What Amped would add to the next spell (RULES.md §2): the best other spell still affordable once
+ * `attack` is paid for, scored as it is now (its extra value is what Amped doubles). Nothing while already Amped.
+ */
+function ampWorth(attack: AttackDefinition, state: BattleState, config: BattleConfig): number {
+  if (state.amped) return 0;
+  const pool = spendColors(state.pool, attack.cost);
+  if (!pool) return 0;
+  // A charged Hum fires on Amp up itself, so the next spell gets only Amped.
+  const hum = petNumbers(config.pet, 'hum');
+  const petMeter = hum && state.petMeter >= hum.meterSize ? 0 : state.petMeter;
+  const after: BattleState = { ...state, pool, petMeter };
+  let best = 0;
+  for (const other of config.attacks) {
+    if (other.effects.some((e) => e.type === 'amp' || e.type === 'echo') || !canAfford(pool, other.cost)) continue;
+    best = Math.max(best, bestTarget(other, after, config).value);
+  }
+  return best * (config.status.ampMultiplier - 1) * AMP_WORTH;
 }
 
 /** What each drop that fills Hum's meter is worth to the bot: a step toward a doubled spell. */
@@ -256,6 +285,31 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
       case 'bounty':
         // Pays only if the enemy dies, which the bot usually manages.
         value += effect.stacks * status.bountyGold * GOLD_WORTH * hit.length;
+        break;
+      case 'amp':
+        value += ampWorth(attack, state, config);
+        break;
+      case 'recycle':
+        value += effect.drops * DROP_WORTH;
+        break;
+      case 'reroll': {
+        // Fresh paint for every die, minus the clean drops thrown away (left over, so worth a little less).
+        const thrown = state.pool.filter((c) => c !== 'dirty').length;
+        value += (config.dice.length - thrown * 0.75) * DROP_WORTH;
+        break;
+      }
+      case 'echo': {
+        // Worth what the copy would do at this target (no paint spent on it).
+        const copy = echoCopy(state, config, attack);
+        if (copy) value += score(copy, state, config, target);
+        break;
+      }
+      case 'spikes':
+        if (!state.spikes) value += incomingDamage(state, config) * SPIKES_WORTH;
+        break;
+      case 'cleanDice':
+        // Each cleaned face stops what a Stain costs.
+        value += STAIN_HARM * Math.min(effect.faces, cleanableFaces(config.dice, config.stains ?? []).length);
         break;
     }
   }
@@ -416,6 +470,25 @@ function effectsWorth(effects: readonly Effect[], status: StatusConfig): number 
         break;
       case 'bounty':
         value += effect.stacks * status.bountyGold * GOLD_WORTH * targets;
+        break;
+      case 'amp':
+        value += 6;
+        break;
+      case 'recycle':
+        value += effect.drops * DROP_WORTH;
+        break;
+      case 'reroll':
+        value += 4;
+        break;
+      case 'echo':
+        // Echo Cast+'s copy is a `+` spell: about what an upgrade adds.
+        value += effect.upgraded ? 9 : 6;
+        break;
+      case 'spikes':
+        value += 5;
+        break;
+      case 'cleanDice':
+        value += effect.faces * STAIN_HARM;
         break;
     }
   }

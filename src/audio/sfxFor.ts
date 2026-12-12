@@ -69,7 +69,14 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'burnForged':
     case 'confused':
     case 'redirected':
+    case 'statusEnded':
+    case 'echoed':
+    case 'recycled':
+    case 'spiked':
+    case 'cleaned':
       return null;
+    case 'rerolled':
+      return 'roll';
     case 'enemyIntent':
       return 'enemyAct';
     case 'stained':

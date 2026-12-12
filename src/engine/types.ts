@@ -77,7 +77,19 @@ export type Effect =
   /** The target's Burn becomes your Block, `perStack` per stack, and its Burn is removed (Steam Forge). */
   | { type: 'burnToBlock'; perStack: number }
   /** Marks the target as Scapegoat: other enemies' Attacks, Poison, and Burn hit it this enemy phase. */
-  | { type: 'scapegoat' };
+  | { type: 'scapegoat' }
+  /** You're Amped: your next spell's numbers are multiplied by `ampMultiplier` (Amp up). */
+  | { type: 'amp' }
+  /** `drops` new drops in the pool, each drawn from the fight RNG among `colors` (Tidal Recycle). */
+  | { type: 'recycle'; drops: number; colors: readonly BaseColor[] }
+  /** Throws away every clean drop in the pool, then rolls every die again (Reroll). */
+  | { type: 'reroll' }
+  /** Casts the last spell you cast earlier this turn again, free; `upgraded`: in its `+` form (Echo Cast). */
+  | { type: 'echo'; upgraded?: true }
+  /** You have Spikes until your next turn: enemy Attack hits on you are dealt back (Spike Chestplate). */
+  | { type: 'spikes' }
+  /** Cleans `faces` Dirty faces of the run's dice, back to their color before the Stain (Sanctuary). */
+  | { type: 'cleanDice'; faces: number };
 
 /** A spell's `+` form: new effects, same cost (RULES.md §2). */
 export interface SpellUpgrade {
@@ -141,6 +153,15 @@ export interface StatusConfig {
   confusedStainDamage: number;
   /** Living enemies Scapegoat needs to be cast (Milestone 18). */
   scapegoatMinEnemies: number;
+  /** What Amped multiplies your next spell's numbers by (Milestone 18). */
+  ampMultiplier: number;
+}
+
+/** A Dirty face of the run's dice and the color it had before its Stain (Sanctuary puts it back). */
+export interface StainRecord {
+  dieIndex: number;
+  faceIndex: number;
+  from: Color;
 }
 
 export interface BattleConfig {
@@ -159,6 +180,8 @@ export interface BattleConfig {
   pet?: RunPetConfig | null;
   /** A fed pet's favorite color (Hum): drops of it spent on spells fill its meter. Left out or null otherwise. */
   petColor?: SecondaryColor | null;
+  /** The color each Dirty face had before its Stain, from the run (Sanctuary); left out: no face can be cleaned. */
+  stains?: readonly StainRecord[];
 }
 
 export interface Statuses {
@@ -217,6 +240,9 @@ export interface EnemyDefeat {
 /** Statuses that only enemies carry (from White/Black spells, and the Milestone 18 spells). */
 export type EnemyCondition = 'curse' | 'silence' | 'chill' | 'slow' | 'scare' | 'confuse' | 'scapegoat';
 
+/** Statuses only you carry, from your own spells (Milestone 18): both end with the fight. */
+export type PlayerCondition = 'amped' | 'spikes';
+
 /** Statuses that make an enemy skip its next action, and that it can resist (RULES.md §2). */
 export type SkipStatus = 'silence' | 'slow' | 'scare';
 
@@ -237,6 +263,12 @@ export interface BattleState {
   petUses: number;
   /** The enemy Scrape guards against (armed, not yet used), or null. */
   guarding: number | null;
+  /** You're Amped (Amp up): your next spell's numbers are multiplied; lasts until you cast. */
+  amped: boolean;
+  /** You have Spikes (Spike Chestplate) until your next turn starts. */
+  spikes: boolean;
+  /** The last spell you cast this turn, Echo Cast aside (Echo Cast copies it); null at the start of a turn. */
+  lastCast: string | null;
 }
 
 export type BattleAction =
@@ -263,7 +295,9 @@ export type BattleEvent =
    * Poison, Burn, and Bounty (enemies only) add `stacks`; Scare's `stacks` are the actions it lasts;
    * the other enemy conditions are on/off, with `stacks` 1.
    */
-  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
+  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition | PlayerCondition; stacks: number }
+  /** Your status ended: Amped used up by a spell, or Spikes at the start of your turn. */
+  | { type: 'statusEnded'; target: 'player'; status: PlayerCondition }
   /**
    * Gold for the run, mid-fight: from a Gold spell, a Bounty paid by defeated enemy `enemy`, or the
    * pet (Gilt, for defeating enemy `enemy`).
@@ -279,6 +313,16 @@ export type BattleEvent =
   | { type: 'statusResisted'; enemy: number; status: 'slow' | 'scare' }
   /** Steam Forge turned enemy `enemy`'s `stacks` Burn stacks into your Block (a `blockGained` follows). */
   | { type: 'burnForged'; enemy: number; stacks: number }
+  /** Echo Cast casts spell `attackId` again, free, in its `+` form when `upgraded`; its results follow. */
+  | { type: 'echoed'; attackId: string; upgraded: boolean }
+  /** Tidal Recycle added `added` to the pool; `discarded` didn't fit. */
+  | { type: 'recycled'; added: readonly Color[]; discarded: readonly Color[] }
+  /** Reroll threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
+  | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
+  /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
+  | { type: 'spiked'; enemy: number }
+  /** Sanctuary cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
+  | { type: 'cleaned'; die: number; face: number; to: Color }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
   /**
@@ -342,6 +386,8 @@ export type ActionError =
   | 'untouchable'
   /** Scapegoat with fewer than 2 living enemies. */
   | 'scapegoat_alone'
+  /** Echo Cast with no spell cast earlier this turn to copy. */
+  | 'echo_nothing'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */
@@ -613,6 +659,8 @@ export interface RunState {
   stats: RunStats;
   /** The run's pet, kept all run; null without one. */
   pet: RunPet | null;
+  /** Each Dirty face of `dice` with its color before the Stain (RULES.md §2, Sanctuary). */
+  stains: StainRecord[];
 }
 
 // ---------- Achievements ----------

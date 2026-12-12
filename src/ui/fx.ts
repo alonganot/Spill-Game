@@ -173,6 +173,11 @@ function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['statu
       return 'silence';
     case 'scapegoat':
       return 'curse';
+    // Your own Milestone 18 statuses: Amped glows like a Heal, Spikes like a guard.
+    case 'amped':
+      return 'heal';
+    case 'spikes':
+      return 'guard';
     default:
       return status;
   }

@@ -144,7 +144,7 @@ export function skipRefusal(
 
 /** Whether a spell has an effect aimed at its target enemy alone (so it can't be aimed at an untouchable one). */
 export function aimsAtTarget(attack: AttackDefinition): boolean {
-  return attack.effects.some((e) => !isPlayerEffect(e) && !isAreaEffect(e));
+  return attack.effects.some((e) => !isPlayerEffect(e) && !isSelfEffect(e) && !isAreaEffect(e));
 }
 
 /** Whether the player has any Poison or Burn. */
@@ -158,6 +158,27 @@ type PlayerEffect = Extract<Effect, { type: 'block' | 'heal' | 'cleanse' | 'gold
 
 function isPlayerEffect(effect: Effect): effect is PlayerEffect {
   return effect.type === 'block' || effect.type === 'heal' || effect.type === 'cleanse' || effect.type === 'gold';
+}
+
+/**
+ * The Milestone 18 effects on you and your paint (Amp up, Tidal Recycle's drops, Reroll, Spikes,
+ * Sanctuary's cleaning) and Echo Cast's copy: the fight resolves them itself (battle.ts), since they
+ * reach the pool, the dice, or your own statuses. None of them is aimed at an enemy.
+ */
+export type SelfEffect = Extract<Effect, { type: 'amp' | 'recycle' | 'reroll' | 'echo' | 'spikes' | 'cleanDice' }>;
+
+export function isSelfEffect(effect: Effect): effect is SelfEffect {
+  switch (effect.type) {
+    case 'amp':
+    case 'recycle':
+    case 'reroll':
+    case 'echo':
+    case 'spikes':
+    case 'cleanDice':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -269,7 +290,7 @@ function applyCross(
 
 /** One effect on one enemy. */
 function applyToEnemy(
-  effect: Exclude<Effect, PlayerEffect | Extract<Effect, { type: 'spreadPoison' | 'burnToBlock' }>>,
+  effect: Exclude<Effect, PlayerEffect | SelfEffect | Extract<Effect, { type: 'spreadPoison' | 'burnToBlock' }>>,
   enemy: EnemyState,
   index: number,
   status: StatusConfig,
@@ -374,6 +395,8 @@ export function applyEffect(
     return { ...applyToPlayer(effect, player), enemies: [...enemies] };
   }
   if (isCrossEffect(effect)) return applyCross(effect, player, enemies, target, status, pet, intents);
+  // The fight resolves these itself (`SelfEffect`); here they change nothing.
+  if (isSelfEffect(effect)) return { player, enemies: [...enemies], events: [] };
 
   // A Scared enemy is untouchable: an area effect passes it by, and nothing aimed at it lands.
   const events: BattleEvent[] = [];

@@ -14,6 +14,7 @@ export const STATUS_CONFIG: StatusConfig = {
   bountyGold: BOUNTY_GOLD_PER_STACK,
   confusedStainDamage: 1,
   scapegoatMinEnemies: 2,
+  ampMultiplier: 2,
 };
 
 /** How many mixes ahead the Spellbook looks when marking a spell craftable. */

@@ -20,6 +20,17 @@ function removedColors(pool: readonly Color[], rest: readonly Color[]): Color[] 
   return removed;
 }
 
+/**
+ * The pool right after a spell's cost was paid (`after` is the pool once its effects are done):
+ * Tidal Recycle's drops taken back out, or, for Reroll, the drops it threw away plus the Dirty ones.
+ */
+function poolAfterCost(before: readonly Color[], after: readonly Color[], events: readonly BattleEvent[]): readonly Color[] {
+  const reroll = events.find((e) => e.type === 'rerolled');
+  if (reroll?.type === 'rerolled') return [...reroll.thrown, ...before.filter((c) => c === 'dirty')];
+  const recycled = events.flatMap((e) => (e.type === 'recycled' ? e.added : []));
+  return recycled.length > 0 ? removedColors(after, recycled) : after;
+}
+
 function addColors(spent: RunStats['colorsSpent'], colors: readonly Color[]): RunStats['colorsSpent'] {
   if (colors.length === 0) return spent;
   const next = { ...spent };
@@ -37,7 +48,9 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
   let { colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades } = stats;
 
   if (action.type === 'battle' && action.action.type === 'trigger' && before.battle && after.battle) {
-    colorsSpent = addColors(colorsSpent, removedColors(before.battle.pool, after.battle.pool));
+    // Only the spell's cost is spent: paint Reroll throws away or Tidal Recycle adds isn't.
+    const paid = poolAfterCost(before.battle.pool, after.battle.pool, events);
+    colorsSpent = addColors(colorsSpent, removedColors(before.battle.pool, paid));
   }
   for (const event of events) {
     switch (event.type) {
@@ -48,6 +61,10 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
         break;
       case 'triggered':
         if (before.upgradedSpells.includes(event.attackId)) battle = { ...battle, upgradedCasts: battle.upgradedCasts + 1 };
+        break;
+      case 'echoed':
+        // Echo Cast's copy is a cast of its own: a `+` one when it's in its `+` form (RULES.md §2).
+        if (event.upgraded) battle = { ...battle, upgradedCasts: battle.upgradedCasts + 1 };
         break;
       case 'blockGained':
         if (event.target === 'player') blockGained += event.amount;
