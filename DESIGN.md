@@ -133,7 +133,7 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
 
 ### 2.6 Arena 2 theme (Milestone 18)
 
-Whenever the page shows Arena 2's sky (a fight on Floors 6–10, a Floor 6–10 pick on New run, or the main menu while an Arena 2 run is in progress: `MainMenu`'s `arena` prop; `body:has(.arena-2:not([hidden] *))` in `theme.css`), the UI goes warm with it: the same tokens, retuned on `<body>`, so every panel, card, frame, gem, and button follows with no per-component rules. The color pool's board fill takes the crucible sky, and the title scene's floor is basalt. Dice follow through their own tokens (`--die-edge`, `--die-face`, `--die-shade`, which `PixelDie`'s palette reads as `var()` with Arena 1's values as fallbacks). Paints, HP, statuses, intents, and the other sprites keep their colors.
+Whenever the page shows Arena 2's sky (a fight on Floors 6–10, a Floor 6–10 pick on New run, or the main menu, Vault, and Achievements while an Arena 2 run is in progress: their `arena` prop, from `App`'s `runArena`; `body:has(.arena-2:not([hidden] *))` in `theme.css`), the UI goes warm with it: the same tokens, retuned on `<body>`, so every panel, card, frame, gem, and button follows with no per-component rules. The color pool's board fill takes the crucible sky, and the title scene's floor is basalt. Dice follow through their own tokens (`--die-edge`, `--die-face`, `--die-shade`, which `PixelDie`'s palette reads as `var()` with Arena 1's values as fallbacks). Paints, HP, statuses, intents, and the other sprites keep their colors.
 
 | Token | Arena 2 value | Token | Arena 2 value |
 |---|---|---|---|
