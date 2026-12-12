@@ -3,7 +3,8 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, intentTip } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, groupRecipes, intentTip } from './format';
+import { isTertiaryColor, MIX_RECIPES } from '../data/colors';
 import { TERTIARY_ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
 
@@ -246,5 +247,21 @@ describe('the Milestone 18 spells', () => {
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'slowed')).toBe('Ink Blob is Slowed: it puts off Attack 6 until next turn.');
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'scared')).toBe('Ink Blob is Scared: it skips Attack 6 when you end your turn.');
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'confused')).toMatch(/\(Confused: it turns on someone else\.\)$/);
+  });
+});
+
+describe('groupRecipes (the Spellbook\'s mixes)', () => {
+  const outputs = (groups: ReturnType<typeof groupRecipes>) => groups.map((g) => g.map((r) => r.output));
+
+  it('lists primary mixes, then White/Black/Gold mixes, then the Tertiary ones', () => {
+    expect(outputs(groupRecipes(MIX_RECIPES))).toEqual([
+      ['purple', 'cyan', 'orange'],
+      ['pink', 'grey', 'crimson', 'blight', 'frost', 'navy'],
+      ['yellow', 'teal', 'amber', 'violet', 'silver'],
+    ]);
+  });
+
+  it('leaves out a group with nothing in it (no Tertiary mix opened yet)', () => {
+    expect(outputs(groupRecipes(MIX_RECIPES.filter((r) => !isTertiaryColor(r.output))))).toHaveLength(2);
   });
 });

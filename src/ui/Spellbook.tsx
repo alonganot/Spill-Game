@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { t } from '../i18n';
-import { castNote, recipeText, spellTip } from './format';
+import { castNote, groupRecipes, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
@@ -238,16 +238,19 @@ export function Spellbook({
           </div>
         )}
         <h4 className="recipe-head">{t('book.mixes')}</h4>
-        <ul className="recipe-list">
-          {recipes.map(({ inputs: [a, b], output }) => (
-            <li key={`${a}+${b}`} className="recipe">
-              <span className="recipe-drops" aria-hidden="true">
-                <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
-              </span>
-              <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
-            </li>
-          ))}
-        </ul>
+        {/* Primary mixes, then White/Black/Gold mixes, then the Tertiary ones, each its own list. */}
+        {groupRecipes(recipes).map((group) => (
+          <ul key={group[0]!.output} className="recipe-list">
+            {group.map(({ inputs: [a, b], output }) => (
+              <li key={`${a}+${b}`} className="recipe">
+                <span className="recipe-drops" aria-hidden="true">
+                  <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
+                </span>
+                <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
         <p className="spellbook-legend muted">
           {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
           {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}

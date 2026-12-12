@@ -1,3 +1,4 @@
+import { isTertiaryColor, PAINT_TIERS } from '../data/colors';
 import { isFlameForgeFloor, MEDAL_FLOORS, type FloorId } from '../data/floors';
 import {
   aimsAtTarget,
@@ -594,6 +595,20 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
 /** A mix as symbols: `Red + Blue → Purple`. */
 export function recipeText(recipe: MixRecipe): string {
   return `${colorName(recipe.inputs[0])} + ${colorName(recipe.inputs[1])} → ${colorName(recipe.output)}`;
+}
+
+/** The primary paints (Red, Blue, Green): mixing two of them is the first group of the Spellbook's mixes. */
+const PRIMARY_PAINTS: readonly Color[] = PAINT_TIERS.find((tier) => tier.tier === 'primary')?.colors ?? [];
+
+/**
+ * The Spellbook's mixes in three groups, in this order: two primary paints; a paint with White,
+ * Black, or Gold; a Secondary color with a paint (the Tertiary mixes). Empty groups are left out;
+ * each keeps the recipes' own order.
+ */
+export function groupRecipes(recipes: readonly MixRecipe[]): MixRecipe[][] {
+  const group = (r: MixRecipe) =>
+    isTertiaryColor(r.output) ? 2 : r.inputs.every((c) => PRIMARY_PAINTS.includes(c)) ? 0 : 1;
+  return [0, 1, 2].map((g) => recipes.filter((r) => group(r) === g)).filter((list) => list.length > 0);
 }
 
 /** A spell's cost colors, one name per paint: `Purple + Red`. */
