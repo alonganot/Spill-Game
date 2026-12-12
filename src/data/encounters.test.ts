@@ -3,7 +3,7 @@ import { createSeededRng } from '../engine/rng';
 import { createRun, drawStages } from '../engine/run';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { ENEMIES } from './enemies';
-import { FLOOR_ORDER, type FloorId } from './floors';
+import { arenaFor, FLOOR_ORDER, type FloorId } from './floors';
 import { floorEncounters, runConfigFor } from './run';
 import { enemySprite } from './sprites';
 
@@ -54,8 +54,11 @@ const bossOf = (floor: FloorId) => {
   return group.reduce((big, e) => (e.maxHp > big.maxHp ? e : big));
 };
 
-/** The enemies each Floor brings (RULES.md §4, docs/history/PLAN-v1.md Milestone 10.7). */
-const NEW_ON: Record<FloorId, readonly string[]> = {
+/** Arena 1's Floors: the ones with their own rosters until 18.3 gives Floors 6-10 theirs. */
+const ARENA_1 = FLOOR_ORDER.filter((f) => arenaFor(f) === 1);
+
+/** The enemies each Arena 1 Floor brings (RULES.md §4, docs/history/PLAN-v1.md Milestone 10.7). */
+const NEW_ON: Partial<Record<FloorId, readonly string[]>> = {
   1: [
     'puddleSlime',
     'thornSprite',
@@ -78,23 +81,27 @@ const NEW_ON: Record<FloorId, readonly string[]> = {
 
 describe('Floor rosters', () => {
   it('lists every enemy exactly once', () => {
-    const all = FLOOR_ORDER.flatMap((f) => NEW_ON[f]);
+    const all = ARENA_1.flatMap((f) => NEW_ON[f]!);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(Object.keys(ENEMIES).sort());
   });
 
-  it.each(FLOOR_ORDER)('Floor %i uses its own new enemies plus earlier Floors’ only', (floor) => {
-    const allowed = new Set(FLOOR_ORDER.filter((f) => f <= floor).flatMap((f) => NEW_ON[f]));
+  it.each(ARENA_1)('Floor %i uses its own new enemies plus earlier Floors’ only', (floor) => {
+    const allowed = new Set(ARENA_1.filter((f) => f <= floor).flatMap((f) => NEW_ON[f]!));
     for (const id of idsOn(floor)) expect(allowed.has(id), `${id} on Floor ${floor}`).toBe(true);
     // Every enemy the Floor brings shows up on it.
-    for (const id of NEW_ON[floor]) expect(idsOn(floor).has(id), `${id} on Floor ${floor}`).toBe(true);
+    for (const id of NEW_ON[floor]!) expect(idsOn(floor).has(id), `${id} on Floor ${floor}`).toBe(true);
   });
 
-  it('every Floor has its own final boss, which appears on no other Floor', () => {
-    const bosses = FLOOR_ORDER.map((f) => bossOf(f).id);
+  it('Floors 6-10 reuse Floor 5’s table until Arena 2 has its own enemies (18.3)', () => {
+    for (const floor of FLOOR_ORDER.filter((f) => arenaFor(f) === 2)) expect(FLOOR_ENCOUNTERS[floor]).toBe(FLOOR_ENCOUNTERS[5]);
+  });
+
+  it('every Arena 1 Floor has its own final boss, which appears on no other Arena 1 Floor', () => {
+    const bosses = ARENA_1.map((f) => bossOf(f).id);
     expect(bosses).toEqual(['theBlot', 'varnishColossus', 'mildewQueen', 'solventLeech', 'theErasure']);
-    for (const floor of FLOOR_ORDER) {
-      for (const other of FLOOR_ORDER) if (other !== floor) expect(idsOn(other).has(bossOf(floor).id)).toBe(false);
+    for (const floor of ARENA_1) {
+      for (const other of ARENA_1) if (other !== floor) expect(idsOn(other).has(bossOf(floor).id)).toBe(false);
     }
   });
 

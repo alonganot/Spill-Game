@@ -1,14 +1,14 @@
-import { FLOOR_ORDER, type FloorId } from '../data/floors';
+import { MEDAL_FLOORS, medalFloorOf, type FloorId, type MedalFloor } from '../data/floors';
 import { MEDAL_PALETTES, MEDAL_SOCKET_PALETTE, MEDAL_SPRITE, type MedalFrame, type SpriteSheet } from '../data/sprites';
 import { t, tId } from '../i18n';
 import { medalSummary } from './format';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 
-const NUMERALS: Readonly<Record<FloorId, string>> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
+const NUMERALS: Readonly<Record<MedalFloor, string>> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
 
 /** Each Floor's medal recolored once, plus the shared empty socket. */
-const MEDALS: Readonly<Record<FloorId, SpriteSheet<MedalFrame>>> = {
+const MEDALS: Readonly<Record<MedalFloor, SpriteSheet<MedalFrame>>> = {
   1: { ...MEDAL_SPRITE, palette: MEDAL_PALETTES[1] },
   2: { ...MEDAL_SPRITE, palette: MEDAL_PALETTES[2] },
   3: { ...MEDAL_SPRITE, palette: MEDAL_PALETTES[3] },
@@ -33,12 +33,12 @@ interface CharacterFloorMedalsProps {
  * regions that would read every medal on each ◀ ▶.
  */
 export function CharacterFloorMedals({ clearedFloors, characterName, size = 20 }: CharacterFloorMedalsProps) {
-  const won = FLOOR_ORDER.filter((f) => clearedFloors.includes(f));
+  const won = MEDAL_FLOORS.filter((f) => clearedFloors.includes(f));
   return (
     <div className="floor-medals-row">
       <span className="sr-only">{medalSummary(clearedFloors, characterName)}</span>
       <ul className="floor-medals" aria-hidden="true">
-        {FLOOR_ORDER.map((floor) => {
+        {MEDAL_FLOORS.map((floor) => {
           const cleared = won.includes(floor);
           const text = t(cleared ? 'medal.tipCleared' : 'medal.tipNotCleared', { floor, name: characterName });
           return (
@@ -76,7 +76,9 @@ export interface MedalAwardProps {
  * The medal a won Floor earns, on the final fight's Victory popup (RULES.md §4,
  * Progression): the tier medal big, its name, and whether it's new for the character.
  */
-export function MedalAward({ floor, characterName, isNew }: MedalAwardProps) {
+export function MedalAward({ floor: wonFloor, characterName, isNew }: MedalAwardProps) {
+  // Floors 6-10 show their slot's medal until the Flame-forged look lands (Milestone 18.1 Stage 2).
+  const floor = medalFloorOf(wonFloor);
   return (
     <div className={`medal-award floor-medal tier-${floor} cleared${isNew ? ' new' : ''}`} role="status">
       <span className="medal-award-sprite" aria-hidden="true">
@@ -87,7 +89,7 @@ export function MedalAward({ floor, characterName, isNew }: MedalAwardProps) {
           {t(isNew ? 'medal.earned' : 'medal.alreadyEarned', { medal: tId(`medal.${floor}`) })}
           {isNew && <span className="medal-award-new">{t('medal.new')}</span>}
         </p>
-        <p className="muted small">{t('medal.clearedWith', { floor, name: characterName })}</p>
+        <p className="muted small">{t('medal.clearedWith', { floor: wonFloor, name: characterName })}</p>
       </div>
     </div>
   );

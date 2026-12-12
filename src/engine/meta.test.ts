@@ -96,6 +96,7 @@ describe('calculateProgressionSummary', () => {
     characters: ['a', 'b'],
     dice: ['x', 'y', 'z'],
     medalCharacters: ['starter', 'a'],
+    medalFloors: 5,
     achievements: ['p', 'q'],
     pets: ['cat', 'dog'],
   };
@@ -111,6 +112,7 @@ describe('calculateProgressionSummary', () => {
         characters: { done: 0, total: 2 },
         dice: { done: 0, total: 3 },
         medals: { done: 0, total: 10 },
+        flameForged: { done: 0, total: 0 },
         achievements: { done: 0, total: 2 },
         pets: { done: 0, total: 2 },
       },
@@ -170,7 +172,15 @@ describe('calculateProgressionSummary', () => {
     expect(calculateProgressionSummary({ ...all, achievements: ['p'] }, catalogs).percentage).toBe(95);
     expect(calculateProgressionSummary({ ...all, unlockedPets: ['cat'] }, catalogs).percentage).toBe(95);
     // 994 of 1000 is 99.4%: still not 100.
-    const big = { floors: 5, characters: [], dice: Array.from({ length: 995 }, (_, i) => `d${i}`), medalCharacters: [], achievements: [], pets: [] };
+    const big = {
+      floors: 5,
+      characters: [],
+      dice: Array.from({ length: 995 }, (_, i) => `d${i}`),
+      medalCharacters: [],
+      medalFloors: 5,
+      achievements: [],
+      pets: [],
+    };
     expect(calculateProgressionSummary({ ...none, floorsCleared: 5, unlockedDice: big.dice.slice(1) }, big).percentage).toBe(99);
   });
 
@@ -178,9 +188,49 @@ describe('calculateProgressionSummary', () => {
     expect(calculateProgressionSummary({ ...none, floorsCleared: 9 }, catalogs).breakdown.floors.done).toBe(5);
   });
 
+  describe('with a 10-Floor tower (Milestone 18)', () => {
+    const tower = { ...catalogs, floors: 10 };
+
+    it('counts Floors 1-5 as medals and Floors 6-10 as Flame-forged medals, each on its own', () => {
+      const summary = calculateProgressionSummary(
+        { ...none, floorsCleared: 7, characterFloorClears: { starter: [1, 6, 7], a: [8, 10, 11, 0] } },
+        tower,
+      );
+      expect(summary.breakdown.floors).toEqual({ done: 7, total: 10 });
+      expect(summary.breakdown.medals).toEqual({ done: 1, total: 10 });
+      // A Flame-forged medal counts even without its Floor 1-5 medal (a: 8 and 10, without 3 and 5).
+      expect(summary.breakdown.flameForged).toEqual({ done: 4, total: 10 });
+      expect(summary.totalCount).toBe(10 + 2 + 3 + 10 + 10 + 2 + 2);
+      expect(summary.completedCount).toBe(7 + 1 + 4);
+    });
+
+    it('reads 100% only with every Flame-forged medal too', () => {
+      const tenFloors = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      const all = {
+        floorsCleared: 10,
+        unlocked: tower.characters,
+        unlockedDice: tower.dice,
+        characterFloorClears: { starter: tenFloors, a: tenFloors },
+        achievements: tower.achievements,
+        unlockedPets: tower.pets,
+      };
+      expect(calculateProgressionSummary(all, tower).percentage).toBe(100);
+      const missingOne = { ...all, characterFloorClears: { starter: tenFloors, a: tenFloors.slice(0, -1) } };
+      expect(calculateProgressionSummary(missingOne, tower).percentage).toBe(97);
+    });
+  });
+
   it('is 0% for an empty catalog', () => {
     expect(
-      calculateProgressionSummary(none, { floors: 0, characters: [], dice: [], medalCharacters: [], achievements: [], pets: [] }).percentage,
+      calculateProgressionSummary(none, {
+        floors: 0,
+        characters: [],
+        dice: [],
+        medalCharacters: [],
+        medalFloors: 5,
+        achievements: [],
+        pets: [],
+      }).percentage,
     ).toBe(0);
   });
 });
