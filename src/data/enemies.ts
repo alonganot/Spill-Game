@@ -314,13 +314,13 @@ export const ENEMIES = {
   },
 
   // ---------- Arena 2 (Milestone 18.3): Floors 6-10, with the Drag, Hide, Scramble, and Thorns intents ----------
-  // Starting numbers, tuned in 18.3's balance stage. Every Stain comes second or later in its cycle (Issue #47).
+  // Tuned in 18.3 Stage 4 (the Arena 2 band in balance.sim.test.ts). Every Stain comes second or later in its cycle (Issue #47).
 
   // ---------- Floor 6: the Shifting Sands (Hide and Scramble) ----------
   /** Burrows (Hides), then bites. */
   dustScarab: {
     id: 'dustScarab',
-    maxHp: 20,
+    maxHp: 18,
     intents: [
       { type: 'attack', amount: 6 },
       { type: 'hide' },
@@ -334,19 +334,19 @@ export const ENEMIES = {
     intents: [
       { type: 'attack', amount: 4 },
       { type: 'scramble', drops: 2 },
-      { type: 'attack', amount: 5 },
+      { type: 'attack', amount: 4 },
     ],
   },
   /** Elite: Scrambles, Hides, Stains, and hits. */
   sandstormDjinn: {
     id: 'sandstormDjinn',
-    maxHp: 40,
+    maxHp: 36,
     intents: [
       { type: 'scramble', drops: 2 },
       { type: 'attack', amount: 5, hits: 2 },
       { type: 'stain' },
       { type: 'hide' },
-      { type: 'attack', amount: 10 },
+      { type: 'attack', amount: 9 },
     ],
   },
   /** Floor 6 boss: Hides and Scrambles, Stains, and heals its weakest. */
@@ -418,7 +418,7 @@ export const ENEMIES = {
   /** Weighs your hand down (Drag), then strikes. */
   hourglassMite: {
     id: 'hourglassMite',
-    maxHp: 16,
+    maxHp: 14,
     intents: [
       { type: 'drag' },
       { type: 'attack', amount: 5 },
@@ -428,7 +428,7 @@ export const ENEMIES = {
   /** Poisons, fades from sight (Hides), then stings. */
   aetherJelly: {
     id: 'aetherJelly',
-    maxHp: 20,
+    maxHp: 16,
     intents: [
       { type: 'poison', stacks: 3 },
       { type: 'hide' },
@@ -467,21 +467,21 @@ export const ENEMIES = {
   /** Thorns, then a flurry, then Block. */
   brassAutomaton: {
     id: 'brassAutomaton',
-    maxHp: 26,
+    maxHp: 22,
     intents: [
       { type: 'thorns' },
       { type: 'attack', amount: 4, hits: 2 },
-      { type: 'block', amount: 8 },
-      { type: 'attack', amount: 9 },
+      { type: 'block', amount: 6 },
+      { type: 'attack', amount: 8 },
     ],
   },
   /** Hides among the coins, then bites hard. */
   coinMimic: {
     id: 'coinMimic',
-    maxHp: 18,
+    maxHp: 16,
     intents: [
       { type: 'hide' },
-      { type: 'attack', amount: 11 },
+      { type: 'attack', amount: 8 },
       { type: 'attack', amount: 3 },
     ],
   },
@@ -520,7 +520,7 @@ export const ENEMIES = {
     maxHp: 20,
     intents: [
       { type: 'scramble', drops: 2 },
-      { type: 'poison', stacks: 3 },
+      { type: 'poison', stacks: 2 },
       { type: 'attack', amount: 6 },
     ],
   },

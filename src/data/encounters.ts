@@ -182,8 +182,9 @@ const { brassAutomaton: brass, coinMimic: mimic, gildedBastion: bastion, quicksi
 
 /**
  * Arena 2 (Milestone 18.3): each Floor brings two regulars, an elite, and a boss with the new intents
- * (Drag, Hide, Scramble, Thorns), mixed with earlier Floors' enemies. Fight 3 keeps to an Arena 1 elite,
- * fights 5 and 10 put an earlier elite at the head of the group, and the Floor's own elite shows up from fight 8.
+ * (Drag, Hide, Scramble, Thorns), mixed with earlier Floors' enemies. Fight 3 keeps to a light Arena 1 elite (Ink Blob
+ * or Glaze Golem) and fight 5 to the Rust Golem with one minion, as on Floor 5 (18.3 Stage 4: heavier ones made Arena 2's
+ * first act a wall); fight 10 puts an earlier elite at the head of the group, and the Floor's own elite shows up from fight 8.
  */
 
 /** Floor 6: Dust Scarab, Sand Wisp, Sandstorm Djinn (elite), and the Pharaoh of the Shifting Sands (Hide and Scramble). */
@@ -193,7 +194,7 @@ const FLOOR_6: readonly EncounterSlot[] = [
   { kind: 'normal', act: 1, groups: [[scarab], [E.thinnerSlug], [E.sporeMoth]] },
   { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
   { kind: 'normal', act: 1, groups: [[wisp, E.drip], [scarab, E.leechDrip], [E.crackleHound, wisp]] },
-  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.glazeGolem, E.leechDrip], [scarab, E.rustGolem]] },
+  { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem], [scarab, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[wisp, E.shardGolem], [scarab, E.crackleHound], [wisp, E.thinnerSlug]] },
   { kind: 'normal', act: 2, groups: [[scarab, wisp], [E.shardGolem, E.emberNewt], [scarab, E.sporeMoth]] },
@@ -213,9 +214,9 @@ const FLOOR_7: readonly EncounterSlot[] = [
   // Act 1
   { kind: 'normal', act: 1, groups: [[mite], [wisp], [E.crackleHound]] },
   { kind: 'normal', act: 1, groups: [[crab], [scarab], [E.emberNewt]] },
-  { kind: 'elite', act: 1, groups: [[E.glazeGolem], [E.mildewKnight]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
   { kind: 'normal', act: 1, groups: [[mite, E.drip], [crab, E.leechDrip], [wisp, mite]] },
-  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.mildewKnight, E.leechDrip], [crab, E.rustGolem]] },
+  { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem], [mite, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[mite, scarab], [crab, wisp], [mite, E.shardGolem]] },
   { kind: 'normal', act: 2, groups: [[crab, mite], [scarab, E.crackleHound], [wisp, crab]] },
@@ -235,9 +236,9 @@ const FLOOR_8: readonly EncounterSlot[] = [
   // Act 1
   { kind: 'normal', act: 1, groups: [[hourglass], [mite], [wisp]] },
   { kind: 'normal', act: 1, groups: [[jelly], [crab], [scarab]] },
-  { kind: 'elite', act: 1, groups: [[E.mildewKnight], [E.inkBlob]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
   { kind: 'normal', act: 1, groups: [[hourglass, E.drip], [jelly, E.leechDrip], [mite, hourglass]] },
-  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.solventWraith, E.leechDrip], [jelly, E.glazeGolem]] },
+  { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem], [jelly, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[hourglass, crab], [jelly, mite], [hourglass, scarab]] },
   { kind: 'normal', act: 2, groups: [[jelly, hourglass], [crab, wisp], [mite, jelly]] },
@@ -257,9 +258,9 @@ const FLOOR_9: readonly EncounterSlot[] = [
   // Act 1
   { kind: 'normal', act: 1, groups: [[mimic], [hourglass], [mite]] },
   { kind: 'normal', act: 1, groups: [[brass], [jelly], [wisp]] },
-  { kind: 'elite', act: 1, groups: [[E.solventWraith], [E.glazeGolem]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
   { kind: 'normal', act: 1, groups: [[mimic, E.drip], [brass, E.leechDrip], [hourglass, mimic]] },
-  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.voidPainter, E.leechDrip], [brass, E.mildewKnight]] },
+  { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem], [mimic, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[mimic, jelly], [brass, hourglass], [mimic, crab]] },
   { kind: 'normal', act: 2, groups: [[brass, mimic], [jelly, mite], [hourglass, brass]] },
@@ -279,9 +280,9 @@ const FLOOR_10: readonly EncounterSlot[] = [
   // Act 1
   { kind: 'normal', act: 1, groups: [[ooze], [mimic], [hourglass]] },
   { kind: 'normal', act: 1, groups: [[shade], [brass], [jelly]] },
-  { kind: 'elite', act: 1, groups: [[E.voidPainter], [E.mildewKnight]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
   { kind: 'normal', act: 1, groups: [[ooze, E.drip], [shade, E.leechDrip], [mimic, ooze]] },
-  { kind: 'boss', act: 1, groups: [[E.leechDrip, djinn, E.leechDrip], [shade, E.solventWraith]] },
+  { kind: 'boss', act: 1, groups: [[E.drip, E.rustGolem], [ooze, E.rustGolem]] },
   // Act 2
   { kind: 'normal', act: 2, groups: [[ooze, brass], [shade, mimic], [ooze, jelly]] },
   { kind: 'normal', act: 2, groups: [[shade, ooze], [brass, hourglass], [mimic, shade]] },

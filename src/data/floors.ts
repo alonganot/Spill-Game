@@ -35,7 +35,8 @@ export interface FloorDef {
   unlocks: readonly UnlockablePaint[];
 }
 
-// Floors 6-10 (Milestone 18) are starting values, tuned in 18.3's balance stage.
+// Floors 6-10 (Milestone 18, tuned in 18.3 Stage 4): the scaling climbs gently, since Arena 2's enemies carry
+// most of its difficulty, and a Stain turns 3 faces Dirty until the summit (4 made Floors 8-10's fight 3 a wall).
 export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   1: {
     id: 1,
@@ -81,40 +82,40 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
   },
   6: {
     id: 6,
-    enemyHpScale: 1.22,
-    enemyPowerScale: 1.18,
+    enemyHpScale: 1.19,
+    enemyPowerScale: 1.16,
     stainFaces: 3,
     essenceMultiplier: 2.25,
     unlocks: ['teal'],
   },
   7: {
     id: 7,
-    enemyHpScale: 1.26,
-    enemyPowerScale: 1.21,
+    enemyHpScale: 1.21,
+    enemyPowerScale: 1.17,
     stainFaces: 3,
     essenceMultiplier: 2.5,
     unlocks: ['amber'],
   },
   8: {
     id: 8,
-    enemyHpScale: 1.3,
-    enemyPowerScale: 1.24,
-    stainFaces: 4,
+    enemyHpScale: 1.23,
+    enemyPowerScale: 1.18,
+    stainFaces: 3,
     essenceMultiplier: 2.75,
     unlocks: ['violet'],
   },
   9: {
     id: 9,
-    enemyHpScale: 1.34,
-    enemyPowerScale: 1.27,
-    stainFaces: 4,
+    enemyHpScale: 1.25,
+    enemyPowerScale: 1.19,
+    stainFaces: 3,
     essenceMultiplier: 3,
     unlocks: ['silver'],
   },
   10: {
     id: 10,
-    enemyHpScale: 1.38,
-    enemyPowerScale: 1.3,
+    enemyHpScale: 1.28,
+    enemyPowerScale: 1.21,
     stainFaces: 4,
     essenceMultiplier: 3.5,
     unlocks: [],
