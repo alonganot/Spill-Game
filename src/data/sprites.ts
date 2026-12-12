@@ -15,7 +15,35 @@ export const TRANSPARENT = '.';
 
 export type EnemyFrame = 'idle' | 'blink';
 export type HeroFrame = 'idle' | 'cast' | 'hit';
-export type EnemyId = keyof typeof ENEMIES;
+/**
+ * Stopgap until 18.3 Stage 3 draws Arena 2's enemies: each borrows an Arena 1 enemy's sprite
+ * (`enemySprite`). Stage 3 moves each one into `ENEMY_SPRITES` and empties this.
+ */
+const ARENA_2_STAND_INS = {
+  dustScarab: 'lacquerBeetle',
+  sandWisp: 'sporeMoth',
+  sandstormDjinn: 'voidPainter',
+  pharaohOfSands: 'theErasure',
+  magmaCrab: 'shardGolem',
+  emberMite: 'emberNewt',
+  moltenSentinel: 'glazeGolem',
+  ignisCrucibleKing: 'theBlot',
+  hourglassMite: 'gnatSwarm',
+  aetherJelly: 'puddleSlime',
+  chronoWeaver: 'solventWraith',
+  aetherArchon: 'solventLeech',
+  brassAutomaton: 'rustGolem',
+  coinMimic: 'varnishShell',
+  gildedBastion: 'smearKnight',
+  ironSovereign: 'varnishColossus',
+  quicksilverOoze: 'thinnerSlug',
+  prismShade: 'crackleHound',
+  grandAlchemist: 'mildewKnight',
+  chromaLeviathan: 'grandSmudge',
+} as const satisfies Readonly<Record<string, keyof typeof ENEMIES>>;
+
+/** Every enemy with art of its own. */
+export type EnemyId = Exclude<keyof typeof ENEMIES, keyof typeof ARENA_2_STAND_INS>;
 
 /** Builds a symmetric frame from left halves: each row is mirrored onto the right. */
 function mirror(halves: readonly string[]): string[] {
@@ -1203,11 +1231,15 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
   plaguemancer: PLAGUEMANCER_SPRITE,
 };
 
-/** Enemies with no art of their own: the tutorial's practice enemies borrow these sprites. */
-const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = { practiceSlime: 'puddleSlime', practiceBlob: 'inkBlob' };
+/** Enemies with no art of their own: the tutorial's practice enemies (and, until Stage 3, Arena 2's) borrow these sprites. */
+const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = {
+  practiceSlime: 'puddleSlime',
+  practiceBlob: 'inkBlob',
+  ...ARENA_2_STAND_INS,
+};
 
 export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {
-  const id = BORROWED_SPRITES[enemyId] ?? enemyId;
+  const id = Object.hasOwn(BORROWED_SPRITES, enemyId) ? BORROWED_SPRITES[enemyId]! : enemyId;
   return Object.hasOwn(ENEMY_SPRITES, id) ? ENEMY_SPRITES[id as EnemyId] : undefined;
 }
 

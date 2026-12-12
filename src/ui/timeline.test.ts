@@ -6,9 +6,11 @@ import { PET_NUMBERS, runPetConfig } from '../data/pets';
 import {
   applyAction,
   canAfford,
+  castError,
   createBattle,
   createSeededRng,
   findRecipe,
+  firstTargetableEnemy,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -238,7 +240,10 @@ describe('beforeOpeningRoll', () => {
 function legalActions(state: BattleState, config: BattleConfig): BattleAction[] {
   const actions: BattleAction[] = [{ type: 'endTurn' }];
   for (const attack of config.attacks) {
-    if (canAfford(state.pool, attack.cost)) actions.push({ type: 'trigger', attackId: attack.id });
+    // A cast the engine refuses (a Hidden enemy, say) isn't legal. No target: the engine's default (`firstTargetableEnemy`).
+    if (canAfford(state.pool, attack.cost) && !castError(state, config, attack, firstTargetableEnemy(state))) {
+      actions.push({ type: 'trigger', attackId: attack.id });
+    }
   }
   for (let i = 0; i < state.pool.length; i++) {
     for (let j = i + 1; j < state.pool.length; j++) {

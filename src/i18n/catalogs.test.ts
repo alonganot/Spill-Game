@@ -4,8 +4,8 @@ import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS } from '../dat
 import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { DICE } from '../data/dice';
-import { ENEMIES } from '../data/enemies';
-import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
+import { FLOOR_ENCOUNTERS } from '../data/encounters';
+import { arenaFor, FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
 import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
@@ -25,6 +25,16 @@ const TRANSLATIONS: Record<Exclude<Locale, 'en'>, Readonly<Record<string, Messag
 };
 
 const english: Readonly<Record<string, Message>> = en;
+
+/**
+ * The enemies met in Arena 1. Stopgap until 18.3 Stage 3 names Arena 2's enemies: then this goes back
+ * to every id in `ENEMIES`.
+ */
+const NAMED_ENEMIES = [
+  ...new Set(
+    FLOOR_ORDER.filter((f) => arenaFor(f) === 1).flatMap((f) => FLOOR_ENCOUNTERS[f].flatMap((s) => s.groups.flat().map((e) => e.id))),
+  ),
+];
 
 /** Each language's old gold unit after an amount (`5g`, `5 o`, `5 з.`, `5金`): `{coin}` replaces it. */
 const GOLD_UNIT: Record<Locale, RegExp> = {
@@ -48,7 +58,7 @@ describe('the English catalog', () => {
     const keys = [
       ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
       ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
-      ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
+      ...[...NAMED_ENEMIES, TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
       ...CHARACTER_ORDER.flatMap((id) => [`character.${id}.name`, `character.${id}.description`]),

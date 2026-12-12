@@ -175,6 +175,127 @@ const FLOOR_5: readonly EncounterSlot[] = [
   { kind: 'boss', act: 3, groups: [[late(E.crackleHound), E.theErasure, late(E.leechDrip)]] },
 ];
 
+/** Shorthands for Arena 2's tables. */
+const { dustScarab: scarab, sandWisp: wisp, sandstormDjinn: djinn, magmaCrab: crab, emberMite: mite } = E;
+const { moltenSentinel: sentinel, hourglassMite: hourglass, aetherJelly: jelly, chronoWeaver: weaver } = E;
+const { brassAutomaton: brass, coinMimic: mimic, gildedBastion: bastion, quicksilverOoze: ooze, prismShade: shade } = E;
+
+/**
+ * Arena 2 (Milestone 18.3): each Floor brings two regulars, an elite, and a boss with the new intents
+ * (Drag, Hide, Scramble, Thorns), mixed with earlier Floors' enemies. Fight 3 keeps to an Arena 1 elite,
+ * fights 5 and 10 put an earlier elite at the head of the group, and the Floor's own elite shows up from fight 8.
+ */
+
+/** Floor 6: Dust Scarab, Sand Wisp, Sandstorm Djinn (elite), and the Pharaoh of the Shifting Sands (Hide and Scramble). */
+const FLOOR_6: readonly EncounterSlot[] = [
+  // Act 1
+  { kind: 'normal', act: 1, groups: [[wisp], [E.crackleHound], [E.emberNewt]] },
+  { kind: 'normal', act: 1, groups: [[scarab], [E.thinnerSlug], [E.sporeMoth]] },
+  { kind: 'elite', act: 1, groups: [[E.inkBlob], [E.glazeGolem]] },
+  { kind: 'normal', act: 1, groups: [[wisp, E.drip], [scarab, E.leechDrip], [E.crackleHound, wisp]] },
+  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.glazeGolem, E.leechDrip], [scarab, E.rustGolem]] },
+  // Act 2
+  { kind: 'normal', act: 2, groups: [[wisp, E.shardGolem], [scarab, E.crackleHound], [wisp, E.thinnerSlug]] },
+  { kind: 'normal', act: 2, groups: [[scarab, wisp], [E.shardGolem, E.emberNewt], [scarab, E.sporeMoth]] },
+  { kind: 'elite', act: 2, groups: [[djinn, E.drip], [E.voidPainter, wisp]] },
+  { kind: 'normal', act: 2, groups: [[wisp, scarab, E.drip], [E.crackleHound, E.shardGolem, wisp], [scarab, E.thinnerSlug, E.leechDrip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, E.voidPainter, E.drip], [scarab, E.solventWraith]] },
+  // Act 3
+  { kind: 'normal', act: 3, groups: [[late(wisp), late(E.shardGolem)], [late(scarab), late(E.crackleHound), late(E.leechDrip)]] },
+  { kind: 'normal', act: 3, groups: [[late(E.inkBlob), late(wisp)], [late(scarab), late(E.thinnerSlug), late(E.emberNewt)]] },
+  { kind: 'elite', act: 3, groups: [[late(djinn), late(scarab)], [late(E.voidPainter), late(wisp)]] },
+  { kind: 'normal', act: 3, groups: [[late(wisp), late(E.glazeGolem), late(scarab)], [late(E.shardGolem), late(scarab), late(E.crackleHound)]] },
+  { kind: 'boss', act: 3, groups: [[late(wisp), E.pharaohOfSands, late(scarab)]] },
+];
+
+/** Floor 7: Magma Crab, Ember Mite, Molten Sentinel (elite), and Ignis, the Crucible King (Thorns and Burn). */
+const FLOOR_7: readonly EncounterSlot[] = [
+  // Act 1
+  { kind: 'normal', act: 1, groups: [[mite], [wisp], [E.crackleHound]] },
+  { kind: 'normal', act: 1, groups: [[crab], [scarab], [E.emberNewt]] },
+  { kind: 'elite', act: 1, groups: [[E.glazeGolem], [E.mildewKnight]] },
+  { kind: 'normal', act: 1, groups: [[mite, E.drip], [crab, E.leechDrip], [wisp, mite]] },
+  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.mildewKnight, E.leechDrip], [crab, E.rustGolem]] },
+  // Act 2
+  { kind: 'normal', act: 2, groups: [[mite, scarab], [crab, wisp], [mite, E.shardGolem]] },
+  { kind: 'normal', act: 2, groups: [[crab, mite], [scarab, E.crackleHound], [wisp, crab]] },
+  { kind: 'elite', act: 2, groups: [[sentinel, E.drip], [djinn, mite]] },
+  { kind: 'normal', act: 2, groups: [[mite, crab, E.drip], [wisp, scarab, mite], [crab, E.shardGolem, E.leechDrip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, djinn, E.drip], [crab, E.voidPainter]] },
+  // Act 3
+  { kind: 'normal', act: 3, groups: [[late(mite), late(scarab)], [late(crab), late(wisp), late(E.leechDrip)]] },
+  { kind: 'normal', act: 3, groups: [[late(E.solventWraith), late(mite)], [late(crab), late(E.crackleHound), late(wisp)]] },
+  { kind: 'elite', act: 3, groups: [[late(sentinel), late(mite)], [late(djinn), late(crab)]] },
+  { kind: 'normal', act: 3, groups: [[late(mite), late(E.shardGolem), late(crab)], [late(scarab), late(crab), late(wisp)]] },
+  { kind: 'boss', act: 3, groups: [[late(mite), E.ignisCrucibleKing, late(crab)]] },
+];
+
+/** Floor 8: Hourglass Mite, Aether Jelly, Chrono Weaver (elite), and the Aether Archon (Drag, and heals the whole group). */
+const FLOOR_8: readonly EncounterSlot[] = [
+  // Act 1
+  { kind: 'normal', act: 1, groups: [[hourglass], [mite], [wisp]] },
+  { kind: 'normal', act: 1, groups: [[jelly], [crab], [scarab]] },
+  { kind: 'elite', act: 1, groups: [[E.mildewKnight], [E.inkBlob]] },
+  { kind: 'normal', act: 1, groups: [[hourglass, E.drip], [jelly, E.leechDrip], [mite, hourglass]] },
+  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.solventWraith, E.leechDrip], [jelly, E.glazeGolem]] },
+  // Act 2
+  { kind: 'normal', act: 2, groups: [[hourglass, crab], [jelly, mite], [hourglass, scarab]] },
+  { kind: 'normal', act: 2, groups: [[jelly, hourglass], [crab, wisp], [mite, jelly]] },
+  { kind: 'elite', act: 2, groups: [[weaver, E.drip], [sentinel, hourglass]] },
+  { kind: 'normal', act: 2, groups: [[hourglass, jelly, E.drip], [mite, crab, hourglass], [jelly, scarab, E.leechDrip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, sentinel, E.drip], [jelly, djinn]] },
+  // Act 3
+  { kind: 'normal', act: 3, groups: [[late(hourglass), late(crab)], [late(jelly), late(mite), late(E.leechDrip)]] },
+  { kind: 'normal', act: 3, groups: [[late(E.voidPainter), late(hourglass)], [late(jelly), late(wisp), late(mite)]] },
+  { kind: 'elite', act: 3, groups: [[late(weaver), late(jelly)], [late(sentinel), late(hourglass)]] },
+  { kind: 'normal', act: 3, groups: [[late(hourglass), late(crab), late(jelly)], [late(scarab), late(jelly), late(mite)]] },
+  { kind: 'boss', act: 3, groups: [[late(hourglass), E.aetherArchon, late(jelly)]] },
+];
+
+/** Floor 9: Brass Automaton, Coin Mimic, Gilded Bastion (elite), and The Iron Sovereign (tanky, Thorns). */
+const FLOOR_9: readonly EncounterSlot[] = [
+  // Act 1
+  { kind: 'normal', act: 1, groups: [[mimic], [hourglass], [mite]] },
+  { kind: 'normal', act: 1, groups: [[brass], [jelly], [wisp]] },
+  { kind: 'elite', act: 1, groups: [[E.solventWraith], [E.glazeGolem]] },
+  { kind: 'normal', act: 1, groups: [[mimic, E.drip], [brass, E.leechDrip], [hourglass, mimic]] },
+  { kind: 'boss', act: 1, groups: [[E.leechDrip, E.voidPainter, E.leechDrip], [brass, E.mildewKnight]] },
+  // Act 2
+  { kind: 'normal', act: 2, groups: [[mimic, jelly], [brass, hourglass], [mimic, crab]] },
+  { kind: 'normal', act: 2, groups: [[brass, mimic], [jelly, mite], [hourglass, brass]] },
+  { kind: 'elite', act: 2, groups: [[bastion, E.drip], [weaver, mimic]] },
+  { kind: 'normal', act: 2, groups: [[mimic, brass, E.drip], [hourglass, jelly, mimic], [brass, crab, E.leechDrip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, weaver, E.drip], [brass, sentinel]] },
+  // Act 3
+  { kind: 'normal', act: 3, groups: [[late(mimic), late(jelly)], [late(brass), late(hourglass), late(E.leechDrip)]] },
+  { kind: 'normal', act: 3, groups: [[late(djinn), late(mimic)], [late(brass), late(mite), late(hourglass)]] },
+  { kind: 'elite', act: 3, groups: [[late(bastion), late(mimic)], [late(weaver), late(brass)]] },
+  { kind: 'normal', act: 3, groups: [[late(mimic), late(crab), late(brass)], [late(jelly), late(brass), late(hourglass)]] },
+  { kind: 'boss', act: 3, groups: [[late(mimic), E.ironSovereign, late(brass)]] },
+];
+
+/** Floor 10, the summit: Quicksilver Ooze, Prism Shade, The Grand Alchemist (elite), and the Chroma Leviathan (every new intent). */
+const FLOOR_10: readonly EncounterSlot[] = [
+  // Act 1
+  { kind: 'normal', act: 1, groups: [[ooze], [mimic], [hourglass]] },
+  { kind: 'normal', act: 1, groups: [[shade], [brass], [jelly]] },
+  { kind: 'elite', act: 1, groups: [[E.voidPainter], [E.mildewKnight]] },
+  { kind: 'normal', act: 1, groups: [[ooze, E.drip], [shade, E.leechDrip], [mimic, ooze]] },
+  { kind: 'boss', act: 1, groups: [[E.leechDrip, djinn, E.leechDrip], [shade, E.solventWraith]] },
+  // Act 2
+  { kind: 'normal', act: 2, groups: [[ooze, brass], [shade, mimic], [ooze, jelly]] },
+  { kind: 'normal', act: 2, groups: [[shade, ooze], [brass, hourglass], [mimic, shade]] },
+  { kind: 'elite', act: 2, groups: [[E.grandAlchemist, E.drip], [bastion, ooze]] },
+  { kind: 'normal', act: 2, groups: [[ooze, shade, E.drip], [mimic, brass, ooze], [shade, jelly, E.leechDrip]] },
+  { kind: 'boss', act: 2, groups: [[E.drip, bastion, E.drip], [shade, weaver]] },
+  // Act 3
+  { kind: 'normal', act: 3, groups: [[late(ooze), late(brass)], [late(shade), late(mimic), late(E.leechDrip)]] },
+  { kind: 'normal', act: 3, groups: [[late(sentinel), late(ooze)], [late(shade), late(hourglass), late(mimic)]] },
+  { kind: 'elite', act: 3, groups: [[late(E.grandAlchemist), late(shade)], [late(bastion), late(ooze)]] },
+  { kind: 'normal', act: 3, groups: [[late(ooze), late(brass), late(shade)], [late(jelly), late(shade), late(mimic)]] },
+  { kind: 'boss', act: 3, groups: [[late(ooze), E.chromaLeviathan, late(shade)]] },
+];
+
 /** Each Floor's encounter table, before the Floor's enemy scaling. */
 export const FLOOR_ENCOUNTERS: Readonly<Record<FloorId, readonly EncounterSlot[]>> = {
   1: FLOOR_1,
@@ -182,12 +303,11 @@ export const FLOOR_ENCOUNTERS: Readonly<Record<FloorId, readonly EncounterSlot[]
   3: FLOOR_3,
   4: FLOOR_4,
   5: FLOOR_5,
-  // Placeholders until 18.3 gives Arena 2 its own enemies: Floor 5's fights, under each Floor's own scaling.
-  6: FLOOR_5,
-  7: FLOOR_5,
-  8: FLOOR_5,
-  9: FLOOR_5,
-  10: FLOOR_5,
+  6: FLOOR_6,
+  7: FLOOR_7,
+  8: FLOOR_8,
+  9: FLOOR_9,
+  10: FLOOR_10,
 };
 
 /** A Floor's final boss: the strongest enemy in its fight 15. */
