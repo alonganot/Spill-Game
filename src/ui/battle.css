@@ -748,6 +748,20 @@
 .chip-crimson, .dot-crimson { background: var(--crimson); }
 .chip-blight, .dot-blight { background: var(--blight); }
 .chip-frost, .dot-frost { background: var(--frost); }
+/* Milestone 18 paints. Navy gets its light rim (like Black); Amber a molten Yellow core; Silver a metallic sheen. All static. */
+.chip-navy, .dot-navy { background: var(--navy); box-shadow: inset 0 0 0 2px var(--navy-rim); }
+.chip-yellow, .dot-yellow { background: var(--yellow); }
+.chip-teal, .dot-teal { background: var(--teal); }
+.chip-amber, .dot-amber {
+  background:
+    radial-gradient(circle at 70% 30%, var(--yellow) 0 8%, transparent 10%),
+    radial-gradient(circle at 50% 55%, var(--yellow) 0 18%, transparent 34%),
+    var(--amber);
+}
+.chip-violet, .dot-violet { background: var(--violet); }
+.chip-silver, .dot-silver {
+  background: linear-gradient(135deg, var(--silver-shine) 0%, var(--silver) 35%, var(--silver) 70%, var(--silver-shade) 100%);
+}
 /* Dirty paint (Issue #36): murky tar with specks and a light mud rim, so it reads on the dark UI. */
 .chip-dirty, .dot-dirty {
   background:
@@ -1464,6 +1478,12 @@ button.attack-mix-tag {
 .slot-crimson { border-color: var(--crimson); }
 .slot-blight { border-color: var(--blight); }
 .slot-frost { border-color: var(--frost); }
+.slot-navy { border-color: var(--navy-rim); }
+.slot-yellow { border-color: var(--yellow); }
+.slot-teal { border-color: var(--teal); }
+.slot-amber { border-color: var(--amber); }
+.slot-violet { border-color: var(--violet); }
+.slot-silver { border-color: var(--silver); }
 .slot-dirty { border-color: var(--dirty-rim); }
 .slot-gold { border-color: var(--paint-gold); }
 

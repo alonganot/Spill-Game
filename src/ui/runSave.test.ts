@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { BASE_COLORS } from '../data/colors';
+import { BASE_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { META_KEY } from './metaSave';
 import {
   applyRunAction,
@@ -32,7 +32,7 @@ import {
 
 const config = defaultRunConfig();
 /** The setup `config` is built from: the Apprentice on Floor 1 with every paint. */
-const SETUP: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: [...BASE_COLORS], unlockedDice: [], pet: null };
+const SETUP: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: [...BASE_COLORS], unlockedDice: [], pet: null, unlockedTertiaries: [...TERTIARY_COLORS] };
 
 function pick<T>(items: readonly T[], rng: Rng): T {
   return items[Math.floor(rng() * items.length)]!;
@@ -170,7 +170,7 @@ describe('replayRun', () => {
   });
 
   it('replays a run with its own Floor, paints, and drawn fights', () => {
-    const setup: RunSetup = { characterId: 'warrior', floor: 3, unlockedColors: BASE_PALETTE, unlockedDice: [], pet: null };
+    const setup: RunSetup = { characterId: 'warrior', floor: 3, unlockedColors: BASE_PALETTE, unlockedDice: [], pet: null, unlockedTertiaries: [] };
     const cfg = setupConfig(setup);
     expect(cfg).toEqual(runConfigFor('warrior', 3, BASE_PALETTE));
     const rng = createSeededRng(21);
@@ -233,6 +233,7 @@ describe('seededSetup', () => {
       unlockedColors: ['red', 'blue', 'green'],
       unlockedDice: [],
       pet: null,
+      unlockedTertiaries: [],
     });
     const a = createRun(setupConfig(seededSetup('apprentice', null)), createSeededRng(12)).state;
     const b = createRun(setupConfig(seededSetup('apprentice', null)), createSeededRng(12)).state;
@@ -291,6 +292,27 @@ describe('pets in the run save', () => {
     expect(parseSave(JSON.stringify({ ...save, pet: 3 }))).toBeNull();
     const { pet: _, ...noPet } = save;
     expect(parseSave(JSON.stringify(noPet))).toBeNull();
+  });
+});
+
+describe('Tertiary colors in the run save (Milestone 18)', () => {
+  const save = { version: 13, ...SETUP, seed: 5, seeded: false, actions: [] };
+
+  it('keeps the Tertiary colors a run started with', () => {
+    expect(parseSave(JSON.stringify({ ...save, unlockedTertiaries: ['yellow', 'teal'] }))?.unlockedTertiaries).toEqual([
+      'yellow',
+      'teal',
+    ]);
+  });
+
+  it('reads a v13 save from before 18.2 (no unlockedTertiaries) as having none, so it replays the same', () => {
+    const { unlockedTertiaries: _, ...old } = save;
+    expect(parseSave(JSON.stringify(old))?.unlockedTertiaries).toEqual([]);
+  });
+
+  it('rejects an unknown or repeated Tertiary color, or a base one', () => {
+    for (const bad of [['gold'], ['yellow', 'yellow'], ['navy'], 'yellow'])
+      expect(parseSave(JSON.stringify({ ...save, unlockedTertiaries: bad }))).toBeNull();
   });
 });
 

@@ -1,7 +1,16 @@
 // Core engine types. Values for these shapes live in `src/data/`.
 
 export type BaseColor = 'red' | 'blue' | 'green' | 'white' | 'black' | 'gold';
-export type SecondaryColor = 'purple' | 'cyan' | 'orange' | 'pink' | 'grey' | 'crimson' | 'blight' | 'frost';
+export type SecondaryColor =
+  | 'purple'
+  | 'cyan'
+  | 'orange'
+  | 'pink'
+  | 'grey'
+  | 'crimson'
+  | 'blight'
+  | 'frost'
+  | 'navy';
 /**
  * Paint an enemy forces onto a die face (Issue #36): it rolls into the pool like any drop but can't be
  * mixed or spent, and no repaint draws it. Never a base or secondary color.
@@ -9,10 +18,10 @@ export type SecondaryColor = 'purple' | 'cyan' | 'orange' | 'pink' | 'grey' | 'c
 export type HazardColor = 'dirty';
 /**
  * Two-step mixes (RULES.md §2, Milestone 18): a Secondary color plus a base paint, each opened by a
- * Floor's first clear. Mix only: never on a face. Not part of `Color` until mixing knows them (18.2).
+ * Floor's first clear. Mix only: never on a face, a vault die, or a Repaint draw.
  */
 export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
-export type Color = BaseColor | SecondaryColor | HazardColor;
+export type Color = BaseColor | SecondaryColor | TertiaryColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;

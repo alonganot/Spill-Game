@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
-import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, type FloorId } from '../data/floors';
+import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
@@ -46,7 +46,7 @@ function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void)
 }
 
 /**
- * The config a player really gets on `floor`: the paints unlocked by reaching
+ * The config a player really gets on `floor`: the paints (and Tertiary colors) unlocked by reaching
  * it (Floors below cleared), and at least the ones the character needed to be
  * bought (the Healer needs White, so Floor 2 cleared; the Demon Black, Floor 3).
  * With `vault`, every vault die that progress allows is unlocked too (they all
@@ -55,7 +55,7 @@ function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void)
 function realConfig(id: CharacterId, floor: FloorId, vault = false): RunConfig {
   const cleared = Math.max(floor - 1, characterFloor(CHARACTERS[id]));
   const dice = vault ? VAULT_DIE_ORDER.filter((d) => vaultDieFloor(d) <= Math.max(cleared, 1)) : [];
-  return runConfigFor(id, floor, unlockedColorsFor(cleared), dice);
+  return runConfigFor(id, floor, unlockedColorsFor(cleared), dice, null, unlockedTertiariesFor(cleared));
 }
 
 function winRate(cfg: RunConfig): number {
@@ -125,7 +125,7 @@ describe('Floors (greedy bot as the Apprentice)', () => {
 function petConfig(id: CharacterId, pet: PetId | null, gateOf: PetId | null = pet): RunConfig {
   const gate = gateOf === null ? undefined : PETS[gateOf].requiredColor;
   const cleared = Math.max(characterFloor(CHARACTERS[id]), gate ? floorUnlocking(gate) : 0);
-  return runConfigFor(id, 1, unlockedColorsFor(cleared), [], pet);
+  return runConfigFor(id, 1, unlockedColorsFor(cleared), [], pet, unlockedTertiariesFor(cleared));
 }
 
 /**

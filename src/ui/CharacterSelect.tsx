@@ -1,7 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
-import { arenaFor, floorBaseUnlocks, FLOOR_ORDER, FLOORS, type ArenaId, type FloorId } from '../data/floors';
+import type { Color } from '../engine';
+import { arenaFor, floorBaseUnlocks, FLOOR_ORDER, FLOORS, floorTertiaryUnlocks, type ArenaId, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { DieFaces } from './DieFaces';
@@ -351,8 +352,8 @@ function MorePets({ count, onOpenVault }: { count: number; onOpenVault: () => vo
 function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (floor: FloorId) => void }) {
   const floor = FLOORS[meta.selectedFloor];
   const cleared = floor.id <= meta.highestFloorCleared;
-  // Only a base paint shows for now; the Tertiary colors get theirs with mixing (Milestone 18.2).
-  const paint = floorBaseUnlocks(floor.id)[0];
+  // The paint a first clear opens: a base paint (Floors 2-4) or a Tertiary mix (Floors 5-9).
+  const paint = floorUnlockColor(floor.id);
   return (
     <section className={`floor-picker${arenaFor(floor.id) === 2 ? ' arena-2' : ''}`} aria-labelledby="floor-picker-title">
       <h3 id="floor-picker-title" className="subhead tier-title">
@@ -419,12 +420,19 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
 /** The Arenas, in order: the picker groups their Floors under a label each. */
 const ARENAS: readonly ArenaId[] = [1, 2];
 
-/** What a Floor's first clear opens: the next Floor and maybe a paint, or the top of the tower. */
+/** The color a Floor's first clear opens, if any: a base paint, or a Tertiary color to mix (Milestone 18). */
+function floorUnlockColor(id: FloorId): Color | undefined {
+  return floorBaseUnlocks(id)[0] ?? floorTertiaryUnlocks(id)[0];
+}
+
+/** What a Floor's first clear opens: the next Floor and maybe a paint or a Tertiary mix, or the top of the tower. */
 function firstClearText(id: FloorId, cleared: boolean): string {
   const next = FLOOR_ORDER.find((f) => f === id + 1);
-  const color = floorBaseUnlocks(id)[0];
+  const color = floorUnlockColor(id);
+  const mix = floorTertiaryUnlocks(id).length > 0;
   const params = { next: next ?? 0, color: color ? colorName(color) : '' };
-  const which = next && color ? 'Both' : next ? 'Floor' : color ? 'Paint' : null;
+  // Every Floor that opens a Tertiary color (5-9) also opens the next Floor.
+  const which = next && color ? (mix ? 'Mix' : 'Both') : next ? 'Floor' : color ? 'Paint' : null;
   if (cleared) return which ? tId(`floorPick.cleared${which}`, params) : t('floorPick.clearedTop');
   return which ? tId(`floorPick.unlocks${which}`, params) : t('floorPick.top');
 }

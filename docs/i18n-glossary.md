@@ -91,6 +91,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | pet kinds: Passive / Every turn / Fed / Tap | Pasiva / Cada turno / Se alimenta / Activa | Passivo / Todo turno / Alimentado / Ativo | Пассивный / Каждый ход / Кормление / Активный | 被动 / 每回合 / 喂养 / 主动 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 | Tertiary (color, Milestone 18; feminine to match "paint") | Terciaria | Terciária | Третичная | 三次色 |
+| Base paints (the Achievements paint group, Milestone 18; Secondary paints use the rarity badge's word) | Pinturas base | Tintas base | Базовые краски | 基础颜料 |
 | Arena (Arena 1: Floors 1–5, Arena 2: Floors 6–10) | Arena | Arena | Арена | 竞技场 |
 | Flame-forged (medal, feminine like "medal") | Forjada en llamas | Forjada no fogo | Закалённая в пламени | 炎铸 |
 | Slow / Slowed | Lentitud / Ralentizado | Lentidão / Lento | Замедление / Замедлен | 迟缓 / 被迟缓 |

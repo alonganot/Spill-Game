@@ -49,6 +49,13 @@ const DIE_SHEETS: Record<Color, SpriteSheet<'face'>> = {
   crimson: dieSheet('crimson'),
   blight: dieSheet('blight'),
   frost: dieSheet('frost'),
+  navy: dieSheet('navy'),
+  // Tertiary colors are never on a face (RULES.md §2); listed only so every color has a sheet.
+  yellow: dieSheet('yellow'),
+  teal: dieSheet('teal'),
+  amber: dieSheet('amber'),
+  violet: dieSheet('violet'),
+  silver: dieSheet('silver'),
   dirty: dieSheet('dirty'),
 };
 

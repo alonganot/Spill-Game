@@ -9,6 +9,7 @@ import {
   isFloorId,
   MEDAL_FLOORS,
   unlockedColorsFor,
+  unlockedTertiariesFor,
   type FloorId,
   type LockedColor,
 } from '../data/floors';
@@ -228,6 +229,11 @@ export function isUnlocked(meta: MetaSave, id: CharacterId): boolean {
 /** The base paints unlocked so far: Red, Blue, and Green, plus one for each of Floors 2-4 cleared. */
 export function unlockedColors(meta: Pick<MetaSave, 'highestFloorCleared'>): BaseColor[] {
   return unlockedColorsFor(meta.highestFloorCleared);
+}
+
+/** The Tertiary colors opened so far: one for each of Floors 5-9 cleared (Milestone 18). */
+export function unlockedTertiaries(meta: Pick<MetaSave, 'highestFloorCleared'>): TertiaryColor[] {
+  return unlockedTertiariesFor(meta.highestFloorCleared);
 }
 
 export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: LockedColor): boolean {

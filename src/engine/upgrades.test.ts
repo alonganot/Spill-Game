@@ -263,7 +263,7 @@ describe('upgraded battle effects', () => {
 
   it('Hush+ leaves no Silence Immunity, so the enemy can be silenced again right away', () => {
     const { cfg, state } = battleWith(['hush'], [DUMMY]);
-    let s = run({ ...state, pool: ['black', 'blue'] }, cfg, { type: 'trigger', attackId: 'hush' });
+    let s = run({ ...state, pool: ['navy'] }, cfg, { type: 'trigger', attackId: 'hush' });
     expect(s.enemies[0]).toMatchObject({ silenced: true, silenceNoImmunity: true });
     const result = applyAction(s, { type: 'endTurn' }, cfg, noopRng);
     expect(result.ok && result.events).toContainEqual({
@@ -274,13 +274,13 @@ describe('upgraded battle effects', () => {
     });
     s = result.state;
     expect(s.enemies[0]).toMatchObject({ silenced: false, silenceImmune: false, silenceNoImmunity: false });
-    s = run({ ...s, pool: ['black', 'blue'] }, cfg, { type: 'trigger', attackId: 'hush' });
+    s = run({ ...s, pool: ['navy'] }, cfg, { type: 'trigger', attackId: 'hush' });
     expect(s.enemies[0]!.silenced).toBe(true);
   });
 
   it('a plain Silence after Hush+ keeps the no-immunity', () => {
     const { cfg, state } = battleWith(['hush'], [DUMMY]);
-    let s = run({ ...state, pool: ['black', 'blue'] }, cfg, { type: 'trigger', attackId: 'hush' });
+    let s = run({ ...state, pool: ['navy'] }, cfg, { type: 'trigger', attackId: 'hush' });
     s = run({ ...s, pool: ['grey'] }, cfg, { type: 'trigger', attackId: 'eclipse' });
     expect(s.enemies[0]).toMatchObject({ silenced: true, silenceNoImmunity: true });
     const after = applyAction(s, { type: 'endTurn' }, cfg, noopRng).state;

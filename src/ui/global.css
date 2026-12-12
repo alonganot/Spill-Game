@@ -68,6 +68,16 @@
   --crimson: #b5173f;
   --blight: #8e9c1e;
   --frost: #a6ecff;
+  /* Milestone 18 paints: Navy (Secondary) is as deep as Black, so it has a light rim; Silver is metallic. */
+  --navy: #2a3f9e;
+  --navy-rim: #7d92e0;
+  --yellow: #ffe94d;
+  --teal: #0e8a6a;
+  --amber: #e86a12;
+  --violet: #d96bff;
+  --silver: #c9d3e3;
+  --silver-shine: #ffffff;
+  --silver-shade: #7d889c;
   /* Dirty paint (Issue #36): murky tar olive, with a light mud rim so it reads on the dark UI, and tar specks. */
   --dirty: #5e573a;
   --dirty-rim: #a89c6a;

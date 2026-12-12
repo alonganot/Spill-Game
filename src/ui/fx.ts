@@ -25,11 +25,23 @@ export const COLOR_HEX: Record<Color, string> = {
   crimson: '#b5173f',
   blight: '#8e9c1e',
   frost: '#a6ecff',
+  navy: '#2a3f9e',
+  yellow: '#ffe94d',
+  teal: '#0e8a6a',
+  amber: '#e86a12',
+  violet: '#d96bff',
+  silver: '#c9d3e3',
   dirty: '#5e573a',
 };
 
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */
 export const BLACK_RIM = '#8f86a8';
+
+/** Navy paint's light rim (`--navy-rim`, Milestone 18): its drop outline and glow, as deep as Black on the dark UI. */
+export const NAVY_RIM = '#7d92e0';
+
+/** Silver paint's shine (`--silver-shine`, Milestone 18): the drop's highlight and the chip gradient's light end. */
+export const SILVER_SHINE = '#ffffff';
 
 /** Dirty paint's light mud rim (`--dirty-rim`): its drop outline and its glow, so the murky paint reads on the dark UI. */
 export const DIRTY_RIM = '#a89c6a';
@@ -37,9 +49,12 @@ export const DIRTY_RIM = '#a89c6a';
 /** Dirty paint's tar specks (`--dirty-speck`). */
 export const DIRTY_SPECK = '#26220f';
 
-/** A color's paint as a glowing effect (paint bolts, splatters): Black and Dirty show as their rims so they stay visible. */
+/** A color's paint as a glowing effect (paint bolts, splatters): Black, Navy, and Dirty show as their rims so they stay visible. */
 export function glowHex(color: Color): string {
-  return color === 'black' ? BLACK_RIM : color === 'dirty' ? DIRTY_RIM : COLOR_HEX[color];
+  if (color === 'black') return BLACK_RIM;
+  if (color === 'navy') return NAVY_RIM;
+  if (color === 'dirty') return DIRTY_RIM;
+  return COLOR_HEX[color];
 }
 
 export type FloatKind =
