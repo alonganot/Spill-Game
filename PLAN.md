@@ -13,7 +13,7 @@ What V1 ships:
 Gameplay rules live in `RULES.md`, the visual system in `DESIGN.md`, and balance numbers in `src/data/`.
 
 ## Current Focus
-**Issue #47 (Stain Buff)** is built and balanced on `issue-47`, its PR open (a major release); its es, pt-BR, ru, and zh-Hans strings wait for your review. Milestone 17 (Pets) is merged; the translated strings from its Stages 5–7 wait for your review. Issue #36 (Dirty Paint) and Milestone 16 (Achievements) are merged; their translated strings still wait for your review, and creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
+**Milestone 18 (More Content, issue #50)** is being built on `milestone-18`, one sub-milestone branch at a time; Stage 0 (rules and roadmap) is done. Issue #47 (Stain Buff) is merged; its es, pt-BR, ru, and zh-Hans strings wait for your review. Milestone 17 (Pets) is merged; the translated strings from its Stages 5–7 wait for your review. Issue #36 (Dirty Paint) and Milestone 16 (Achievements) are merged; their translated strings still wait for your review, and creating the achievements in Steamworks is yours once the App ID exists. Issue #18 (Repaint follow-up) is merged; its translated strings still wait for your review. **Milestone 15: Steam Store Setup.** The Steam build flavor, the Steamworks integration, Steam Cloud saves, the upload pipeline, the store assets, and the docs are done (the Steam Deck check was skipped). What's left is yours: the App ID, then the steps below. Waiting on Valve's tax and ID check for the App ID. Your first step is the Steam Direct fee and App ID. Milestone 14 (Repaint Rework) is built and balanced, waiting for your review of its translated strings. Still open from earlier milestones: your read-through of Milestone 13's translations.
 
 ## Phase 2 Goals
 Take Spill from a finished V1 to a game ready to sell on Steam:
@@ -414,13 +414,39 @@ Stages (each in a fresh session):
   - Code review (whole branch): 2 findings, both the save fixes above, both fixed. `npm test` (1175) and `npm run typecheck` pass.
 
 ### Milestone 18: More Content
-Large, so split it into sub-milestones (18.1, 18.2, …) as each piece is designed. Late in the order so new spells and enemies can account for pets, and so their text and sounds land in systems that already exist.
-- [ ] **New colors:** each one touches the mixing recipes, dice, the palette and pool UI, spell sockets, `COLOR_HEX`, Floor paint unlocks, and the tutorial's color explanations, so plan them first; they shape which spells can exist.
-- [ ] **New spells** (and their `+` forms) for the new and existing colors.
-- [ ] **New enemies,** with sprites and intents, and new elites and bosses.
-- [ ] **New Floors** beyond Floor 5, with their enemies, unlocks, and medals (`FloorMedals.tsx` has five today).
-- [ ] Balance passes as each piece lands, and an updated balance band in `balance.sim.test.ts`.
-- Open questions: how many new Floors, and what each new color is about.
+The spec is issue #50: two-step Tertiary paints and 13 new spells, a 10-Floor tower in two Arenas with Flame-forged medals, and Arena 2's enemies with four new intents. The rules are in `RULES.md` (§2 paints, spells, and statuses; §3 the new intents; §4 Floors, Repaint, medals, and Completion).
+
+Decided (planning, 2026-12-12):
+- **Paints:** **Navy** (Blue + Black) is a Secondary color, open with Black (Floor 3), and **Hush moves to Navy**. Five **Tertiary** colors are a Secondary plus a base paint: Yellow (Orange + White, Floor 5), Teal (Blight + Blue, Floor 6), Amber (Crimson + Gold, Floor 7), Violet (Purple + White, Floor 8), Silver (**Grey + White**, not the issue's Grey + Frost, so every Tertiary is Secondary + Base).
+- **Repaint:** Navy joins the Secondary tier. Tertiary colors are **mix only:** never on a face, a vault die, or a Repaint draw.
+- **Names:** spells keep the issue's names; the enemy intents get their own: **Drag** (you roll a die fewer), **Hide** (it turns itself untouchable until its next action, without skipping it), **Scramble** (2 of your drops turn into other base paints), **Thorns** (part of your spell damage on it comes back).
+- **Reroll** replaces the pool (clean drops are thrown away, then every die rolls). **Amp up + a charged Hum** both apply to one spell (×4). **Spikes and Thorns** hit Block first.
+- **Completion** counts Flame-forged medals: 99 → **149** items (Floors 5 → 10, +45 Flame-forged).
+- No new achievements, characters, or vault dice. Floor 10's elite is The Grand Alchemist and its boss the Chroma Leviathan.
+- **Branches:** `milestone-18` (off `main`) is the integration branch. Each sub-milestone is a branch off it (`milestone-18.1`, …) with its own PR **into `milestone-18`**. One PR from `milestone-18` to `main` at the end, once everything is polished: the only release, a **major** one.
+- **Save format:** nothing ships in between, so `SAVE_KEY` moves to `spill.run.v13` **once**, in the first stage that changes run state or actions (18.1 Stage 1); `spill.run.v12` joins `OLD_SAVE_KEYS` and `RunSave.version` becomes 13. Later stages keep v13.
+
+Stages (each in a fresh session; stop and hand over a prompt after each). Every stage ends with `npm test` and `npm run typecheck` passing.
+- [x] **0. Rules and roadmap** (`milestone-18`, docs only): `RULES.md`, `DESIGN.md` (paint tokens, Arena 2, Flame-forged aura, new overlays), `docs/i18n-glossary.md` rows, this section. Code review: no. Balance: none.
+
+**18.1 The 10-Floor tower** (`milestone-18.1`). Until 18.3, Floors 6–10 reuse Floor 5's encounter table with their own scaling, so the tower is playable end to end.
+- [ ] **1. Data, engine, save:** `FloorId` 1..10 and `FLOORS` 6–10 (`src/data/floors.ts`); a Floor's unlock becomes a list, so Floors 5–9 can open a Tertiary (wired to mixing in 18.2); `arenaFor(floor)`; placeholder encounter tables for Floors 6–10 (`src/data/encounters.ts`); `metaSave.ts` accepts clears up to 10; Flame-forged medals from `characterFloorClears` (no meta key change) and Completion (`src/engine/meta.ts`); `SAVE_KEY` → v13 (`runSave.ts`, `src/desktop/saves.ts`, tests). Done when Floors 6–10 can be opened, picked, and won in tests, and Completion counts 149. Code review: yes. Balance: none (Floors 1–5 unchanged).
+- [ ] **2. UI:** the Floor picker for 10 Floors (`CharacterSelect.tsx`); the Arena 2 backdrop (new nebula and floor PNGs in `src/assets/ui/`, switched by a class in `theme.css`); Flame-forged medals (`FloorMedals.tsx`, a flame aura sprite in `sprites.ts`), their tooltips, the Victory medal line, the Completion tooltip; strings in all five catalogs, `npm run font:subset`; checked at 1280×768, 375×812, and with the pseudo-locale. Code review: yes. Balance: none.
+
+**18.2 Paints, two-step mixing, spells** (`milestone-18.2`)
+- [ ] **1. Paints and mixing:** `navy` in `SecondaryColor` and a `TertiaryColor` type (`types.ts`); the recipes (`colors.ts`); Tertiary recipes in the run only when open (`src/data/run.ts`, `run.ts`), and spells that cost them only when castable; Navy in `paintTiersFor`, never a Tertiary; Hush → `{ navy: 1 }`; Hum may favor Navy; the bot plans 3 mixes (`testBot.ts`); `COLOR_HEX`, drop palettes, chips, sockets; color names in all catalogs. Code review: yes. Balance: ask (quick), since Hush's cost changes the Demon and Plaguemancer.
+- [ ] **2. Spells against enemies:** Slow, Scare, Confuse, Pandemic, Pyroclasm, Steam Forge, Scapegoat: new `Effect` types and enemy statuses (`types.ts`, `attacks.ts`, `battle.ts`, `statuses.ts`, `STATUS_CONFIG`), the Stain refusals, events, the bot, tests. Code review: yes. Balance: ask (one character).
+- [ ] **3. Spells for you:** Amp up, Tidal Recycle, Reroll, Echo Cast, Spike Chestplate, Sanctuary (its cleaning lasts the run, and restores the pre-Stain color, so the run tracks it); player statuses, events, the bot, tests; achievement checks (Fortress, The Hard Way, Clean Slate). Code review: yes. Balance: ask (quick).
+- [ ] **4. UI and text:** spell cards and previews, `StatusOverlay` sprites for the new statuses, log lines and tooltips (`format.ts`), sounds (`sfxPresets.ts`, `sfxFor`), strings in all five catalogs, font subset, the tutorial's color line if needed; checked in the browser. Code review: yes. Balance: none.
+
+**18.3 Arena 2 enemies** (`milestone-18.3`)
+- [ ] **1. Intents:** Drag, Hide, Scramble, Thorns (`EnemyIntent`, `battle.ts`), with Silence, Chill, Slow, Scare, Confuse, Scapegoat, and Scrape; the bot counters them; tests. Code review: yes. Balance: none (no enemy uses them yet).
+- [ ] **2. Roster:** two new regulars, an elite, and a boss for each of Floors 6–10 (the issue's elites and bosses), their intent cycles, and the real Floor 6–10 encounter tables (`enemies.ts`, `encounters.ts`); tests. Code review: yes. Balance: ask (quick).
+- [ ] **3. Look and text:** enemy sprites (`sprites.ts`), intent icons for the four intents, log lines, tooltips, sounds, strings in all five catalogs, font subset; checked in the browser. Code review: yes. Balance: none.
+- [ ] **4. Balance:** the Floor sweep in `balance.sim.test.ts` goes to Floor 10, with an Arena 2 band (set here); tune `enemies.ts`, `floors.ts`, and the spell numbers. Code review: yes. Balance: full, asked first.
+
+**18.4 Wrap-up** (`milestone-18`)
+- [ ] The Steam screenshot saves replayed or rerecorded for v13 (`scripts/store-screenshots.mjs`, `trailer-plan.md`), `npm run store:screenshots`; `docs/steam/store-page.md` kept true (spells 27 → 40, Floors 5 → 10, paints and mixes, enemies); `CLAUDE.md` and `src/engine/CLAUDE.md` for 10 Floors; whole-branch code review; the PR `milestone-18` → `main` (`[major]`).
 
 ## Out of Scope (for now)
 Revisit when a milestone needs one of these: move it into a milestone above to bring it into scope.

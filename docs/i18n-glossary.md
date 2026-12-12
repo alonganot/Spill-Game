@@ -90,6 +90,19 @@ Change a term here first, then in every message that uses it. English is the sou
 | Effect / Drawback (a pet's) | Efecto / Desventaja | Efeito / Desvantagem | Эффект / Недостаток | 效果 / 代价 |
 | pet kinds: Passive / Every turn / Fed / Tap | Pasiva / Cada turno / Se alimenta / Activa | Passivo / Todo turno / Alimentado / Ativo | Пассивный / Каждый ход / Кормление / Активный | 被动 / 每回合 / 喂养 / 主动 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
+| Tertiary (color, Milestone 18; feminine to match "paint") | Terciaria | Terciária | Третичная | 三次色 |
+| Arena (Arena 1: Floors 1–5, Arena 2: Floors 6–10) | Arena | Arena | Арена | 竞技场 |
+| Flame-forged (medal, feminine like "medal") | Forjada en llamas | Forjada no fogo | Закалённая в пламени | 炎铸 |
+| Slow / Slowed | Lentitud / Ralentizado | Lentidão / Lento | Замедление / Замедлен | 迟缓 / 被迟缓 |
+| Scare / Scared | Susto / Asustado | Susto / Assustado | Испуг / Напуган | 惊吓 / 受惊 |
+| Confuse / Confused | Confusión / Confundido | Confusão / Confuso | Смятение / В смятении | 混乱 / 陷入混乱 |
+| Amped | Potenciado | Potencializado | Усилен | 增幅 |
+| Spikes (yours) | Púas | Espinhos | Шипы | 尖刺 |
+| Scapegoat (the mark) | Chivo expiatorio | Bode expiatório | Козёл отпущения | 替罪羊 |
+| Drag (enemy intent: you roll a die fewer) | Lastre | Arrasto | Путы | 拖累 |
+| Hide / Hidden (enemy intent and status) | Esconderse / Oculto | Esconder-se / Escondido | Укрыться / Скрыт | 隐匿 / 隐匿中 |
+| Scramble (enemy intent: changes your drops) | Revoltijo | Embaralhar | Мешанина | 搅乱 |
+| Thorns (an enemy's; not the same word as your Spikes) | Espinas | Farpas | Колючки | 荆棘 |
 
 ## Colors
 
@@ -109,6 +122,12 @@ Change a term here first, then in every message that uses it. English is the sou
 | Crimson | Carmesí | Carmesim | Багровый | 绯红 |
 | Blight | Tizón | Praga | Гниль | 疫绿 |
 | Frost | Escarcha | Geada | Иней | 霜 |
+| Navy (Milestone 18) | Marino | Marinho | Тёмно-синий | 藏青 |
+| Yellow | Amarillo | Amarelo | Жёлтый | 黄 |
+| Teal | Verde azulado | Verde-azulado | Тёмно-бирюзовый | 碧 |
+| Amber | Ámbar | Âmbar | Янтарный | 琥珀 |
+| Violet | Violeta | Violeta | Лиловый | 堇 |
+| Silver (the paint; the medal tier stays as below) | Plateado | Prateado | Серебристый | 银 |
 
 ## Medals
 
@@ -119,6 +138,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Gold | Oro | Ouro | Золотая | 黄金 |
 | Cosmic Emerald | Esmeralda cósmica | Esmeralda cósmica | Космический изумруд | 宇宙翡翠 |
 | Prismatic | Prismática | Prismática | Призматическая | 棱彩 |
+
+The Silver **paint** (Milestone 18) is a different word from the Silver **medal** in every language but English, the way Gold paint (*Dorado*) differs from the Gold medal (*Oro*).
 
 ## Names
 
