@@ -645,6 +645,7 @@ export const ru: Catalog = {
     other: 'Ещё {count} питомца ждут открытия — раздел «{vault}».',
   }),
   'floorPick.title': 'Этаж',
+  'floorPick.arena': 'Арена {arena}',
   'floorPick.open': 'Этаж {floor}',
   'floorPick.cleared': 'Этаж {floor}, пройден',
   'floorPick.locked': 'Этаж {floor}, закрыт: пройдите этаж {previous}, чтобы открыть',

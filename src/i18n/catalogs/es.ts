@@ -624,6 +624,7 @@ export const es: Catalog = {
     other: '{count} mascotas más por desbloquear en la {vault}.',
   }),
   'floorPick.title': 'Piso',
+  'floorPick.arena': 'Arena {arena}',
   'floorPick.open': 'Piso {floor}',
   'floorPick.cleared': 'Piso {floor}, superado',
   'floorPick.locked': 'Piso {floor}, bloqueado: supera el Piso {previous} para abrirlo',

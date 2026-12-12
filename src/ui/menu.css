@@ -1020,10 +1020,36 @@
   gap: 6px;
 }
 
+/* Each Arena's five Floors under its label: side by side on desktop, stacked on phones. */
+.floor-arenas {
+  display: grid;
+  gap: 6px;
+}
+
 @media (min-width: 900px) {
-  .floor-buttons {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+  .floor-arenas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
+}
+
+.floor-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.floor-arena-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Arena 2's label in its gold (--paint-gold), on Arena 1's sky and Arena 2's alike. */
+.floor-arena-2 .floor-arena-label {
+  color: var(--paint-gold);
 }
 
 .floor-btn {

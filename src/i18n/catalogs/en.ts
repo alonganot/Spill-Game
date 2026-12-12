@@ -608,6 +608,7 @@ export const en = {
     other: '{count} more pets to unlock in the {vault}.',
   }),
   'floorPick.title': 'Floor',
+  'floorPick.arena': 'Arena {arena}',
   'floorPick.open': 'Floor {floor}',
   'floorPick.cleared': 'Floor {floor}, cleared',
   'floorPick.locked': 'Floor {floor}, locked: clear Floor {previous} to open',

@@ -624,6 +624,7 @@ export const ptBR: Catalog = {
     other: 'Mais {count} mascotes para desbloquear no {vault}.',
   }),
   'floorPick.title': 'Andar',
+  'floorPick.arena': 'Arena {arena}',
   'floorPick.open': 'Andar {floor}',
   'floorPick.cleared': 'Andar {floor}, vencido',
   'floorPick.locked': 'Andar {floor}, bloqueado: vença o Andar {previous} para abrir',

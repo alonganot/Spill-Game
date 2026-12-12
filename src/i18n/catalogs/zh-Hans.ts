@@ -600,6 +600,7 @@ export const zhHans: Catalog = {
     other: '还有{count}只宠物可在{vault}解锁。',
   }),
   'floorPick.title': '层',
+  'floorPick.arena': '竞技场{arena}',
   'floorPick.open': '第{floor}层',
   'floorPick.cleared': '第{floor}层，已通关',
   'floorPick.locked': '第{floor}层，未解锁：通关第{previous}层后开放',
