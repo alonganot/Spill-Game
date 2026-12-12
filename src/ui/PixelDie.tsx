@@ -26,8 +26,9 @@ const DIRTY_DIE_ROWS = dieRows(DIRTY_DROP_ROWS);
 
 function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
-    // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge.
-    palette: { ...dropPalette(color), e: '#6d84a8', f: '#1c2440', s: '#111830' },
+    // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge. The die tokens
+    // (`--die-*`) let Arena 2 warm them (DESIGN.md §2.6); the fallbacks are Arena 1's values.
+    palette: { ...dropPalette(color), e: 'var(--die-edge, #6d84a8)', f: 'var(--die-face, #1c2440)', s: 'var(--die-shade, #111830)' },
     frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : DIE_ROWS },
   };
 }

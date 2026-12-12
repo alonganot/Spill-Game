@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { desktopBridge } from '../desktop/bridge';
 import { TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import type { ArenaId } from '../data/floors';
 import type { ProgressionSummary } from '../engine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
@@ -15,6 +16,8 @@ import { useDesktop, useWindowSize } from './useMediaQuery';
 interface MainMenuProps {
   /** A run is in progress and hasn't ended, so it can be continued. */
   canContinue: boolean;
+  /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the menu takes its warm look (DESIGN.md §2.6). */
+  arena?: ArenaId;
   /** The Essence balance, kept between runs. */
   essence: number;
   /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
@@ -99,6 +102,7 @@ export function titleFighterPixel(width: number, height: number): number {
  */
 export function MainMenu({
   canContinue,
+  arena = 1,
   essence,
   progress,
   heroSprite,
@@ -128,7 +132,7 @@ export function MainMenu({
   const quit = bridge && typeof bridge.quit === 'function' ? () => void bridge.quit() : null;
 
   return (
-    <main ref={menuRef} className="screen main-menu">
+    <main ref={menuRef} className={`screen main-menu${arena === 2 ? ' arena-2' : ''}`}>
       <h1 className="title-logo">
         <PixelSprite sprite={TITLE_SPRITE} frame="logo" size={logoSize} label="Spill" />
       </h1>

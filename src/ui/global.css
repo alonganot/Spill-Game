@@ -104,6 +104,10 @@
   --stone: #3e4a62;
   --stone-dark: #26304a;
   --stone-light: #56647a;
+  /* Dice (DESIGN.md §6.1): the steel edge, the navy face, and its darker bottom. */
+  --die-edge: #6d84a8;
+  --die-face: #1c2440;
+  --die-shade: #111830;
   /* Arena 2 (Milestone 18, Floors 6-10, the Molten Crucible): only its art and embers use these. */
   --arena2-sky-1: #3a0f1e;
   --arena2-sky-2: #6b1d12;

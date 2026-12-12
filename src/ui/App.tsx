@@ -4,6 +4,7 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
+import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -113,6 +114,7 @@ export function App() {
       {menuVisible && (
         <MainMenu
           canContinue={view !== null && !runOver}
+          arena={view !== null && !runOver ? arenaFor(view.floor) : 1}
           essence={meta.essence}
           progress={progressionSummary(meta)}
           heroSprite={HERO_SPRITES[meta.selected]}

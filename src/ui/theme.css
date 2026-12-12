@@ -918,8 +918,9 @@ body::before {
   pointer-events: none;
 }
 
-/* Arena 2 (Floors 6-10): a fight there, or a Floor 6-10 pick on New run, puts the page on the
-   crucible sky under a warmer wash. A run kept hidden under another screen doesn't count. */
+/* Arena 2 (Floors 6-10): a fight there, a Floor 6-10 pick on New run, or the main menu while an
+   Arena 2 run is in progress puts the page on the crucible sky under a warmer wash. A run kept
+   hidden under another screen doesn't count. */
 body:has(.arena-2:not([hidden] *))::before {
   background:
     radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(10 3 4 / 0.6) 100%),
@@ -953,6 +954,17 @@ body:has(.arena-2:not([hidden] *)) {
   --end-light: #ffe0a8;
   --end-dark: #e8892a;
   --ink: #2a1006;
+  --die-edge: #c8906a;
+  --die-face: #3a1418;
+  --die-shade: #250c10;
+}
+
+/* The title scene's floor: basalt instead of stone. */
+body:has(.arena-2:not([hidden] *)) .title-scene::after,
+body:has(.arena-2:not([hidden] *)) .title-fighter::after {
+  background:
+    linear-gradient(rgb(4 5 12 / 0), rgb(4 5 12 / 0.35)),
+    url('../assets/ui/floor-basalt.png') 0 0 / 96px 72px repeat;
 }
 
 /* The color pool's board fill: the crucible sky instead of the galaxy. */
