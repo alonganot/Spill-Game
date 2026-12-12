@@ -36,6 +36,10 @@ const STATUS_SFX: Partial<Record<Extract<BattleEvent, { type: 'statusApplied' }>
   scapegoat: 'scapegoat',
   amped: 'amp',
   spikes: 'spikes',
+  // Milestone 18.3: the Arena 2 intents' statuses.
+  hidden: 'hide',
+  thorns: 'thorns',
+  dragged: 'drag',
 };
 
 /** The sound a spell makes when cast. */
@@ -89,13 +93,13 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     // Spikes strike back like Scrape's parry; the hit's own beat follows.
     case 'spiked':
       return 'parry';
-    // Stopgap for Milestone 18.3 Stage 3: the intents' beats borrow sounds until they get their own.
+    // Milestone 18.3: Thorns prick back (your hurt follows), a Scramble that changed nothing stays quiet.
     case 'thorned':
-      return 'parry';
+      return 'prick';
     case 'scrambled':
-      return 'mix';
+      return event.drops.length > 0 ? 'scramble' : null;
     case 'fizzled':
-      return 'resisted';
+      return 'fizzle';
     case 'cleaned':
       return 'cleanse';
     // A status running out says nothing: Amped is used up by the spell that sounds, Spikes as your dice roll.

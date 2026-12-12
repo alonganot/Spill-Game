@@ -25,13 +25,15 @@ export type OverlayKind =
   | 'immune'
   | 'slow'
   | 'confuse'
-  | 'bounty';
+  | 'bounty'
+  | 'drag';
 
 /** Draw order, back to front: the frame first, the head-top marks last. */
 export const OVERLAY_ORDER: readonly OverlayKind[] = [
   'block',
   'spikes',
   'chill',
+  'drag',
   'burn',
   'poison',
   'curse',
@@ -70,7 +72,9 @@ export function overlaysFor(v: Vitals): OverlayKind[] {
     confuse: !!v.confused,
     scapegoat: !!v.scapegoat,
     amped: !!v.amped,
-    spikes: !!v.spikes,
+    // An enemy's Thorns are drawn like your Spikes; your Dragged is a weight on a chain (Milestone 18.3).
+    spikes: !!v.spikes || !!v.thorns,
+    drag: (v.dragged ?? 0) > 0,
   };
   return OVERLAY_ORDER.filter((kind) => on[kind]);
 }
@@ -94,6 +98,10 @@ export function overlayPulse(fx: StageFx | null, who: Who): OverlayKind | null {
     case 'amped':
     case 'spikes':
       return fx;
+    case 'thorns':
+      return 'spikes';
+    case 'dragged':
+      return 'drag';
     case 'gold':
       // Gold rising off an enemy is its Bounty paying out; off the player it's a Gold spell.
       return who === 'player' ? null : 'bounty';
@@ -136,7 +144,7 @@ export function overlayLayers(v: Vitals, fx: StageFx | null, who: Who, options: 
 }
 
 /** Layers drawn as one mark (a shield, a rune, a coin, an hourglass, a target), or as a pair. */
-const SINGLE: ReadonlySet<OverlayKind> = new Set(['block', 'silence', 'immune', 'bounty', 'slow', 'scapegoat']);
+const SINGLE: ReadonlySet<OverlayKind> = new Set(['block', 'silence', 'immune', 'bounty', 'slow', 'scapegoat', 'drag']);
 const PAIRS: ReadonlySet<OverlayKind> = new Set(['scare', 'confuse']);
 
 /** How many particles a layer draws: Burn grows with its stacks; small pixels draw fewer. */

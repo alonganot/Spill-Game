@@ -7,6 +7,8 @@ import {
   chillTip,
   confusedTip,
   curseTip,
+  draggedTip,
+  hiddenTip,
   poisonTip,
   scapegoatTip,
   scareTip,
@@ -15,6 +17,7 @@ import {
   skipImmuneTip,
   slowTip,
   spikesTip,
+  thornsTip,
   type Owner,
 } from './format';
 import { TITLE_SPRITE } from '../data/sprites';
@@ -59,7 +62,7 @@ export function HpBar({ combatant }: { combatant: Combatant }) {
 
 /**
  * Block and status badges; hover, focus, or tap one to see what it does. Enemies also show their
- * Conditions, and you your Amped and Spikes (Milestone 18).
+ * Conditions, and you your Amped, Spikes, and Dragged (Milestone 18).
  */
 export function Badges({
   combatant,
@@ -72,10 +75,11 @@ export function Badges({
 }) {
   const { block, statuses, cursed, silenced, silenceImmune, chilled, bounty = 0 } = combatant;
   const { slowed, slowImmune, scared = 0, scareImmune, confused, scapegoat, amped, spikes } = combatant;
+  const { hidden, thorns, dragged = 0 } = combatant;
   const name = owner.kind === 'enemy' ? owner.name : t('ui.you');
   const any =
-    block > 0 || statuses.poison > 0 || statuses.burn > 0 || bounty > 0 || scared > 0 ||
-    [cursed, silenced, silenceImmune, chilled, slowed, slowImmune, scareImmune, confused, scapegoat, amped, spikes].some(Boolean);
+    block > 0 || statuses.poison > 0 || statuses.burn > 0 || bounty > 0 || scared > 0 || dragged > 0 ||
+    [cursed, silenced, silenceImmune, chilled, slowed, slowImmune, scareImmune, confused, scapegoat, amped, spikes, hidden, thorns].some(Boolean);
   if (!any) return null;
   return (
     <div className="badges">
@@ -157,6 +161,21 @@ export function Badges({
       {spikes && (
         <Tip text={spikesTip()} focusable>
           <span className="badge badge-spikes">⚔ {t('badge.spikes')}</span>
+        </Tip>
+      )}
+      {hidden && (
+        <Tip text={hiddenTip(name)} focusable>
+          <span className="badge badge-hidden">👻 {t('badge.hidden')}</span>
+        </Tip>
+      )}
+      {thorns && (
+        <Tip text={thornsTip(name, status)} focusable>
+          <span className="badge badge-thorns">🌵 {t('badge.thorns')}</span>
+        </Tip>
+      )}
+      {dragged > 0 && (
+        <Tip text={draggedTip(dragged)} focusable>
+          <span className="badge badge-dragged">⛓ {t('badge.dragged', { count: dragged })}</span>
         </Tip>
       )}
     </div>

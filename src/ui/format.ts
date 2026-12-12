@@ -4,6 +4,7 @@ import {
   aimsAtTarget,
   calculateGoldInterest,
   isAreaSpell,
+  isUntouchable,
   type ActionError,
   type AttackDefinition,
   type BattleConfig,
@@ -11,6 +12,7 @@ import {
   type Color,
   type Effect,
   type EnemyIntent,
+  type EnemyState,
   type InterestRule,
   type MixRecipe,
   type SilenceResistance,
@@ -18,7 +20,7 @@ import {
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
-import { formatNumber, joinList, langTag, t, tId, type MessageKey } from '../i18n';
+import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
 import { colorName, enemyName, petName, spellName } from './names';
 
 /**
@@ -115,12 +117,15 @@ export function describeIntent(intent: EnemyIntent): string {
       const faces = intent.faces ?? 1;
       return faces > 1 ? t('intent.stainFaces', { count: faces }) : t('intent.stain');
     }
-    // Stopgap for Milestone 18.3 Stage 3: the new intents show their key until they get strings.
+    // Milestone 18's intents (Arena 2).
     case 'drag':
+      return t('intent.drag');
     case 'hide':
+      return t('intent.hide');
     case 'scramble':
+      return t('intent.scramble', { count: intent.drops });
     case 'thorns':
-      return tId(`intent.${intent.type}`);
+      return t('intent.thorns');
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':
@@ -149,6 +154,9 @@ export function enemyLabels(config: Pick<BattleConfig, 'enemies'>): string[] {
   });
 }
 
+/** Intents whose results already name the enemy, so their `enemyIntent` beat needs no line. */
+const SELF_NAMING_INTENTS: ReadonlySet<EnemyIntent['type']> = new Set(['block', 'heal', 'stain', 'hide', 'thorns']);
+
 /**
  * One log line per event, or null for events that don't need a line.
  * Pass `labels` (from `enemyLabels`) when formatting many events, so they're built once.
@@ -163,10 +171,11 @@ export function formatEvent(
   const pet = config.pet ? petName(config.pet.id) : '';
   switch (event.type) {
     case 'rolled': {
-      const colors = joinList(event.colors.map(colorName));
-      return event.discarded.length > 0
-        ? t('log.rolledLost', { colors, lost: event.discarded.length })
-        : t('log.rolled', { colors });
+      const params = { colors: joinList(event.colors.map(colorName)), lost: event.discarded.length, count: event.dragged?.length ?? 0 };
+      const lost = event.discarded.length > 0;
+      // A Drag held some dice back: the line says how many.
+      if (params.count > 0) return t(lost ? 'log.rolledDraggedLost' : 'log.rolledDragged', params);
+      return t(lost ? 'log.rolledLost' : 'log.rolled', params);
     }
     case 'mixed':
       return t('log.mixed', { a: colorName(event.inputs[0]), b: colorName(event.inputs[1]), output: colorName(event.output) });
@@ -227,11 +236,13 @@ export function formatEvent(
           return t('log.playerAmped');
         case 'spikes':
           return t('log.playerSpikes');
-        // Stopgap for Milestone 18.3 Stage 3: the intents' statuses show their key until they get strings.
-        case 'dragged':
+        // The Arena 2 intents' statuses: Hidden and Thorns on the enemy, Dragged on you.
         case 'hidden':
+          return t('log.enemyHidden', params);
         case 'thorns':
-          return tId(`log.${event.status}`, params);
+          return t('log.enemyThorns', params);
+        case 'dragged':
+          return t('log.playerDragged');
       }
       return null;
     }
@@ -265,15 +276,18 @@ export function formatEvent(
     case 'redirected':
       return t('log.redirected', { name: name(event.enemy), target: name(event.to) });
     case 'statusEnded':
-      if (event.status === 'dragged') return tId('log.draggedEnded');
+      // Dragged ends as your dice roll; the roll's own line says how many dice it held back.
+      if (event.status === 'dragged') return null;
       return t(event.status === 'amped' ? 'log.ampedEnded' : 'log.spikesEnded');
-    // Stopgap for Milestone 18.3 Stage 3: the intents' log lines show their key until they get strings.
     case 'thorned':
-      return tId('log.thorned', { name: name(event.enemy) });
-    case 'scrambled':
-      return tId('log.scrambled', { name: name(event.enemy), count: event.drops.length });
+      return t('log.thorned', { name: name(event.enemy) });
+    case 'scrambled': {
+      if (event.drops.length === 0) return t('log.scrambledNone', { name: name(event.enemy) });
+      const changes = joinList(event.drops.map((d) => t('log.scrambledChange', { from: colorName(d.from), to: colorName(d.to) })));
+      return t('log.scrambled', { name: name(event.enemy), changes });
+    }
     case 'fizzled':
-      return tId('log.fizzled', { name: name(event.enemy) });
+      return t('log.fizzled', { name: name(event.enemy) });
     case 'echoed':
       return echoedLine(event, config, name);
     case 'recycled': {
@@ -298,8 +312,9 @@ export function formatEvent(
       return t('log.enemySkipped', params);
     }
     case 'enemyIntent':
-      // Block, Heal, and Stain already name who did it. Attacks only need the attacker named when there are several enemies.
-      if (event.intent.type === 'block' || event.intent.type === 'heal' || event.intent.type === 'stain') return null;
+      // Block, Heal, and Stain already name who did it, and so do Hide and Thorns (their status line). Attacks
+      // only need the attacker named when there are several enemies.
+      if (SELF_NAMING_INTENTS.has(event.intent.type)) return null;
       return event.intent.type !== 'attack' || config.enemies.length > 1
         ? t('log.enemyIntent', { name: name(event.enemy), intent: describeIntent(event.intent) })
         : null;
@@ -446,6 +461,24 @@ export function ampedTip(status: StatusConfig): string {
   return t('tip.amped', { factor: formatNumber(status.ampMultiplier) });
 }
 
+/** Hidden (an enemy's Hide): untouchable until its next action, which it still takes. */
+export function hiddenTip(name: string): string {
+  return t('tip.hidden', { name });
+}
+
+/** The share of a spell hit a Thorned enemy deals back, as a whole percent. */
+const thornsPercent = (status: StatusConfig) => Math.round(status.thornsShare * 100);
+
+/** Thorns (an enemy's): part of each spell hit on it comes back to you until its next action. */
+export function thornsTip(name: string, status: StatusConfig): string {
+  return t('tip.thorns', { name, percent: thornsPercent(status) });
+}
+
+/** Your Dragged (enemy Drags): your next roll has `count` dice fewer. */
+export function draggedTip(count: number): string {
+  return t('tip.dragged', { count });
+}
+
 /** Your Spikes (Spike Chestplate): enemy hits come back until your turn. */
 export function spikesTip(): string {
   return t('tip.spikes');
@@ -467,12 +500,31 @@ export function interestTip(gold: number, rule: InterestRule): string {
 /**
  * Whether a spell can be cast at the current target (colors aside): `blocked` with the engine's
  * reason when it can't (`castError`), `resisted` when it can but its Silence or Slow is wasted (no spell
- * Scares alongside other effects), or null.
+ * Scares alongside other effects), `thorns` when its damage lands on a Thorned enemy (part of it comes
+ * back to you), or null.
  */
 export type CastCheck =
   | { kind: 'blocked'; error: ActionError }
   | { kind: 'resisted'; status: SkipStatus; reason: SilenceResistance }
+  | { kind: 'thorns'; percent: number }
   | null;
+
+/**
+ * A spell's Thorns warning: a damage hit of it lands on a Thorned enemy that's still standing (the
+ * target, or any touchable one for an area hit) and is big enough that some of it comes back (the
+ * engine rounds the share down, Curse included: `thornsBack`).
+ */
+export function thornsCheck(attack: AttackDefinition, enemies: readonly EnemyState[], target: number, status: StatusConfig): CastCheck {
+  const hits = attack.effects.flatMap((e) => (e.type === 'damage' ? [e] : []));
+  const thorned = enemies.some(
+    (e, i) =>
+      e.hp > 0 &&
+      e.thorns &&
+      !isUntouchable(e) &&
+      hits.some((h) => (h.area === true || i === target) && Math.floor((h.amount + (e.cursed ? status.curseBonus : 0)) * status.thornsShare) > 0),
+  );
+  return thorned ? { kind: 'thorns', percent: thornsPercent(status) } : null;
+}
 
 /** The note's icon on a card that can't be cast: the status it refuses, or a no-entry sign. */
 const BLOCKED_ICON: Partial<Record<ActionError, string>> = {
@@ -499,6 +551,7 @@ const BLOCKED_NOTE: Partial<Record<ActionError, MessageKey>> = {
 
 /** The Spellbook card's note (`CastCheck`): why it can't be cast at the target, or what of it the target resists. */
 export function castNote(check: NonNullable<CastCheck>): string {
+  if (check.kind === 'thorns') return `🌵 ${t('spell.thornsBack', { percent: check.percent })}`;
   if (check.kind === 'blocked') {
     const icon = BLOCKED_ICON[check.error] ?? '🚫';
     return `${icon} ${t(BLOCKED_NOTE[check.error] ?? 'spell.blockedFallback')}`;
@@ -541,12 +594,14 @@ function intentText(intent: EnemyIntent, name: string, status: StatusConfig): st
       return t('tip.intentBurn', { name, damage: status.burnDamage });
     case 'stain':
       return t('tip.intentStain', { name, count: intent.faces ?? 1 });
-    // Stopgap for Milestone 18.3 Stage 3 (as `describeIntent`).
     case 'drag':
+      return t('tip.intentDrag', { name });
     case 'hide':
+      return t('tip.intentHide', { name });
     case 'scramble':
+      return t('tip.intentScramble', { name, count: intent.drops });
     case 'thorns':
-      return tId(`tip.intent.${intent.type}`, { name });
+      return t('tip.intentThorns', { name, percent: thornsPercent(status) });
     case 'heal':
       switch (intent.target ?? 'self') {
         case 'self':

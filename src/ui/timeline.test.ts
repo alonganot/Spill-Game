@@ -42,6 +42,8 @@ const conditionsOf = (e: Partial<Conditions>) => ({
   scareImmune: e.scareImmune,
   confused: e.confused,
   scapegoat: e.scapegoat,
+  hidden: e.hidden,
+  thorns: e.thorns,
 });
 const vitalsOf = (c: { hp: number; block: number; statuses: BattleState['player']['statuses'] }) => ({
   hp: c.hp,
@@ -286,7 +288,10 @@ describe('buildTimeline against the engine', () => {
           statuses: result.state.player.statuses,
           amped: result.state.amped,
           spikes: result.state.spikes,
+          dragged: result.state.dragged,
         });
+        // Dragged replays forward to the real count too.
+        expect(buildTimeline(state, [...result.events, { type: 'victory' }], result.state, config.status).at(-2)!.player.dragged ?? 0).toBe(result.state.dragged);
         expect(last.enemies).toEqual(result.state.enemies.map((e) => ({ ...vitalsOf(e), ...conditionsOf(e) })));
         expect(last.pool).toEqual(result.state.pool);
         // Replaying forward should already land on the real numbers before the final snap.

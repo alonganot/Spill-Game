@@ -14,6 +14,7 @@ import {
 } from '../engine';
 import { botAction } from '../engine/testBot';
 import { BASE_PALETTE } from '../data/floors';
+import { rollSlots } from './rollSlots';
 import {
   clearRun,
   findRoll,
@@ -223,6 +224,15 @@ describe('replayRun', () => {
   it('returns null when a saved action no longer applies', () => {
     const save: RunSave = { version: 13, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
     expect(replayRun(save, config)).toBeNull();
+  });
+});
+
+describe('rollSlots', () => {
+  it('puts each die at its place in the roll, skipping the dice a Drag held back', () => {
+    expect(rollSlots(undefined, 3)).toEqual([0, 1, 2]);
+    expect(rollSlots({}, 2)).toEqual([0, 1]);
+    expect(rollSlots({ dragged: [1] }, 4)).toEqual([0, null, 1, 2]);
+    expect(rollSlots({ dragged: [0, 3] }, 4)).toEqual([null, 0, 1, null]);
   });
 });
 

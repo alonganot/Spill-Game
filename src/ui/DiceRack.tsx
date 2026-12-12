@@ -5,11 +5,12 @@ import { dieTip } from './format';
 import { colorName, dieName } from './names';
 import { Tip } from './Tooltip';
 import { PixelDie, StainSplat } from './PixelDie';
+import { rollSlots } from './rollSlots';
 
 interface DiceRackProps {
   dice: readonly DieDefinition[];
-  /** The roll to show, if the dice have rolled this fight. */
-  roll: { colors: readonly Color[]; faces: readonly number[] } | undefined;
+  /** The roll to show, if the dice have rolled this fight; `dragged` are the dice a Drag held back. */
+  roll: { colors: readonly Color[]; faces: readonly number[]; dragged?: readonly number[] } | undefined;
   /** How many of the rolled colors fit in the pool; the rest overflowed. */
   kept: number;
   /** Hidden while the dice are out on the roll stage. */
@@ -26,6 +27,7 @@ interface DiceRackProps {
  * other faces of the same color.
  */
 export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: DiceRackProps) {
+  const slots = rollSlots(roll, dice.length);
   return (
     <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
       <div className="section-head">
@@ -33,16 +35,19 @@ export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: Dice
       </div>
       <div className="dice-rack" ref={trayRef}>
         {dice.map((die, i) => {
-          const result = roll?.colors[i];
-          const landed = roll?.faces[i];
-          const overflowed = roll !== undefined && i >= kept;
+          const slot = slots[i] ?? null;
+          // A die a Drag held back didn't roll this turn: no result, every face dim, and a chain on it.
+          const held = roll !== undefined && slot === null;
+          const result = slot === null ? undefined : roll?.colors[slot];
+          const landed = slot === null ? undefined : roll?.faces[slot];
+          const overflowed = roll !== undefined && slot !== null && slot >= kept;
           const params = { name: dieName(die), color: result ? colorName(result) : '', faces: joinList(die.faces.map(colorName)) };
-          const label = t(result ? (overflowed ? 'die.rolledLost' : 'die.rolled') : 'die.notRolled', params);
+          const label = held ? t('die.dragged', params) : t(result ? (overflowed ? 'die.rolledLost' : 'die.rolled') : 'die.notRolled', params);
           return (
             <Tip key={i} text={dieTip(dieName(die), die.faces)} focusable>
             <div className="rack-die" role="img" aria-label={label}>
               <span
-                className={`tray-die rack-big${overflowed ? ' tray-die-overflow' : ''}${away ? ' tray-die-away' : ''}`}
+                className={`tray-die rack-big${overflowed ? ' tray-die-overflow' : ''}${held ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
                 aria-hidden="true"
               >
                 {result ? <PixelDie color={result} size={48} /> : <span className="tray-die-blank" />}
@@ -53,7 +58,7 @@ export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: Dice
                   return (
                     <span
                       key={j}
-                      className={`rack-face${landed !== undefined && j !== landed && !splatted ? ' rack-face-dim' : ''}`}
+                      className={`rack-face${(held || (landed !== undefined && j !== landed)) && !splatted ? ' rack-face-dim' : ''}`}
                     >
                       <PixelDie color={face} size={16} />
                       {splatted && <StainSplat key={splat.key} size={20} />}

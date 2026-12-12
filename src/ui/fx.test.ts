@@ -148,6 +148,22 @@ describe('the Milestone 18 statuses', () => {
     expect(floatsFor({ type: 'cleaned', die: 0, face: 0, to: 'red' }, 'player')).toEqual([{ text: '✨ Clean', kind: 'cleanse' }]);
     expect(stageFxFor({ type: 'spiked', enemy: 0 }, 'player')).toBe('spikes');
   });
+
+  it('marks the Arena 2 intents: Hidden, Thorns, Dragged, a Scramble, a fizzle (Milestone 18.3)', () => {
+    expect(floatsFor({ type: 'statusApplied', target: 'enemy', enemy: 1, status: 'hidden', stacks: 1 }, 1)).toEqual([{ text: '👻 Hidden', kind: 'hidden' }]);
+    expect(floatsFor({ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'thorns', stacks: 1 }, 0)).toEqual([{ text: '🌵 Thorns', kind: 'thorns' }]);
+    expect(floatsFor({ type: 'statusApplied', target: 'player', status: 'dragged', stacks: 1 }, 'player')).toEqual([{ text: '⛓ Dragged', kind: 'dragged' }]);
+    expect(stageFxFor({ type: 'statusApplied', target: 'player', status: 'dragged', stacks: 1 }, 'player')).toBe('dragged');
+    expect(stageFxFor({ type: 'thorned', enemy: 0 }, 0)).toBe('thorns');
+    expect(floatsFor({ type: 'thorned', enemy: 0 }, 'player')).toEqual([]);
+    const scrambled: BattleEvent = { type: 'scrambled', enemy: 0, drops: [{ index: 0, from: 'red', to: 'blue' }] };
+    expect(floatsFor(scrambled, 'player')).toEqual([{ text: '🔀 Scrambled', kind: 'scramble' }]);
+    expect(floatsFor({ type: 'scrambled', enemy: 0, drops: [] }, 'player')).toEqual([]);
+    expect(floatsFor({ type: 'fizzled', enemy: 2 }, 2)).toEqual([{ text: '💫 Fizzles', kind: 'confuse' }]);
+    // Hide and Thorns are the enemy's own: it doesn't lunge at you for them.
+    expect(stageFxFor({ type: 'enemyIntent', enemy: 0, intent: { type: 'hide' } }, 0)).toBeNull();
+    expect(stageFxFor({ type: 'enemyIntent', enemy: 0, intent: { type: 'drag' } }, 0)).toBe('lunge');
+  });
 });
 
 describe('enemy heals', () => {

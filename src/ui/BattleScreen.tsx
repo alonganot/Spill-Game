@@ -45,7 +45,7 @@ import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { colorName, petCost, petDescription, petKindName, petName } from './names';
 import { useLocale } from './useLocale';
-import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
+import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
@@ -72,6 +72,7 @@ import {
   type Staging,
 } from './staging';
 import { findRoll, type RolledEvent } from './runSave';
+import { rollSlots } from './rollSlots';
 import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
@@ -179,6 +180,7 @@ export function BattleScreen({
   // The pet is a small creature: about half the hero's pixel scale, in whole pixels.
   const petSize = desktop ? 22 * Math.max(2, Math.floor(pixel / 2)) : 44;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
+  const shownSlots = rollSlots(shownRoll, config.dice.length);
 
   // While the beats play, show the numbers of the current beat, not the final ones.
   const player = { ...state.player, ...step.player };
@@ -424,6 +426,10 @@ export function BattleScreen({
     if (error) return { kind: 'blocked', error };
     // Echo Cast casts its copy, so the copy's Silence or Slow is the one that could be wasted.
     const cast = echoCopy(state, config, attack) ?? attack;
+    // Its damage on a Thorned enemy comes partly back to you (Thorns, RULES.md §2): that warning comes
+    // before a wasted Silence or Slow, since it costs you HP.
+    const thorns = thornsCheck(cast, state.enemies, target, config.status);
+    if (thorns) return thorns;
     for (const status of ['silence', 'slow'] as const) {
       const reason = skipResistance(status, cast, state.enemies, target, intents);
       if (reason) return { kind: 'resisted', status, reason };
@@ -819,16 +825,21 @@ export function BattleScreen({
       {!desktop && (
       <footer className="footer footer-battle">
         <div className="dice-tray" role="group" aria-label={t('ui.yourDice')} ref={trayRef} data-tutorial="dice">
-          {dice.map((die, i) => (
-            <TrayDie
-              key={i}
-              die={die}
-              result={shownRoll?.colors[i]}
-              discarded={shownRoll !== undefined && i >= keptCount}
-              away={onStage}
-              splatKey={splat?.die === i ? splat.key : null}
-            />
-          ))}
+          {dice.map((die, i) => {
+            // A Drag (Milestone 18.3) holds dice back: the roll's colors are the other dice's, in order.
+            const slot = shownSlots[i] ?? null;
+            return (
+              <TrayDie
+                key={i}
+                die={die}
+                result={slot === null ? undefined : shownRoll?.colors[slot]}
+                discarded={slot !== null && slot >= keptCount}
+                dragged={shownRoll !== undefined && slot === null}
+                away={onStage}
+                splatKey={splat?.die === i ? splat.key : null}
+              />
+            );
+          })}
         </div>
         <button
           type="button"
@@ -848,6 +859,7 @@ export function BattleScreen({
           dice={dice}
           colors={rollEvent.colors}
           kept={rollEvent.colors.length - rollEvent.discarded.length}
+          dragged={rollEvent.dragged}
           trayRef={trayRef}
           big={desktop}
         />
@@ -983,11 +995,11 @@ const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
       <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={20} label="" />
     </span>
   ),
-  // Stopgap for Milestone 18.3 Stage 3: the new intents share a placeholder until they get their own icons.
-  drag: '❔',
-  hide: '❔',
-  scramble: '❔',
-  thorns: '❔',
+  // Milestone 18 (Arena 2): a chain on your dice, a ghostly vanish, a shuffle of your paint, thorns.
+  drag: '⛓',
+  hide: '👻',
+  scramble: '🔀',
+  thorns: '🌵',
 };
 
 /** Whether two color pairs are the same, in either order. */

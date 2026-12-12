@@ -256,6 +256,22 @@
   filter: grayscale(1);
 }
 
+/* A die a Drag held back (Milestone 18.3): an empty slot ringed in --navy-rim, with a --slow chain on its corner. */
+.tray-die-dragged .tray-die-blank {
+  border-color: var(--navy-rim);
+}
+
+.tray-die-dragged::after {
+  content: '⛓';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--slow);
+  text-shadow: 0 0 2px var(--bg);
+}
+
 /* A small puff when a rolled color has no room in the pool. */
 .tray-die-overflow::after {
   content: '';
@@ -381,6 +397,10 @@
 .badge-scapegoat { color: var(--scapegoat); }
 .badge-amped { color: var(--amped); }
 .badge-spikes { color: var(--spikes); }
+/* Milestone 18.3: the Arena 2 intents' statuses. */
+.badge-hidden { color: var(--scare); }
+.badge-thorns { color: var(--spikes); }
+.badge-dragged { color: var(--slow); }
 
 .intent {
   font-size: 0.85rem;
@@ -397,6 +417,11 @@
 .intent-heal { color: var(--heal); }
 /* Stain (Issue #36): Dirty's light mud rim, with the pixel splat as its icon. */
 .intent-stain { color: var(--dirty-rim); }
+/* Milestone 18.3 (Arena 2): Drag in its status's --slow, Hide in --scare, Thorns in --spikes, Scramble in --pink. */
+.intent-drag { color: var(--slow); }
+.intent-hide { color: var(--scare); }
+.intent-thorns { color: var(--spikes); }
+.intent-scramble { color: var(--pink); }
 .intent .intent-icon {
   display: inline-block;
   line-height: 0;

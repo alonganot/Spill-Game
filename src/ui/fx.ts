@@ -78,7 +78,11 @@ export type FloatKind =
   | 'scapegoat'
   | 'amped'
   | 'spikes'
-  | 'echo';
+  | 'echo'
+  | 'hidden'
+  | 'thorns'
+  | 'dragged'
+  | 'scramble';
 
 /** A number that rises from a combatant on one playback beat. */
 export interface FloatText {
@@ -124,8 +128,22 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `⚡ ${t('float.amped')}`, kind: 'amped' }];
       case 'spikes':
         return [{ text: `⚔ ${t('float.spikes')}`, kind: 'spikes' }];
+      // Milestone 18.3: the Arena 2 intents' statuses.
+      case 'hidden':
+        return [{ text: `👻 ${t('float.hidden')}`, kind: 'hidden' }];
+      case 'thorns':
+        return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+      case 'dragged':
+        return [{ text: `⛓ ${t('float.dragged')}`, kind: 'dragged' }];
     }
   }
+  // Thorns strike back off the Thorned enemy (your damage follows as its own beat); a Scramble rises off
+  // you when it changed any drops; a Confused Drag or Scramble fizzles off its enemy.
+  if (event.type === 'thorned' && event.enemy === who) return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+  if (event.type === 'scrambled' && who === 'player' && event.drops.length > 0) {
+    return [{ text: `🔀 ${t('float.scrambled')}`, kind: 'scramble' }];
+  }
+  if (event.type === 'fizzled' && event.enemy === who) return [{ text: `💫 ${t('float.fizzles')}`, kind: 'confuse' }];
   // Echo Cast's copy rises off you; a Sanctuary face comes clean off you too.
   if (event.type === 'echoed' && who === 'player') return [{ text: `🔁 ${t('float.echo')}`, kind: 'echo' }];
   if (event.type === 'cleaned' && who === 'player') return [{ text: `✨ ${t('float.cleaned')}`, kind: 'cleanse' }];
@@ -191,7 +209,11 @@ export type StageFx =
   | 'scapegoat'
   | 'amped'
   | 'spikes'
-  | 'echo';
+  | 'echo'
+  | 'hidden'
+  | 'thorns'
+  | 'dragged'
+  | 'scramble';
 
 /** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
 function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
@@ -200,12 +222,11 @@ function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
 
 /** The sprite reaction to a status landing: each status glows in its own color and flares its overlay. */
 function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['status']): StageFx {
-  // Stopgap for Milestone 18.3 Stage 3: the intents' statuses borrow Scare's, Spikes', and Curse's reactions.
-  if (status === 'hidden') return 'scare';
-  if (status === 'thorns') return 'spikes';
-  if (status === 'dragged') return 'curse';
   return status;
 }
+
+/** Intents an enemy keeps to itself (its sprite doesn't lunge at you for them). */
+const SELF_INTENTS: ReadonlySet<string> = new Set(['block', 'heal', 'hide', 'thorns']);
 
 export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null {
   if (!event) return null;
@@ -238,11 +259,17 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
       return who === 'player' ? 'echo' : null;
     case 'spiked':
       return who === 'player' ? 'spikes' : null;
+    case 'thorned':
+      return event.enemy === who ? 'thorns' : null;
+    case 'scrambled':
+      return who === 'player' && event.drops.length > 0 ? 'scramble' : null;
+    case 'fizzled':
+      return event.enemy === who ? 'confuse' : null;
     case 'cleaned':
       return who === 'player' ? 'cleanse' : null;
     case 'enemyIntent':
-      // Attackers lunge; poisoners and burners lunge too, since they reach the player. Block and Heal stay put.
-      return event.enemy === who && event.intent.type !== 'block' && event.intent.type !== 'heal' ? 'lunge' : null;
+      // Attackers lunge, and so does anything that reaches the player. Block, Heal, Hide, and Thorns stay put.
+      return event.enemy === who && !SELF_INTENTS.has(event.intent.type) ? 'lunge' : null;
     case 'triggered':
       return who === 'player' ? 'cast' : null;
     default:

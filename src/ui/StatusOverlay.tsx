@@ -24,10 +24,15 @@ const LAYOUT: Record<OverlayKind, { particle: OverlayParticle; spots: readonly (
   // Spikes and Amped's sparks are on the side facing the foe (an enemy's left; flipped for the hero).
   spikes: { particle: 'spikeLeft', spots: [[8, 42], [6, 58], [10, 72], [12, 28]] },
   amped: { particle: 'spark', spots: [[18, 36], [12, 54], [24, 70]] },
+  // Dragged (Milestone 18.3, only ever on the hero): a weight low on the back side, clear of Burn at the feet.
+  drag: { particle: 'weight', spots: [[86, 78]] },
 };
 
-/** Layers on the side facing the foe: flipped to the right for the hero, who faces right. */
-const FACING: ReadonlySet<OverlayKind> = new Set(['block', 'spikes', 'amped']);
+/**
+ * Layers placed by which way the fighter faces: the foe-facing ones (and Drag's, on the back side) are
+ * flipped for the hero, who faces right.
+ */
+const FACING: ReadonlySet<OverlayKind> = new Set(['block', 'spikes', 'amped', 'drag']);
 
 /** A layer's particle and spots for this fighter: the hero's foe-facing layers sit on its right. */
 function layout(kind: OverlayKind, who: Who): (typeof LAYOUT)[OverlayKind] {

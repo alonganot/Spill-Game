@@ -87,14 +87,15 @@ export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: Spri
 
 /**
  * The sprite's wrapper: this beat's reaction, the frost rim while Chilled, the armor shell while it
- * has Block, and the faded veil while Scared (Milestone 18).
+ * has Block, and the faded veil while Scared or Hidden (Milestone 18).
  */
 function fighterClass(fx: StageFx | null, vitals: Vitals, defeated: boolean): string {
   const on = !defeated;
   const chilled = on && vitals.chilled ? ' fighter-chilled' : '';
   const guarded = on && vitals.block > 0 ? ' fighter-guarded' : '';
   const scared = on && (vitals.scared ?? 0) > 0 ? ' fighter-scared' : '';
-  return `fighter${fx ? ` fx-${fx}` : ''}${chilled}${guarded}${scared}`;
+  const hidden = on && !scared && vitals.hidden ? ' fighter-hidden' : '';
+  return `fighter${fx ? ` fx-${fx}` : ''}${chilled}${guarded}${scared}${hidden}`;
 }
 
 /** The fighter's pixel size as `--fpx`, for effects drawn in its own pixels (the Block shell, overlay particles). */
