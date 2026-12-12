@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttackDefinition, Color } from '../engine/types';
-import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, STARTING_ATTACKS } from './attacks';
+import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, STARTING_ATTACKS, TERTIARY_ATTACKS } from './attacks';
 import { BASE_COLORS, MIX_RECIPES, paintTiersFor, PAINT_TIERS, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
 import { CHARACTERS } from './characters';
 import { DICE, SHOP_DICE, STARTING_DICE } from './dice';
@@ -79,6 +79,7 @@ describe('spells', () => {
     ...Object.entries(ATTACKS),
     ...Object.entries(PALETTE_ATTACKS),
     ...Object.entries(GOLD_ATTACKS),
+    ...Object.entries(TERTIARY_ATTACKS),
   ];
 
   it('have unique ids matching their keys', () => {

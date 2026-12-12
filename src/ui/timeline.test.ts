@@ -34,6 +34,12 @@ const conditionsOf = (e: Partial<Conditions>) => ({
   silenceImmune: e.silenceImmune,
   chilled: e.chilled,
   bounty: e.bounty,
+  slowed: e.slowed,
+  slowImmune: e.slowImmune,
+  scared: e.scared,
+  scareImmune: e.scareImmune,
+  confused: e.confused,
+  scapegoat: e.scapegoat,
 });
 const vitalsOf = (c: { hp: number; block: number; statuses: BattleState['player']['statuses'] }) => ({
   hp: c.hp,

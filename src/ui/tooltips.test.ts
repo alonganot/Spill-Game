@@ -12,6 +12,7 @@ import {
   describeIntent,
   dieTip,
   effectSentence,
+  groupEffects,
   formatEvent,
   intentTip,
   interestTip,
@@ -21,7 +22,7 @@ import {
   spellTip,
 } from './format';
 
-const status: StatusConfig = { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3 };
+const status: StatusConfig = { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3, confusedStainDamage: 1, scapegoatMinEnemies: 2 };
 const enemy = { kind: 'enemy', name: 'Ink Blob' } as const;
 const player = { kind: 'player' } as const;
 
@@ -89,7 +90,8 @@ describe('spell tooltips', () => {
     for (const attack of defaultBattleConfig().attacks) {
       const text = spellTip(attack, 'ready', status);
       expect(text.startsWith(`${spellName(attack)}: `)).toBe(true);
-      for (const effect of attack.effects) expect(text).toContain(effectSentence(effect, status));
+      // Repeated Burns (Pyroclasm) read as one sentence with their stacks.
+      for (const g of groupEffects(attack.effects)) expect(text).toContain(effectSentence(g.effect, status, g.stacks));
     }
   });
 });

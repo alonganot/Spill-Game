@@ -65,7 +65,19 @@ export type Effect =
   /** Adds `amount` to the run's gold right away. */
   | { type: 'gold'; amount: number }
   /** Adds Bounty stacks: the enemy pays `bountyGold` per stack when it is defeated. */
-  | { type: 'bounty'; stacks: number; area?: true };
+  | { type: 'bounty'; stacks: number; area?: true }
+  /** Slows the enemy (Milestone 18): it skips its next action, and that intent comes back next turn. */
+  | { type: 'slow' }
+  /** Scares the enemy for `actions` of its actions: it skips them and is untouchable until then. */
+  | { type: 'scare'; actions: number }
+  /** Confuses the enemy: its next action is turned against someone else (RULES.md §2). */
+  | { type: 'confuse' }
+  /** Every other living enemy gains as much Poison as the target has now (Pandemic). */
+  | { type: 'spreadPoison' }
+  /** The target's Burn becomes your Block, `perStack` per stack, and its Burn is removed (Steam Forge). */
+  | { type: 'burnToBlock'; perStack: number }
+  /** Marks the target as Scapegoat: other enemies' Attacks, Poison, and Burn hit it this enemy phase. */
+  | { type: 'scapegoat' };
 
 /** A spell's `+` form: new effects, same cost (RULES.md §2). */
 export interface SpellUpgrade {
@@ -125,6 +137,10 @@ export interface StatusConfig {
   chillMultiplier: number;
   /** Gold a defeated enemy pays per Bounty stack. */
   bountyGold: number;
+  /** Damage a Confused enemy takes when its Stain fizzles (Milestone 18). */
+  confusedStainDamage: number;
+  /** Living enemies Scapegoat needs to be cast (Milestone 18). */
+  scapegoatMinEnemies: number;
 }
 
 export interface BattleConfig {
@@ -173,6 +189,18 @@ export interface EnemyState extends Combatant {
   chilled: boolean;
   /** Bounty stacks: paid out as gold when this enemy is defeated. Never decay. */
   bounty: number;
+  /** Skips its next action without using up its intent, then gains Slow Immunity (Milestone 18). */
+  slowed: boolean;
+  /** Can't be Slowed until it next really acts. */
+  slowImmune: boolean;
+  /** Actions it still skips while Scared; untouchable while above 0. Then it gains Scare Immunity. */
+  scared: number;
+  /** Can't be Scared until it next really acts. */
+  scareImmune: boolean;
+  /** Its next real action is turned against someone else; clears after that action. */
+  confused: boolean;
+  /** Other enemies' Attacks, Poison, and Burn hit it instead of you; clears after the enemy phase. */
+  scapegoat: boolean;
   /** How this enemy went down; set on the hit or tick that defeated it. */
   defeat?: EnemyDefeat;
 }
@@ -186,8 +214,11 @@ export interface EnemyDefeat {
   bounty: number;
 }
 
-/** Statuses that only enemies carry (from White/Black spells). */
-export type EnemyCondition = 'curse' | 'silence' | 'chill';
+/** Statuses that only enemies carry (from White/Black spells, and the Milestone 18 spells). */
+export type EnemyCondition = 'curse' | 'silence' | 'chill' | 'slow' | 'scare' | 'confuse' | 'scapegoat';
+
+/** Statuses that make an enemy skip its next action, and that it can resist (RULES.md §2). */
+export type SkipStatus = 'silence' | 'slow' | 'scare';
 
 export type BattlePhase = 'player' | 'victory' | 'defeat';
 
@@ -228,7 +259,10 @@ export type BattleEvent =
   /** `source` `pet` is Hum's sting (on the player, ignoring Block). */
   | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
-  /** Poison, Burn, and Bounty (enemies only) add `stacks`; Curse, Silence, and Chill (enemies only) are on/off, with `stacks` 1. */
+  /**
+   * Poison, Burn, and Bounty (enemies only) add `stacks`; Scare's `stacks` are the actions it lasts;
+   * the other enemy conditions are on/off, with `stacks` 1.
+   */
   | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
   /**
    * Gold for the run, mid-fight: from a Gold spell, a Bounty paid by defeated enemy `enemy`, or the
@@ -241,10 +275,24 @@ export type BattleEvent =
   | { type: 'cleansed'; target: 'player'; poison: number; burn: number }
   /** Silence aimed at an enemy with Silence Immunity: nothing happens. */
   | { type: 'silenceResisted'; enemy: number }
+  /** Slow or Scare aimed at an enemy that resists it (immune, or about to Stain): nothing happens. */
+  | { type: 'statusResisted'; enemy: number; status: 'slow' | 'scare' }
+  /** Steam Forge turned enemy `enemy`'s `stacks` Burn stacks into your Block (a `blockGained` follows). */
+  | { type: 'burnForged'; enemy: number; stacks: number }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
-  /** Enemy `enemy` is Silenced and skips this intent. `noImmunity`: it gains no Silence Immunity. */
-  | { type: 'enemySkipped'; enemy: number; intent: EnemyIntent; noImmunity?: true }
+  /**
+   * Enemy `enemy` skips this intent: Silenced (no `by`), Slowed (`by` `slow`: the intent comes back next
+   * turn), or Scared (`by` `scare`). `noImmunity`: it gains no immunity afterwards (Hush+, or Scare still on).
+   */
+  | { type: 'enemySkipped'; enemy: number; intent: EnemyIntent; noImmunity?: true; by?: 'slow' | 'scare' }
+  /**
+   * Enemy `enemy` is Confused: its action (just announced by `enemyIntent`) is turned against `target`,
+   * enemy `at` (itself, for a fizzled Stain) or you; the results follow as their own events.
+   */
+  | { type: 'confused'; enemy: number; target: Target; at?: number }
+  /** Enemy `enemy`'s Attack, Poison, or Burn hits Scapegoat enemy `to` instead of you; the results follow. */
+  | { type: 'redirected'; enemy: number; to: number }
   /** Enemy `enemy`'s Stain turned face `face` of die `die` (until now `from`) Dirty. */
   | { type: 'stained'; enemy: number; die: number; face: number; from: Color }
   /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
@@ -282,6 +330,18 @@ export type ActionError =
   | 'silence_immune'
   /** A spell that only Silences, aimed only at enemies about to Stain, which can't be Silenced (Issue #47). */
   | 'silence_stain'
+  /** A spell that only Slows, aimed at an enemy immune to Slow (Milestone 18). */
+  | 'slow_immune'
+  /** A spell that only Slows, aimed at an enemy about to Stain. */
+  | 'slow_stain'
+  /** A spell that only Scares, aimed at an enemy immune to Scare. */
+  | 'scare_immune'
+  /** A spell that only Scares, aimed at an enemy about to Stain. */
+  | 'scare_stain'
+  /** A single-target spell aimed at an untouchable (Scared) enemy. */
+  | 'untouchable'
+  /** Scapegoat with fewer than 2 living enemies. */
+  | 'scapegoat_alone'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */

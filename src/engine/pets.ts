@@ -25,7 +25,8 @@ export function enemyStatusConfig(status: StatusConfig, pet: RunPetConfig | null
  * A spell's effects as a charged Hum casts them (RULES.md §4, Pets): every number times
  * `multiplier`. Damage, Block (its clean amount too), Heal, a limited Cleanse, Poison, Bounty, and
  * gold are multiplied; each Burn stack is repeated; a Poison multiplier adds `multiplier` times the
- * stacks it would. Curse, Silence, Chill, and an unlimited Cleanse have no number and stay as they are.
+ * stacks it would; Steam Forge's Block per Burn stack is multiplied. Curse, Silence, Chill, an unlimited
+ * Cleanse, and the Milestone 18 statuses (Slow, Scare, Confuse, Scapegoat) and Pandemic stay as they are.
  */
 export function multiplySpellEffects(effects: readonly Effect[], by: number): Effect[] {
   // Numbers stay whole: a tuned multiplier is rounded, and never below 1.
@@ -51,9 +52,16 @@ export function multiplySpellEffects(effects: readonly Effect[], by: number): Ef
         return Array<Effect>(multiplier).fill(effect);
       case 'multiplyPoison':
         return [{ ...effect, factor: 1 + (effect.factor - 1) * multiplier }];
+      case 'burnToBlock':
+        return [{ ...effect, perStack: effect.perStack * multiplier }];
       case 'curse':
       case 'silence':
       case 'chill':
+      case 'slow':
+      case 'scare':
+      case 'confuse':
+      case 'spreadPoison':
+      case 'scapegoat':
         return [effect];
     }
   });
