@@ -161,6 +161,23 @@ function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
   return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
 }
 
+/**
+ * The sprite reaction to a status landing. The Milestone 18 statuses borrow Silence's and Curse's
+ * until their own come in 18.2 Stage 4.
+ */
+function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['status']): StageFx {
+  switch (status) {
+    case 'slow':
+    case 'scare':
+    case 'confuse':
+      return 'silence';
+    case 'scapegoat':
+      return 'curse';
+    default:
+      return status;
+  }
+}
+
 export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null {
   if (!event) return null;
   switch (event.type) {
@@ -170,7 +187,7 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':
-      return aimsAt(event, who) ? event.status : null;
+      return aimsAt(event, who) ? statusFx(event.status) : null;
     case 'healed':
       return aimsAt(event, who) ? 'heal' : null;
     case 'cleansed':

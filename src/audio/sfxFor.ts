@@ -62,8 +62,14 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'cleansed':
       return 'cleanse';
     case 'silenceResisted':
+    case 'statusResisted':
     case 'enemySkipped':
       return 'resisted';
+    // Milestone 18: their own sounds come in 18.2 Stage 4; the beats after them sound meanwhile.
+    case 'burnForged':
+    case 'confused':
+    case 'redirected':
+      return null;
     case 'enemyIntent':
       return 'enemyAct';
     case 'stained':

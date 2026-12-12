@@ -1,6 +1,8 @@
 import { gainBlock, isDefeated, takeDamage } from './combat';
 import { petNumbers } from './pets';
+import { isUntouchable } from './statuses';
 import type {
+  ActionError,
   AttackDefinition,
   BattleEvent,
   Combatant,
@@ -9,6 +11,7 @@ import type {
   EnemyIntent,
   EnemyState,
   RunPetConfig,
+  SkipStatus,
   StatusConfig,
 } from './types';
 
@@ -25,20 +28,46 @@ export function isAreaSpell(attack: AttackDefinition): boolean {
   return attack.effects.some(isAreaEffect);
 }
 
-/**
- * Whether an enemy resists Silence (RULES.md §2): it has Silence Immunity, or its next
- * action is a Stain, which can't be Silenced (Issue #47).
- */
-export function resistsSilence(enemy: EnemyState, intent: EnemyIntent | undefined): boolean {
-  return enemy.silenceImmune || intent?.type === 'stain';
+/** Whether an enemy has the immunity for this skip status (it was Silenced, Slowed, or Scared and hasn't really acted since). */
+function immuneTo(status: SkipStatus, enemy: EnemyState): boolean {
+  switch (status) {
+    case 'silence':
+      return enemy.silenceImmune;
+    case 'slow':
+      return enemy.slowImmune;
+    case 'scare':
+      return enemy.scareImmune;
+  }
 }
 
-/** The enemies a spell aimed at `target` would Silence (by index): the target, or every living enemy for an area Silence. */
+/**
+ * Whether an enemy resists a skip status (RULES.md §2): it has that status's immunity, or its next
+ * action is a Stain, which can't be Silenced (Issue #47), Slowed, or Scared (Milestone 18).
+ */
+export function resistsSkip(status: SkipStatus, enemy: EnemyState, intent: EnemyIntent | undefined): boolean {
+  return immuneTo(status, enemy) || intent?.type === 'stain';
+}
+
+/** Whether an enemy resists Silence (`resistsSkip`). */
+export function resistsSilence(enemy: EnemyState, intent: EnemyIntent | undefined): boolean {
+  return resistsSkip('silence', enemy, intent);
+}
+
+/** Whether a living enemy can be hit or given statuses by a spell (it isn't Scared, RULES.md §2). */
+export function isTouchable(enemy: EnemyState): boolean {
+  return !isDefeated(enemy) && !isUntouchable(enemy);
+}
+
+/** The enemies an effect aimed at `target` reaches (by index): the target, or every touchable enemy for an area effect. */
+function effectTargets(effect: Effect, enemies: readonly EnemyState[], target: number): number[] {
+  if (isAreaEffect(effect)) return enemies.flatMap((e, i) => (isTouchable(e) ? [i] : []));
+  return enemies[target] ? [target] : [];
+}
+
+/** The enemies a spell aimed at `target` would Silence (by index). */
 function silenceTargets(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): number[] {
   const silence = attack.effects.find((e) => e.type === 'silence');
-  if (!silence) return [];
-  if (isAreaEffect(silence)) return enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
-  return enemies[target] ? [target] : [];
+  return silence ? effectTargets(silence, enemies, target) : [];
 }
 
 /** Why a Silence is resisted: Silence Immunity, or the enemy is about to Stain (Issue #47). */
@@ -82,6 +111,40 @@ export function silenceWasted(
   intents: NextIntents,
 ): boolean {
   return attack.effects.every((e) => e.type === 'silence') && silenceResisted(attack, enemies, target, intents);
+}
+
+type SkipEffect = Extract<Effect, { type: SkipStatus }>;
+
+function isSkipEffect(effect: Effect): effect is SkipEffect {
+  return effect.type === 'silence' || effect.type === 'slow' || effect.type === 'scare';
+}
+
+/**
+ * Why casting would do nothing (RULES.md §2): a spell whose only effects make enemies skip their
+ * next action (Hush, Slow, Scare), aimed only at enemies that resist each of them. The error names
+ * the first such effect, and `stain` only when none of its targets is immune. Null when the spell
+ * can be cast: one with other effects (Eclipse's Block, Slow+'s damage) always can.
+ */
+export function skipRefusal(
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): ActionError | null {
+  if (attack.effects.length === 0 || !attack.effects.every(isSkipEffect)) return null;
+  let refusal: ActionError | null = null;
+  for (const effect of attack.effects) {
+    const aimed = effectTargets(effect, enemies, target);
+    if (aimed.length === 0 || !aimed.every((i) => resistsSkip(effect.type, enemies[i]!, intents[i]))) return null;
+    const immune = aimed.some((i) => immuneTo(effect.type, enemies[i]!));
+    refusal ??= `${effect.type}_${immune ? 'immune' : 'stain'}` as const;
+  }
+  return refusal;
+}
+
+/** Whether a spell has an effect aimed at its target enemy alone (so it can't be aimed at an untouchable one). */
+export function aimsAtTarget(attack: AttackDefinition): boolean {
+  return attack.effects.some((e) => !isPlayerEffect(e) && !isAreaEffect(e));
 }
 
 /** Whether the player has any Poison or Burn. */
@@ -155,9 +218,58 @@ function applyToPlayer(
   }
 }
 
+/** Effects that reach past their one target: to the other enemies (Pandemic, Scapegoat) or to you (Steam Forge). */
+type CrossEffect = Extract<Effect, { type: 'spreadPoison' | 'burnToBlock' | 'scapegoat' }>;
+
+function isCrossEffect(effect: Effect): effect is CrossEffect {
+  return effect.type === 'spreadPoison' || effect.type === 'burnToBlock' || effect.type === 'scapegoat';
+}
+
+/** Pandemic, Steam Forge's Block, and Scapegoat's mark, aimed at enemy `target` (RULES.md §2). */
+function applyCross(
+  effect: CrossEffect,
+  player: Combatant,
+  enemies: readonly EnemyState[],
+  target: number,
+  status: StatusConfig,
+  pet: RunPetConfig | null,
+  intents: NextIntents,
+): EffectResult {
+  const aimed = enemies[target];
+  if (!aimed || !isTouchable(aimed)) return { player, enemies: [...enemies], events: [] };
+  const events: BattleEvent[] = [];
+  switch (effect.type) {
+    case 'spreadPoison': {
+      // Every other enemy a spell can touch gains the target's Poison, on top of its own.
+      const stacks = aimed.statuses.poison;
+      if (stacks <= 0) return { player, enemies: [...enemies], events };
+      const poison: Effect = { type: 'poison', stacks };
+      const next = enemies.map((e, i) =>
+        i !== target && isTouchable(e) ? applyToEnemy(poison, e, i, status, events, pet, intents[i]) : e,
+      );
+      return { player, enemies: next, events };
+    }
+    case 'burnToBlock': {
+      const stacks = aimed.statuses.burn;
+      if (stacks <= 0) return { player, enemies: [...enemies], events };
+      const amount = stacks * effect.perStack;
+      events.push({ type: 'burnForged', enemy: target, stacks }, { type: 'blockGained', target: 'player', amount });
+      const next = enemies.map((e, i) => (i === target ? { ...e, statuses: { ...e.statuses, burn: 0 } } : e));
+      return { player: gainBlock(player, amount), enemies: next, events };
+    }
+    case 'scapegoat': {
+      // One Scapegoat at a time: marking a new one clears the old mark.
+      const next = enemies.map((e, i) =>
+        i === target ? applyToEnemy(effect, e, i, status, events, pet, intents[i]) : e.scapegoat ? { ...e, scapegoat: false } : e,
+      );
+      return { player, enemies: next, events };
+    }
+  }
+}
+
 /** One effect on one enemy. */
 function applyToEnemy(
-  effect: Exclude<Effect, PlayerEffect>,
+  effect: Exclude<Effect, PlayerEffect | Extract<Effect, { type: 'spreadPoison' | 'burnToBlock' }>>,
   enemy: EnemyState,
   index: number,
   status: StatusConfig,
@@ -165,7 +277,7 @@ function applyToEnemy(
   pet: RunPetConfig | null,
   intent: EnemyIntent | undefined,
 ): EnemyState {
-  const applied = (s: 'poison' | 'burn' | 'bounty' | 'curse' | 'silence' | 'chill', stacks: number) =>
+  const applied = (s: Extract<BattleEvent, { type: 'statusApplied' }>['status'], stacks: number) =>
     events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: s, stacks });
   switch (effect.type) {
     case 'damage': {
@@ -215,12 +327,36 @@ function applyToEnemy(
     case 'chill':
       applied('chill', 1);
       return { ...enemy, chilled: true };
+    case 'slow':
+      if (resistsSkip('slow', enemy, intent)) {
+        events.push({ type: 'statusResisted', enemy: index, status: 'slow' });
+        return enemy;
+      }
+      applied('slow', 1);
+      return { ...enemy, slowed: true };
+    case 'scare': {
+      if (resistsSkip('scare', enemy, intent)) {
+        events.push({ type: 'statusResisted', enemy: index, status: 'scare' });
+        return enemy;
+      }
+      // Scare doesn't stack: a longer one replaces a shorter one.
+      const actions = Math.max(enemy.scared, effect.actions);
+      applied('scare', actions);
+      return { ...enemy, scared: actions };
+    }
+    case 'confuse':
+      applied('confuse', 1);
+      return { ...enemy, confused: true };
+    case 'scapegoat':
+      applied('scapegoat', 1);
+      return { ...enemy, scapegoat: true };
   }
 }
 
 /**
  * Applies one attack effect. Enemy effects hit enemy `target`, or every living
- * enemy for an area effect; Block, Heal, Cleanse, and Gold go to the player.
+ * enemy for an area effect, never an untouchable (Scared) one; Block, Heal, Cleanse, and Gold go to
+ * the player. Pandemic reaches the other enemies, and Steam Forge's Block comes to the player.
  * A hit that defeats an enemy with Bounty pays it out (`goldGained`). `pet` is the
  * run's pet, for the passive pets that change a spell's results (Cinder, Gilt).
  * `intents` are the enemies' next intents, for Silence (`resistsSilence`).
@@ -237,10 +373,12 @@ export function applyEffect(
   if (isPlayerEffect(effect)) {
     return { ...applyToPlayer(effect, player), enemies: [...enemies] };
   }
+  if (isCrossEffect(effect)) return applyCross(effect, player, enemies, target, status, pet, intents);
 
+  // A Scared enemy is untouchable: an area effect passes it by, and nothing aimed at it lands.
   const events: BattleEvent[] = [];
   const next = enemies.map((enemy, index) => {
-    const hit = isAreaEffect(effect) ? !isDefeated(enemy) : index === target;
+    const hit = isTouchable(enemy) && (isAreaEffect(effect) || index === target);
     return hit ? applyToEnemy(effect, enemy, index, status, events, pet, intents[index]) : enemy;
   });
   return { player, enemies: next, events };

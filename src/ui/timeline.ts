@@ -1,7 +1,20 @@
 import type { BattleEvent, BattleState, Color, Combatant, DieDefinition, EnemyState, StatusConfig, Statuses } from '../engine';
 
-/** Curse, Silence, Silence Immunity, Chill, and Bounty stacks: only enemies carry them. */
-export type Conditions = Pick<EnemyState, 'cursed' | 'silenced' | 'silenceImmune' | 'chilled' | 'bounty'>;
+/** Curse, Silence, Chill, Bounty stacks, and the Milestone 18 statuses (with their immunities): only enemies carry them. */
+export type Conditions = Pick<
+  EnemyState,
+  | 'cursed'
+  | 'silenced'
+  | 'silenceImmune'
+  | 'chilled'
+  | 'bounty'
+  | 'slowed'
+  | 'slowImmune'
+  | 'scared'
+  | 'scareImmune'
+  | 'confused'
+  | 'scapegoat'
+>;
 
 /** The parts of a combatant that change beat by beat during playback. Enemies also carry their Conditions. */
 export interface Vitals extends Partial<Conditions> {
@@ -38,7 +51,20 @@ function petVitals(state: BattleState): PetVitals {
 function vitals(c: Combatant | EnemyState): Vitals {
   const base = { hp: c.hp, block: c.block, statuses: c.statuses };
   if (!('cursed' in c)) return base;
-  return { ...base, cursed: c.cursed, silenced: c.silenced, silenceImmune: c.silenceImmune, chilled: c.chilled, bounty: c.bounty };
+  return {
+    ...base,
+    cursed: c.cursed,
+    silenced: c.silenced,
+    silenceImmune: c.silenceImmune,
+    chilled: c.chilled,
+    bounty: c.bounty,
+    slowed: c.slowed,
+    slowImmune: c.slowImmune,
+    scared: c.scared,
+    scareImmune: c.scareImmune,
+    confused: c.confused,
+    scapegoat: c.scapegoat,
+  };
 }
 
 /**
@@ -97,8 +123,10 @@ export function buildTimeline(
           }));
         } else if (applied === 'bounty') {
           update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
+        } else if (applied === 'scare') {
+          update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
-          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled' } as const;
+          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled', slow: 'slowed', confuse: 'confused', scapegoat: 'scapegoat' } as const;
           update(event.target, event.enemy, (v) => ({ ...v, [flag[applied]]: true }));
         }
         break;
@@ -113,6 +141,13 @@ export function buildTimeline(
         }));
         break;
       case 'silenceResisted':
+      case 'statusResisted':
+      case 'confused':
+      case 'redirected':
+        break;
+      case 'burnForged':
+        // Steam Forge: the target's Burn is gone (its Block arrives as its own beat).
+        update('enemy', event.enemy, (v) => ({ ...v, statuses: { ...v.statuses, burn: 0 } }));
         break;
       case 'goldGained':
         goldGained += event.amount;
@@ -124,17 +159,36 @@ export function buildTimeline(
         // The status step is over once enemies act, so every Curse has cleared.
         enemies = enemies.map((v) => (v.cursed ? { ...v, cursed: false } : v));
         // The enemy's old block expires right before it acts (or skips).
-        update('enemy', event.enemy, (v) =>
-          event.type === 'enemySkipped'
-            ? { ...v, block: 0, silenced: false, silenceImmune: !event.noImmunity }
-            : // An enemy that acts is never Silenced after (a Stain acts even when Silenced, Issue #47).
-              { ...v, block: 0, chilled: false, silenced: false, silenceImmune: false },
-        );
+        update('enemy', event.enemy, (v) => {
+          if (event.type === 'enemyIntent') {
+            // An enemy that acts is never Silenced or Slowed after (a Stain acts through them, Issue #47), and a
+            // Stain counts as one of a Scare's actions.
+            return {
+              ...v,
+              block: 0,
+              chilled: false,
+              silenced: false,
+              silenceImmune: false,
+              slowed: false,
+              slowImmune: false,
+              scared: Math.max(0, (v.scared ?? 0) - 1),
+              scareImmune: false,
+              confused: false,
+            };
+          }
+          if (event.by === 'scare') {
+            const scared = Math.max(0, (v.scared ?? 0) - 1);
+            return { ...v, block: 0, scared, scareImmune: scared === 0 };
+          }
+          if (event.by === 'slow') return { ...v, block: 0, slowed: false, slowImmune: true };
+          return { ...v, block: 0, silenced: false, silenceImmune: !event.noImmunity };
+        });
         break;
       case 'rolled':
         // A new player turn: player block expires and the dice land in the pool. Any Curse is gone by now.
         player = { ...player, block: 0 };
-        enemies = enemies.map((v) => (v.cursed ? { ...v, cursed: false } : v));
+        // Scapegoat lasted the enemy phase that just ended.
+        enemies = enemies.map((v) => (v.cursed || v.scapegoat ? { ...v, cursed: false, scapegoat: false } : v));
         pool = after.pool;
         break;
       case 'mixed':

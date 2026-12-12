@@ -1,4 +1,4 @@
-import { applyEffect, settleDefeat, silenceResistance, silenceWasted } from './attacks';
+import { aimsAtTarget, applyEffect, isTouchable, settleDefeat, skipRefusal, type NextIntents } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
@@ -8,6 +8,7 @@ import { resolveStatuses } from './statuses';
 import type {
   ActionError,
   ActionResult,
+  AttackDefinition,
   BattleAction,
   BattleConfig,
   BattleEvent,
@@ -90,6 +91,12 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
       silenceNoImmunity: false,
       chilled: false,
       bounty: 0,
+      slowed: false,
+      slowImmune: false,
+      scared: 0,
+      scareImmune: false,
+      confused: false,
+      scapegoat: false,
     })),
   };
   const started = startPlayerTurn(initial, config, rng);
@@ -112,6 +119,35 @@ export function nextIntents(state: BattleState, config: BattleConfig): (EnemyInt
 /** Index of the first enemy still standing, or -1 if none. */
 export function firstLivingEnemy(state: BattleState): number {
   return state.enemies.findIndex((e) => !isDefeated(e));
+}
+
+/** Index of the first enemy a spell can be aimed at (living and not Scared), else the first living one. */
+export function firstTargetableEnemy(state: BattleState): number {
+  const touchable = state.enemies.findIndex(isTouchable);
+  return touchable >= 0 ? touchable : firstLivingEnemy(state);
+}
+
+/**
+ * Why `attack` can't be cast at enemy `target` right now, or null if it can (colors aside): the
+ * target must be alive, and touchable when the spell aims at it alone; a spell that only makes
+ * enemies skip can't be aimed only at ones that resist (`skipRefusal`); Scapegoat needs `scapegoatMinEnemies` living enemies.
+ * `intents` (from `nextIntents`) can be passed in when checking many spells at once.
+ */
+export function castError(
+  state: BattleState,
+  config: BattleConfig,
+  attack: AttackDefinition,
+  target: number,
+  intents: NextIntents = nextIntents(state, config),
+): ActionError | null {
+  const aimed = state.enemies[target];
+  if (!aimed || isDefeated(aimed)) return 'invalid_target';
+  if (aimsAtTarget(attack) && !isTouchable(aimed)) return 'untouchable';
+  const skip = skipRefusal(attack, state.enemies, target, intents);
+  if (skip) return skip;
+  const living = state.enemies.filter((e) => !isDefeated(e)).length;
+  if (attack.effects.some((e) => e.type === 'scapegoat') && living < config.status.scapegoatMinEnemies) return 'scapegoat_alone';
+  return null;
 }
 
 /** Applies a player action. Invalid actions return the unchanged state and an error. */
@@ -156,16 +192,12 @@ function triggerAttack(
 ): ActionResult {
   const attack = config.attacks.find((a) => a.id === attackId);
   if (!attack) return { ok: false, state, error: 'unknown_attack' };
-  const target = requested ?? firstLivingEnemy(state);
-  const aimed = state.enemies[target];
-  if (!aimed || isDefeated(aimed)) return { ok: false, state, error: 'invalid_target' };
-  // Hush on an enemy that resists Silence (immune, or about to Stain) would only waste the paint.
-  // The intents are fixed for the turn, so one read serves every effect below.
+  const target = requested ?? firstTargetableEnemy(state);
+  // Hush, Slow, or Scare on an enemy that resists it (immune, or about to Stain) would only waste the paint.
+  // The intents are fixed for the turn, so one read serves the checks and every effect below.
   const intents = nextIntents(state, config);
-  if (silenceWasted(attack, state.enemies, target, intents)) {
-    const why = silenceResistance(attack, state.enemies, target, intents);
-    return { ok: false, state, error: why === 'stain' ? 'silence_stain' : 'silence_immune' };
-  }
+  const error = castError(state, config, attack, target, intents);
+  if (error) return { ok: false, state, error };
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
@@ -267,8 +299,6 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   current = { ...current, enemies: current.enemies.map((e) => (e.cursed ? { ...e, cursed: false } : e)) };
 
   // 2. Each living enemy acts in order. Its own block lasts until its next action.
-  //    A Silenced enemy skips its intent (which still counts as used) and becomes
-  //    immune to Silence (unless Hush+ silenced it); an enemy that really acts loses its Chill and immunity.
   for (let i = 0; i < current.enemies.length; i++) {
     if (isDefeated(current.enemies[i]!)) {
       current = guardBack(current, i, events);
@@ -277,49 +307,172 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0 };
-    // Stain can't be Silenced (Issue #47). Casting already refuses a Silence on a Stainer; should one
-    // be Silenced anyway (a state built by hand), it Stains regardless and the Silence clears.
-    if (enemy.silenced && intent.type !== 'stain') {
-      const immune = !enemy.silenceNoImmunity;
-      events.push(immune ? { type: 'enemySkipped', enemy: i, intent } : { type: 'enemySkipped', enemy: i, intent, noImmunity: true });
-      current = withEnemy(current, i, {
-        ...enemy,
-        silenced: false,
-        silenceImmune: immune,
-        silenceNoImmunity: false,
-        intentIndex: enemy.intentIndex + 1,
-      });
-      current = guardBack(current, i, events);
+    const skipped = skipAction(enemy, intent, i, events);
+    if (skipped) {
+      current = guardBack(withEnemy(current, i, skipped), i, events);
       continue;
     }
-    current = withEnemy(current, i, { ...enemy, silenced: false, silenceNoImmunity: false });
+    // Stain can't be Silenced, Slowed, or Scared (Issue #47, Milestone 18). Casting already refuses those
+    // on a Stainer; should one carry them anyway (a Scare+ whose second action is a Stain), the Stain
+    // happens and uses them up: a Scare counts the Stain as one of its actions.
+    current = withEnemy(current, i, { ...enemy, silenced: false, silenceNoImmunity: false, slowed: false, scared: Math.max(0, enemy.scared - 1) });
     events.push({ type: 'enemyIntent', enemy: i, intent });
-    // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
-    let acting: EnemyIntent | null = intent;
-    if (current.guarding === i && isGuardable(intent)) {
-      events.push({ type: 'petActed', pet: 'scrape', enemy: i }, { type: 'petGuarded', enemy: i });
-      current = { ...current, guarding: null };
-      const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
-      acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
+    if (enemy.confused) {
+      // Confuse (RULES.md §2) turns the action against someone else; it never reaches you as itself.
+      current = performConfused(current, i, intent, config, rng, events);
+    } else {
+      const goat = scapegoatFor(current, i, intent);
+      if (goat !== null && intent.type !== 'stain') {
+        events.push({ type: 'redirected', enemy: i, to: goat });
+        current = hitEnemy(current, i, goat, intent, config, events);
+      } else {
+        // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
+        let acting: EnemyIntent | null = intent;
+        if (current.guarding === i && isGuardable(intent)) {
+          events.push({ type: 'petActed', pet: 'scrape', enemy: i }, { type: 'petGuarded', enemy: i });
+          current = { ...current, guarding: null };
+          const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
+          acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
+        }
+        if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events, acting.faces ?? 1) };
+        else if (acting) current = performIntent(current, i, acting, config, events);
+      }
     }
-    if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events, acting.faces ?? 1) };
-    else if (acting) current = performIntent(current, i, acting, config, events);
     // A guard on an enemy that acted without being absorbed can't stay armed: it comes back.
     current = guardBack(current, i, events);
+    // A real action ends Chill, Confuse, and every skip immunity.
     const acted = current.enemies[i]!;
     current = withEnemy(current, i, {
       ...acted,
       chilled: false,
+      confused: false,
       silenceImmune: false,
+      slowImmune: false,
+      scareImmune: false,
       intentIndex: acted.intentIndex + 1,
     });
     current = checkOutcome(current, events);
     if (over()) return { ok: true, state: current, events };
   }
+  // Scapegoat lasts one enemy phase.
+  current = { ...current, enemies: current.enemies.map((e) => (e.scapegoat ? { ...e, scapegoat: false } : e)) };
 
   // 3. Next player turn.
   const started = startPlayerTurn(current, config, rng);
   return { ok: true, state: started.state, events: [...events, ...started.events] };
+}
+
+/**
+ * Enemy `index` skips its action when it is Scared, Silenced, or Slowed (checked in that order: one
+ * skip uses up one of them, and the rest wait for its next action), never on a Stain. Returns the
+ * enemy after the skip (and logs it), or null when it acts. Scare and Silence use up the intent;
+ * Slow keeps it for next turn. Each grants its immunity as it ends (not Hush+'s Silence).
+ */
+function skipAction(enemy: EnemyState, intent: EnemyIntent, index: number, events: BattleEvent[]): EnemyState | null {
+  if (intent.type === 'stain') return null;
+  if (enemy.scared > 0) {
+    const scared = enemy.scared - 1;
+    events.push({ type: 'enemySkipped', enemy: index, intent, by: 'scare', ...(scared > 0 ? { noImmunity: true as const } : {}) });
+    return { ...enemy, scared, scareImmune: scared === 0, intentIndex: enemy.intentIndex + 1 };
+  }
+  if (enemy.silenced) {
+    const immune = !enemy.silenceNoImmunity;
+    events.push(immune ? { type: 'enemySkipped', enemy: index, intent } : { type: 'enemySkipped', enemy: index, intent, noImmunity: true });
+    return { ...enemy, silenced: false, silenceImmune: immune, silenceNoImmunity: false, intentIndex: enemy.intentIndex + 1 };
+  }
+  if (enemy.slowed) {
+    events.push({ type: 'enemySkipped', enemy: index, intent, by: 'slow' });
+    return { ...enemy, slowed: false, slowImmune: true };
+  }
+  return null;
+}
+
+/**
+ * The Scapegoat (RULES.md §2) that takes enemy `index`'s Attack, Poison, or Burn instead of you: another
+ * living enemy marked this turn that spells can still touch. Null when there is none, or for other intents.
+ */
+function scapegoatFor(state: BattleState, index: number, intent: EnemyIntent): number | null {
+  if (intent.type !== 'attack' && intent.type !== 'poison' && intent.type !== 'burn') return null;
+  const goat = state.enemies.findIndex((e, j) => j !== index && e.scapegoat && isTouchable(e));
+  return goat >= 0 ? goat : null;
+}
+
+/**
+ * Enemy `from`'s Attack, Poison, or Burn landing on enemy `to` instead of you (Confuse, Scapegoat):
+ * each Attack hit (after the attacker's Chill) goes through `to`'s Block, and a kill pays its Bounty.
+ */
+function hitEnemy(
+  state: BattleState,
+  from: number,
+  to: number,
+  intent: EnemyIntent,
+  config: BattleConfig,
+  events: BattleEvent[],
+): BattleState {
+  const target = state.enemies[to]!;
+  switch (intent.type) {
+    case 'attack': {
+      const amount = attackHitDamage(intent.amount, state.enemies[from]!, config);
+      let hit = target;
+      for (let h = 0; h < Math.max(1, intent.hits ?? 1) && !isDefeated(hit); h++) {
+        const { combatant, blocked, dealt } = takeDamage(hit, amount);
+        events.push({ type: 'damaged', target: 'enemy', enemy: to, amount: dealt, blocked, source: 'attack' });
+        hit = settleDefeat(hit, { ...hit, ...combatant }, to, config.status, events, 'attack', config.pet ?? null);
+      }
+      return withEnemy(state, to, hit);
+    }
+    case 'poison':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: to, status: 'poison', stacks: intent.stacks });
+      return withEnemy(state, to, { ...target, statuses: { ...target.statuses, poison: target.statuses.poison + intent.stacks } });
+    case 'burn':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: to, status: 'burn', stacks: 1 });
+      return withEnemy(state, to, { ...target, statuses: { ...target.statuses, burn: target.statuses.burn + 1 } });
+    default:
+      return state;
+  }
+}
+
+/**
+ * A Confused enemy's action (RULES.md §2): an Attack, Poison, or Burn hits a random other enemy spells
+ * can touch (one draw from `rng` when there are several), or itself if there is none; a Block or Heal
+ * goes to you; a Stain fizzles and it takes `confusedStainDamage`.
+ */
+function performConfused(
+  state: BattleState,
+  index: number,
+  intent: EnemyIntent,
+  config: BattleConfig,
+  rng: Rng,
+  events: BattleEvent[],
+): BattleState {
+  switch (intent.type) {
+    case 'attack':
+    case 'poison':
+    case 'burn': {
+      const others = state.enemies.flatMap((e, j) => (j !== index && isTouchable(e) ? [j] : []));
+      const at = others.length === 0 ? index : others.length === 1 ? others[0]! : others[Math.min(Math.floor(rng() * others.length), others.length - 1)]!;
+      events.push({ type: 'confused', enemy: index, target: 'enemy', at });
+      return hitEnemy(state, index, at, intent, config, events);
+    }
+    case 'block':
+      events.push({ type: 'confused', enemy: index, target: 'player' });
+      events.push({ type: 'blockGained', target: 'player', amount: intent.amount });
+      return { ...state, player: gainBlock(state.player, intent.amount) };
+    case 'heal': {
+      events.push({ type: 'confused', enemy: index, target: 'player' });
+      const amount = Math.min(intent.amount, state.player.maxHp - state.player.hp);
+      if (amount <= 0) return state;
+      events.push({ type: 'healed', target: 'player', amount });
+      return { ...state, player: { ...state.player, hp: state.player.hp + amount } };
+    }
+    case 'stain': {
+      events.push({ type: 'confused', enemy: index, target: 'enemy', at: index });
+      const enemy = state.enemies[index]!;
+      const { combatant, blocked, dealt } = takeDamage(enemy, config.status.confusedStainDamage);
+      events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
+      return withEnemy(state, index, settleDefeat(enemy, { ...enemy, ...combatant }, index, config.status, events, 'attack', config.pet ?? null));
+    }
+  }
 }
 
 /**
@@ -427,7 +580,8 @@ function startPlayerTurn(
 /** Smear's every-turn Poison on one random living enemy (RULES.md §4, Pets); other pets do nothing here. */
 function smearTurn(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
   const stacks = petNumbers(config.pet, 'smear')?.poisonPerTurn ?? 0;
-  const living = state.enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
+  // A Scared enemy is untouchable: Smear's Poison can't land on it either.
+  const living = state.enemies.flatMap((e, i) => (isTouchable(e) ? [i] : []));
   if (stacks <= 0 || living.length === 0) return state;
   const index = living[Math.min(Math.floor(rng() * living.length), living.length - 1)]!;
   const enemy = state.enemies[index]!;

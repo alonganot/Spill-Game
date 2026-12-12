@@ -196,8 +196,64 @@ export const GOLD_ATTACKS = {
   },
 } as const satisfies Record<string, AttackDefinition>;
 
+/**
+ * Milestone 18 spells that act on enemies (RULES.md §2): each costs a Tertiary color, so it joins a
+ * run only once that color is open (`runConfigFor`). Starting numbers, tuned in the balance stages.
+ */
+export const TERTIARY_ATTACKS = {
+  // Yellow: time and nerve
+  slow: {
+    id: 'slow',
+    cost: { yellow: 1 },
+    effects: [{ type: 'slow' }],
+    upgrade: { effects: [{ type: 'slow' }, { type: 'damage', amount: 4 }] },
+  },
+  scare: {
+    id: 'scare',
+    cost: { yellow: 1, black: 1 },
+    effects: [{ type: 'scare', actions: 1 }],
+    upgrade: { effects: [{ type: 'scare', actions: 2 }] },
+  },
+  // Navy + Pink: no Tertiary in its cost, but it belongs with Slow and Scare.
+  confuse: {
+    id: 'confuse',
+    cost: { navy: 1, pink: 1 },
+    effects: [{ type: 'confuse' }],
+    upgrade: { effects: [{ type: 'confuse' }, { type: 'damage', amount: 5 }] },
+  },
+  // Teal: contagion
+  pandemic: {
+    id: 'pandemic',
+    cost: { teal: 1 },
+    effects: [{ type: 'spreadPoison' }],
+    upgrade: { effects: [{ type: 'poison', stacks: 2 }, { type: 'spreadPoison' }] },
+  },
+  // Amber: molten fire
+  pyroclasm: {
+    id: 'pyroclasm',
+    cost: { amber: 1 },
+    effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }],
+    upgrade: { effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'burn', area: true }] },
+  },
+  steamForge: {
+    id: 'steamForge',
+    cost: { amber: 1, blue: 1 },
+    // The damage lands first; the Burn left on the target then becomes Block.
+    effects: [{ type: 'damage', amount: 6 }, { type: 'burnToBlock', perStack: 3 }],
+    upgrade: { effects: [{ type: 'damage', amount: 9 }, { type: 'burnToBlock', perStack: 4 }] },
+  },
+  // Silver: sanctuary
+  scapegoat: {
+    id: 'scapegoat',
+    cost: { silver: 1, red: 1 },
+    effects: [{ type: 'scapegoat' }],
+    upgrade: { effects: [{ type: 'scapegoat' }, { type: 'curse' }] },
+  },
+} as const satisfies Record<string, AttackDefinition>;
+
 export const STARTING_ATTACKS: readonly AttackDefinition[] = [
   ...Object.values(ATTACKS),
   ...Object.values(PALETTE_ATTACKS),
   ...Object.values(GOLD_ATTACKS),
+  ...Object.values(TERTIARY_ATTACKS),
 ];

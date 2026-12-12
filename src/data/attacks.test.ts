@@ -5,7 +5,7 @@ const byId = (id: string) => STARTING_ATTACKS.find((a) => a.id === id)!;
 
 describe('spell upgrades', () => {
   it('every spell has a + form', () => {
-    expect(STARTING_ATTACKS).toHaveLength(27);
+    expect(STARTING_ATTACKS).toHaveLength(34);
     for (const attack of STARTING_ATTACKS) expect(attack.upgrade, attack.id).toBeDefined();
   });
 

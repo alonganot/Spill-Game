@@ -1,7 +1,8 @@
 import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canAfford,
-  firstLivingEnemy,
+  firstTargetableEnemy,
+  isTouchable,
   isAreaSpell,
   mixColors,
   mixCost,
@@ -186,9 +187,10 @@ export function BattleScreen({
   const locale = useLocale();
   const labels = useMemo(() => enemyLabels(config), [config, locale]);
 
-  // The enemy single-target spells hit. It moves on to the next living enemy when it falls.
+  // The enemy single-target spells hit. It moves on to the next enemy spells can touch when it falls or is Scared.
   const [picked, setPicked] = useState(0);
-  const target = state.enemies[picked] && state.enemies[picked]!.hp > 0 ? picked : Math.max(0, firstLivingEnemy(state));
+  const pickedEnemy = state.enemies[picked];
+  const target = pickedEnemy && isTouchable(pickedEnemy) ? picked : Math.max(0, firstTargetableEnemy(state));
   const choosing = enemyCount > 1 && state.phase === 'player';
 
   // Effects only play while the beats run; once settled, the sprites rest.

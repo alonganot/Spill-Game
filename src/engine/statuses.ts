@@ -1,5 +1,13 @@
 import { loseHp } from './combat';
-import type { BattleEvent, Combatant, StatusConfig, Target } from './types';
+import type { BattleEvent, Combatant, EnemyState, StatusConfig, Target } from './types';
+
+/**
+ * Whether an enemy is untouchable (RULES.md §2): while Scared, spells can't be aimed at it, area
+ * spells pass it by, and nothing new lands on it. Its own Poison and Burn still tick.
+ */
+export function isUntouchable(enemy: EnemyState): boolean {
+  return enemy.scared > 0;
+}
 
 /**
  * Resolves end-of-turn statuses on one combatant:

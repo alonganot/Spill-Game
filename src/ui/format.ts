@@ -14,7 +14,7 @@ import {
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
-import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
+import { formatNumber, joinList, langTag, t, tId, type MessageKey } from '../i18n';
 import { colorName, enemyName, petName, spellName } from './names';
 
 /**
@@ -68,6 +68,16 @@ export function describeEffect(effect: Effect, stacks = 1): string {
       return t('effect.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effect.bounty', 'effect.bountyAll'), { stacks: effect.stacks });
+    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
+    case 'scare':
+      return tId('effect.scare', { actions: effect.actions });
+    case 'burnToBlock':
+      return tId('effect.burnToBlock', { amount: effect.perStack });
+    case 'slow':
+    case 'confuse':
+    case 'spreadPoison':
+    case 'scapegoat':
+      return tId(`effect.${effect.type}`);
   }
 }
 
@@ -175,6 +185,12 @@ export function formatEvent(
           return t(enemy ? 'log.enemyChilled' : 'log.playerChilled', params);
         case 'bounty':
           return t(enemy ? 'log.enemyBounty' : 'log.playerBounty', params);
+        // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
+        case 'slow':
+        case 'scare':
+        case 'confuse':
+        case 'scapegoat':
+          return tId(`log.enemy.${event.status}`, params);
       }
       return null;
     }
@@ -196,6 +212,15 @@ export function formatEvent(
     }
     case 'silenceResisted':
       return t('log.silenceResisted', { name: name(event.enemy) });
+    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
+    case 'statusResisted':
+      return tId(`log.${event.status}Resisted`, { name: name(event.enemy) });
+    case 'burnForged':
+      return tId('log.burnForged', { name: name(event.enemy), stacks: event.stacks });
+    case 'confused':
+      return tId(event.target === 'player' ? 'log.confusedPlayer' : 'log.confusedEnemy', { name: name(event.enemy), target: name(event.at) });
+    case 'redirected':
+      return tId('log.redirected', { name: name(event.enemy), target: name(event.to) });
     case 'enemySkipped':
       return t('log.enemySkipped', { name: name(event.enemy), intent: describeIntent(event.intent) });
     case 'enemyIntent':
@@ -393,6 +418,16 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
       return t('effectText.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effectText.bounty', 'effectText.bountyAll'), { stacks: effect.stacks, gold: status.bountyGold });
+    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
+    case 'scare':
+      return tId('effectText.scare', { actions: effect.actions });
+    case 'burnToBlock':
+      return tId('effectText.burnToBlock', { amount: effect.perStack });
+    case 'slow':
+    case 'confuse':
+    case 'spreadPoison':
+    case 'scapegoat':
+      return tId(`effectText.${effect.type}`);
   }
 }
 
