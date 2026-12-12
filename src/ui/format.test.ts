@@ -3,7 +3,9 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, groupRecipes, intentTip } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, groupRecipes, intentTip, thornsCheck } from './format';
+import { createBattle } from '../engine';
+import { createSeededRng } from '../engine/rng';
 import { isTertiaryColor, MIX_RECIPES } from '../data/colors';
 import { TERTIARY_ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
@@ -250,6 +252,58 @@ describe('the Milestone 18 spells', () => {
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'slowed')).toBe('Ink Blob is Slowed: it puts off Attack 6 until next turn.');
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'scared')).toBe('Ink Blob is Scared: it skips Attack 6 when you end your turn.');
     expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'confused')).toMatch(/\(Confused: it turns on someone else\.\)$/);
+  });
+});
+
+describe('the Arena 2 intents (Milestone 18.3)', () => {
+  it.each([
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'hidden', stacks: 1 }, 'Ink Blob hides'],
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'thorns', stacks: 1 }, 'Ink Blob grows thorns'],
+    [{ type: 'statusApplied', target: 'player', status: 'dragged', stacks: 1 }, 'Your next roll will have one die fewer'],
+    [{ type: 'rolled', colors: ['red', 'blue'], faces: [0, 1], discarded: [], dragged: [2] }, 'Rolled Red, Blue (1 die held back by a Drag)'],
+    [{ type: 'rolled', colors: ['red'], faces: [0], discarded: ['red'], dragged: [0, 2] }, 'Rolled Red (2 dice held back by a Drag; pool full, 1 lost)'],
+    [{ type: 'thorned', enemy: 0 }, "Ink Blob's Thorns strike you back"],
+    [{ type: 'scrambled', enemy: 0, drops: [{ index: 0, from: 'red', to: 'blue' }, { index: 2, from: 'purple', to: 'green' }] }, 'Ink Blob scrambles your paint: Red → Blue, Purple → Green'],
+    [{ type: 'scrambled', enemy: 0, drops: [] }, 'Ink Blob finds no clean drop to scramble'],
+    [{ type: 'fizzled', enemy: 0 }, 'Ink Blob is confused, and its action fizzles'],
+  ] as [BattleEvent, string][])('%o -> %s', (event, expected) => {
+    expect(formatEvent(event, config)).toBe(expected);
+  });
+
+  it('logs no line of its own for Dragged ending, a Hide, or Thorns (their own lines name them)', () => {
+    expect(formatEvent({ type: 'statusEnded', target: 'player', status: 'dragged' }, config)).toBeNull();
+    expect(formatEvent({ type: 'enemyIntent', enemy: 0, intent: { type: 'hide' } }, config)).toBeNull();
+    expect(formatEvent({ type: 'enemyIntent', enemy: 0, intent: { type: 'drag' } }, config)).toBe('Ink Blob: Drag');
+  });
+
+  it('names the four intents and explains them', () => {
+    expect(describeIntent({ type: 'scramble', drops: 2 })).toBe('Scramble 2');
+    expect(describeIntent({ type: 'thorns' })).toBe('Thorns');
+    expect(intentTip({ type: 'thorns' }, 'Magma Crab', STATUS_CONFIG)).toBe(
+      'When you end your turn, Magma Crab grows Thorns: until its next action, 50% of your spell damage on it comes back to you.',
+    );
+    expect(intentTip({ type: 'scramble', drops: 1 }, 'Sand Wisp', STATUS_CONFIG)).toMatch(/turns 1 clean drop in your pool into another base paint/);
+    for (const type of ['drag', 'hide'] as const) expect(intentTip({ type }, 'X', STATUS_CONFIG)).toMatch(/^When you end your turn, X /);
+  });
+
+  it('warns a damage spell about Thorns on the target, or on any enemy it hits for an area spell', () => {
+    const two = defaultBattleConfig([ENEMIES.puddleSlime, ENEMIES.inkBlob]);
+    const { state } = createBattle(two, createSeededRng(1));
+    const enemies = state.enemies.map((e, i) => (i === 1 ? { ...e, thorns: true } : e));
+    const damage = { id: 'hit', cost: { red: 1 }, effects: [{ type: 'damage', amount: 4 }] } as const;
+    const area = { id: 'wave', cost: { red: 1 }, effects: [{ type: 'damage', amount: 4, area: true }] } as const;
+    const block = { id: 'wall', cost: { blue: 1 }, effects: [{ type: 'block', amount: 4 }] } as const;
+    expect(thornsCheck(damage, enemies, 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
+    expect(thornsCheck(damage, enemies, 0, STATUS_CONFIG)).toBeNull();
+    expect(thornsCheck(area, enemies, 0, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
+    expect(thornsCheck(block, enemies, 1, STATUS_CONFIG)).toBeNull();
+    // A Hidden Thorned enemy can't be hit, so nothing comes back.
+    expect(thornsCheck(area, enemies.map((e) => ({ ...e, hidden: true })), 0, STATUS_CONFIG)).toBeNull();
+    // A hit too small for any of it to come back (rounded down) gets no warning, unless a Curse tops it up.
+    const tap = { id: 'tap', cost: { red: 1 }, effects: [{ type: 'damage', amount: 1 }] } as const;
+    expect(thornsCheck(tap, enemies, 1, STATUS_CONFIG)).toBeNull();
+    expect(thornsCheck(tap, enemies.map((e) => ({ ...e, cursed: true })), 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
+    expect(castNote({ kind: 'thorns', percent: 50 })).toBe('🌵 Thorns deal 50% of its damage back to you');
   });
 });
 

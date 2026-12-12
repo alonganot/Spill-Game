@@ -87,7 +87,11 @@
 .fighter.fx-scapegoat,
 .fighter.fx-amped,
 .fighter.fx-spikes,
-.fighter.fx-echo {
+.fighter.fx-echo,
+.fighter.fx-hidden,
+.fighter.fx-thorns,
+.fighter.fx-dragged,
+.fighter.fx-scramble {
   position: relative;
   animation: aura 0.5s ease-out;
 }
@@ -106,6 +110,10 @@
 .fighter.fx-amped { --aura: var(--amped); }
 .fighter.fx-spikes { --aura: var(--spikes); }
 .fighter.fx-echo { --aura: var(--violet); }
+.fighter.fx-hidden { --aura: var(--scare); }
+.fighter.fx-thorns { --aura: var(--spikes); }
+.fighter.fx-dragged { --aura: var(--slow); }
+.fighter.fx-scramble { --aura: var(--pink); }
 
 .fighter.fx-cleanse::after,
 .fighter .fx-puff {
@@ -185,8 +193,9 @@
     drop-shadow(0 var(--fpx) 0 var(--shell)) drop-shadow(0 calc(var(--fpx) * -1) 0 var(--shell));
 }
 
-/* Scared (Milestone 18): the sprite fades to 55% behind a faint --scare veil. */
-.fighter-scared > .sprite {
+/* Scared and Hidden (Milestone 18): the sprite fades to 55% behind a faint --scare veil. */
+.fighter-scared > .sprite,
+.fighter-hidden > .sprite {
   opacity: 0.55;
   filter: drop-shadow(0 0 var(--glow-size, 3px) color-mix(in srgb, var(--scare) 70%, transparent));
 }
@@ -273,6 +282,8 @@
 .ov-confuse { --move: ov-circle; --move-time: 1.2s; --stagger: -0.6s; --swap-time: 0.6s; opacity: 0.9; }
 .ov-scapegoat { --move: ov-twinkle; --move-time: 1.6s; --swap-time: 0.8s; opacity: 0.85; }
 .ov-spikes { --move: none; --swap-time: 2s; opacity: 0.9; }
+/* Dragged (Milestone 18.3): the weight hangs still; only its glint swaps. */
+.ov-drag { --move: none; --swap-time: 1.8s; opacity: 0.9; }
 .ov-amped { --move: ov-twinkle; --move-time: 0.5s; --stagger: -0.17s; --swap-time: 0.3s; opacity: 0.9; }
 
 /* A sweat drop slides down a few sprite pixels and fades. */
@@ -411,6 +422,10 @@
 .float-amped { color: var(--amped); font-size: 0.95rem; }
 .float-spikes { color: var(--spikes); font-size: 0.95rem; }
 .float-echo { color: var(--violet); font-size: 0.95rem; }
+.float-hidden { color: var(--scare); font-size: 0.95rem; }
+.float-thorns { color: var(--spikes); font-size: 0.95rem; }
+.float-dragged { color: var(--slow); font-size: 0.95rem; }
+.float-scramble { color: var(--pink); font-size: 0.95rem; }
 
 @keyframes float-up {
   0% { transform: translateY(6px) scale(0.7); opacity: 0; }

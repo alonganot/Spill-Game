@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
 import { STAIN_SPRITE, type SpriteSheet } from '../data/sprites';
 import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollReturnMs } from './anim';
@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { colorName, dieName } from './names';
 import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
+import { rollSlots } from './rollSlots';
 
 // A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
 // steel edge (`e`) and a shaded bottom edge, with a row of face above and below
@@ -126,6 +127,8 @@ interface TrayDieProps {
   result: Color | undefined;
   /** The rolled color didn't fit in the pool. */
   discarded: boolean;
+  /** A Drag held this die back from the last roll (Milestone 18.3). */
+  dragged?: boolean;
   /** Hidden while this die is out on the roll stage. */
   away: boolean;
   /** Die size in CSS px. */
@@ -135,14 +138,18 @@ interface TrayDieProps {
 }
 
 /** A die resting in the battle tray, showing its last roll. Hover or tap for its faces. */
-export function TrayDie({ die, result, discarded, away, size = DIE_SIZE, splatKey = null }: TrayDieProps) {
-  const label = result ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) }) : dieName(die);
+export function TrayDie({ die, result, discarded, dragged = false, away, size = DIE_SIZE, splatKey = null }: TrayDieProps) {
+  const label = dragged
+    ? t('die.resultDragged', { name: dieName(die) })
+    : result
+      ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) })
+      : dieName(die);
   const tipId = useId();
   return (
     // Hover, or tap on touch screens (which focuses it), to see every face of the die.
     <button type="button" className="tray-die-btn" aria-label={label} aria-describedby={tipId}>
       <span
-        className={`tray-die${discarded ? ' tray-die-overflow' : ''}${away ? ' tray-die-away' : ''}`}
+        className={`tray-die${discarded ? ' tray-die-overflow' : ''}${dragged ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
         aria-hidden="true"
       >
         {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
@@ -187,6 +194,8 @@ interface RollStageProps {
   colors: readonly Color[];
   /** How many of `colors` made it into the pool; the rest overflowed. */
   kept: number;
+  /** The dice a Drag held back (Milestone 18.3): they stay in the tray, and `colors` are the others'. */
+  dragged?: readonly number[];
   /** The dice tray, whose dice the stage dice fly back to. */
   trayRef: RefObject<HTMLElement | null>;
   /** Bigger dice for desktop screens. */
@@ -198,7 +207,12 @@ interface RollStageProps {
  * one by one, hold for a moment, then fly back to their places in the tray.
  * Mount it fresh (with a new key) for every roll.
  */
-export function RollStage({ dice, colors, kept, trayRef, big = false }: RollStageProps) {
+export function RollStage({ dice, colors, kept, dragged, trayRef, big = false }: RollStageProps) {
+  // The dice that rolled, by index: `colors[i]` is die `rolled[i]`'s.
+  const rolled = useMemo(
+    () => rollSlots({ dragged }, dice.length).flatMap((slot, die) => (slot === null ? [] : [die])),
+    [dragged, dice.length],
+  );
   const [returning, setReturning] = useState(false);
   const dieRefs = useRef<(HTMLSpanElement | null)[]>([]);
   // Big dice, but six still fit across a 375px screen; desktop goes bigger still.
@@ -214,7 +228,7 @@ export function RollStage({ dice, colors, kept, trayRef, big = false }: RollStag
     if (!returning) return;
     const slots = trayRef.current?.querySelectorAll('.tray-die');
     dieRefs.current.forEach((el, i) => {
-      const slot = slots?.[i]?.getBoundingClientRect();
+      const slot = slots?.[rolled[i] ?? i]?.getBoundingClientRect();
       if (!el || !slot) return;
       const from = el.getBoundingClientRect();
       const dx = slot.left + slot.width / 2 - (from.left + from.width / 2);
@@ -222,13 +236,13 @@ export function RollStage({ dice, colors, kept, trayRef, big = false }: RollStag
       el.style.transition = `transform ${ROLL_RETURN_MS}ms cubic-bezier(0.5, 0, 0.3, 1) ${i * 30}ms`;
       el.style.transform = `translate(${dx}px, ${dy}px) scale(${slot.width / from.width})`;
     });
-  }, [returning, trayRef]);
+  }, [returning, trayRef, rolled]);
 
   return (
     <div className={`roll-stage${returning ? ' roll-stage-returning' : ''}`} aria-hidden="true">
       <div className="roll-stage-dice">
         {colors.map((color, i) => {
-          const die = dice[i];
+          const die = dice[rolled[i] ?? i];
           if (!die) return null;
           return (
             <span

@@ -18,15 +18,16 @@ export type Conditions = Pick<
   | 'thorns'
 >;
 
-/** Your own statuses (Milestone 18): they live on the battle, not on your combatant. */
+/** Your own statuses (Milestone 18): they live on the battle, not on your combatant. `dragged` counts the Drags on your next roll. */
 export interface PlayerConditions {
   amped?: boolean;
   spikes?: boolean;
+  dragged?: number;
 }
 
 /**
  * The parts of a combatant that change beat by beat during playback. Enemies also carry their
- * Conditions; you, your Amped and Spikes.
+ * Conditions; you, your Amped, Spikes, and Dragged.
  */
 export interface Vitals extends Partial<Conditions>, PlayerConditions {
   hp: number;
@@ -59,9 +60,9 @@ function petVitals(state: BattleState): PetVitals {
   return { meter: state.petMeter, uses: state.petUses, guarding: state.guarding };
 }
 
-/** You as the screen shows you: your combatant, plus Amped and Spikes from the battle. */
+/** You as the screen shows you: your combatant, plus Amped, Spikes, and Dragged from the battle. */
 function playerVitals(state: BattleState): Vitals {
-  return { ...vitals(state.player), amped: state.amped, spikes: state.spikes };
+  return { ...vitals(state.player), amped: state.amped, spikes: state.spikes, dragged: state.dragged };
 }
 
 function vitals(c: Combatant | EnemyState): Vitals {
@@ -80,6 +81,8 @@ function vitals(c: Combatant | EnemyState): Vitals {
     scareImmune: c.scareImmune,
     confused: c.confused,
     scapegoat: c.scapegoat,
+    hidden: c.hidden,
+    thorns: c.thorns,
   };
 }
 
@@ -143,7 +146,8 @@ export function buildTimeline(
         } else if (applied === 'amped' || applied === 'spikes') {
           player = { ...player, [applied]: true };
         } else if (applied === 'dragged') {
-          // Stopgap for Milestone 18.3 Stage 3: Dragged isn't shown on you yet.
+          // Each Drag holds back one more die of your next roll.
+          player = { ...player, dragged: (player.dragged ?? 0) + 1 };
         } else if (applied === 'scare') {
           update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
@@ -162,7 +166,7 @@ export function buildTimeline(
         }));
         break;
       case 'statusEnded':
-        player = { ...player, [event.status]: false };
+        player = event.status === 'dragged' ? { ...player, dragged: 0 } : { ...player, [event.status]: false };
         break;
       case 'silenceResisted':
       case 'statusResisted':
@@ -192,8 +196,10 @@ export function buildTimeline(
       case 'enemyIntent':
         // The status step is over once enemies act, so every Curse has cleared.
         enemies = enemies.map((v) => (v.cursed ? { ...v, cursed: false } : v));
-        // The enemy's old block expires right before it acts (or skips).
+        // The enemy's old block expires right before it acts (or skips), and its Hidden and Thorns
+        // end as its turn to act comes (a Hide or Thorns it acts on comes back as its own beat).
         update('enemy', event.enemy, (v) => {
+          v = v.hidden || v.thorns ? { ...v, hidden: false, thorns: false } : v;
           if (event.type === 'enemyIntent') {
             // An enemy that acts is never Silenced or Slowed after (a Stain acts through them, Issue #47), and a
             // Stain counts as one of a Scare's actions.
