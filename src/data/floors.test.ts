@@ -23,7 +23,7 @@ import {
   unlockedColorsFor,
   unlockedTertiariesFor,
 } from './floors';
-import { FLOOR_ENCOUNTERS } from './encounters';
+import { FLOOR_ENCOUNTERS, floorBoss } from './encounters';
 import { defaultRunConfig, floorEncounters, runConfigFor, runRecipes, spellAvailable } from './run';
 
 const LOCKED = ['white', 'black', 'gold'] as const;
@@ -224,7 +224,7 @@ describe('runConfigFor with Floors and unlocked colors', () => {
       expect(cfg).toMatchObject({ floor, essenceMultiplier: FLOORS[floor].essenceMultiplier });
       const { state } = createRun(cfg, createSeededRng(floor));
       expect(state.stages).toHaveLength(15);
-      expect(state.stages.at(-1)!.enemies.map((e) => e.id)).toContain('theErasure');
+      expect(state.stages.at(-1)!.enemies.map((e) => e.id)).toContain(floorBoss(floor).id);
     }
   });
 
