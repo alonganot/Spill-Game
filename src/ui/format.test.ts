@@ -3,7 +3,9 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, silenceNote } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, intentTip } from './format';
+import { TERTIARY_ATTACKS } from '../data/attacks';
+import { STATUS_CONFIG } from '../data/balance';
 
 const config = defaultBattleConfig();
 
@@ -63,6 +65,11 @@ describe('formatEvent', () => {
       ...many,
       attacks: [{ id: 'splash', cost: { purple: 1 }, effects: [{ type: 'damage', amount: 3, area: true }] }],
     })).toBe('You used Splash on every enemy');
+    // A spell that only touches you names no enemy.
+    expect(formatEvent({ type: 'triggered', attackId: 'mend', target: 1 }, {
+      ...many,
+      attacks: [{ id: 'mend', cost: { pink: 1 }, effects: [{ type: 'heal', amount: 5 }] }],
+    })).toBe('You used Mend');
   });
 });
 
@@ -170,11 +177,74 @@ describe('medalSummary', () => {
   });
 });
 
-describe('silenceNote', () => {
-  it('names why the target resists: immune, or about to Stain (Issue #47)', () => {
-    expect(silenceNote({ kind: 'blocked', reason: 'immune' })).toBe('Target is immune to Silence');
-    expect(silenceNote({ kind: 'resisted', reason: 'immune' })).toBe('Target is immune: no Silence');
-    expect(silenceNote({ kind: 'blocked', reason: 'stain' })).toBe("Stain can't be Silenced");
-    expect(silenceNote({ kind: 'resisted', reason: 'stain' })).toBe('Target will Stain: no Silence');
+describe('castNote', () => {
+  it('names why the target resists Silence: immune, or about to Stain (Issue #47)', () => {
+    expect(castNote({ kind: 'blocked', error: 'silence_immune' })).toBe('🤐 Target is immune to Silence');
+    expect(castNote({ kind: 'resisted', status: 'silence', reason: 'immune' })).toBe('Target is immune: no Silence');
+    expect(castNote({ kind: 'blocked', error: 'silence_stain' })).toBe("🤐 Stain can't be Silenced");
+    expect(castNote({ kind: 'resisted', status: 'silence', reason: 'stain' })).toBe('Target will Stain: no Silence');
+  });
+
+  it("says why a Milestone 18 spell can't be cast, and when Slow+'s Slow is wasted", () => {
+    expect(castNote({ kind: 'blocked', error: 'slow_immune' })).toBe('⏳ Target is immune to Slow');
+    expect(castNote({ kind: 'blocked', error: 'scare_stain' })).toBe("😱 Stain can't be Scared");
+    expect(castNote({ kind: 'blocked', error: 'untouchable' })).toBe("🚫 Target can't be touched until it acts");
+    expect(castNote({ kind: 'blocked', error: 'scapegoat_alone' })).toBe('🚫 Needs another enemy standing');
+    expect(castNote({ kind: 'blocked', error: 'echo_nothing' })).toBe('🔁 Cast another spell first this turn');
+    expect(castNote({ kind: 'blocked', error: 'invalid_target' })).toBe("🚫 Can't be cast at this target");
+    expect(castNote({ kind: 'resisted', status: 'slow', reason: 'stain' })).toBe('Target will Stain: no Slow');
+  });
+});
+
+describe('the Milestone 18 spells', () => {
+  it('describe every new effect, short and as a sentence, with no raw key showing', () => {
+    for (const attack of Object.values(TERTIARY_ATTACKS)) {
+      for (const effect of [...attack.effects, ...attack.upgrade.effects]) {
+        expect(describeEffect(effect)).not.toMatch(/^effect/);
+        expect(effectSentence(effect, STATUS_CONFIG)).not.toMatch(/^effectText/);
+      }
+    }
+    expect(describeEffect({ type: 'scare', actions: 2 })).toBe('scare 2');
+    expect(effectSentence({ type: 'amp' }, STATUS_CONFIG)).toBe("Amps you: your next spell's numbers are ×2");
+    expect(effectSentence(TERTIARY_ATTACKS.tidalRecycle.effects[1], STATUS_CONFIG)).toBe(
+      'Adds 2 drops to your pool, each a random one of Green, Black, Blue',
+    );
+  });
+
+  it.each([
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'scare', stacks: 2 }, 'Ink Blob is scared for 2 actions'],
+    [{ type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 }, 'You are amped'],
+    [{ type: 'statusEnded', target: 'player', status: 'spikes' }, 'Your Spikes fall away'],
+    [{ type: 'statusResisted', enemy: 0, status: 'slow' }, 'Ink Blob resists Slow'],
+    [{ type: 'burnForged', enemy: 0, stacks: 1 }, '1 Burn stack on Ink Blob becomes your Block'],
+    [{ type: 'confused', enemy: 0, target: 'enemy', at: 0 }, 'Ink Blob is confused and turns on itself'],
+    [{ type: 'confused', enemy: 0, target: 'player' }, 'Ink Blob is confused and helps you instead'],
+    [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 }, by: 'slow' }, 'Ink Blob is slowed and puts off Attack 6 until next turn'],
+    [{ type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 }, by: 'scare' }, 'Ink Blob is scared and skips Attack 6'],
+    [{ type: 'recycled', added: ['green', 'blue'], discarded: [] }, 'You recycle Green, Blue into your pool'],
+    [{ type: 'recycled', added: [], discarded: ['green'] }, 'Your pool is full, so the recycled paint is lost (1)'],
+    [{ type: 'rerolled', thrown: ['red', 'red'], colors: ['blue'], faces: [0], discarded: [] }, 'Threw away 2 drops and rerolled Blue'],
+    [{ type: 'rerolled', thrown: [], colors: ['blue'], faces: [0], discarded: ['blue'] }, 'Rerolled Blue (pool full, 1 lost)'],
+    [{ type: 'spiked', enemy: 0 }, 'Your Spikes strike Ink Blob back'],
+    [{ type: 'cleaned', die: 0, face: 1, to: 'red' }, 'A Dirty face of your dice is clean again: Red'],
+  ] as [BattleEvent, string][])('%o -> %s', (event, expected) => {
+    expect(formatEvent(event, config)).toBe(expected);
+  });
+
+  it("words Echo Cast's copy by where it goes: every enemy, the named target, or no one", () => {
+    const tertiary = { ...config, attacks: [...config.attacks, ...Object.values(TERTIARY_ATTACKS)] };
+    const two = { ...defaultBattleConfig([ENEMIES.puddleSlime, ENEMIES.inkBlob]), attacks: tertiary.attacks };
+    expect(formatEvent({ type: 'triggered', attackId: 'echoCast', target: 1 }, two)).toBe('You used Echo Cast');
+    expect(formatEvent({ type: 'echoed', attackId: 'splash', upgraded: false, target: 1 }, two)).toBe('The echo casts Splash on every enemy');
+    expect(formatEvent({ type: 'echoed', attackId: 'ember', upgraded: true, target: 1 }, two)).toBe('The echo casts Ember+ on Ink Blob');
+    expect(formatEvent({ type: 'echoed', attackId: 'ember', upgraded: false, target: 0 }, tertiary)).toBe('The echo casts Ember');
+    expect(formatEvent({ type: 'echoed', attackId: 'mend', upgraded: false, target: 1 }, two)).toBe('The echo casts Mend');
+  });
+
+  it('marks a Slowed, Scared, or Confused intent in its tooltip', () => {
+    const attack = { type: 'attack', amount: 6 } as const;
+    expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'slowed')).toBe('Ink Blob is Slowed: it puts off Attack 6 until next turn.');
+    expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'scared')).toBe('Ink Blob is Scared: it skips Attack 6 when you end your turn.');
+    expect(intentTip(attack, 'Ink Blob', STATUS_CONFIG, 'confused')).toMatch(/\(Confused: it turns on someone else\.\)$/);
   });
 });

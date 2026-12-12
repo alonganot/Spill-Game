@@ -64,10 +64,10 @@ function effectTargets(effect: Effect, enemies: readonly EnemyState[], target: n
   return enemies[target] ? [target] : [];
 }
 
-/** The enemies a spell aimed at `target` would Silence (by index). */
-function silenceTargets(attack: AttackDefinition, enemies: readonly EnemyState[], target: number): number[] {
-  const silence = attack.effects.find((e) => e.type === 'silence');
-  return silence ? effectTargets(silence, enemies, target) : [];
+/** The enemies a spell aimed at `target` would give skip status `status` (by index). */
+function skipTargets(status: SkipStatus, attack: AttackDefinition, enemies: readonly EnemyState[], target: number): number[] {
+  const effect = attack.effects.find((e) => e.type === status);
+  return effect ? effectTargets(effect, enemies, target) : [];
 }
 
 /** Why a Silence is resisted: Silence Immunity, or the enemy is about to Stain (Issue #47). */
@@ -84,9 +84,24 @@ export function silenceResistance(
   target: number,
   intents: NextIntents,
 ): SilenceResistance | null {
-  const aimed = silenceTargets(attack, enemies, target);
-  if (aimed.length === 0 || !aimed.every((i) => resistsSilence(enemies[i]!, intents[i]))) return null;
-  return aimed.some((i) => enemies[i]!.silenceImmune) ? 'immune' : 'stain';
+  return skipResistance('silence', attack, enemies, target, intents);
+}
+
+/**
+ * Like `silenceResistance`, for any skip status (Silence, Slow, Scare): why every enemy the spell
+ * would give `status` resists it (immunity, or about to Stain), or null when one doesn't (or the
+ * spell has no such effect). The spell card uses it to say Slow+'s Slow is wasted.
+ */
+export function skipResistance(
+  status: SkipStatus,
+  attack: AttackDefinition,
+  enemies: readonly EnemyState[],
+  target: number,
+  intents: NextIntents,
+): SilenceResistance | null {
+  const aimed = skipTargets(status, attack, enemies, target);
+  if (aimed.length === 0 || !aimed.every((i) => resistsSkip(status, enemies[i]!, intents[i]))) return null;
+  return aimed.some((i) => immuneTo(status, enemies[i]!)) ? 'immune' : 'stain';
 }
 
 /** Whether a spell Silences, and every enemy it would Silence resists it (`resistsSilence`). */

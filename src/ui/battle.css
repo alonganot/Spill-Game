@@ -375,6 +375,12 @@
 .badge-immune { color: var(--muted); }
 .badge-chill { color: var(--chill); }
 .badge-bounty { color: var(--bounty); }
+.badge-slow { color: var(--slow); }
+.badge-scare { color: var(--scare); }
+.badge-confuse { color: var(--confuse); }
+.badge-scapegoat { color: var(--scapegoat); }
+.badge-amped { color: var(--amped); }
+.badge-spikes { color: var(--spikes); }
 
 .intent {
   font-size: 0.85rem;
@@ -400,9 +406,20 @@
   top: -2px;
 }
 /* Silenced: the intent is shown but won't happen. */
-.intent.intent-skipped {
+.intent.intent-skipped,
+.intent.intent-scared {
   color: var(--muted);
   text-decoration: line-through;
+}
+/* Slowed (Milestone 18): not lost, only put off a turn, so it's dimmed but not struck through. */
+.intent.intent-slowed {
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--slow) 50%, transparent);
+}
+/* Confused: it happens, but turned on someone else. */
+.intent.intent-confused {
+  color: var(--confuse);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--confuse) 50%, transparent);
 }
 /* Chilled: the attack shows its reduced numbers. */
 .intent.intent-chilled {

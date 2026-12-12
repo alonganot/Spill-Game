@@ -313,8 +313,8 @@ export type BattleEvent =
   | { type: 'statusResisted'; enemy: number; status: 'slow' | 'scare' }
   /** Steam Forge turned enemy `enemy`'s `stacks` Burn stacks into your Block (a `blockGained` follows). */
   | { type: 'burnForged'; enemy: number; stacks: number }
-  /** Echo Cast casts spell `attackId` again, free, in its `+` form when `upgraded`; its results follow. */
-  | { type: 'echoed'; attackId: string; upgraded: boolean }
+  /** Echo Cast casts spell `attackId` again, free, in its `+` form when `upgraded`, aimed at enemy `target`; its results follow. */
+  | { type: 'echoed'; attackId: string; upgraded: boolean; target: number }
   /** Tidal Recycle added `added` to the pool; `discarded` didn't fit. */
   | { type: 'recycled'; added: readonly Color[]; discarded: readonly Color[] }
   /** Reroll threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */

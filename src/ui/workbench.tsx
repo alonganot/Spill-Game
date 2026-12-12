@@ -1,5 +1,6 @@
 import { createContext, useContext, type PointerEvent as ReactPointerEvent } from 'react';
-import type { AttackDefinition, Color, MixRecipe, SilenceResistance, StatusConfig } from '../engine';
+import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine';
+import type { CastCheck } from './format';
 import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
 import { PaintDrop, dropPalette } from './PaintDrop';
@@ -39,18 +40,19 @@ export interface Workbench {
   mix: () => void;
   cast: (attackId: string) => void;
   /**
-   * How the current target takes a spell's Silence: 'blocked' when the spell only
-   * Silences and the target resists (it can't be cast), 'resisted' when its other
-   * effects still work, or null; `reason` says why (immune, or about to Stain).
+   * Whether a spell can be cast at the current target (colors aside): 'blocked' with the
+   * engine's reason when it can't (a Silence- or Slow-only spell on an enemy that resists, a
+   * single-target spell on a Scared one, Scapegoat alone, Echo Cast with nothing to copy),
+   * 'resisted' when its other effects still work but its Silence or Slow is wasted, or null.
    */
-  silenceCheck: (attack: AttackDefinition) => SilenceCheck;
+  castCheck: (attack: AttackDefinition) => CastCheck;
   /** Puts the chips a craftable spell's next mix needs into the bowl. */
   prepareMix: (plan: MixRecipe[]) => void;
   /** Highlights the chips a craftable spell would mix (or clears with null). */
   hint: (attackId: string | null) => void;
 }
 
-export type SilenceCheck = { kind: 'blocked' | 'resisted'; reason: SilenceResistance } | null;
+export type { CastCheck } from './format';
 
 const WorkbenchContext = createContext<Workbench | null>(null);
 

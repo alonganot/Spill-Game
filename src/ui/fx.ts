@@ -71,7 +71,14 @@ export type FloatKind =
   | 'resist'
   | 'gold'
   | 'bounty'
-  | 'pet';
+  | 'pet'
+  | 'slow'
+  | 'scare'
+  | 'confuse'
+  | 'scapegoat'
+  | 'amped'
+  | 'spikes'
+  | 'echo';
 
 /** A number that rises from a combatant on one playback beat. */
 export interface FloatText {
@@ -105,8 +112,23 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `❄ ${t('float.chilled')}`, kind: 'chill' }];
       case 'bounty':
         return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
+      case 'slow':
+        return [{ text: `⏳ ${t('float.slowed')}`, kind: 'slow' }];
+      case 'scare':
+        return [{ text: `😱 ${t('float.scared')}`, kind: 'scare' }];
+      case 'confuse':
+        return [{ text: `💫 ${t('float.confused')}`, kind: 'confuse' }];
+      case 'scapegoat':
+        return [{ text: `🐐 ${t('float.scapegoat')}`, kind: 'scapegoat' }];
+      case 'amped':
+        return [{ text: `⚡ ${t('float.amped')}`, kind: 'amped' }];
+      case 'spikes':
+        return [{ text: `⚔ ${t('float.spikes')}`, kind: 'spikes' }];
     }
   }
+  // Echo Cast's copy rises off you; a Sanctuary face comes clean off you too.
+  if (event.type === 'echoed' && who === 'player') return [{ text: `🔁 ${t('float.echo')}`, kind: 'echo' }];
+  if (event.type === 'cleaned' && who === 'player') return [{ text: `✨ ${t('float.cleaned')}`, kind: 'cleanse' }];
   // Gold from a spell rises off the player; a Bounty's payout (or Gilt's find) rises off the defeated enemy.
   if (event.type === 'goldGained') {
     return goldFrom(event) === who ? [{ text: t('gold.plus', { amount: event.amount }), kind: 'gold' }] : [];
@@ -134,8 +156,16 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
   // Immune, or about to Stain (Issue #47): the event doesn't say which, so the float doesn't either.
-  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: t('float.resists'), kind: 'resist' }];
-  if (event.type === 'enemySkipped' && event.enemy === who) return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
+  if ((event.type === 'silenceResisted' || event.type === 'statusResisted') && event.enemy === who) {
+    return [{ text: t('float.resists'), kind: 'resist' }];
+  }
+  if (event.type === 'enemySkipped' && event.enemy === who) {
+    if (event.by === 'slow') return [{ text: `⏳ ${t('float.delays')}`, kind: 'slow' }];
+    if (event.by === 'scare') return [{ text: `😱 ${t('float.skips')}`, kind: 'scare' }];
+    return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
+  }
+  // A Confused enemy turns on someone else: it says so as it acts.
+  if (event.type === 'confused' && event.enemy === who) return [{ text: `💫 ${t('float.confused')}`, kind: 'confuse' }];
   return [];
 }
 
@@ -154,33 +184,23 @@ export type StageFx =
   | 'chill'
   | 'bounty'
   | 'gold'
-  | 'petAct';
+  | 'petAct'
+  | 'slow'
+  | 'scare'
+  | 'confuse'
+  | 'scapegoat'
+  | 'amped'
+  | 'spikes'
+  | 'echo';
 
 /** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
 function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
   return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
 }
 
-/**
- * The sprite reaction to a status landing. The Milestone 18 statuses borrow Silence's and Curse's
- * until their own come in 18.2 Stage 4.
- */
+/** The sprite reaction to a status landing: each status glows in its own color and flares its overlay. */
 function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['status']): StageFx {
-  switch (status) {
-    case 'slow':
-    case 'scare':
-    case 'confuse':
-      return 'silence';
-    case 'scapegoat':
-      return 'curse';
-    // Your own Milestone 18 statuses: Amped glows like a Heal, Spikes like a guard.
-    case 'amped':
-      return 'heal';
-    case 'spikes':
-      return 'guard';
-    default:
-      return status;
-  }
+  return status;
 }
 
 export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null {
@@ -206,7 +226,16 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
       // The pet hops as it acts, eats, arms, or is ready again.
       return who === 'pet' ? 'petAct' : null;
     case 'enemySkipped':
-      return event.enemy === who ? 'silence' : null;
+      if (event.enemy !== who) return null;
+      return event.by ?? 'silence';
+    case 'confused':
+      return event.enemy === who ? 'confuse' : null;
+    case 'echoed':
+      return who === 'player' ? 'echo' : null;
+    case 'spiked':
+      return who === 'player' ? 'spikes' : null;
+    case 'cleaned':
+      return who === 'player' ? 'cleanse' : null;
     case 'enemyIntent':
       // Attackers lunge; poisoners and burners lunge too, since they reach the player. Block and Heal stay put.
       return event.enemy === who && event.intent.type !== 'block' && event.intent.type !== 'heal' ? 'lunge' : null;

@@ -27,6 +27,13 @@ const ERRORS_WITH_TEXT: readonly RunError[] = [
   'invalid_target',
   'silence_immune',
   'silence_stain',
+  'slow_immune',
+  'slow_stain',
+  'scare_immune',
+  'scare_stain',
+  'untouchable',
+  'scapegoat_alone',
+  'echo_nothing',
   'pet_unavailable',
   'not_guardable',
 ];

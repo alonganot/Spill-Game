@@ -78,6 +78,13 @@
   --silver: #c9d3e3;
   --silver-shine: #ffffff;
   --silver-shade: #7d889c;
+  /* The Milestone 18 statuses (DESIGN.md §2.2): badge, float, and glow. */
+  --slow: var(--yellow);
+  --scare: #b9a7d9;
+  --confuse: var(--violet);
+  --amped: var(--yellow);
+  --spikes: var(--silver);
+  --scapegoat: var(--red);
   /* Dirty paint (Issue #36): murky tar olive, with a light mud rim so it reads on the dark UI, and tar specks. */
   --dirty: #5e573a;
   --dirty-rim: #a89c6a;

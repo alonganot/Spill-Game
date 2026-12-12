@@ -22,6 +22,12 @@ describe('overlaysFor', () => {
     [{ silenced: true }, 'silence'],
     [{ silenceImmune: true }, 'immune'],
     [{ bounty: 2 }, 'bounty'],
+    [{ slowed: true }, 'slow'],
+    [{ scared: 1 }, 'scare'],
+    [{ confused: true }, 'confuse'],
+    [{ scapegoat: true }, 'scapegoat'],
+    [{ amped: true }, 'amped'],
+    [{ spikes: true }, 'spikes'],
   ] as const)('%o shows %s', (changes, kind) => {
     expect(overlaysFor(v(changes))).toEqual([kind]);
   });
@@ -30,7 +36,7 @@ describe('overlaysFor', () => {
     const all = v({ block: 4, poison: 2, burn: 2, cursed: true, chilled: true, silenced: false, silenceImmune: true, bounty: 1 });
     expect(overlaysFor(all)).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'immune', 'bounty']);
     expect(overlaysFor({ ...all, silenced: true })).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'silence', 'bounty']);
-    expect(OVERLAY_ORDER).toHaveLength(8);
+    expect(OVERLAY_ORDER).toHaveLength(14);
   });
 
   it('hides Silence Immunity while Silenced', () => {

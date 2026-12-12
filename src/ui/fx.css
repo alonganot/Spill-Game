@@ -80,7 +80,14 @@
 .fighter.fx-silence,
 .fighter.fx-chill,
 .fighter.fx-bounty,
-.fighter.fx-gold {
+.fighter.fx-gold,
+.fighter.fx-slow,
+.fighter.fx-scare,
+.fighter.fx-confuse,
+.fighter.fx-scapegoat,
+.fighter.fx-amped,
+.fighter.fx-spikes,
+.fighter.fx-echo {
   position: relative;
   animation: aura 0.5s ease-out;
 }
@@ -92,6 +99,13 @@
 .fighter.fx-chill { --aura: var(--chill); }
 .fighter.fx-bounty { --aura: var(--bounty); }
 .fighter.fx-gold { --aura: var(--paint-gold); }
+.fighter.fx-slow { --aura: var(--slow); }
+.fighter.fx-scare { --aura: var(--scare); }
+.fighter.fx-confuse { --aura: var(--confuse); }
+.fighter.fx-scapegoat { --aura: var(--scapegoat); }
+.fighter.fx-amped { --aura: var(--amped); }
+.fighter.fx-spikes { --aura: var(--spikes); }
+.fighter.fx-echo { --aura: var(--violet); }
 
 .fighter.fx-cleanse::after,
 .fighter .fx-puff {
@@ -171,6 +185,12 @@
     drop-shadow(0 var(--fpx) 0 var(--shell)) drop-shadow(0 calc(var(--fpx) * -1) 0 var(--shell));
 }
 
+/* Scared (Milestone 18): the sprite fades to 55% behind a faint --scare veil. */
+.fighter-scared > .sprite {
+  opacity: 0.55;
+  filter: drop-shadow(0 0 var(--glow-size, 3px) color-mix(in srgb, var(--scare) 70%, transparent));
+}
+
 /* Chilled: a frost-blue rim on the sprite itself. A beat's own effect replaces it for that beat. */
 .fighter-chilled {
   filter: saturate(0.8) brightness(1.06) drop-shadow(0 0 var(--glow-size, 3px) rgb(166 236 255 / 0.55));
@@ -247,6 +267,28 @@
 .ov-silence { --move: ov-hover; --move-time: 1.6s; --swap-time: 1.2s; opacity: 0.9; }
 .ov-immune { --move: ov-twinkle; --move-time: 1.4s; --swap-time: 0.7s; opacity: 0.6; }
 .ov-bounty { --move: ov-hover; --move-time: 1.8s; --swap-time: 1.8s; opacity: 0.9; }
+/* Milestone 18. Slow's sand is stopped: only its glint swaps, slowly. */
+.ov-slow { --move: none; --swap-time: 2.4s; opacity: 0.9; }
+.ov-scare { --move: ov-drip; --move-time: 1.4s; --swap-time: 0.7s; }
+.ov-confuse { --move: ov-circle; --move-time: 1.2s; --stagger: -0.6s; --swap-time: 0.6s; opacity: 0.9; }
+.ov-scapegoat { --move: ov-twinkle; --move-time: 1.6s; --swap-time: 0.8s; opacity: 0.85; }
+.ov-spikes { --move: none; --swap-time: 2s; opacity: 0.9; }
+.ov-amped { --move: ov-twinkle; --move-time: 0.5s; --stagger: -0.17s; --swap-time: 0.3s; opacity: 0.9; }
+
+/* A sweat drop slides down a few sprite pixels and fades. */
+@keyframes ov-drip {
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% + var(--fpx) * 4)); opacity: 0; }
+}
+
+/* Confused stars swing around the head: across and back, a little up and down. */
+@keyframes ov-circle {
+  0%, 100% { transform: translate(-50%, -50%); }
+  25% { transform: translate(calc(-50% + var(--fpx) * 3), calc(-50% + var(--fpx))); }
+  50% { transform: translate(-50%, calc(-50% + var(--fpx) * 2)); }
+  75% { transform: translate(calc(-50% - var(--fpx) * 3), calc(-50% + var(--fpx))); }
+}
 
 /* Drifts up a few sprite pixels and fades, then starts again. */
 @keyframes ov-rise {
@@ -362,6 +404,13 @@
 .float-gold { color: var(--paint-gold-shine); text-shadow: 0 0 6px var(--paint-gold); }
 .float-bounty { color: var(--bounty); font-size: 0.95rem; }
 .float-pet { color: var(--accent); font-size: 0.95rem; }
+.float-slow { color: var(--slow); font-size: 0.95rem; }
+.float-scare { color: var(--scare); font-size: 0.95rem; }
+.float-confuse { color: var(--confuse); font-size: 0.95rem; }
+.float-scapegoat { color: var(--scapegoat); font-size: 0.95rem; }
+.float-amped { color: var(--amped); font-size: 0.95rem; }
+.float-spikes { color: var(--spikes); font-size: 0.95rem; }
+.float-echo { color: var(--violet); font-size: 0.95rem; }
 
 @keyframes float-up {
   0% { transform: translateY(6px) scale(0.7); opacity: 0; }

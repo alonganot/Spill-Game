@@ -1,4 +1,5 @@
 import type { EssenceReward, RunState } from '../engine';
+import { MIX_RECIPES } from '../data/colors';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
@@ -87,8 +88,12 @@ export function RunEndScreen({
   );
 }
 
-/** The first clear of a Floor: the next Floor opens, and Floors 2-4 unlock a paint (RULES.md §4, Floors). */
+/**
+ * The first clear of a Floor: the next Floor opens, Floors 2-4 unlock a paint, and Floors 5-9 a
+ * Tertiary color to mix, shown with its recipe (RULES.md §4, Floors).
+ */
 function FloorClearBanner({ clear }: { clear: FloorClear }) {
+  const recipe = clear.tertiary && MIX_RECIPES.find((r) => r.output === clear.tertiary);
   return (
     <div className="floor-clear-banner" role="status">
       <p className="floor-clear-title">{clear.openedFloor ? t('runEnd.newFloor') : t('runEnd.towerDone')}</p>
@@ -98,6 +103,12 @@ function FloorClearBanner({ clear }: { clear: FloorClear }) {
           <li>
             <PaintDrop color={clear.color} size={20} />
             {t('runEnd.paintUnlocked', { color: colorName(clear.color) })}
+          </li>
+        )}
+        {clear.tertiary && recipe && (
+          <li>
+            <PaintDrop color={clear.tertiary} size={20} />
+            {t('runEnd.mixUnlocked', { color: colorName(clear.tertiary), a: colorName(recipe.inputs[0]), b: colorName(recipe.inputs[1]) })}
           </li>
         )}
       </ul>

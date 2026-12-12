@@ -199,9 +199,14 @@ export function petUpgradesIn(events: readonly BattleEvent[]): string[] {
   return events.flatMap((e) => (e.type === 'petUpgraded' ? [e.attackId] : []));
 }
 
-/** The roll among `events`, if any. */
+/**
+ * The dice roll among `events`, if any: a turn's roll, or a Reroll (Milestone 18) as the roll it
+ * shows (it rolls every die, the same way). An action has at most one of them.
+ */
 export function findRoll(events: readonly BattleEvent[]): RolledEvent | null {
-  return events.find((e): e is RolledEvent => e.type === 'rolled') ?? null;
+  const roll = events.find((e) => e.type === 'rolled' || e.type === 'rerolled');
+  if (!roll || (roll.type !== 'rolled' && roll.type !== 'rerolled')) return null;
+  return roll.type === 'rolled' ? roll : { type: 'rolled', colors: roll.colors, faces: roll.faces, discarded: roll.discarded };
 }
 
 /**

@@ -16,8 +16,17 @@ export type Conditions = Pick<
   | 'scapegoat'
 >;
 
-/** The parts of a combatant that change beat by beat during playback. Enemies also carry their Conditions. */
-export interface Vitals extends Partial<Conditions> {
+/** Your own statuses (Milestone 18): they live on the battle, not on your combatant. */
+export interface PlayerConditions {
+  amped?: boolean;
+  spikes?: boolean;
+}
+
+/**
+ * The parts of a combatant that change beat by beat during playback. Enemies also carry their
+ * Conditions; you, your Amped and Spikes.
+ */
+export interface Vitals extends Partial<Conditions>, PlayerConditions {
   hp: number;
   block: number;
   statuses: Statuses;
@@ -46,6 +55,11 @@ export interface PetVitals {
 
 function petVitals(state: BattleState): PetVitals {
   return { meter: state.petMeter, uses: state.petUses, guarding: state.guarding };
+}
+
+/** You as the screen shows you: your combatant, plus Amped and Spikes from the battle. */
+function playerVitals(state: BattleState): Vitals {
+  return { ...vitals(state.player), amped: state.amped, spikes: state.spikes };
 }
 
 function vitals(c: Combatant | EnemyState): Vitals {
@@ -78,12 +92,13 @@ export function buildTimeline(
   after: BattleState,
   status: StatusConfig,
 ): Step[] {
-  let player = vitals(before.player);
+  let player = playerVitals(before);
   let enemies = before.enemies.map(vitals);
   let pool: readonly Color[] = before.pool;
   let goldGained = 0;
   let pet = petVitals(before);
   const steps: Step[] = [];
+  const reroll = events.find((e) => e.type === 'rerolled');
   /** Applies `change` to the player, or to the enemy the event names. */
   const update = (target: 'player' | 'enemy', index: number | undefined, change: (v: Vitals) => Vitals) => {
     if (target === 'player') player = change(player);
@@ -124,7 +139,7 @@ export function buildTimeline(
         } else if (applied === 'bounty') {
           update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
         } else if (applied === 'amped' || applied === 'spikes') {
-          // Your own statuses aren't shown beat by beat yet (18.2 Stage 4).
+          player = { ...player, [applied]: true };
         } else if (applied === 'scare') {
           update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
@@ -142,18 +157,23 @@ export function buildTimeline(
           statuses: { ...v.statuses, poison: v.statuses.poison - event.poison, burn: v.statuses.burn - event.burn },
         }));
         break;
+      case 'statusEnded':
+        player = { ...player, [event.status]: false };
+        break;
       case 'silenceResisted':
       case 'statusResisted':
       case 'confused':
       case 'redirected':
-      case 'statusEnded':
       case 'echoed':
       case 'spiked':
       case 'cleaned':
         break;
       case 'recycled':
-      case 'rerolled':
         // The pool already changed with the spell's cast (`triggered`).
+        break;
+      case 'rerolled':
+        // Reroll's dice land in the pool on its own beat, like a roll (the cast beat left only the Dirty drops).
+        pool = after.pool;
         break;
       case 'burnForged':
         // Steam Forge: the target's Burn is gone (its Block arrives as its own beat).
@@ -203,8 +223,9 @@ export function buildTimeline(
         break;
       case 'mixed':
       case 'triggered':
-        // Mixing and attacking change the pool once, at the start of the action.
-        pool = after.pool;
+        // Mixing and attacking change the pool once, at the start of the action; a Reroll's new
+        // drops wait for its own beat, so the cast beat shows only what it kept.
+        pool = reroll ? after.pool.slice(0, after.pool.length - (reroll.colors.length - reroll.discarded.length)) : after.pool;
         break;
       case 'petArmed':
         // Arming Scrape eats its drops, and it guards against that enemy.
@@ -229,7 +250,7 @@ export function buildTimeline(
 
   const final: Step = {
     event: steps.at(-1)?.event ?? null,
-    player: vitals(after.player),
+    player: playerVitals(after),
     enemies: after.enemies.map(vitals),
     pool: after.pool,
     goldGained,

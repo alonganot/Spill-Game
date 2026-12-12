@@ -16,6 +16,7 @@ import { botAction } from '../engine/testBot';
 import { BASE_PALETTE } from '../data/floors';
 import {
   clearRun,
+  findRoll,
   loadRun,
   OLD_SAVE_KEYS,
   parseSave,
@@ -222,6 +223,20 @@ describe('replayRun', () => {
   it('returns null when a saved action no longer applies', () => {
     const save: RunSave = { version: 13, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
     expect(replayRun(save, config)).toBeNull();
+  });
+});
+
+describe('findRoll', () => {
+  it("finds a turn's roll, or a Reroll as the roll it shows (Milestone 18)", () => {
+    const rolled = { type: 'rolled', colors: ['red'], faces: [0], discarded: [] } as const;
+    expect(findRoll([{ type: 'mixed', inputs: ['red', 'blue'], output: 'purple' }, rolled])).toBe(rolled);
+    expect(findRoll([{ type: 'rerolled', thrown: ['blue'], colors: ['green', 'red'], faces: [2, 0], discarded: ['red'] }])).toEqual({
+      type: 'rolled',
+      colors: ['green', 'red'],
+      faces: [2, 0],
+      discarded: ['red'],
+    });
+    expect(findRoll([{ type: 'victory' }])).toBeNull();
   });
 });
 

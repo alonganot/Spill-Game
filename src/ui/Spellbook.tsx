@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { t } from '../i18n';
-import { recipeText, silenceNote, spellTip } from './format';
+import { castNote, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
@@ -42,7 +42,7 @@ export function SpellCard({ spell }: SpellCardProps) {
   const locked = status === 'locked';
   const hint = () => status === 'craftable' && wb.hint(attack.id);
   // Only on castable cards: a locked spell in the Spellbook needs no warning yet.
-  const silence = locked ? null : wb.silenceCheck(attack);
+  const check = locked ? null : wb.castCheck(attack);
 
   return (
     <div
@@ -79,9 +79,9 @@ export function SpellCard({ spell }: SpellCardProps) {
         )}
       </div>
       <EffectLine effects={attack.effects} base={attack.baseEffects} />
-      {silence && (
-        <p className={`attack-note attack-note-${silence.kind}`} role="note">
-          {silence.kind === 'blocked' ? `🤐 ${silenceNote(silence)}` : silenceNote(silence)}
+      {check && (
+        <p className={`attack-note attack-note-${check.kind}`} role="note">
+          {castNote(check)}
         </p>
       )}
       <div className="attack-foot">
@@ -120,7 +120,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             type="button"
             className="btn attack-cast"
             data-tutorial={`cast:${attack.id}`}
-            disabled={wb.locked || !ready || silence?.kind === 'blocked'}
+            disabled={wb.locked || !ready || check?.kind === 'blocked'}
             onClick={(e) => {
               e.stopPropagation();
               wb.cast(attack.id);

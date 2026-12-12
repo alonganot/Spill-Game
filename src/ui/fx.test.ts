@@ -114,6 +114,40 @@ describe('White, Pink, and Black effects', () => {
   });
 });
 
+describe('the Milestone 18 statuses', () => {
+  it('each floats and glows in its own color on whoever it lands on', () => {
+    for (const [status, text, target] of [
+      ['slow', '⏳ Slowed', 'enemy'],
+      ['scare', '😱 Scared', 'enemy'],
+      ['confuse', '💫 Confused', 'enemy'],
+      ['scapegoat', '🐐 Scapegoat', 'enemy'],
+      ['amped', '⚡ Amped!', 'player'],
+      ['spikes', '⚔ Spikes', 'player'],
+    ] as const) {
+      const event: BattleEvent =
+        target === 'enemy' ? { type: 'statusApplied', target, enemy: 0, status, stacks: 1 } : { type: 'statusApplied', target, status, stacks: 1 };
+      const who = target === 'enemy' ? 0 : 'player';
+      expect(floatsFor(event, who)).toEqual([{ text, kind: status }]);
+      expect(stageFxFor(event, who)).toBe(status);
+    }
+  });
+
+  it('a Slowed or Scared enemy skips with its own float, and a resisted Slow says so', () => {
+    const slowed: BattleEvent = { type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 }, by: 'slow' };
+    expect(floatsFor(slowed, 0)).toEqual([{ text: '⏳ Delays', kind: 'slow' }]);
+    expect(stageFxFor(slowed, 0)).toBe('slow');
+    const scared: BattleEvent = { type: 'enemySkipped', enemy: 0, intent: { type: 'attack', amount: 6 }, by: 'scare' };
+    expect(floatsFor(scared, 0)).toEqual([{ text: '😱 Skips', kind: 'scare' }]);
+    expect(floatsFor({ type: 'statusResisted', enemy: 1, status: 'slow' }, 1)).toEqual([{ text: 'Resists', kind: 'resist' }]);
+  });
+
+  it("Echo Cast's copy and Sanctuary's cleaning rise off you", () => {
+    expect(floatsFor({ type: 'echoed', attackId: 'ember', upgraded: false, target: 0 }, 'player')).toEqual([{ text: '🔁 Echo!', kind: 'echo' }]);
+    expect(floatsFor({ type: 'cleaned', die: 0, face: 0, to: 'red' }, 'player')).toEqual([{ text: '✨ Clean', kind: 'cleanse' }]);
+    expect(stageFxFor({ type: 'spiked', enemy: 0 }, 'player')).toBe('spikes');
+  });
+});
+
 describe('enemy heals', () => {
   const healed: BattleEvent = { type: 'healed', target: 'enemy', enemy: 1, amount: 6 };
 
