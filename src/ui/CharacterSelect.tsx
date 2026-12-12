@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
-import { floorBaseUnlocks, FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
+import { arenaFor, floorBaseUnlocks, FLOOR_ORDER, FLOORS, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { DieFaces } from './DieFaces';
@@ -342,9 +342,10 @@ function MorePets({ count, onOpenVault }: { count: number; onOpenVault: () => vo
 }
 
 /**
- * The tower's five Floors as a row of buttons (locked ones disabled), then the
- * picked Floor's details: its scaling, Essence multiplier, boss, and what its
- * first clear unlocks (RULES.md §4, Floors).
+ * The tower's ten Floors as buttons (locked ones disabled; Arena 2's in its warm
+ * colors, a row of their own on phones), then the picked Floor's details: its
+ * scaling, Essence multiplier, boss, and what its first clear unlocks (RULES.md §4,
+ * Floors). Picking a Floor 6–10 puts the screen on Arena 2's sky (DESIGN.md §5).
  */
 function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (floor: FloorId) => void }) {
   const floor = FLOORS[meta.selectedFloor];
@@ -352,7 +353,7 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
   // Only a base paint shows for now; the Tertiary colors get theirs with mixing (Milestone 18.2).
   const paint = floorBaseUnlocks(floor.id)[0];
   return (
-    <section className="floor-picker" aria-labelledby="floor-picker-title">
+    <section className={`floor-picker${arenaFor(floor.id) === 2 ? ' arena-2' : ''}`} aria-labelledby="floor-picker-title">
       <h3 id="floor-picker-title" className="subhead tier-title">
         {t('floorPick.title')}
       </h3>
@@ -365,7 +366,7 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
             <button
               key={id}
               type="button"
-              className={`floor-btn${meta.selectedFloor === id ? ' selected' : ''}${done ? ' cleared' : ''}`}
+              className={`floor-btn${arenaFor(id) === 2 ? ' floor-btn-arena-2' : ''}${meta.selectedFloor === id ? ' selected' : ''}${done ? ' cleared' : ''}`}
               aria-pressed={meta.selectedFloor === id}
               aria-label={label}
               disabled={!open}

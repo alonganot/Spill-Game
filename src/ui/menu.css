@@ -1006,7 +1006,8 @@
   font-size: 0.85rem;
 }
 
-/* Floor picker (Milestone 10.7): Floors 1-5 as a row of buttons, then the picked Floor's details. */
+/* Floor picker (Milestone 10.7; 10 Floors since Milestone 18): one row per Arena on phones, all ten
+   in one row on desktop, then the picked Floor's details. */
 .floor-picker {
   display: flex;
   flex-direction: column;
@@ -1017,6 +1018,12 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
+}
+
+@media (min-width: 900px) {
+  .floor-buttons {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
 }
 
 .floor-btn {
@@ -1256,6 +1263,47 @@
 
 .floor-medal.cleared .floor-medal-sprite {
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--medal-color) 40%, transparent));
+}
+
+/* Flame-forged (Milestone 18): the medal in a flame aura whose two frames flicker in turn. */
+.forged-medal {
+  display: grid;
+  line-height: 0;
+}
+
+.forged-medal > .sprite {
+  grid-area: 1 / 1;
+}
+
+/* Each frame shows for half the cycle; frame a runs half a cycle behind b, so exactly one shows. */
+.forged-medal .forged-frame-a,
+.forged-medal .forged-frame-b {
+  animation: flame-flicker 0.5s steps(1, end) infinite;
+}
+
+.forged-medal .forged-frame-a {
+  animation-delay: -0.25s;
+}
+
+/* The fire is the glow: no tier halo on top of it. */
+.floor-medal.forged .floor-medal-sprite {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--orange) 45%, transparent));
+}
+
+@keyframes flame-flicker {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forged-medal .forged-frame-a,
+  .forged-medal .forged-frame-b {
+    animation: none;
+  }
+
+  .forged-medal .forged-frame-b {
+    opacity: 0;
+  }
 }
 
 .floor-medal.tier-1 { --medal-color: var(--medal-bronze); }

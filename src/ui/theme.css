@@ -367,6 +367,34 @@ h3,
   .sparkle-3 { left: 64%; top: 30%; --star: #d0b8ff; animation-delay: -3s; }
   .sparkle-4 { left: 86%; top: 18%; --star: #ffffff; animation-delay: -4s; }
 
+  /* Arena 2 (Floors 6-10, the Molten Crucible): the warm sky and the basalt floor. */
+  .arena-2 .arena-backdrop {
+    background-color: var(--arena2-sky-1);
+    background-image: url('../assets/ui/nebula-crucible.png');
+  }
+
+  .arena-2 .arena-floor {
+    background-image: url('../assets/ui/floor-basalt.png');
+  }
+
+  /* Embers rise slowly from the floor instead of the stars' twinkle. */
+  .ember {
+    position: absolute;
+    bottom: 30%;
+    width: 4px;
+    height: 4px;
+    background: var(--arena2-ember);
+    box-shadow: 0 0 4px var(--arena2-ember), 0 0 8px color-mix(in srgb, var(--arena2-ember) 50%, transparent);
+    opacity: 0;
+    animation: ember-rise 7s linear infinite;
+  }
+
+  .ember-1 { left: 12%; }
+  .ember-2 { left: 31%; animation-delay: -2.4s; animation-duration: 8s; }
+  .ember-3 { left: 52%; animation-delay: -4.6s; --arena2-ember: var(--basalt-gold); }
+  .ember-4 { left: 70%; animation-delay: -1.2s; animation-duration: 9s; }
+  .ember-5 { left: 88%; animation-delay: -5.8s; animation-duration: 7.5s; --arena2-ember: var(--basalt-gold); }
+
   /* Fighters stand on the floor: a dark contact shadow under their feet. */
   .arena .sprite-stage,
   .arena .hero-stage {
@@ -437,6 +465,14 @@ h3,
   .arena .card h2 {
     text-shadow: 1px 1px 0 #000;
   }
+}
+
+@keyframes ember-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  50% { transform: translate(6px, -28vh); }
+  85% { opacity: 0.8; }
+  100% { opacity: 0; transform: translate(-4px, -56vh); }
 }
 
 @keyframes twinkle {
@@ -824,6 +860,7 @@ button.attack-mix-tag:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .sparkle,
+  .ember,
   .bowl-result.bowl-result-ready {
     animation: none;
   }
@@ -881,6 +918,15 @@ body::before {
   pointer-events: none;
 }
 
+/* Arena 2 (Floors 6-10): a fight there, or a Floor 6-10 pick on New run, puts the page on the
+   crucible sky under a warmer wash. A run kept hidden under another screen doesn't count. */
+body:has(.arena-2:not([hidden] *))::before {
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(10 3 4 / 0.6) 100%),
+    linear-gradient(rgb(18 6 8 / 0.72), rgb(18 6 8 / 0.86)),
+    var(--arena2-sky-1) url('../assets/ui/nebula-crucible.png') 50% 40% / cover no-repeat;
+}
+
 /* ---------- Panels and cards: dark crystal in a silver-steel border ---------- */
 
 .shop-item,
@@ -922,6 +968,19 @@ body::before {
   border: 2px solid var(--border);
   background: color-mix(in srgb, var(--surface-2) 94%, transparent);
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), inset 0 2px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Arena 2's Floors (6-10): warm basalt with a gold-veined frame. Picked, they glow cyan like the rest. */
+.floor-btn.floor-btn-arena-2:not(.selected) {
+  border-color: color-mix(in srgb, var(--basalt-gold) 65%, var(--border));
+}
+
+.floor-btn.floor-btn-arena-2 {
+  background: color-mix(in srgb, var(--basalt) 70%, var(--arena2-sky-2));
+}
+
+.floor-btn.floor-btn-arena-2:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--basalt) 45%, var(--arena2-sky-2));
 }
 
 /* The hero carousel's and the Vault's arrows: just a pixel crystal arrow, no box. The button keeps
@@ -971,6 +1030,17 @@ body::before {
 
 .run-end.ornate-frame {
   padding: 18px;
+}
+
+/* An Arena 2 fight's Victory popup: the crucible sky under a dark wash, and an ember halo. */
+.result.ornate-frame.result-arena-2 {
+  background:
+    linear-gradient(rgb(20 8 10 / 0.86), rgb(16 6 8 / 0.94)),
+    var(--arena2-sky-1) url('../assets/ui/nebula-crucible.png') 50% 40% / cover no-repeat;
+  box-shadow:
+    inset 0 0 0 1px var(--frame-dark),
+    0 0 0 1px var(--frame-dark),
+    0 0 12px color-mix(in srgb, var(--arena2-ember) 35%, transparent);
 }
 
 /* Reward cards: a cyan glow on hover and focus. One that can't be picked (Heal at full HP)

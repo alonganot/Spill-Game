@@ -217,12 +217,13 @@ export function MainMenu({
 
 /** The Completion bar's tooltip: one line per kind of item. */
 function progressBreakdown({ breakdown }: ProgressionSummary): string[] {
-  const { floors, characters, dice, medals, achievements, pets } = breakdown;
+  const { floors, characters, dice, medals, flameForged, achievements, pets } = breakdown;
   return [
     t('menu.progressFloors', { ...floors }),
     t('menu.progressCharacters', { ...characters }),
     t('menu.progressDice', { ...dice }),
     t('menu.progressMedals', { ...medals }),
+    t('menu.progressFlameForged', { ...flameForged }),
     t('menu.progressAchievements', { ...achievements }),
     t('menu.progressPets', { ...pets }),
   ];

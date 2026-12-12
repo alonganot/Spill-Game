@@ -3,7 +3,7 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, medalSummary, silenceNote } from './format';
+import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, silenceNote } from './format';
 
 const config = defaultBattleConfig();
 
@@ -160,6 +160,13 @@ describe('medalSummary', () => {
     expect(medalSummary([2], 'Tank')).toBe('Tank medals: Floor 2 cleared, 4 to go');
     expect(medalSummary([3, 1], 'Warrior')).toBe('Warrior medals: Floors 1, 3 cleared, 3 to go');
     expect(medalSummary([1, 2, 3, 4, 5], 'Apprentice')).toBe('Apprentice medals: all 5 Floors cleared');
+  });
+
+  it('counts only Floors 1-5 as medals; Floors 6-10 get a Flame-forged sentence of their own', () => {
+    expect(medalSummary([1, 6], 'Tank')).toBe('Tank medals: Floor 1 cleared, 4 to go');
+    expect(forgedSummary([1, 2])).toBeNull();
+    expect(forgedSummary([1, 8])).toBe('Flame-forged: Floor 8 cleared');
+    expect(forgedSummary([6, 7, 10])).toBe('Flame-forged: Floors 6, 7, 10 cleared');
   });
 });
 

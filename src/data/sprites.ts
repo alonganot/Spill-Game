@@ -1409,6 +1409,112 @@ export const MEDAL_SOCKET_PALETTE: Readonly<Record<string, string>> = {
   r: '#544d70',
 };
 
+/** `--red`, `--orange`, and `--yellow`: the flame aura's outer tongues, body, and hot core. */
+const FLAME_PALETTE = { R: '#ef4b4b', O: '#ff9229', Y: '#ffe94d' };
+
+export type FlameFrame = 'a' | 'b';
+
+/**
+ * The Flame-forged aura (RULES.md §4, Progression; DESIGN.md §2.4) at the Victory size:
+ * fire tongues around the medal, 14×16, with the medal set at (3, 4) by `flameForged`.
+ * Its two frames flicker. Where the medal is drawn, the medal covers it.
+ */
+export const FLAME_AURA_SPRITE: SpriteSheet<FlameFrame> = {
+  palette: FLAME_PALETTE,
+  frames: {
+    a: [
+      '..............',
+      '..R........R..',
+      '..R.......RR..',
+      '.ROR......ROR.',
+      '.RO........OR.',
+      '.ROY......YOR.',
+      '..ROY....YOR..',
+      '..ROY....YOR..',
+      '.ROY......YOR.',
+      'ROY........YOR',
+      'ROY........YOR',
+      'ROY........YOR',
+      '.ROY......YOR.',
+      '..ROY....YOR..',
+      '...ROYYYYOR...',
+      '....ROOOOR....',
+    ],
+    b: [
+      '...........R..',
+      '.R.........R..',
+      '.RR.......ROR.',
+      '..OR.......OR.',
+      '..RO......ORR.',
+      '.ROY......YOR.',
+      '.ROY.....YOR..',
+      '..ROO....OOR..',
+      '.ROY......YOR.',
+      'ROO........OOR',
+      'ROY........YOR',
+      'ROO........OOR',
+      '.ROY......YOR.',
+      '..ROO....OOR..',
+      '...ROOYYOOR...',
+      '...RROOOORR...',
+    ],
+  },
+};
+
+/** The aura at the medal row's 8×10 size: a 1-pixel flame rim, 10×12, with the medal set at (1, 1). */
+export const FLAME_RIM_SPRITE: SpriteSheet<FlameFrame> = {
+  palette: FLAME_PALETTE,
+  frames: {
+    a: [
+      '..........',
+      '..........',
+      '..........',
+      '.Y......O.',
+      '.O......Y.',
+      '.O......O.',
+      'R........R',
+      'O........O',
+      'R........O',
+      '.O......R.',
+      '..O....O..',
+      '...ROOR...',
+    ],
+    b: [
+      '..........',
+      '..........',
+      '..........',
+      '.O......Y.',
+      '.Y......O.',
+      '.R......O.',
+      'O........R',
+      'R........O',
+      'O........R',
+      '.R......O.',
+      '..R....R..',
+      '...ORRO...',
+    ],
+  },
+};
+
+/** The two auras and where `flameForged` sets the medal inside each (its top-left pixel). */
+export const FLAME_AURAS = {
+  aura: { sheet: FLAME_AURA_SPRITE, left: 3, top: 4 },
+  rim: { sheet: FLAME_RIM_SPRITE, left: 1, top: 1 },
+} as const;
+
+/** A medal (the `medal` frame of a medal sheet) set inside a flame aura: the aura's two frames with the medal drawn over them. */
+export function flameForged(medal: SpriteSheet<MedalFrame>, size: keyof typeof FLAME_AURAS): SpriteSheet<FlameFrame> {
+  const { sheet: aura, left, top } = FLAME_AURAS[size];
+  const rows = medal.frames.medal;
+  const set = (frame: readonly string[]) =>
+    frame.map((line, y) => {
+      const medalRow = rows[y - top];
+      if (!medalRow) return line;
+      return [...line].map((c, x) => (x >= left && medalRow[x - left] && medalRow[x - left] !== TRANSPARENT ? medalRow[x - left] : c)).join('');
+    });
+  return { palette: { ...aura.palette, ...medal.palette }, frames: { a: set(aura.frames.a), b: set(aura.frames.b) } };
+}
+
 /** The status overlay particles (DESIGN.md §5.1): one small sheet each, two frames that CSS swaps. */
 export type OverlayParticle = 'droplet' | 'flame' | 'frost' | 'wisp' | 'rune' | 'ward' | 'coin' | 'sparkle' | 'shield';
 export type OverlayFrame = 'a' | 'b';

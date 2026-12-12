@@ -1,4 +1,4 @@
-import { MEDAL_FLOORS, type FloorId } from '../data/floors';
+import { isFlameForgeFloor, MEDAL_FLOORS, type FloorId } from '../data/floors';
 import {
   calculateGoldInterest,
   isAreaSpell,
@@ -481,4 +481,11 @@ export function medalSummary(clearedFloors: readonly FloorId[], characterName: s
   if (won.length === 0) return t('medals.none', { name: characterName });
   if (left === 0) return t('medals.all', { name: characterName, count: won.length });
   return t('medals.some', { name: characterName, count: won.length, floors: joinList(won.map(String)), left });
+}
+
+/** A second sentence for screen readers when any medal is Flame-forged: "Flame-forged: Floors 6, 8 cleared"; null when none is. */
+export function forgedSummary(clearedFloors: readonly FloorId[]): string | null {
+  const forged = clearedFloors.filter(isFlameForgeFloor);
+  if (forged.length === 0) return null;
+  return t('medals.forged', { count: forged.length, floors: joinList(forged.map(String)) });
 }

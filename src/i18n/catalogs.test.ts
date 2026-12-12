@@ -5,7 +5,7 @@ import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS } from '../data/colors';
 import { DICE } from '../data/dice';
 import { ENEMIES } from '../data/enemies';
-import { arenaFor, FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
+import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
 import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
@@ -52,8 +52,7 @@ describe('the English catalog', () => {
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
       ...CHARACTER_ORDER.flatMap((id) => [`character.${id}.name`, `character.${id}.description`]),
-      // Floors 6-10's descriptions come with the 10-Floor picker (Milestone 18.1 Stage 2): then every Floor again.
-      ...FLOOR_ORDER.filter((id) => arenaFor(id) === 1).map((id) => `floor.${id}.description`),
+      ...FLOOR_ORDER.map((id) => `floor.${id}.description`),
       ...MEDAL_FLOORS.map((id) => `medal.${id}`),
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
       ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),

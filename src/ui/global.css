@@ -104,6 +104,12 @@
   --stone: #3e4a62;
   --stone-dark: #26304a;
   --stone-light: #56647a;
+  /* Arena 2 (Milestone 18, Floors 6-10, the Molten Crucible): only its art and embers use these. */
+  --arena2-sky-1: #3a0f1e;
+  --arena2-sky-2: #6b1d12;
+  --arena2-ember: #ff7a2f;
+  --basalt: #241a1a;
+  --basalt-gold: #b8862b;
   --frame: #9fb3c8;
   --frame-light: #e6f4ff;
   --frame-dark: #1a2638;
