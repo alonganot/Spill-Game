@@ -36,7 +36,7 @@ export function testConfig(overrides: Partial<BattleConfig> = {}): BattleConfig 
         effects: [{ type: 'damage', amount: 30 }],
       },
     ],
-    status: { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3, confusedStainDamage: 1, scapegoatMinEnemies: 2 },
+    status: { burnDamage: 4, poisonDecay: 1, curseBonus: 3, chillMultiplier: 0.5, bountyGold: 3, confusedStainDamage: 1, scapegoatMinEnemies: 2, ampMultiplier: 2 },
     enemies: [DUMMY],
     ...overrides,
   };

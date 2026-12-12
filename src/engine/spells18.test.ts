@@ -348,7 +348,8 @@ describe('Milestone 18 spells in a run', () => {
   it('the bot casts the new spells where they help, and never where they would be refused', () => {
     expect(botMove([CYCLER], ['yellow'])).toEqual({ type: 'battle', action: { type: 'trigger', attackId: 'slow', target: 0 } });
     expect(botMove([STAINER], ['yellow'])).toEqual({ type: 'battle', action: { type: 'endTurn' } });
-    expect(botMove([CYCLER], ['silver', 'red'])).toEqual({ type: 'battle', action: { type: 'endTurn' } });
+    // Alone, Scapegoat is refused (Spike Chestplate, which Silver also pays for, is left out here).
+    expect(botMove([CYCLER], ['silver', 'red'], [TERTIARY_ATTACKS.scapegoat])).toEqual({ type: 'battle', action: { type: 'endTurn' } });
     expect(botMove([CYCLER, BRUTE], ['silver', 'red'])).toEqual({
       type: 'battle',
       action: { type: 'trigger', attackId: 'scapegoat', target: 0 },
