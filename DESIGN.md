@@ -131,6 +131,19 @@ Sprite colors live in `src/data/sprites.ts` and `src/ui/PaintDrop.tsx`/`PixelDie
 - Never put text directly on a nebula backdrop without a panel or a text shadow behind it.
 - Never rely on color alone: intents and badges keep their icons and numbers; spell slots keep their aria labels.
 
+### 2.6 Arena 2 theme (Milestone 18)
+
+Whenever the page shows Arena 2's sky (a fight on Floors 6–10, or a Floor 6–10 pick on New run; `body:has(.arena-2:not([hidden] *))` in `theme.css`), the UI goes warm with it: the same tokens, retuned on `<body>`, so every panel, card, frame, gem, and button follows with no per-component rules. The color pool's board fill takes the crucible sky too. Paints, HP, statuses, intents, and sprites (dice included) keep their colors.
+
+| Token | Arena 2 value | Token | Arena 2 value |
+|---|---|---|---|
+| `--bg` / `--bg-deep` | `#140a0c` / `#0a0506` | `--frame` / `--frame-light` / `--frame-dark` | `#d8b48a` / `#fff0d8` / `#3a1a14` |
+| `--surface` / `-2` / `-3` | `#2a0f14` / `#301419` / `#44191c` | `--gem` | `#ff9a3c` |
+| `--border` | `#6a3a30` | `--spell` | `#c8562a` |
+| `--text` / `--muted` | `#fff1e8` / `#c9a08f` (7.6:1 on `--surface`) | `--charged` | `#ffc24d` |
+| `--accent` | `#ffb04a` | `--end-light` / `--end-dark` / `--ink` | `#ffe0a8` / `#e8892a` / `#2a1006` (6.8:1) |
+| `--recess` | `#12080a` | `--stone` / `-dark` / `-light` | `#6a3a30` / `#45241e` / `#8a5a48` |
+
 ## 3. Typography
 
 - **Pixel font:** [`Pixelify Sans`](https://fonts.google.com/specimen/Pixelify+Sans) (variable, weights 400–700), bundled with the game from `@fontsource-variable/pixelify-sans` (SIL Open Font License) and imported in `src/main.tsx`, so it works offline and the game asks no outside server for it. Its family name is `Pixelify Sans Variable`.

@@ -927,6 +927,42 @@ body:has(.arena-2:not([hidden] *))::before {
     var(--arena2-sky-1) url('../assets/ui/nebula-crucible.png') 50% 40% / cover no-repeat;
 }
 
+/* ...and the whole UI follows it into warm tones: the same tokens, retuned (DESIGN.md §2.6), so every
+   panel, card, frame, gem, and button changes with no per-component rules. Paints, HP, and status
+   colors stay as they are. Set on <body>, so they override :root for everything on the page. */
+body:has(.arena-2:not([hidden] *)) {
+  --bg: #140a0c;
+  --bg-deep: #0a0506;
+  --surface: #2a0f14;
+  --surface-2: #301419;
+  --surface-3: #44191c;
+  --border: #6a3a30;
+  --text: #fff1e8;
+  --muted: #c9a08f;
+  --accent: #ffb04a;
+  --recess: #12080a;
+  --stone: #6a3a30;
+  --stone-dark: #45241e;
+  --stone-light: #8a5a48;
+  --frame: #d8b48a;
+  --frame-light: #fff0d8;
+  --frame-dark: #3a1a14;
+  --gem: #ff9a3c;
+  --spell: #c8562a;
+  --charged: #ffc24d;
+  --end-light: #ffe0a8;
+  --end-dark: #e8892a;
+  --ink: #2a1006;
+}
+
+/* The color pool's board fill: the crucible sky instead of the galaxy. */
+body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
+  background:
+    radial-gradient(ellipse at 60% 45%, transparent 35%, rgb(10 3 2 / 0.7) 100%),
+    linear-gradient(rgb(14 5 4 / 0.62), rgb(14 5 4 / 0.62)),
+    var(--bg-deep) url('../assets/ui/nebula-crucible.png') 50% 40% / 120% auto;
+}
+
 /* ---------- Panels and cards: dark crystal in a silver-steel border ---------- */
 
 .shop-item,
