@@ -172,7 +172,7 @@ describe('Curse', () => {
 describe('Silence', () => {
   it('Hush makes the enemy skip its next action; its intent still advances', () => {
     const cfg = { ...config, enemies: [{ ...DUMMY, intents: [{ type: 'attack', amount: 6 }, { type: 'block', amount: 9 }] }] } as BattleConfig;
-    let s = withPool(start(cfg), ['black', 'blue']);
+    let s = withPool(start(cfg), ['navy']);
     s = cast(s, 'hush', undefined, cfg).state;
     expect(s.enemies[0]!.silenced).toBe(true);
     const { state, events } = endTurn(s, cfg);
@@ -196,24 +196,24 @@ describe('Silence', () => {
   });
 
   it('can be applied at most every other turn: immunity ends once the enemy really acts', () => {
-    let s = withPool(start(), ['black', 'blue']);
+    let s = withPool(start(), ['navy']);
     s = endTurn(cast(s, 'hush').state).state; // turn 1: silenced, skips
-    s = withPool(s, ['black', 'blue']);
+    s = withPool(s, ['navy']);
     // Turn 2: immune, so Hush (Silence only) can't be cast and the paint stays in the pool.
     expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, config, noopRng)).toEqual({ ok: false, state: s, error: 'silence_immune' });
     s = endTurn(s).state; // acts: 6 damage, immunity clears
     expect(s.player.hp).toBe(14);
     expect(s.enemies[0]!.silenceImmune).toBe(false);
-    s = withPool(s, ['black', 'blue']);
+    s = withPool(s, ['navy']);
     expect(cast(s, 'hush').state.enemies[0]!.silenced).toBe(true); // turn 3: works again
   });
 
   it('stops a Block intent; while immune, Hush is refused but Eclipse still gives its Block', () => {
     const cfg = { ...config, enemies: [{ ...DUMMY, intents: [{ type: 'block', amount: 9 }, { type: 'block', amount: 9 }] }] } as BattleConfig;
-    let s = withPool(start(cfg), ['black', 'blue']);
+    let s = withPool(start(cfg), ['navy']);
     s = endTurn(cast(s, 'hush', 0, cfg).state, cfg).state; // the Block intent is skipped
     expect(s.enemies[0]).toMatchObject({ block: 0, silenceImmune: true });
-    s = withPool(s, ['black', 'blue', 'grey']);
+    s = withPool(s, ['navy', 'grey']);
     expect(applyAction(s, { type: 'trigger', attackId: 'hush', target: 0 }, cfg, noopRng)).toMatchObject({ ok: false, error: 'silence_immune' });
     const eclipse = cast(s, 'eclipse', 0, cfg);
     expect(eclipse.state.player.block).toBe(8);
@@ -254,12 +254,12 @@ describe('Silence', () => {
     const cfg = { ...config, enemies: [{ ...DUMMY, intents: [{ type: 'stain' }, { type: 'attack', amount: 6 }] }] } as BattleConfig;
 
     it('Hush is refused and its paint stays in the pool', () => {
-      const s = withPool(start(cfg), ['black', 'blue']);
+      const s = withPool(start(cfg), ['navy']);
       expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toEqual({ ok: false, state: s, error: 'silence_stain' });
     });
 
     it('an immune enemy about to Stain is refused as immune', () => {
-      const s = withPool(patchEnemy(start(cfg), { silenceImmune: true }), ['black', 'blue']);
+      const s = withPool(patchEnemy(start(cfg), { silenceImmune: true }), ['navy']);
       expect(applyAction(s, { type: 'trigger', attackId: 'hush' }, cfg, noopRng)).toMatchObject({ ok: false, error: 'silence_immune' });
     });
 
@@ -273,7 +273,7 @@ describe('Silence', () => {
     });
 
     it('once its next action is no Stain, Hush works again', () => {
-      const s = withPool(endTurn(start(cfg), cfg).state, ['black', 'blue']);
+      const s = withPool(endTurn(start(cfg), cfg).state, ['navy']);
       expect(cast(s, 'hush', 0, cfg).state.enemies[0]!.silenced).toBe(true);
     });
   });

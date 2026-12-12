@@ -38,6 +38,7 @@ import {
   type RunConfig,
   type RunError,
   type RunState,
+  type TertiaryColor,
 } from '../engine';
 
 export interface RunView {
@@ -56,6 +57,8 @@ export interface RunView {
   unlockedDice: readonly VaultDieId[];
   /** The run's pet; null for none. */
   pet: PetId | null;
+  /** The Tertiary colors open when the run started; the run keeps them. */
+  unlockedTertiaries: readonly TertiaryColor[];
   /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
@@ -87,8 +90,8 @@ export interface RunView {
 let nextRunId = 1;
 
 /** The setup a run was started with, to restart or replay it as it was. */
-export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet }: RunView): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet };
+export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries }: RunView): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries };
 }
 
 function startView(setup: RunSetup, chosenSeed?: number): RunView {

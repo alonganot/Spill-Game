@@ -1,4 +1,5 @@
-import type { BaseColor, TertiaryColor } from '../engine/types';
+import type { BaseColor, Color, SecondaryColor, TertiaryColor } from '../engine/types';
+import { MIX_RECIPES } from './colors';
 
 /**
  * Floors (RULES.md §4): ten difficulty tiers of the tower in two Arenas of five,
@@ -183,4 +184,18 @@ export function unlockedTertiariesFor(highestCleared: number): TertiaryColor[] {
 /** The Floor whose first clear unlocks `paint`. */
 export function floorUnlocking(paint: UnlockablePaint): FloorId {
   return FLOOR_ORDER.find((id) => FLOORS[id].unlocks.includes(paint))!;
+}
+
+/** A paint the player can collect: a base, Secondary, or Tertiary color (never Dirty). */
+export type CollectablePaint = BaseColor | SecondaryColor | TertiaryColor;
+
+/**
+ * The Floor whose first clear makes a paint usable (0: from the start): its own Floor for a locked
+ * base paint or a Tertiary color, or the latest one its recipe's inputs need (Navy: Floor 3, for Black).
+ */
+export function paintUnlockFloor(color: CollectablePaint): number {
+  const own = FLOOR_ORDER.find((id) => (FLOORS[id].unlocks as readonly Color[]).includes(color)) ?? 0;
+  const recipe = MIX_RECIPES.find((r) => r.output === color);
+  const inputs = recipe ? recipe.inputs.map((c) => paintUnlockFloor(c as CollectablePaint)) : [];
+  return Math.max(own, ...inputs);
 }

@@ -198,6 +198,9 @@ function bestTarget(attack: AttackDefinition, state: BattleState, config: Battle
   return { target: best.target, value: best.value };
 }
 
+/** How many mixes ahead the bot plans: three, so a Tertiary spell with a Secondary in its cost (Sanctuary: Silver + Pink, from Grey, Silver, and Pink) is reachable. */
+const BOT_MAX_MIXES = 3;
+
 /** A spell one mix away must beat the best ready spell by this factor before the bot mixes for it. */
 const MIX_WORTH = 1.5;
 
@@ -208,9 +211,9 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
     .sort((x, y) => y.value - x.value);
   const bestReady = ready[0] && ready[0].value > 0 ? ready[0] : undefined;
 
-  // Spells a mix or two away, best first.
+  // Spells up to three mixes away, best first.
   const craftable = config.attacks
-    .map((a) => ({ a, plan: findMixPlan(state.pool, a.cost, config.recipes, 2), value: bestTarget(a, state, config).value }))
+    .map((a) => ({ a, plan: findMixPlan(state.pool, a.cost, config.recipes, BOT_MAX_MIXES), value: bestTarget(a, state, config).value }))
     .filter((x) => x.plan && x.plan.length > 0 && x.value > 0)
     .sort((x, y) => y.value - x.value);
   const oneMix = craftable.find((x) => x.plan!.length === 1);
@@ -222,7 +225,7 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
   if (bestReady) {
     return { type: 'battle', action: { type: 'trigger', attackId: bestReady.a.id, target: bestReady.target } };
   }
-  // Nothing worth casting: mix toward the best spell two mixes away.
+  // Nothing worth casting: mix toward the best spell a few mixes away.
   const mix = craftable[0]?.plan?.[0];
   if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
 

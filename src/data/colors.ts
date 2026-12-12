@@ -1,4 +1,4 @@
-import type { BaseColor, Color, HazardColor, MixRecipe, PaintTierPool, SecondaryColor } from '../engine/types';
+import type { BaseColor, Color, HazardColor, MixRecipe, PaintTierPool, SecondaryColor, TertiaryColor } from '../engine/types';
 
 export const BASE_COLORS: readonly BaseColor[] = ['red', 'blue', 'green', 'white', 'black', 'gold'];
 export const SECONDARY_COLORS: readonly SecondaryColor[] = [
@@ -10,7 +10,15 @@ export const SECONDARY_COLORS: readonly SecondaryColor[] = [
   'crimson',
   'blight',
   'frost',
+  'navy',
 ];
+
+/** Two-step mixes (Milestone 18), each opened by a Floor's first clear. Mix only: never on a face or a Repaint draw. */
+export const TERTIARY_COLORS: readonly TertiaryColor[] = ['yellow', 'teal', 'amber', 'violet', 'silver'];
+
+export function isTertiaryColor(color: Color): color is TertiaryColor {
+  return (TERTIARY_COLORS as readonly Color[]).includes(color);
+}
 
 /** Paint only enemies put on faces (Issue #36): never mixed, spent, drawn for Repaint, or unlocked. */
 export const HAZARD_COLORS: readonly HazardColor[] = ['dirty'];
@@ -25,6 +33,13 @@ export const MIX_RECIPES: readonly MixRecipe[] = [
   { inputs: ['red', 'black'], output: 'crimson' },
   { inputs: ['green', 'black'], output: 'blight' },
   { inputs: ['blue', 'white'], output: 'frost' },
+  { inputs: ['blue', 'black'], output: 'navy' },
+  // Tertiary (Milestone 18): a Secondary color plus a base paint, in a run only once opened (`runConfigFor`).
+  { inputs: ['orange', 'white'], output: 'yellow' },
+  { inputs: ['blight', 'blue'], output: 'teal' },
+  { inputs: ['crimson', 'gold'], output: 'amber' },
+  { inputs: ['purple', 'white'], output: 'violet' },
+  { inputs: ['grey', 'white'], output: 'silver' },
 ];
 
 /**
@@ -39,9 +54,13 @@ export const PAINT_TIERS: readonly PaintTierPool[] = [
   { tier: 'secondary', weight: 5, colors: SECONDARY_COLORS },
 ];
 
-/** Whether Repaint may use `color` with these paints unlocked: a base paint, or a mix of two of them. */
+/**
+ * Whether Repaint may use `color` with these paints unlocked: a base paint, or a mix of two of them.
+ * Never a Tertiary color (mix only, RULES.md §2), even though its recipe's inputs are colors.
+ */
 function paintUnlocked(color: Color, unlocked: readonly BaseColor[]): boolean {
   if ((unlocked as readonly Color[]).includes(color)) return true;
+  if (isTertiaryColor(color)) return false;
   const recipe = MIX_RECIPES.find((r) => r.output === color);
   return recipe !== undefined && recipe.inputs.every((c) => (unlocked as readonly Color[]).includes(c));
 }

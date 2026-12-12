@@ -19,6 +19,7 @@ import {
   unlockCharacter,
   unlockDie,
   unlockedColors,
+  unlockedTertiaries,
   unlockPet,
 } from './metaSave';
 import { RunScreen } from './RunScreen';
@@ -107,6 +108,7 @@ export function App() {
     unlockedColors: unlockedColors(meta),
     unlockedDice: meta.unlockedDice,
     pet: selectedPet,
+    unlockedTertiaries: unlockedTertiaries(meta),
   };
 
   // The run in progress's Arena: the menu, Vault, and Achievements take Arena 2's warm look during one.

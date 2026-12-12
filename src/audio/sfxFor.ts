@@ -17,6 +17,13 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   crimson: 'spellShadow',
   purple: 'spellArcane',
   gold: 'spellGold',
+  // Milestone 18: Navy (Hush, Confuse) keeps Hush's Shadow sound; Tertiary sounds follow their paint.
+  navy: 'spellShadow',
+  yellow: 'spellLight',
+  teal: 'spellNature',
+  amber: 'spellFire',
+  violet: 'spellArcane',
+  silver: 'spellLight',
   // No spell costs Dirty paint (Issue #36); listed only so every color has a sound.
   dirty: 'spellArcane',
 };

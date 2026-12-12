@@ -141,7 +141,7 @@ export const PALETTE_ATTACKS = {
   },
   hush: {
     id: 'hush',
-    cost: { black: 1, blue: 1 },
+    cost: { navy: 1 },
     effects: [{ type: 'silence' }],
     upgrade: { effects: [{ type: 'silence', noImmunity: true }] },
   },

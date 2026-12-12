@@ -1,6 +1,6 @@
 import type { Color } from '../engine';
 import type { SpriteSheet } from '../data/sprites';
-import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK } from './fx';
+import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK, NAVY_RIM, SILVER_SHINE } from './fx';
 import { PixelSprite } from './PixelSprite';
 
 // A 12×12 drop of paint: dark outline, a highlight down its left side, and
@@ -37,9 +37,27 @@ export const DIRTY_DROP_ROWS = [
   '...kkkkkk...',
 ];
 
-/** The drop's pixel rows for a color: Dirty gets its specks. */
+// Amber paint (Milestone 18): the same drop, molten, with a bright Yellow core and glowing specks (x).
+export const AMBER_DROP_ROWS = [
+  '.....kk.....',
+  '....kcck....',
+  '...kchcck...',
+  '...khcxck...',
+  '..khccccck..',
+  '..khcxxcck..',
+  '.khcxxxxcck.',
+  '.khccxxccck.',
+  '.kcxccccxdk.',
+  '.kccccccddk.',
+  '..kccccddk..',
+  '...kkkkkk...',
+];
+
+/** The drop's pixel rows for a color: Dirty gets its specks, Amber its molten core. */
 export function dropRows(color: Color): readonly string[] {
-  return color === 'dirty' ? DIRTY_DROP_ROWS : DROP_ROWS;
+  if (color === 'dirty') return DIRTY_DROP_ROWS;
+  if (color === 'amber') return AMBER_DROP_ROWS;
+  return DROP_ROWS;
 }
 
 /** Mixes a #rrggbb color toward white (amount > 0) or black (amount < 0). */
@@ -67,6 +85,12 @@ export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd' | 'x', s
   if (color === 'dirty') return { k: DIRTY_RIM, c: base, h: shade(base, 0.25), d: shade(base, -0.4), x: DIRTY_SPECK };
   // Gold paint is metallic: a near-white shine and a deep bronze shade, so it reads apart from Orange.
   if (color === 'gold') return { k: '#14121a', c: base, h: GOLD_SHINE, d: shade(base, -0.45), x: base };
+  // Navy paint (Milestone 18) is as deep as Black, so it gets its own light rim too.
+  if (color === 'navy') return { k: NAVY_RIM, c: base, h: shade(base, 0.4), d: shade(base, -0.45), x: base };
+  // Silver paint is metallic like Gold: a pure white shine and a cool steel shade, apart from Grey and White.
+  if (color === 'silver') return { k: '#14121a', c: base, h: SILVER_SHINE, d: shade(base, -0.4), x: base };
+  // Amber paint is molten: its core and specks glow Yellow, so it reads apart from Orange.
+  if (color === 'amber') return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.35), x: COLOR_HEX.yellow };
   return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.3), x: base };
 }
 
@@ -90,6 +114,12 @@ const DROP_SHEETS: Record<Color, SpriteSheet<'drop'>> = {
   crimson: dropSheet('crimson'),
   blight: dropSheet('blight'),
   frost: dropSheet('frost'),
+  navy: dropSheet('navy'),
+  yellow: dropSheet('yellow'),
+  teal: dropSheet('teal'),
+  amber: dropSheet('amber'),
+  violet: dropSheet('violet'),
+  silver: dropSheet('silver'),
   dirty: dropSheet('dirty'),
 };
 
