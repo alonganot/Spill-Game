@@ -387,12 +387,23 @@ export function BattleScreen({
     return place(staging, drag.chip, parsed, pool, costs).ok ? ' drop-ok' : ' drop-bad';
   }
 
-  /** Puts the chips a craftable spell's next mix needs into the bowl. */
-  function prepareMix(plan: MixRecipe[]) {
+  /**
+   * Puts the chips a craftable spell's next mix needs into the bowl. When the bowl already holds that
+   * mix, mixes it instead: the last mix of the plan goes straight onto the spell (or the pool, if it
+   * can't take it), an earlier one to the pool, so the next tap sets up the next mix.
+   */
+  function prepareMix(plan: MixRecipe[], attackId: string) {
+    const next = plan[0];
+    if (next && bowl.kind === 'mix' && bowl.recipe.output === next.output && sameColors(bowl.inputs, next.inputs)) {
+      const target: StageTarget = { kind: 'spell', attackId };
+      mixInto(plan.length === 1 && placeMixed(target) ? target : 'pool');
+      closeBook();
+      return;
+    }
     const chips = chipsForPlan(pool, plan, onSpells).slice(0, 2);
-    let next = staging;
-    for (const chip of [...staging.bowl, ...chips]) next = remove(next, chip);
-    setStaging({ ...next, bowl: chips });
+    let staged = staging;
+    for (const chip of [...staging.bowl, ...chips]) staged = remove(staged, chip);
+    setStaging({ ...staged, bowl: chips });
     closeBook();
   }
 
@@ -443,7 +454,7 @@ export function BattleScreen({
       if (source?.kind === 'mixed') return mixInto(target);
       // The color isn't in the pool: offer the mix that makes it.
       const plan = spells.find((s) => s.attack.id === attackId)?.plan;
-      if (plan) prepareMix(plan);
+      if (plan) prepareMix(plan, attackId);
       else setReject((r) => ({ target: keyOf(target), n: (r?.n ?? 0) + 1 }));
     },
     returnChip: (chip) => setStaging(remove(staging, chip)),
@@ -973,6 +984,11 @@ const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
     </span>
   ),
 };
+
+/** Whether two color pairs are the same, in either order. */
+function sameColors(a: readonly Color[], b: readonly Color[]): boolean {
+  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+}
 
 /** The mark before a changed intent, and its screen-reader label. */
 const INTENT_MARK_ICON: Record<IntentMark, string> = { skipped: '🤐', slowed: '⏳', scared: '😱', confused: '💫', chilled: '❄' };

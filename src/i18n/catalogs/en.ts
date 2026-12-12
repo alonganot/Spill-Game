@@ -539,7 +539,7 @@ export const en = {
 
   // ---------- Spell cards and the Spellbook ----------
   'spell.mixes': plural({ one: '{count} mix', other: '{count} mixes' }),
-  'spell.needsMix': '{name} needs {mixes} first. Put the colors to mix in the bowl',
+  'spell.needsMix': '{name} needs {mixes} first. Tap to put the colors to mix in the bowl, then again to mix them',
   'spell.silenceBlocked': 'Target is immune to Silence',
   'spell.silenceBlockedStain': "Stain can't be Silenced",
   'spell.silenceWasted': 'Target is immune: no Silence',
@@ -566,7 +566,7 @@ export const en = {
   'book.mixes': 'Mixes',
   'book.legendAuto': 'Tap an empty slot to fill it from your bowl or pool, and the spell casts once every slot is full.',
   'book.legendManual': 'Tap an empty slot to fill it from your bowl or pool, then Cast.',
-  'book.legendMix': "{tag} puts the colors to mix in the bowl. Dim spells need colors you don't have.",
+  'book.legendMix': "{tag} puts the colors to mix in the bowl; tap it on the spell again to mix them. Dim spells need colors you don't have.",
   'book.mixFirstTag': 'Mix first',
 
   // ---------- Mixing bowl ----------

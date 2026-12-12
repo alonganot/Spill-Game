@@ -563,7 +563,7 @@ export const es: Catalog = {
 
   // ---------- Spell cards and the Spellbook ----------
   'spell.mixes': plural({ one: '{count} mezcla', many: '{count} mezclas', other: '{count} mezclas' }),
-  'spell.needsMix': '{name} necesita {mixes} antes. Pon los colores a mezclar en el cuenco',
+  'spell.needsMix': '{name} necesita {mixes} antes. Toca para poner los colores a mezclar en el cuenco, y otra vez para mezclarlos',
   'spell.silenceBlocked': 'El objetivo es inmune al Silencio',
   'spell.silenceBlockedStain': 'La Mancha no se puede Silenciar',
   'spell.silenceWasted': 'El objetivo es inmune: sin Silencio',
@@ -590,7 +590,7 @@ export const es: Catalog = {
   'book.mixes': 'Mezclas',
   'book.legendAuto': 'Toca un hueco vacío para llenarlo desde tu cuenco o tu reserva; el hechizo se lanza cuando todos los huecos están llenos.',
   'book.legendManual': 'Toca un hueco vacío para llenarlo desde tu cuenco o tu reserva y luego pulsa Lanzar.',
-  'book.legendMix': '{tag} pone los colores a mezclar en el cuenco. Los hechizos atenuados necesitan colores que no tienes.',
+  'book.legendMix': '{tag} pone los colores a mezclar en el cuenco; tócalo otra vez en el hechizo para mezclarlos. Los hechizos atenuados necesitan colores que no tienes.',
   'book.mixFirstTag': 'Mezcla primero',
 
   // ---------- Mixing bowl ----------

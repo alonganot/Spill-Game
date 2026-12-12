@@ -563,7 +563,7 @@ export const ptBR: Catalog = {
 
   // ---------- Spell cards and the Spellbook ----------
   'spell.mixes': plural({ one: '{count} mistura', many: '{count} misturas', other: '{count} misturas' }),
-  'spell.needsMix': '{name} precisa de {mixes} antes. Coloque as cores para misturar na tigela',
+  'spell.needsMix': '{name} precisa de {mixes} antes. Toque para colocar as cores para misturar na tigela, e de novo para misturá-las',
   'spell.silenceBlocked': 'O alvo é imune ao Silêncio',
   'spell.silenceBlockedStain': 'A Mancha não pode ser Silenciada',
   'spell.silenceWasted': 'O alvo é imune: sem Silêncio',
@@ -590,7 +590,7 @@ export const ptBR: Catalog = {
   'book.mixes': 'Misturas',
   'book.legendAuto': 'Toque num espaço vazio para preenchê-lo com sua tigela ou reserva; o feitiço é lançado quando todos os espaços estiverem cheios.',
   'book.legendManual': 'Toque num espaço vazio para preenchê-lo com sua tigela ou reserva e depois toque em Lançar.',
-  'book.legendMix': '{tag} coloca as cores para misturar na tigela. Feitiços apagados precisam de cores que você não tem.',
+  'book.legendMix': '{tag} coloca as cores para misturar na tigela; toque nele de novo no feitiço para misturá-las. Feitiços apagados precisam de cores que você não tem.',
   'book.mixFirstTag': 'Misture primeiro',
 
   // ---------- Mixing bowl ----------

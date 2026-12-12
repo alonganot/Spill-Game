@@ -68,7 +68,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             disabled={wb.locked}
             onClick={(e) => {
               e.stopPropagation();
-              wb.prepareMix(plan);
+              wb.prepareMix(plan, attack.id);
             }}
             onFocus={hint}
             onBlur={() => wb.hint(null)}

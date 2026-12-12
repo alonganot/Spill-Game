@@ -523,7 +523,7 @@ export const zhHans: Catalog = {
 
   // ---------- Spell cards and the Spellbook ----------
   'spell.mixes': plural({ other: '{count}次调配' }),
-  'spell.needsMix': '{name}需要先进行{mixes}。把要调配的颜色放进调色碗',
+  'spell.needsMix': '{name}需要先进行{mixes}。点一下把要调配的颜色放进调色碗，再点一下进行调配',
   'spell.silenceBlocked': '目标免疫沉默',
   'spell.silenceBlockedStain': '污染无法被沉默',
   'spell.silenceWasted': '目标免疫：不会沉默',
@@ -550,7 +550,7 @@ export const zhHans: Catalog = {
   'book.mixes': '调配',
   'book.legendAuto': '点按空槽位，从调色碗或颜料池填入；所有槽位填满后法术就会施放。',
   'book.legendManual': '点按空槽位，从调色碗或颜料池填入，然后施放。',
-  'book.legendMix': '{tag}会把要调配的颜色放进调色碗。变暗的法术需要你还没有的颜色。',
+  'book.legendMix': '{tag}会把要调配的颜色放进调色碗；在法术上再点一下即可调配。变暗的法术需要你还没有的颜色。',
   'book.mixFirstTag': '先调配',
 
   // ---------- Mixing bowl ----------

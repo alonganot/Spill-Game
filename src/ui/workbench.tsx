@@ -46,8 +46,8 @@ export interface Workbench {
    * 'resisted' when its other effects still work but its Silence or Slow is wasted, or null.
    */
   castCheck: (attack: AttackDefinition) => CastCheck;
-  /** Puts the chips a craftable spell's next mix needs into the bowl. */
-  prepareMix: (plan: MixRecipe[]) => void;
+  /** Puts the chips a craftable spell's next mix needs into the bowl, or mixes the bowl when it already holds them. */
+  prepareMix: (plan: MixRecipe[], attackId: string) => void;
   /** Highlights the chips a craftable spell would mix (or clears with null). */
   hint: (attackId: string | null) => void;
 }
