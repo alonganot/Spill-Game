@@ -299,6 +299,10 @@ export const en = {
   'log.enemyPoisoned': '{name} poisoned (+{stacks})',
   'log.playerPoisoned': 'You are poisoned (+{stacks})',
   'log.enemyBurning': '{name} set on fire',
+  'log.enemyBurningStacks': plural({
+    one: '{name} set on fire ({count} Burn)',
+    other: '{name} set on fire ({count} Burn)',
+  }),
   'log.playerBurning': 'You are set on fire',
   'log.enemyCursed': '{name} is cursed',
   'log.playerCursed': 'You are cursed',

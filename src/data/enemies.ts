@@ -330,8 +330,13 @@ export function toughened(enemy: EnemyDefinition, hpScale: number, powerScale: n
         return { ...intent, amount: scale(intent.amount) };
       case 'poison':
         return { ...intent, stacks: scale(intent.stacks) };
+      // Burn, Stain, and the Milestone 18 intents have no amount to scale (a Scramble's drops are a count).
       case 'burn':
       case 'stain':
+      case 'drag':
+      case 'hide':
+      case 'scramble':
+      case 'thorns':
         return intent;
     }
   });

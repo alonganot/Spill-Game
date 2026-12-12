@@ -299,6 +299,11 @@ export const ptBR: Catalog = {
   'log.enemyPoisoned': '{name} envenenado (+{stacks})',
   'log.playerPoisoned': 'Você está envenenado (+{stacks})',
   'log.enemyBurning': '{name} pega fogo',
+  'log.enemyBurningStacks': plural({
+    one: '{name} pega fogo ({count} de Queimadura)',
+    many: '{name} pega fogo ({count} de Queimadura)',
+    other: '{name} pega fogo ({count} de Queimadura)',
+  }),
   'log.playerBurning': 'Você pega fogo',
   'log.enemyCursed': '{name} está amaldiçoado',
   'log.playerCursed': 'Você está amaldiçoado',

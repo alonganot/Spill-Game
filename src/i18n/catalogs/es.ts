@@ -299,6 +299,11 @@ export const es: Catalog = {
   'log.enemyPoisoned': '{name} envenenado (+{stacks})',
   'log.playerPoisoned': 'Estás envenenado (+{stacks})',
   'log.enemyBurning': '{name} arde',
+  'log.enemyBurningStacks': plural({
+    one: '{name} arde ({count} de Quemadura)',
+    many: '{name} arde ({count} de Quemadura)',
+    other: '{name} arde ({count} de Quemadura)',
+  }),
   'log.playerBurning': 'Estás ardiendo',
   'log.enemyCursed': '{name} está maldito',
   'log.playerCursed': 'Estás maldito',

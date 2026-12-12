@@ -14,6 +14,8 @@ export type Conditions = Pick<
   | 'scareImmune'
   | 'confused'
   | 'scapegoat'
+  | 'hidden'
+  | 'thorns'
 >;
 
 /** Your own statuses (Milestone 18): they live on the battle, not on your combatant. */
@@ -140,10 +142,12 @@ export function buildTimeline(
           update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
         } else if (applied === 'amped' || applied === 'spikes') {
           player = { ...player, [applied]: true };
+        } else if (applied === 'dragged') {
+          // Stopgap for Milestone 18.3 Stage 3: Dragged isn't shown on you yet.
         } else if (applied === 'scare') {
           update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
-          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled', slow: 'slowed', confuse: 'confused', scapegoat: 'scapegoat' } as const;
+          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled', slow: 'slowed', confuse: 'confused', scapegoat: 'scapegoat', hidden: 'hidden', thorns: 'thorns' } as const;
           update(event.target, event.enemy, (v) => ({ ...v, [flag[applied]]: true }));
         }
         break;
@@ -226,6 +230,10 @@ export function buildTimeline(
         // Mixing and attacking change the pool once, at the start of the action; a Reroll's new
         // drops wait for its own beat, so the cast beat shows only what it kept.
         pool = reroll ? after.pool.slice(0, after.pool.length - (reroll.colors.length - reroll.discarded.length)) : after.pool;
+        break;
+      case 'scrambled':
+        // A Scramble changes drops you carry over, before the next roll.
+        pool = pool.map((c, i) => event.drops.find((d) => d.index === i)?.to ?? c);
         break;
       case 'petArmed':
         // Arming Scrape eats its drops, and it guards against that enemy.

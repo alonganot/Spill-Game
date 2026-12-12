@@ -70,6 +70,8 @@ describe('stageFxFor', () => {
     expect(stageFxFor(poisoned, 'player')).toBe('poison');
     expect(floatsFor(poisoned, 0)).toEqual([]);
     expect(floatsFor(burning, 1)).toEqual([{ text: '🔥+1', kind: 'burn' }]);
+    // Pyroclasm's Burns land as one application: one float with every stack.
+    expect(floatsFor({ ...burning, stacks: 2 }, 1)).toEqual([{ text: '🔥+2', kind: 'burn' }]);
     expect(stageFxFor(burning, 1)).toBe('burn');
     expect(stageFxFor(burning, 0)).toBeNull();
   });

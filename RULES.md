@@ -81,7 +81,7 @@
   - **Area spells** (e.g. Splash, Miasma, Spore Cloud, Radiant Burst) apply their enemy effects to **every living enemy** instead.
   - A spell's effects resolve in their listed order (so a Block that depends on the player's statuses sees any Cleanse listed before it).
   - Attacks can be triggered any number of times per turn while colors remain.
-  - Poison stacks add up. **Burn stacks add up too:** each application adds 1 Burn stack.
+  - Poison stacks add up. **Burn stacks add up too:** each Burn effect adds 1 Burn stack. A spell's Burns on one enemy land **together**, as one application of that many stacks (Pyroclasm's 2, Inferno+'s 2, a doubled Burn): so an enemy with no Burn is ignited once (Cinder's Bounty, §4 Pets), and it's one log line.
   - Enemies are checked for defeat right after each attack. A defeated enemy stays in its place at 0 HP and does nothing more.
 - **Heal:** restores player HP, capped at max HP. Healing at full HP does nothing (the spell still resolves its other effects).
 - **Cleanse:** removes Poison and Burn stacks from the player — all of them, or up to a set number of each (e.g. Radiant Burst removes 1 Poison and 1 Burn stack).
@@ -91,8 +91,12 @@
 Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, `chillMultiplier`, durations) live in `STATUS_CONFIG` in `src/data/`. None of them stack; applying one again just keeps it on.
 - **Curse:** every instance of damage the enemy takes gets `+curseBonus` (default `3`): each spell damage effect (area included) and each Poison or Burn tick. The bonus is added before Block absorbs damage. Curse **clears at the end of the status step** of the turn it was applied (§3, step 3), so it lasts the rest of the player's turn plus that turn's status ticks.
 - **Silence:** the enemy **skips its next action** (no attack, block, or status on the player). The skipped intent counts as used, so its intent cycle moves on. Silence then clears and the enemy gains **Silence Immunity**, which lasts until the end of its next action, so it always acts on the turn after a silence. Hush+ (Milestone 9) silences without granting this immunity. Silence aimed at an immune enemy does nothing: a spell whose only effect is Silence (Hush, Hush+) **can't be cast** on an immune target (its card says "Target is immune to Silence"), while a spell with other effects (Eclipse) can, and only its Silence is resisted. An enemy can therefore be silenced at most every other turn. **Stain can't be Silenced** (Issue #47): an enemy whose next action is a Stain resists Silence the same way, so Hush can't be cast on it (its card says "Stain can't be Silenced") and an area Silence skips it. The same holds for **Slow and Scare** (Milestone 18): neither can be cast on an enemy about to Stain. Only **Confuse** stops a Stain (it fizzles, §2).
-- **Hidden** (Milestone 18, the enemy's **Hide** intent): until its next action the enemy is untouchable, exactly like a Scared one (no hits, no new statuses; its ticks still run), but it doesn't skip anything: its next action happens as normal.
+- **Hidden** (Milestone 18, the enemy's **Hide** intent): until its next action the enemy is untouchable, exactly like a Scared one (no hits, no new statuses; its ticks still run), but it doesn't skip anything: its next action happens as normal. Like a Scared enemy, it can't be marked as Scapegoat, a Confused action never picks it, Smear's Poison never picks it, and a Scapegoat that Hides stops taking the others' actions (they come back to you).
 - **Thorns** (Milestone 18, the enemy's **Thorns** intent): until its next action, each damage effect of your spells that hits this enemy deals **a share of that damage back to you** (`thornsShare` in `STATUS_CONFIG`, starting at 50%, rounded down), through your Block. An area spell is dealt back by each Thorned enemy it hits. Poison and Burn ticks, and Spikes, aren't dealt back.
+  - The share is of the damage effect's amount after Curse (and Amped or a charged Hum), before the enemy's Block, so a hit its Block soaks up is still dealt back. Echo Cast's copy is a spell like any other. Each damage effect counts on its own (one per effect, not per spell).
+  - A hit that **defeats** the Thorned enemy isn't dealt back (its Thorns go with it).
+  - If Thorns take you to 0 HP, the spell stops there: its other effects (and an area spell's hits on the enemies after that one) don't happen, and the fight is lost.
+  - Only your spells are dealt back: a Confused or redirected enemy Attack on a Thorned enemy isn't.
 - **Slowed, Scared, Confused, and Scapegoat** come from the Milestone 18 spells (§2 table). Like the others, none of them stack.
 - **Chill:** the enemy's next action, if it is an Attack, deals `chillMultiplier` (default `0.5`) damage per hit, rounded down. Chill clears after the enemy's next action, whatever that action is. A silenced enemy keeps its Chill until the action it actually takes.
 
@@ -100,7 +104,7 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 Besides Poison and Burn, you can carry two statuses from your own spells (§2 table). Neither stacks, and both end with the fight.
 - **Amped:** your next spell's numbers are ×2 (Amp up).
 - **Spikes:** enemy Attack hits on you are dealt back to the attacker until the start of your next turn (Spike Chestplate).
-- An enemy's **Drag** (§3) also marks you, as a reminder that your next roll has fewer dice.
+- **Dragged** (an enemy's **Drag**, §3): your next roll has one die fewer per Drag. It's shown on you from the Drag until that roll, which uses it all up.
 
 ### Bounty (from Gold spells)
 - **Bounty** is a stacking enemy status: each application adds its stacks (two Bounty casts = 2 stacks). It **never decays**; it lasts until the enemy is defeated or the fight ends.
@@ -139,11 +143,13 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
      - **Poison:** adds Poison stacks to the player.
      - **Burn:** adds 1 Burn stack to the player.
      - **Stain** (Issue #36, buffed in Issue #47): turns **N random faces** of the player's dice **Dirty** (§1), for the **rest of the run**. N is the Floor's **Stain count** (Floors below: 1 on Floors 1–2, 2 on Floors 3–4, 3 on Floor 5). Each face is drawn from the run RNG (one draw per face), evenly among every face of every die that isn't Dirty yet, so the N faces are all different. It changes the run's own dice, so the very next roll (this fight's next turn) already uses it, and so does every later fight, until the face is repainted (§4). If fewer than N faces are clean, it stains those that are; if every face is already Dirty, the Stain does nothing. Stain deals no damage, isn't scaled by Act 3, and **can't be Silenced, Slowed, or Scared** (§2; a Confused Stain fizzles). Ink Blob (Act 1 elite) and Grand Smudge (Act 2 boss) Stain as their second action, and so do Floor 4's Solvent Wraith and Solvent Leech and Floor 5's Void Painter and The Erasure.
-     - **Drag** (Milestone 18): your next roll uses **one die fewer** (each Drag adds one, never below 1 die). The dice left out are drawn from the fight RNG. Shown on you until that roll.
+     - **Drag** (Milestone 18): your next roll uses **one die fewer** (each Drag adds one, never below 1 die). The dice left out are drawn from the fight RNG before the roll (one draw each, evenly among the dice not left out yet); the others roll as usual. Shown on you until that roll. Reroll (§2) isn't that roll: it rolls every die and leaves the Drag for the next turn's roll.
      - **Hide** (Milestone 18): the enemy becomes **Hidden** until its next action (§2): your spells can't touch it, but its Poison and Burn still tick.
      - **Scramble** (Milestone 18): up to **2** clean drops in your pool (drawn from the fight RNG) each turn into a different base paint of the run (also drawn). Dirty drops are left alone.
+       - It happens in the enemy phase, so it changes the drops you carry over; your next roll comes after it. The drops are drawn without repeats, evenly among the clean ones (Secondary and Tertiary drops included). Each turns into one of the run's **unlocked base paints** (the ones Repaint uses, §4), drawn evenly among those other than its own color. With fewer clean drops than its count, it scrambles them all; with none, it does nothing.
      - **Thorns** (Milestone 18): the enemy has **Thorns** until its next action (§2): part of your spell damage on it comes back to you.
-     - Drag, Hide, Scramble, and Thorns can be Silenced, Slowed, or Scared like any action except Stain. Scrape (§4 Pets) can guard against a Drag or Scramble too (it does nothing); Hide and Thorns aren't guardable.
+     - Drag, Hide, Scramble, and Thorns can be Silenced, Slowed, or Scared like any action except Stain (a skipped Hide or Thorns gives the enemy no Hidden or Thorns). Scrape (§4 Pets) can guard against a Drag or Scramble too: it absorbs it, so it does nothing. Hide and Thorns aren't guardable.
+       - **Chill** changes none of the four (it only softens Attacks), and like any real action they use it up. A Confused Drag or Scramble **fizzles** (no damage, unlike a Stain); a Confused Hide or Thorns happens as normal. All four are the enemy's own, so Scapegoat never takes them: a Drag or Scramble still reaches you.
      - **Heal:** the enemy restores HP, each heal capped at max HP, to one of:
        - **itself** (`self`, the default);
        - **every hurt enemy** (`all`), itself included;

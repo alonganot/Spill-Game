@@ -24,6 +24,9 @@ describe('formatEvent', () => {
     [{ type: 'blockGained', target: 'enemy', amount: 5 }, 'Ink Blob gains 5 block'],
     [{ type: 'statusApplied', target: 'enemy', status: 'poison', stacks: 2 }, 'Ink Blob poisoned (+2)'],
     [{ type: 'statusApplied', target: 'enemy', status: 'burn', stacks: 1 }, 'Ink Blob set on fire'],
+    // Burns that land together (Pyroclasm's two, Pyroclasm+'s three) make one line with the stacks.
+    [{ type: 'statusApplied', target: 'enemy', status: 'burn', stacks: 2 }, 'Ink Blob set on fire (2 Burn)'],
+    [{ type: 'statusApplied', target: 'enemy', status: 'burn', stacks: 3 }, 'Ink Blob set on fire (3 Burn)'],
     [{ type: 'statusApplied', target: 'player', status: 'poison', stacks: 3 }, 'You are poisoned (+3)'],
     [{ type: 'statusApplied', target: 'player', status: 'burn', stacks: 1 }, 'You are set on fire'],
     [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'curse', stacks: 1 }, 'Ink Blob is cursed'],
