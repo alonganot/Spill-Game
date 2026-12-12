@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
-import type { FloorId } from '../data/floors';
+import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName } from './names';
 import { HERO_SPRITES } from '../data/sprites';
@@ -144,6 +144,7 @@ export function RunScreen({
           paused={paused}
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
           heroSprite={HERO_SPRITES[view.characterId]}
+          arena={arenaFor(view.floor)}
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}

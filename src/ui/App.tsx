@@ -4,6 +4,7 @@ import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
+import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -108,11 +109,15 @@ export function App() {
     pet: selectedPet,
   };
 
+  // The run in progress's Arena: the menu, Vault, and Achievements take Arena 2's warm look during one.
+  const runArena = view !== null && !runOver ? arenaFor(view.floor) : 1;
+
   return (
     <>
       {menuVisible && (
         <MainMenu
           canContinue={view !== null && !runOver}
+          arena={runArena}
           essence={meta.essence}
           progress={progressionSummary(meta)}
           heroSprite={HERO_SPRITES[meta.selected]}
@@ -157,6 +162,8 @@ export function App() {
       {flow.top === 'vault' && (
         <VaultScreen
           meta={meta}
+          // Opened from New run, it follows the picked Floor, like the screen under it.
+          arena={flow.below === 'characters' ? arenaFor(meta.selectedFloor) : runArena}
           onUnlockCharacter={(id) => {
             if (unlockCharacter(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockCharacter(m, id) ?? m);
@@ -172,7 +179,7 @@ export function App() {
           onBack={flow.back}
         />
       )}
-      {flow.top === 'achievements' && <AchievementsScreen meta={meta} onBack={flow.back} />}
+      {flow.top === 'achievements' && <AchievementsScreen meta={meta} arena={runArena} onBack={flow.back} />}
       {flow.top === 'settings' && (
         <SettingsScreen
           inRun={flow.below === 'run'}

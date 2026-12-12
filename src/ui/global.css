@@ -39,13 +39,19 @@
   font-family: var(--font-body);
   /* Arcane crystal (DESIGN.md §2): deep space blue, silver frames, cyan crystal. */
   --bg: #0a0c16;
-  --surface: #0f1630;
-  --surface-2: #141c34;
+  /* Arena 1's own values, so a spot that must stay Arena 1 on Arena 2's warm page can name them. */
+  --arena1-surface: #0f1630;
+  --arena1-surface-2: #141c34;
+  --arena1-border: #3e4a62;
+  --arena1-text: #eaf4ff;
+  --arena1-accent: #6be6ff;
+  --surface: var(--arena1-surface);
+  --surface-2: var(--arena1-surface-2);
   --surface-3: #1c2a4a;
-  --border: #3e4a62;
-  --text: #eaf4ff;
+  --border: var(--arena1-border);
+  --text: var(--arena1-text);
   --muted: #8fa3bd;
-  --accent: #6be6ff;
+  --accent: var(--arena1-accent);
   --hp: #5ccf7e;
   --hp-low: #e8484a;
   --red: #ef4b4b;
@@ -104,12 +110,22 @@
   --stone: #3e4a62;
   --stone-dark: #26304a;
   --stone-light: #56647a;
+  /* Dice (DESIGN.md §6.1): the steel edge, the navy face, and its darker bottom. */
+  --die-edge: #6d84a8;
+  --die-face: #1c2440;
+  --die-shade: #111830;
+  /* Arena 2 (Milestone 18, Floors 6-10, the Molten Crucible): only its art and embers use these. */
+  --arena2-sky-1: #3a0f1e;
+  --arena2-sky-2: #6b1d12;
+  --arena2-ember: #ff7a2f;
+  --basalt: #241a1a;
+  --basalt-gold: #b8862b;
   --frame: #9fb3c8;
   --frame-light: #e6f4ff;
   --frame-dark: #1a2638;
   --gem: #2ed3e6;
   --spell: #2e7fd3;
-  --charged: #6be6ff;
+  --charged: var(--arena1-accent);
   --end-light: #c8f6ff;
   --end-dark: #2eaed0;
   --ink: #06202a;

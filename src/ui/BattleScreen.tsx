@@ -55,6 +55,7 @@ import { useChipDrag } from './useDrag';
 import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type SilenceCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
+import type { ArenaId } from '../data/floors';
 import {
   bowlResult,
   carryStaging,
@@ -96,6 +97,8 @@ interface BattleScreenProps {
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** The run's Arena (RULES.md §4, Floors): Arena 2 fights take the Molten Crucible's art. Default 1. */
+  arena?: ArenaId;
   /** The Floor medal a won final fight earns (not on seeded runs), shown on the Victory popup. */
   medal?: MedalAwardProps | null;
   /** The Victory popup's button label, in place of Continue / Finish run (the tutorial's). */
@@ -133,6 +136,7 @@ export function BattleScreen({
   paused,
   reward,
   heroSprite,
+  arena = 1,
   medal = null,
   continueLabel,
   onWorkbench,
@@ -563,8 +567,8 @@ export function BattleScreen({
     <WorkbenchProvider value={workbench}>
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
-      <div className={`arena${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
-      {desktop && <ArenaBackdrop />}
+      <div className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
+      {desktop && <ArenaBackdrop arena={arena} />}
       {desktop && (
         <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} splat={splat} />
       )}
@@ -844,7 +848,7 @@ export function BattleScreen({
 
       {isOver && !playing && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-          <div className="result ornate-frame">
+          <div className={`result ornate-frame${arena === 2 && state.phase === 'victory' ? ' result-arena-2' : ''}`}>
             <FrameGems />
             <h2 id="result-title" className={state.phase}>
               {state.phase === 'victory' ? t('battle.victory') : t('battle.defeated')}
@@ -879,18 +883,18 @@ function chipColor(color: Color): CSSProperties {
 
 /**
  * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
- * stars, the stone floor in perspective, a shade that darkens its front so the
+ * stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
  * plates read, and the frame's corner gems. All decorative.
  */
 
-function ArenaBackdrop() {
+function ArenaBackdrop({ arena }: { arena: ArenaId }) {
+  const motes = arena === 2 ? ['ember-1', 'ember-2', 'ember-3', 'ember-4', 'ember-5'] : ['sparkle-1', 'sparkle-2', 'sparkle-3', 'sparkle-4'];
   return (
     <>
       <div className="arena-backdrop" aria-hidden="true">
-        <span className="sparkle sparkle-1" />
-        <span className="sparkle sparkle-2" />
-        <span className="sparkle sparkle-3" />
-        <span className="sparkle sparkle-4" />
+        {motes.map((mote) => (
+          <span key={mote} className={`${mote.split('-')[0]} ${mote}`} />
+        ))}
         <div className="arena-floor" />
         <div className="arena-shade-top" />
         <div className="arena-shade" />
