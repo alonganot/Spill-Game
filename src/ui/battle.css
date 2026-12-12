@@ -1403,6 +1403,29 @@
   }
 }
 
+/*
+ * Phones: two spells per row, like the workbench, and a little less padding, so a card's cost
+ * drops (up to three) stay in one row beside Cast.
+ */
+@media (max-width: 599px) {
+  .spellbook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .attacks .attack {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .attacks .cost-slots {
+    gap: 3px;
+  }
+
+  .attacks .btn.attack-cast {
+    padding: 0 8px;
+  }
+}
+
 /* ---------- Workbench: drag colors into the bowl or onto spells ---------- */
 
 .attack {
