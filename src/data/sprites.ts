@@ -1516,8 +1516,38 @@ export function flameForged(medal: SpriteSheet<MedalFrame>, size: keyof typeof F
 }
 
 /** The status overlay particles (DESIGN.md §5.1): one small sheet each, two frames that CSS swaps. */
-export type OverlayParticle = 'droplet' | 'flame' | 'frost' | 'wisp' | 'rune' | 'ward' | 'coin' | 'sparkle' | 'shield';
+export type OverlayParticle =
+  | 'droplet'
+  | 'flame'
+  | 'frost'
+  | 'wisp'
+  | 'rune'
+  | 'ward'
+  | 'coin'
+  | 'sparkle'
+  | 'shield'
+  | 'hourglass'
+  | 'sweat'
+  | 'star'
+  | 'spike'
+  | 'spikeLeft'
+  | 'spark'
+  | 'target';
 export type OverlayFrame = 'a' | 'b';
+
+/** Spikes point at the foe: right for the hero, mirrored (`spikeLeft`) for enemies. */
+const SPIKE_SHEET: SpriteSheet<OverlayFrame> = {
+  palette: { d: '#7d889c', s: '#c9d3e3', S: '#ffffff' },
+  frames: {
+    a: ['d...', 'dss.', 'dssS', 'dss.', 'd...'],
+    b: ['d...', 'dsS.', 'dsss', 'dss.', 'd...'],
+  },
+};
+
+const mirrored = (sheet: SpriteSheet<OverlayFrame>): SpriteSheet<OverlayFrame> => ({
+  palette: sheet.palette,
+  frames: { a: sheet.frames.a.map((r) => [...r].reverse().join('')), b: sheet.frames.b.map((r) => [...r].reverse().join('')) },
+});
 
 export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<OverlayFrame>>> = {
   // Poison: a --green droplet with a --heal shine, then a bubble.
@@ -1590,6 +1620,49 @@ export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<Overl
     frames: {
       a: ['kkkkk', 'kWBbk', 'kBBbk', 'kBBbk', '.kbk.', '..k..'],
       b: ['kkkkk', 'kBBbk', 'kBWbk', 'kBBbk', '.kbk.', '..k..'],
+    },
+  },
+  // Slowed (Milestone 18): a small --yellow hourglass in a --medal-bronze frame, its sand stopped; only a glint moves.
+  hourglass: {
+    palette: { k: '#8c6d46', y: '#ffe94d', Y: '#fff8c4' },
+    frames: {
+      a: ['kkkkk', 'k.y.k', '.kyk.', '..k..', '.k.k.', 'kyyyk', 'kkkkk'],
+      b: ['kkkkk', 'k.Y.k', '.kyk.', '..k..', '.k.k.', 'kyYyk', 'kkkkk'],
+    },
+  },
+  // Scared: a pale --block sweat drop, sliding.
+  sweat: {
+    palette: { w: '#e6f4ff', b: '#7fb2ff' },
+    frames: {
+      a: ['.w.', 'wbw', 'wbw', '.w.'],
+      b: ['...', '.w.', 'wbw', '.w.'],
+    },
+  },
+  // Confused: a --violet and --pink star that turns (a plus, then a cross) as it circles.
+  star: {
+    palette: { v: '#d96bff', p: '#ff7eb6', W: '#f4f0e6' },
+    frames: {
+      a: ['..v..', '..v..', 'vvWvv', '..v..', '..v..'],
+      b: ['p...p', '.p.p.', '..W..', '.p.p.', 'p...p'],
+    },
+  },
+  // Spikes: --silver spikes on the side facing the foe, a --silver-shine glint on the point.
+  spike: SPIKE_SHEET,
+  spikeLeft: mirrored(SPIKE_SHEET),
+  // Amped: crackling --yellow sparks with an --orange edge.
+  spark: {
+    palette: { y: '#ffe94d', Y: '#fff8c4', o: '#ff9229' },
+    frames: {
+      a: ['..yo', '.yY.', 'yyyo', '.Yy.', 'oy..'],
+      b: ['....', '..y.', '.yYo', '.y..', '....'],
+    },
+  },
+  // Scapegoat: a small --red target mark on the chest, its --white center blinking.
+  target: {
+    palette: { r: '#ef4b4b', W: '#f4f0e6' },
+    frames: {
+      a: ['.rrr.', 'r.W.r', 'rWrWr', 'r.W.r', '.rrr.'],
+      b: ['.rrr.', 'r...r', 'r.r.r', 'r...r', '.rrr.'],
     },
   },
 };

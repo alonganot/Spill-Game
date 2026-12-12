@@ -228,7 +228,7 @@ function triggerAttack(
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
   // Echo Cast casts the spell it copies (castError made sure there is one); Echo Cast itself is never copied.
   const echo = echoCopy(state, config, attack);
-  if (echo) events.push({ type: 'echoed', attackId: echo.id, upgraded: echo.upgraded === true });
+  if (echo) events.push({ type: 'echoed', attackId: echo.id, upgraded: echo.upgraded === true, target });
   const spell = echo ?? attack;
   // A charged Hum (RULES.md §4, Pets) and Amped (RULES.md §2) each multiply this spell's numbers: both, ×4.
   const hum = petNumbers(config.pet, 'hum');

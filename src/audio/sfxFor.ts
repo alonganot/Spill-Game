@@ -28,6 +28,16 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   dirty: 'spellArcane',
 };
 
+/** Statuses with a sound of their own (Milestone 18); the rest play `status`. */
+const STATUS_SFX: Partial<Record<Extract<BattleEvent, { type: 'statusApplied' }>['status'], SfxId>> = {
+  slow: 'slow',
+  scare: 'scare',
+  confuse: 'confuse',
+  scapegoat: 'scapegoat',
+  amped: 'amp',
+  spikes: 'spikes',
+};
+
 /** The sound a spell makes when cast. */
 export function spellSfx(attack: AttackDefinition | undefined): SfxId {
   const colors = attack ? (Object.keys(attack.cost) as Color[]) : [];
@@ -54,7 +64,7 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'blockGained':
       return 'block';
     case 'statusApplied':
-      return 'status';
+      return STATUS_SFX[event.status] ?? 'status';
     case 'goldGained':
       return 'gold';
     case 'healed':
@@ -65,15 +75,24 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'statusResisted':
     case 'enemySkipped':
       return 'resisted';
-    // Milestone 18: their own sounds come in 18.2 Stage 4; the beats after them sound meanwhile.
+    // Milestone 18 (DESIGN.md §11).
     case 'burnForged':
+      return 'forge';
     case 'confused':
+      return 'confuse';
     case 'redirected':
-    case 'statusEnded':
+      return 'redirect';
     case 'echoed':
+      return 'echo';
     case 'recycled':
+      return 'recycle';
+    // Spikes strike back like Scrape's parry; the hit's own beat follows.
     case 'spiked':
+      return 'parry';
     case 'cleaned':
+      return 'cleanse';
+    // A status running out says nothing: Amped is used up by the spell that sounds, Spikes as your dice roll.
+    case 'statusEnded':
       return null;
     case 'rerolled':
       return 'roll';

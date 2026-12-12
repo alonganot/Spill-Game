@@ -1,7 +1,10 @@
+import { isTertiaryColor, PAINT_TIERS } from '../data/colors';
 import { isFlameForgeFloor, MEDAL_FLOORS, type FloorId } from '../data/floors';
 import {
+  aimsAtTarget,
   calculateGoldInterest,
   isAreaSpell,
+  type ActionError,
   type AttackDefinition,
   type BattleConfig,
   type BattleEvent,
@@ -11,10 +14,11 @@ import {
   type InterestRule,
   type MixRecipe,
   type SilenceResistance,
+  type SkipStatus,
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
-import { formatNumber, joinList, langTag, t, tId, type MessageKey } from '../i18n';
+import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
 import { colorName, enemyName, petName, spellName } from './names';
 
 /**
@@ -68,25 +72,30 @@ export function describeEffect(effect: Effect, stacks = 1): string {
       return t('effect.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effect.bounty', 'effect.bountyAll'), { stacks: effect.stacks });
-    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
-    case 'scare':
-      return tId('effect.scare', { actions: effect.actions });
-    case 'burnToBlock':
-      return tId('effect.burnToBlock', { amount: effect.perStack });
     case 'slow':
+      return t('effect.slow');
+    case 'scare':
+      return effect.actions > 1 ? t('effect.scareActions', { actions: effect.actions }) : t('effect.scare');
     case 'confuse':
+      return t('effect.confuse');
     case 'spreadPoison':
+      return t('effect.spreadPoison');
+    case 'burnToBlock':
+      return t('effect.burnToBlock', { amount: effect.perStack });
     case 'scapegoat':
+      return t('effect.scapegoat');
     case 'amp':
-    case 'reroll':
-    case 'spikes':
-      return tId(`effect.${effect.type}`);
+      return t('effect.amp');
     case 'recycle':
-      return tId('effect.recycle', { count: effect.drops });
+      return t('effect.recycle', { count: effect.drops });
+    case 'reroll':
+      return t('effect.reroll');
     case 'echo':
-      return tId(effect.upgraded ? 'effect.echoUpgraded' : 'effect.echo');
+      return t(effect.upgraded ? 'effect.echoUpgraded' : 'effect.echo');
+    case 'spikes':
+      return t('effect.spikes');
     case 'cleanDice':
-      return tId('effect.cleanDice', { count: effect.faces });
+      return t('effect.cleanDice', { count: effect.faces });
   }
 }
 
@@ -156,11 +165,13 @@ export function formatEvent(
     case 'mixed':
       return t('log.mixed', { a: colorName(event.inputs[0]), b: colorName(event.inputs[1]), output: colorName(event.output) });
     case 'triggered': {
-      // Echo Cast's line reads like a single-target cast; the `echoed` line after it names the copy (18.2 Stage 4 words both).
       const attack = config.attacks.find((a) => a.id === event.attackId);
       const spell = attack ? spellName(attack) : event.attackId;
+      // Echo Cast's own line names no target: the `echoed` line after it says where its copy goes.
+      // A spell that only touches you (Mend, Spike Chestplate) names no enemy either.
+      if (attack?.effects.some((e) => e.type === 'echo')) return t('log.cast', { spell });
       if (attack && isAreaSpell(attack)) return t('log.castAll', { spell });
-      return config.enemies.length > 1 ? t('log.castAt', { spell, target: name(event.target) }) : t('log.cast', { spell });
+      return attack && aimsAtTarget(attack) && config.enemies.length > 1 ? t('log.castAt', { spell, target: name(event.target) }) : t('log.cast', { spell });
     }
     case 'damaged': {
       const enemy = event.target === 'enemy';
@@ -195,15 +206,19 @@ export function formatEvent(
           return t(enemy ? 'log.enemyChilled' : 'log.playerChilled', params);
         case 'bounty':
           return t(enemy ? 'log.enemyBounty' : 'log.playerBounty', params);
-        // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
+        // The Milestone 18 statuses: enemies get the spells' four, you get Amped and Spikes.
         case 'slow':
+          return t('log.enemySlowed', params);
         case 'scare':
+          return t('log.enemyScared', { name: params.name, count: params.stacks });
         case 'confuse':
+          return t('log.enemyConfused', params);
         case 'scapegoat':
-          return tId(`log.enemy.${event.status}`, params);
+          return t('log.enemyScapegoat', params);
         case 'amped':
+          return t('log.playerAmped');
         case 'spikes':
-          return tId(`log.player.${event.status}`, params);
+          return t('log.playerSpikes');
       }
       return null;
     }
@@ -225,31 +240,42 @@ export function formatEvent(
     }
     case 'silenceResisted':
       return t('log.silenceResisted', { name: name(event.enemy) });
-    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
     case 'statusResisted':
-      return tId(`log.${event.status}Resisted`, { name: name(event.enemy) });
+      return t(event.status === 'slow' ? 'log.slowResisted' : 'log.scareResisted', { name: name(event.enemy) });
     case 'burnForged':
-      return tId('log.burnForged', { name: name(event.enemy), stacks: event.stacks });
-    case 'confused':
-      return tId(event.target === 'player' ? 'log.confusedPlayer' : 'log.confusedEnemy', { name: name(event.enemy), target: name(event.at) });
-    case 'redirected':
-      return tId('log.redirected', { name: name(event.enemy), target: name(event.to) });
-    case 'statusEnded':
-      return tId(`log.player.${event.status}Ended`);
-    case 'echoed': {
-      const attack = config.attacks.find((a) => a.id === event.attackId);
-      return tId(event.upgraded ? 'log.echoedUpgraded' : 'log.echoed', { spell: attack ? spellName(attack) : event.attackId });
+      return t('log.burnForged', { name: name(event.enemy), count: event.stacks });
+    case 'confused': {
+      const params = { name: name(event.enemy), target: name(event.at) };
+      if (event.target === 'player') return t('log.confusedPlayer', params);
+      return t(event.at === event.enemy ? 'log.confusedSelf' : 'log.confusedEnemy', params);
     }
-    case 'recycled':
-      return tId('log.recycled', { colors: joinList(event.added.map(colorName)), lost: event.discarded.length });
-    case 'rerolled':
-      return tId('log.rerolled', { thrown: event.thrown.length, colors: joinList(event.colors.map(colorName)), lost: event.discarded.length });
+    case 'redirected':
+      return t('log.redirected', { name: name(event.enemy), target: name(event.to) });
+    case 'statusEnded':
+      return t(event.status === 'amped' ? 'log.ampedEnded' : 'log.spikesEnded');
+    case 'echoed':
+      return echoedLine(event, config, name);
+    case 'recycled': {
+      const params = { colors: joinList(event.added.map(colorName)), count: event.added.length, lost: event.discarded.length };
+      if (event.added.length === 0) return t('log.recycledNone', params);
+      return t(event.discarded.length > 0 ? 'log.recycledLost' : 'log.recycled', params);
+    }
+    case 'rerolled': {
+      const params = { colors: joinList(event.colors.map(colorName)), count: event.thrown.length, lost: event.discarded.length };
+      const lost = event.discarded.length > 0;
+      if (event.thrown.length === 0) return t(lost ? 'log.rerolledLost' : 'log.rerolled', params);
+      return t(lost ? 'log.rerolledThrownLost' : 'log.rerolledThrown', params);
+    }
     case 'spiked':
-      return tId('log.spiked', { name: name(event.enemy) });
+      return t('log.spiked', { name: name(event.enemy) });
     case 'cleaned':
-      return tId('log.cleaned', { color: colorName(event.to) });
-    case 'enemySkipped':
-      return t('log.enemySkipped', { name: name(event.enemy), intent: describeIntent(event.intent) });
+      return t('log.cleaned', { color: colorName(event.to) });
+    case 'enemySkipped': {
+      const params = { name: name(event.enemy), intent: describeIntent(event.intent) };
+      if (event.by === 'slow') return t('log.enemySlowedSkips', params);
+      if (event.by === 'scare') return t('log.enemyScaredSkips', params);
+      return t('log.enemySkipped', params);
+    }
     case 'enemyIntent':
       // Block, Heal, and Stain already name who did it. Attacks only need the attacker named when there are several enemies.
       if (event.intent.type === 'block' || event.intent.type === 'heal' || event.intent.type === 'stain') return null;
@@ -288,6 +314,22 @@ export function formatEvent(
     case 'defeat':
       return t('log.defeat');
   }
+}
+
+/**
+ * Echo Cast's copy, aimed like the copied spell: at every enemy for an area spell, at the target
+ * for one aimed at a single enemy (named only when there are several), or at no one (Block, Heal).
+ */
+function echoedLine(
+  event: Extract<BattleEvent, { type: 'echoed' }>,
+  config: BattleConfig,
+  name: (index: number | undefined) => string,
+): string {
+  const attack = config.attacks.find((a) => a.id === event.attackId);
+  const spell = attack ? spellName({ id: attack.id, upgraded: event.upgraded || undefined }) : event.attackId;
+  if (attack && isAreaSpell(attack)) return t('log.echoedAll', { spell });
+  if (attack && aimsAtTarget(attack) && config.enemies.length > 1) return t('log.echoedAt', { spell, target: name(event.target) });
+  return t('log.echoed', { spell });
 }
 
 /**
@@ -355,6 +397,39 @@ export function bountyTip(stacks: number, name: string, status: StatusConfig): s
   return t('tip.bounty', { stacks, name, total: stacks * status.bountyGold, per: status.bountyGold });
 }
 
+/** Slowed (Milestone 18): the enemy puts its next action off a turn. */
+export function slowTip(name: string): string {
+  return t('tip.slowed', { name });
+}
+
+/** Scared for `actions` more of its actions: it skips them, and nothing can touch it. */
+export function scareTip(actions: number, name: string): string {
+  return t('tip.scared', { name, count: actions });
+}
+
+/** An immunity to Slow or Scare, like Silence Immunity. */
+export function skipImmuneTip(status: 'slow' | 'scare', name: string): string {
+  return t(status === 'slow' ? 'tip.slowImmune' : 'tip.scareImmune', { name });
+}
+
+export function confusedTip(name: string): string {
+  return t('tip.confused', { name });
+}
+
+export function scapegoatTip(name: string): string {
+  return t('tip.scapegoat', { name });
+}
+
+/** Your Amped (Amp up): the next spell's numbers are multiplied. */
+export function ampedTip(status: StatusConfig): string {
+  return t('tip.amped', { factor: formatNumber(status.ampMultiplier) });
+}
+
+/** Your Spikes (Spike Chestplate): enemy hits come back until your turn. */
+export function spikesTip(): string {
+  return t('tip.spikes');
+}
+
 export function blockTip(amount: number, owner: Owner): string {
   return owner.kind === 'player' ? t('tip.blockPlayer', { amount }) : t('tip.blockEnemy', { amount, name: owner.name });
 }
@@ -368,19 +443,64 @@ export function interestTip(gold: number, rule: InterestRule): string {
   return t('tip.interestSome', { interest, rule: ruleText, hold: (interest + 1) * rule.step, next: interest + 1 });
 }
 
-/** The Spellbook card's note when the target resists a spell's Silence (`SilenceCheck`). */
-export function silenceNote(check: { kind: 'blocked' | 'resisted'; reason: SilenceResistance }): string {
-  if (check.reason === 'stain') return check.kind === 'blocked' ? t('spell.silenceBlockedStain') : t('spell.silenceWastedStain');
-  return check.kind === 'blocked' ? t('spell.silenceBlocked') : t('spell.silenceWasted');
+/**
+ * Whether a spell can be cast at the current target (colors aside): `blocked` with the engine's
+ * reason when it can't (`castError`), `resisted` when it can but its Silence or Slow is wasted (no spell
+ * Scares alongside other effects), or null.
+ */
+export type CastCheck =
+  | { kind: 'blocked'; error: ActionError }
+  | { kind: 'resisted'; status: SkipStatus; reason: SilenceResistance }
+  | null;
+
+/** The note's icon on a card that can't be cast: the status it refuses, or a no-entry sign. */
+const BLOCKED_ICON: Partial<Record<ActionError, string>> = {
+  silence_immune: '🤐',
+  silence_stain: '🤐',
+  slow_immune: '⏳',
+  slow_stain: '⏳',
+  scare_immune: '😱',
+  scare_stain: '😱',
+  echo_nothing: '🔁',
+};
+
+const BLOCKED_NOTE: Partial<Record<ActionError, MessageKey>> = {
+  silence_immune: 'spell.silenceBlocked',
+  silence_stain: 'spell.silenceBlockedStain',
+  slow_immune: 'spell.slowBlocked',
+  slow_stain: 'spell.slowBlockedStain',
+  scare_immune: 'spell.scareBlocked',
+  scare_stain: 'spell.scareBlockedStain',
+  untouchable: 'spell.untouchable',
+  scapegoat_alone: 'spell.scapegoatAlone',
+  echo_nothing: 'spell.echoNothing',
+};
+
+/** The Spellbook card's note (`CastCheck`): why it can't be cast at the target, or what of it the target resists. */
+export function castNote(check: NonNullable<CastCheck>): string {
+  if (check.kind === 'blocked') {
+    const icon = BLOCKED_ICON[check.error] ?? '🚫';
+    return `${icon} ${t(BLOCKED_NOTE[check.error] ?? 'spell.blockedFallback')}`;
+  }
+  const stain = check.reason === 'stain';
+  if (check.status === 'slow') return t(stain ? 'spell.slowWastedStain' : 'spell.slowWasted');
+  return t(stain ? 'spell.silenceWastedStain' : 'spell.silenceWasted');
 }
 
-/** How an enemy's intent is changed: skipped (Silenced) or softened (Chilled). */
-export type IntentMark = 'skipped' | 'chilled';
+/**
+ * How an enemy's intent is changed: skipped (Silenced), put off to next turn (Slowed), skipped
+ * while Scared, turned against someone else (Confused), or softened (Chilled).
+ */
+export type IntentMark = 'skipped' | 'slowed' | 'scared' | 'confused' | 'chilled';
 
 /** `intent` is what the enemy will really do (a Chilled attack already reduced). */
 export function intentTip(intent: EnemyIntent, enemyName: string, status: StatusConfig, mark: IntentMark | null = null): string {
-  if (mark === 'skipped') return t('tip.intentSkipped', { name: enemyName, intent: describeIntent(intent) });
+  const params = { name: enemyName, intent: describeIntent(intent) };
+  if (mark === 'skipped') return t('tip.intentSkipped', params);
+  if (mark === 'slowed') return t('tip.intentSlowed', params);
+  if (mark === 'scared') return t('tip.intentScared', params);
   const text = intentText(intent, enemyName, status);
+  if (mark === 'confused') return t('tip.intentConfused', { text });
   return mark === 'chilled' ? t('tip.intentChilled', { text, percent: chillPercent(status) }) : text;
 }
 
@@ -445,31 +565,50 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
       return t('effectText.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effectText.bounty', 'effectText.bountyAll'), { stacks: effect.stacks, gold: status.bountyGold });
-    // Milestone 18: their strings come in 18.2 Stage 4 (until then the key shows).
-    case 'scare':
-      return tId('effectText.scare', { actions: effect.actions });
-    case 'burnToBlock':
-      return tId('effectText.burnToBlock', { amount: effect.perStack });
     case 'slow':
+      return t('effectText.slow');
+    case 'scare':
+      return t('effectText.scare', { count: effect.actions });
     case 'confuse':
+      return t('effectText.confuse');
     case 'spreadPoison':
+      return t('effectText.spreadPoison');
+    case 'burnToBlock':
+      return t('effectText.burnToBlock', { amount: effect.perStack });
     case 'scapegoat':
+      return t('effectText.scapegoat');
     case 'amp':
-    case 'reroll':
-    case 'spikes':
-      return tId(`effectText.${effect.type}`);
+      return t('effectText.amp', { factor: formatNumber(status.ampMultiplier) });
     case 'recycle':
-      return tId('effectText.recycle', { count: effect.drops });
+      return t('effectText.recycle', { count: effect.drops, colors: joinList(effect.colors.map(colorName)) });
+    case 'reroll':
+      return t('effectText.reroll');
     case 'echo':
-      return tId(effect.upgraded ? 'effectText.echoUpgraded' : 'effectText.echo');
+      return t(effect.upgraded ? 'effectText.echoUpgraded' : 'effectText.echo');
+    case 'spikes':
+      return t('effectText.spikes');
     case 'cleanDice':
-      return tId('effectText.cleanDice', { count: effect.faces });
+      return t('effectText.cleanDice', { count: effect.faces });
   }
 }
 
 /** A mix as symbols: `Red + Blue → Purple`. */
 export function recipeText(recipe: MixRecipe): string {
   return `${colorName(recipe.inputs[0])} + ${colorName(recipe.inputs[1])} → ${colorName(recipe.output)}`;
+}
+
+/** The primary paints (Red, Blue, Green): mixing two of them is the first group of the Spellbook's mixes. */
+const PRIMARY_PAINTS: readonly Color[] = PAINT_TIERS.find((tier) => tier.tier === 'primary')?.colors ?? [];
+
+/**
+ * The Spellbook's mixes in three groups, in this order: two primary paints; a paint with White,
+ * Black, or Gold; a Secondary color with a paint (the Tertiary mixes). Empty groups are left out;
+ * each keeps the recipes' own order.
+ */
+export function groupRecipes(recipes: readonly MixRecipe[]): MixRecipe[][] {
+  const group = (r: MixRecipe) =>
+    isTertiaryColor(r.output) ? 2 : r.inputs.every((c) => PRIMARY_PAINTS.includes(c)) ? 0 : 1;
+  return [0, 1, 2].map((g) => recipes.filter((r) => group(r) === g)).filter((list) => list.length > 0);
 }
 
 /** A spell's cost colors, one name per paint: `Purple + Red`. */

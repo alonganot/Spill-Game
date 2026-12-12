@@ -179,6 +179,37 @@ describe('buildTimeline', () => {
   });
 });
 
+describe('buildTimeline: your Milestone 18 statuses and Reroll', () => {
+  it('shows Amped and Spikes on you from the beat they land to the beat they end', () => {
+    const before = battle({ amped: false, spikes: false });
+    const events: BattleEvent[] = [
+      { type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 },
+      { type: 'statusApplied', target: 'player', status: 'spikes', stacks: 1 },
+      { type: 'statusEnded', target: 'player', status: 'amped' },
+      { type: 'blockGained', target: 'player', amount: 3 },
+    ];
+    const after = battle({ amped: false, spikes: true });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => [s.player.amped, s.player.spikes])).toEqual([
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, true],
+    ]);
+  });
+
+  it("keeps a Reroll's new drops for its own beat: the cast beat shows only the Dirty drops it kept", () => {
+    const before = battle({ pool: ['dirty', 'red', 'violet'] });
+    const events: BattleEvent[] = [
+      { type: 'triggered', attackId: 'reroll', target: 0 },
+      { type: 'rerolled', thrown: ['red'], colors: ['blue', 'green'], faces: [1, 2], discarded: [] },
+    ];
+    const after = battle({ pool: ['dirty', 'blue', 'green'] });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => s.pool)).toEqual([['dirty'], ['dirty', 'blue', 'green']]);
+  });
+});
+
 describe('beforeOpeningRoll', () => {
   it('removes only the rolled colors that made it into the pool', () => {
     const after = battle({ pool: ['red', 'red', 'blue'] });
@@ -244,7 +275,13 @@ describe('buildTimeline against the engine', () => {
         if (!result.ok) break;
         const steps = buildTimeline(state, result.events, result.state, config.status);
         const last = steps.at(-1)!;
-        expect(last.player).toEqual({ hp: result.state.player.hp, block: result.state.player.block, statuses: result.state.player.statuses });
+        expect(last.player).toEqual({
+          hp: result.state.player.hp,
+          block: result.state.player.block,
+          statuses: result.state.player.statuses,
+          amped: result.state.amped,
+          spikes: result.state.spikes,
+        });
         expect(last.enemies).toEqual(result.state.enemies.map((e) => ({ ...vitalsOf(e), ...conditionsOf(e) })));
         expect(last.pool).toEqual(result.state.pool);
         // Replaying forward should already land on the real numbers before the final snap.

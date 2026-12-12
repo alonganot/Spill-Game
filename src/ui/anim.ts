@@ -95,9 +95,10 @@ export function chipPopMs(diceCount: number, index: number): number {
 
 export function beatDuration(event: BattleEvent | null): number {
   if (event === null || prefersReducedMotion()) return 0;
-  if (event.type === 'rolled') {
+  // Reroll (Milestone 18) plays the same roll on the stage as a turn's roll.
+  if (event.type === 'rolled' || event.type === 'rerolled') {
     const n = event.colors.length;
-    return Math.max(BEAT_MS.rolled, chipPopMs(n, Math.max(0, n - 1)) + ROLL_SETTLE_MS);
+    return Math.max(BEAT_MS[event.type], chipPopMs(n, Math.max(0, n - 1)) + ROLL_SETTLE_MS);
   }
   return BEAT_MS[event.type];
 }

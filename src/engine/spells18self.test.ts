@@ -147,7 +147,7 @@ describe('Echo Cast', () => {
     const { state, events } = cast(hit, 'echoCast');
     expect(state.enemies[0]!.hp).toBe(20);
     expect(state.pool).toEqual([]);
-    expect(events).toContainEqual({ type: 'echoed', attackId: 'hit', upgraded: false });
+    expect(events).toContainEqual({ type: 'echoed', attackId: 'hit', upgraded: false, target: 0 });
   });
 
   it('never copies Echo Cast: a second Echo Cast copies the same spell; the turn ending forgets it', () => {
@@ -166,7 +166,7 @@ describe('Echo Cast', () => {
     let s = withPool(start(plus('echoCast')), ['red', 'violet', 'white']);
     s = cast(s, 'hit', plus('echoCast')).state;
     const { state, events } = cast(withState(s, { amped: true }), 'echoCast', plus('echoCast'));
-    expect(events).toContainEqual({ type: 'echoed', attackId: 'hit', upgraded: true });
+    expect(events).toContainEqual({ type: 'echoed', attackId: 'hit', upgraded: true, target: 0 });
     expect(state.enemies[0]!.hp).toBe(25 - 14);
     expect(state.amped).toBe(false);
   });
@@ -374,7 +374,7 @@ describe('Milestone 18 spells for you in a run', () => {
       const plain = spell(first.state, 'echoCast', 1);
       expect(plain.earned).toContain('the_hard_way');
       const upgraded = spell({ ...first.state, upgradedSpells: ['echoCast'] }, 'echoCast', 1);
-      expect(upgraded.events).toContainEqual({ type: 'echoed', attackId: red.id, upgraded: true });
+      expect(upgraded.events).toContainEqual({ type: 'echoed', attackId: red.id, upgraded: true, target: 1 });
       expect(upgraded.earned).not.toContain('the_hard_way');
     });
   });

@@ -11,10 +11,39 @@ export function spritePixel(size: number): number {
 }
 
 /** A status drawn on a fighter's sprite (DESIGN.md §5.1). */
-export type OverlayKind = 'block' | 'chill' | 'burn' | 'poison' | 'curse' | 'silence' | 'immune' | 'bounty';
+export type OverlayKind =
+  | 'block'
+  | 'spikes'
+  | 'chill'
+  | 'burn'
+  | 'poison'
+  | 'curse'
+  | 'scapegoat'
+  | 'amped'
+  | 'scare'
+  | 'silence'
+  | 'immune'
+  | 'slow'
+  | 'confuse'
+  | 'bounty';
 
 /** Draw order, back to front: the frame first, the head-top marks last. */
-export const OVERLAY_ORDER: readonly OverlayKind[] = ['block', 'chill', 'burn', 'poison', 'curse', 'silence', 'immune', 'bounty'];
+export const OVERLAY_ORDER: readonly OverlayKind[] = [
+  'block',
+  'spikes',
+  'chill',
+  'burn',
+  'poison',
+  'curse',
+  'scapegoat',
+  'amped',
+  'scare',
+  'silence',
+  'immune',
+  'slow',
+  'confuse',
+  'bounty',
+];
 
 /** One overlay layer on this beat. */
 export interface OverlayLayer {
@@ -36,6 +65,12 @@ export function overlaysFor(v: Vitals): OverlayKind[] {
     silence: !!v.silenced,
     immune: !!v.silenceImmune && !v.silenced,
     bounty: (v.bounty ?? 0) > 0,
+    slow: !!v.slowed,
+    scare: (v.scared ?? 0) > 0,
+    confuse: !!v.confused,
+    scapegoat: !!v.scapegoat,
+    amped: !!v.amped,
+    spikes: !!v.spikes,
   };
   return OVERLAY_ORDER.filter((kind) => on[kind]);
 }
@@ -51,9 +86,14 @@ export function overlayPulse(fx: StageFx | null, who: Who): OverlayKind | null {
     case 'bounty':
       return fx;
     case 'curse':
-      return 'curse';
     case 'silence':
-      return 'silence';
+    case 'slow':
+    case 'scare':
+    case 'confuse':
+    case 'scapegoat':
+    case 'amped':
+    case 'spikes':
+      return fx;
     case 'gold':
       // Gold rising off an enemy is its Bounty paying out; off the player it's a Gold spell.
       return who === 'player' ? null : 'bounty';
@@ -95,9 +135,12 @@ export function overlayLayers(v: Vitals, fx: StageFx | null, who: Who, options: 
   return options.defeated ? layers.filter((l) => l.out) : layers;
 }
 
+/** Layers drawn as one mark (a shield, a rune, a coin, an hourglass, a target), or as a pair. */
+const SINGLE: ReadonlySet<OverlayKind> = new Set(['block', 'silence', 'immune', 'bounty', 'slow', 'scapegoat']);
+const PAIRS: ReadonlySet<OverlayKind> = new Set(['scare', 'confuse']);
+
 /** How many particles a layer draws: Burn grows with its stacks; small pixels draw fewer. */
 export function particleCount(kind: OverlayKind, v: Vitals, px: number): number {
-  const base =
-    kind === 'burn' ? Math.min(3, Math.max(1, v.statuses.burn) + 1) : kind === 'block' || kind === 'silence' || kind === 'immune' || kind === 'bounty' ? 1 : 3;
+  const base = kind === 'burn' ? Math.min(3, Math.max(1, v.statuses.burn) + 1) : SINGLE.has(kind) ? 1 : PAIRS.has(kind) ? 2 : 3;
   return px > 3 ? base : Math.min(2, base);
 }

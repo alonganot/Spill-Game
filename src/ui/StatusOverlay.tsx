@@ -16,13 +16,27 @@ const LAYOUT: Record<OverlayKind, { particle: OverlayParticle; spots: readonly (
   silence: { particle: 'rune', spots: [[50, 8]] },
   immune: { particle: 'ward', spots: [[50, 8]] },
   bounty: { particle: 'coin', spots: [[90, 12]] },
+  // Milestone 18. Slow's hourglass sits beside Silence's rune; Confuse's stars circle the head.
+  slow: { particle: 'hourglass', spots: [[30, 8]] },
+  scare: { particle: 'sweat', spots: [[22, 22], [32, 14]] },
+  confuse: { particle: 'star', spots: [[38, 4], [62, 10]] },
+  scapegoat: { particle: 'target', spots: [[50, 56]] },
+  // Spikes and Amped's sparks are on the side facing the foe (an enemy's left; flipped for the hero).
+  spikes: { particle: 'spikeLeft', spots: [[8, 42], [6, 58], [10, 72], [12, 28]] },
+  amped: { particle: 'spark', spots: [[18, 36], [12, 54], [24, 70]] },
 };
 
-/** A layer's particle and spots for this fighter: the hero's Block shield sits on its right. */
+/** Layers on the side facing the foe: flipped to the right for the hero, who faces right. */
+const FACING: ReadonlySet<OverlayKind> = new Set(['block', 'spikes', 'amped']);
+
+/** A layer's particle and spots for this fighter: the hero's foe-facing layers sit on its right. */
 function layout(kind: OverlayKind, who: Who): (typeof LAYOUT)[OverlayKind] {
   const base = LAYOUT[kind];
-  if (kind !== 'block' || who !== 'player') return base;
-  return { ...base, spots: base.spots.map(([x, y]) => [100 - x, y] as const) };
+  if (!FACING.has(kind) || who !== 'player') return base;
+  return {
+    particle: base.particle === 'spikeLeft' ? 'spike' : base.particle,
+    spots: base.spots.map(([x, y]) => [100 - x, y] as const),
+  };
 }
 
 const HEAL_SPOTS: readonly (readonly [number, number])[] = [[30, 70], [50, 60], [70, 72], [40, 42], [62, 38], [50, 80]];

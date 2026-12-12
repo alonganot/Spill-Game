@@ -3,6 +3,7 @@ import { TERTIARY_ATTACKS } from '../data/attacks';
 import { defaultRunConfig, runConfigFor } from '../data/run';
 import { BASE_COLORS } from '../data/colors';
 import { applyAction, createBattle, firstTargetableEnemy } from './battle';
+import { skipResistance } from './attacks';
 import { applyRunAction, createRun } from './run';
 import { createSeededRng } from './rng';
 import { botAction } from './testBot';
@@ -355,5 +356,18 @@ describe('Milestone 18 spells in a run', () => {
       action: { type: 'trigger', attackId: 'scapegoat', target: 0 },
     });
     expect(botMove([STAINER], ['navy', 'pink'])).toEqual({ type: 'battle', action: { type: 'trigger', attackId: 'confuse', target: 0 } });
+  });
+});
+
+describe('skipResistance (the spell card notes, 18.2 Stage 4)', () => {
+  it("names why Slow+'s Slow is resisted: Slow Immunity, or a Stain coming", () => {
+    const fresh = start();
+    const slowPlus = { ...TERTIARY_ATTACKS.slow, effects: TERTIARY_ATTACKS.slow.upgrade.effects };
+    const immune = patchEnemy(fresh, { slowImmune: true });
+    expect(skipResistance('slow', slowPlus, immune.enemies, 0, [{ type: 'attack', amount: 6 }])).toBe('immune');
+    expect(skipResistance('slow', slowPlus, fresh.enemies, 0, [{ type: 'stain' }])).toBe('stain');
+    expect(skipResistance('slow', slowPlus, fresh.enemies, 0, [{ type: 'attack', amount: 6 }])).toBeNull();
+    // A spell without that skip effect has nothing to resist.
+    expect(skipResistance('scare', slowPlus, immune.enemies, 0, [{ type: 'stain' }])).toBeNull();
   });
 });

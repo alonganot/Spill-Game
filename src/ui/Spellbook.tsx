@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { t } from '../i18n';
-import { recipeText, silenceNote, spellTip } from './format';
+import { castNote, groupRecipes, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
@@ -42,7 +42,7 @@ export function SpellCard({ spell }: SpellCardProps) {
   const locked = status === 'locked';
   const hint = () => status === 'craftable' && wb.hint(attack.id);
   // Only on castable cards: a locked spell in the Spellbook needs no warning yet.
-  const silence = locked ? null : wb.silenceCheck(attack);
+  const check = locked ? null : wb.castCheck(attack);
 
   return (
     <div
@@ -68,7 +68,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             disabled={wb.locked}
             onClick={(e) => {
               e.stopPropagation();
-              wb.prepareMix(plan);
+              wb.prepareMix(plan, attack.id);
             }}
             onFocus={hint}
             onBlur={() => wb.hint(null)}
@@ -79,9 +79,9 @@ export function SpellCard({ spell }: SpellCardProps) {
         )}
       </div>
       <EffectLine effects={attack.effects} base={attack.baseEffects} />
-      {silence && (
-        <p className={`attack-note attack-note-${silence.kind}`} role="note">
-          {silence.kind === 'blocked' ? `🤐 ${silenceNote(silence)}` : silenceNote(silence)}
+      {check && (
+        <p className={`attack-note attack-note-${check.kind}`} role="note">
+          {castNote(check)}
         </p>
       )}
       <div className="attack-foot">
@@ -120,7 +120,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             type="button"
             className="btn attack-cast"
             data-tutorial={`cast:${attack.id}`}
-            disabled={wb.locked || !ready || silence?.kind === 'blocked'}
+            disabled={wb.locked || !ready || check?.kind === 'blocked'}
             onClick={(e) => {
               e.stopPropagation();
               wb.cast(attack.id);
@@ -238,16 +238,19 @@ export function Spellbook({
           </div>
         )}
         <h4 className="recipe-head">{t('book.mixes')}</h4>
-        <ul className="recipe-list">
-          {recipes.map(({ inputs: [a, b], output }) => (
-            <li key={`${a}+${b}`} className="recipe">
-              <span className="recipe-drops" aria-hidden="true">
-                <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
-              </span>
-              <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
-            </li>
-          ))}
-        </ul>
+        {/* Primary mixes, then White/Black/Gold mixes, then the Tertiary ones, each its own list. */}
+        {groupRecipes(recipes).map((group) => (
+          <ul key={group[0]!.output} className="recipe-list">
+            {group.map(({ inputs: [a, b], output }) => (
+              <li key={`${a}+${b}`} className="recipe">
+                <span className="recipe-drops" aria-hidden="true">
+                  <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
+                </span>
+                <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
         <p className="spellbook-legend muted">
           {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
           {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}
