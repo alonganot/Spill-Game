@@ -115,7 +115,7 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
 export interface MetaProgress {
   /** Highest Floor cleared (0: none). */
   floorsCleared: number;
-  /** Every Floor there is, lowest first. */
+  /** The Floors Master of the Spectrum and Chroma Champion ask for (Floors 1–5, the medal Floors), lowest first. */
   floors: readonly number[];
   unlockedColors: readonly Color[];
   characters: readonly string[];

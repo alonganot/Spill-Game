@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ArenaId } from '../data/floors';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_CATEGORY, ACHIEVEMENT_ORDER, type AchievementCategory } from '../data/achievements';
 import { PET_ORDER, PETS } from '../data/pets';
 import { petSprite } from '../data/sprites';
@@ -8,10 +9,13 @@ import { AchievementIcon } from './AchievementIcon';
 import { coinText } from './CoinIcon';
 import { earnedAchievements, type MetaSave } from './metaSave';
 import { achievementDescription, achievementName, petName } from './names';
+import { PaintCollection } from './PaintCollection';
 import { PixelSprite } from './PixelSprite';
 
 interface AchievementsScreenProps {
   meta: MetaSave;
+  /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the screen takes its warm look (DESIGN.md §2.6). */
+  arena?: ArenaId;
   onBack: () => void;
 }
 
@@ -24,9 +28,10 @@ function unlockDate(at: number): string {
 
 /**
  * The Trophy Room (RULES.md §4, Achievements; DESIGN.md §7): every achievement, locked or not,
- * with its goal always shown, filtered by category. Extreme feats carry their own accent.
+ * with its goal always shown, filtered by category. Extreme feats carry their own accent. Above
+ * them, the paint collection: every paint and the Floor that unlocks it.
  */
-export function AchievementsScreen({ meta, onBack }: AchievementsScreenProps) {
+export function AchievementsScreen({ meta, arena = 1, onBack }: AchievementsScreenProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const done = earnedAchievements(meta).length;
   const total = ACHIEVEMENT_ORDER.length;
@@ -34,7 +39,7 @@ export function AchievementsScreen({ meta, onBack }: AchievementsScreenProps) {
   const filters: Filter[] = ['all', ...ACHIEVEMENT_CATEGORIES];
 
   return (
-    <main className="screen character-select achievements" aria-labelledby="achievements-title">
+    <main className={`screen character-select achievements${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="achievements-title">
       <header className="character-head">
         <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
           ←
@@ -44,6 +49,8 @@ export function AchievementsScreen({ meta, onBack }: AchievementsScreenProps) {
           {t('achievements.count', { done, total })}
         </span>
       </header>
+
+      <PaintCollection highestFloorCleared={meta.highestFloorCleared} />
 
       <div className="achievements-filters" role="group" aria-label={t('achievements.filters')}>
         {filters.map((f) => (

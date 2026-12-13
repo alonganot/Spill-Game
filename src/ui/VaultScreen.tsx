@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterDef, type CharacterId, type CharacterTier } from '../data/characters';
-import { floorUnlocking, type FloorId } from '../data/floors';
+import { floorUnlocking, type ArenaId, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetDef, type PetId } from '../data/pets';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieDef, type VaultDieId } from '../data/vault';
@@ -30,6 +30,8 @@ import { coinText } from './CoinIcon';
 
 interface VaultScreenProps {
   meta: MetaSave;
+  /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the screen takes its warm look (DESIGN.md §2.6). */
+  arena?: ArenaId;
   /** Spends the character's cost. */
   onUnlockCharacter: (id: CharacterId) => void;
   /** Spends the die's cost; it joins the shop's dice in later runs. */
@@ -58,11 +60,11 @@ interface Pending {
  * characters, the pets (RULES.md §4, Pets), then the vault dice. Unlocking only; the
  * character and pet for a run are picked on the New run screen.
  */
-export function VaultScreen({ meta, onUnlockCharacter, onUnlockDie, onUnlockPet, onBack }: VaultScreenProps) {
+export function VaultScreen({ meta, arena = 1, onUnlockCharacter, onUnlockDie, onUnlockPet, onBack }: VaultScreenProps) {
   const [pending, setPending] = useState<Pending | null>(null);
 
   return (
-    <main className="screen character-select vault" aria-labelledby="vault-title">
+    <main className={`screen character-select vault${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="vault-title">
       <header className="character-head">
         <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
           ←

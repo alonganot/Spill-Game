@@ -6,9 +6,11 @@ import { PET_NUMBERS, runPetConfig } from '../data/pets';
 import {
   applyAction,
   canAfford,
+  castError,
   createBattle,
   createSeededRng,
   findRecipe,
+  firstTargetableEnemy,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -34,6 +36,14 @@ const conditionsOf = (e: Partial<Conditions>) => ({
   silenceImmune: e.silenceImmune,
   chilled: e.chilled,
   bounty: e.bounty,
+  slowed: e.slowed,
+  slowImmune: e.slowImmune,
+  scared: e.scared,
+  scareImmune: e.scareImmune,
+  confused: e.confused,
+  scapegoat: e.scapegoat,
+  hidden: e.hidden,
+  thorns: e.thorns,
 });
 const vitalsOf = (c: { hp: number; block: number; statuses: BattleState['player']['statuses'] }) => ({
   hp: c.hp,
@@ -173,6 +183,37 @@ describe('buildTimeline', () => {
   });
 });
 
+describe('buildTimeline: your Milestone 18 statuses and Reroll', () => {
+  it('shows Amped and Spikes on you from the beat they land to the beat they end', () => {
+    const before = battle({ amped: false, spikes: false });
+    const events: BattleEvent[] = [
+      { type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 },
+      { type: 'statusApplied', target: 'player', status: 'spikes', stacks: 1 },
+      { type: 'statusEnded', target: 'player', status: 'amped' },
+      { type: 'blockGained', target: 'player', amount: 3 },
+    ];
+    const after = battle({ amped: false, spikes: true });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => [s.player.amped, s.player.spikes])).toEqual([
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, true],
+    ]);
+  });
+
+  it("keeps a Reroll's new drops for its own beat: the cast beat shows only the Dirty drops it kept", () => {
+    const before = battle({ pool: ['dirty', 'red', 'violet'] });
+    const events: BattleEvent[] = [
+      { type: 'triggered', attackId: 'reroll', target: 0 },
+      { type: 'rerolled', thrown: ['red'], colors: ['blue', 'green'], faces: [1, 2], discarded: [] },
+    ];
+    const after = battle({ pool: ['dirty', 'blue', 'green'] });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => s.pool)).toEqual([['dirty'], ['dirty', 'blue', 'green']]);
+  });
+});
+
 describe('beforeOpeningRoll', () => {
   it('removes only the rolled colors that made it into the pool', () => {
     const after = battle({ pool: ['red', 'red', 'blue'] });
@@ -201,7 +242,10 @@ describe('beforeOpeningRoll', () => {
 function legalActions(state: BattleState, config: BattleConfig): BattleAction[] {
   const actions: BattleAction[] = [{ type: 'endTurn' }];
   for (const attack of config.attacks) {
-    if (canAfford(state.pool, attack.cost)) actions.push({ type: 'trigger', attackId: attack.id });
+    // A cast the engine refuses (a Hidden enemy, say) isn't legal. No target: the engine's default (`firstTargetableEnemy`).
+    if (canAfford(state.pool, attack.cost) && !castError(state, config, attack, firstTargetableEnemy(state))) {
+      actions.push({ type: 'trigger', attackId: attack.id });
+    }
   }
   for (let i = 0; i < state.pool.length; i++) {
     for (let j = i + 1; j < state.pool.length; j++) {
@@ -238,7 +282,16 @@ describe('buildTimeline against the engine', () => {
         if (!result.ok) break;
         const steps = buildTimeline(state, result.events, result.state, config.status);
         const last = steps.at(-1)!;
-        expect(last.player).toEqual({ hp: result.state.player.hp, block: result.state.player.block, statuses: result.state.player.statuses });
+        expect(last.player).toEqual({
+          hp: result.state.player.hp,
+          block: result.state.player.block,
+          statuses: result.state.player.statuses,
+          amped: result.state.amped,
+          spikes: result.state.spikes,
+          dragged: result.state.dragged,
+        });
+        // Dragged replays forward to the real count too.
+        expect(buildTimeline(state, [...result.events, { type: 'victory' }], result.state, config.status).at(-2)!.player.dragged ?? 0).toBe(result.state.dragged);
         expect(last.enemies).toEqual(result.state.enemies.map((e) => ({ ...vitalsOf(e), ...conditionsOf(e) })));
         expect(last.pool).toEqual(result.state.pool);
         // Replaying forward should already land on the real numbers before the final snap.

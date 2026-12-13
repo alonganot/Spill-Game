@@ -887,7 +887,10 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
       const s = withState(start(config), { pool: ['red', 'red'], petMeter: 4 });
       const { state, events } = act(s, { type: 'trigger', attackId: 'scorch' }, config);
       expect(state.enemies[0]!.statuses.burn).toBe(2);
-      expect(events.filter((e) => e.type === 'statusApplied')).toHaveLength(2);
+      // The doubled Burns land together: one application of 2 stacks.
+      expect(events.filter((e) => e.type === 'statusApplied')).toEqual([
+        { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'burn', stacks: 2 },
+      ]);
     });
 
     it('never stings you below 1 HP', () => {

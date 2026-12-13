@@ -22,6 +22,12 @@ describe('overlaysFor', () => {
     [{ silenced: true }, 'silence'],
     [{ silenceImmune: true }, 'immune'],
     [{ bounty: 2 }, 'bounty'],
+    [{ slowed: true }, 'slow'],
+    [{ scared: 1 }, 'scare'],
+    [{ confused: true }, 'confuse'],
+    [{ scapegoat: true }, 'scapegoat'],
+    [{ amped: true }, 'amped'],
+    [{ spikes: true }, 'spikes'],
   ] as const)('%o shows %s', (changes, kind) => {
     expect(overlaysFor(v(changes))).toEqual([kind]);
   });
@@ -30,7 +36,16 @@ describe('overlaysFor', () => {
     const all = v({ block: 4, poison: 2, burn: 2, cursed: true, chilled: true, silenced: false, silenceImmune: true, bounty: 1 });
     expect(overlaysFor(all)).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'immune', 'bounty']);
     expect(overlaysFor({ ...all, silenced: true })).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'silence', 'bounty']);
-    expect(OVERLAY_ORDER).toHaveLength(8);
+    expect(OVERLAY_ORDER).toHaveLength(15);
+  });
+
+  it("draws an enemy's Thorns as spikes and your Dragged as a weight (Milestone 18.3)", () => {
+    expect(overlaysFor(v({ thorns: true }))).toEqual(['spikes']);
+    expect(overlaysFor(v({ dragged: 2 }))).toEqual(['drag']);
+    expect(overlaysFor(v({ hidden: true }))).toEqual([]);
+    expect(overlayPulse('thorns', 0)).toBe('spikes');
+    expect(overlayPulse('dragged', 'player')).toBe('drag');
+    expect(overlayPulse('hidden', 0)).toBeNull();
   });
 
   it('hides Silence Immunity while Silenced', () => {

@@ -1,5 +1,5 @@
 // Seeded pixel art too big to draw as sprite grids (DESIGN.md §8.1): the galaxy
-// sky and the stone floor tile. Pure functions; `gen-art.mjs` writes the PNGs.
+// sky and the stone floor tile, and Arena 2's crucible sky and basalt floor tile. Pure functions; `gen-art.mjs` writes the PNGs.
 import { deflateSync, inflateSync } from 'node:zlib';
 
 /** A deterministic generator in [0, 1) (an LCG; never Math.random, so the art never changes by itself). */
@@ -87,35 +87,71 @@ function spiral(img, cx, cy, scale, rotation, hue) {
   for (const [dx, dy] of [[-1, 0], [0, 0], [1, 0], [0, -1], [0, 1]]) setPixel(img, cx + dx, cy + dy, white);
 }
 
-/** The arena sky: a dithered nebula band, a star field, and three spiral galaxies (140×160). */
-export function nebula() {
-  const img = image(140, 160);
+/** A dithered nebula band in two hue families (`[far, near]` palettes, 7 steps each), filling the whole image. */
+function clouds(img, cloudSeed, hueSeed, [first, second]) {
   const { width: w, height: h } = img;
-  const clouds = valueNoise(7);
-  const hues = valueNoise(91);
+  const cloud = valueNoise(cloudSeed);
+  const hues = valueNoise(hueSeed);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       // A diagonal band of denser cloud across the upper middle.
       const band = Math.exp(-((y / h - 0.4 - (x / w - 0.5) * 0.35) ** 2) / 0.03);
-      let density = fbm(clouds, x * 0.045, y * 0.045) * 0.9 + band * 0.45 - 0.35;
+      let density = fbm(cloud, x * 0.045, y * 0.045) * 0.9 + band * 0.45 - 0.35;
       density = Math.max(0, Math.min(0.999, density * 1.5));
       const level = density * 6 + BAYER_4[(y % 4) * 4 + (x % 4)] - 0.5;
       const step = Math.max(0, Math.min(6, Math.round(level)));
-      const palette = fbm(hues, x * 0.03, y * 0.03) > 0.45 ? BLUE : VIOLET;
+      const palette = fbm(hues, x * 0.03, y * 0.03) > 0.45 ? second : first;
       setPixel(img, x, y, palette[step]);
     }
   }
-  const next = random(3);
-  const stars = [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#6a7aa8')];
-  for (let i = 0; i < 260; i++) {
-    const x = Math.floor(next() * w);
-    const y = Math.floor(next() * h);
+}
+
+/** Scatters `count` single pixels, picking the brightest color for the top 10% and the middle one for the next 30%. */
+function speckle(img, seed, count, [bright, mid, dim]) {
+  const next = random(seed);
+  for (let i = 0; i < count; i++) {
+    const x = Math.floor(next() * img.width);
+    const y = Math.floor(next() * img.height);
     const b = next();
-    setPixel(img, x, y, b > 0.9 ? stars[0] : b > 0.6 ? stars[1] : stars[2]);
+    setPixel(img, x, y, b > 0.9 ? bright : b > 0.6 ? mid : dim);
   }
+}
+
+/** The arena sky: a dithered nebula band, a star field, and three spiral galaxies (140×160). */
+export function nebula() {
+  const img = image(140, 160);
+  clouds(img, 7, 91, [VIOLET, BLUE]);
+  speckle(img, 3, 260, [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#6a7aa8')]);
   spiral(img, 112, 26, 1.1, -0.4, '#a6ecff');
   spiral(img, 122, 80, 0.7, 0.3, '#d0b8ff');
   spiral(img, 24, 98, 0.5, 0.6, '#a8d8ff');
+  return img;
+}
+
+// Arena 2 (the Molten Crucible): the same seven steps in crimson (`--arena2-sky-1`) and amber (`--arena2-sky-2`).
+const CRIMSON = ['#07060d', '#12060c', '#200913', '#3a0f1e', '#4c1322', '#6a1e26', '#c06850'].map(rgb);
+const AMBER = ['#07060d', '#130806', '#270c0a', '#46140e', '#6b1d12', '#93331a', '#e08a48'].map(rgb);
+
+/** A small molten glow: a bright core fading out over `radius` pixels. */
+function glow(img, cx, cy, radius, hue) {
+  const color = rgb(hue);
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      const d = Math.hypot(x, y) / radius;
+      if (d <= 1) setPixel(img, cx + x, cy + y, color, (1 - d) ** 2 * 0.8);
+    }
+  }
+  setPixel(img, cx, cy, rgb('#fff2c8'));
+}
+
+/** Arena 2's sky (140×160): a warm crimson and amber nebula, drifting sparks, and three molten glows. */
+export function nebulaCrucible() {
+  const img = image(140, 160);
+  clouds(img, 23, 57, [CRIMSON, AMBER]);
+  speckle(img, 5, 200, [rgb('#ffd27a'), rgb('#ff7a2f'), rgb('#8a2a2a')]);
+  glow(img, 108, 30, 6, '#ff7a2f');
+  glow(img, 26, 92, 4, '#ffb04a');
+  glow(img, 120, 104, 3, '#ff7a2f');
   return img;
 }
 
@@ -142,6 +178,50 @@ export function floorStone() {
         const len = 1 + Math.floor(next() * 3);
         for (let i = 0; i < len; i++) setPixel(img, cx + i, cy, [0, 0, 0], 0.35);
       }
+    }
+  }
+  return img;
+}
+
+/** Arena 2's floor tile (48×36): a 3×3 block of dark basalt (`--basalt`) with glowing gold veins (`--basalt-gold`) in the grout and across some stones. */
+export function floorBasalt() {
+  const img = image(48, 36);
+  const vein = rgb('#b8862b');
+  const hot = rgb('#f2c94c');
+  // Lighter than `--basalt` itself, like the stone tile, since the arena's shade darkens the floor.
+  const tones = ['#4a3634', '#54403a', '#43302f', '#5a443e', '#4e3a36'].map(rgb);
+  const next = random(29);
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) setPixel(img, x, y, rgb('#140c0a'));
+  for (let ty = 0; ty < 3; ty++) {
+    for (let tx = 0; tx < 3; tx++) {
+      const tone = tones[Math.floor(next() * tones.length)];
+      const left = tx * 16 + 1;
+      const top = ty * 12 + 1;
+      for (let y = 0; y < 11; y++) for (let x = 0; x < 15; x++) setPixel(img, left + x, top + y, tone);
+      for (let x = 0; x < 15; x++) {
+        setPixel(img, left + x, top, [255, 190, 130], 0.08);
+        setPixel(img, left + x, top + 10, [0, 0, 0], 0.3);
+      }
+      // About half the stones carry a crack of gold that wanders across them.
+      if (next() < 0.55) {
+        let y = top + 2 + Math.floor(next() * 7);
+        for (let x = left; x < left + 15; x++) {
+          setPixel(img, x, y, vein, 0.75);
+          if (next() < 0.3) y = Math.max(top + 1, Math.min(top + 9, y + (next() < 0.5 ? -1 : 1)));
+        }
+      }
+    }
+  }
+  // Gold seeps through the grout here and there, with a few hot specks.
+  for (let i = 0; i < 18; i++) {
+    const horizontal = next() < 0.5;
+    const line = horizontal ? Math.floor(next() * 3) * 12 : Math.floor(next() * 3) * 16;
+    const at = Math.floor(next() * (horizontal ? img.width : img.height));
+    const len = 2 + Math.floor(next() * 4);
+    for (let j = 0; j < len; j++) {
+      const x = horizontal ? (at + j) % img.width : line;
+      const y = horizontal ? line : (at + j) % img.height;
+      setPixel(img, x, y, j === 1 && next() < 0.4 ? hot : vein, 0.85);
     }
   }
   return img;
@@ -210,4 +290,6 @@ export function decodePng(file) {
 export const ART = {
   'nebula.png': nebula,
   'floor-stone.png': floorStone,
+  'nebula-crucible.png': nebulaCrucible,
+  'floor-basalt.png': floorBasalt,
 };

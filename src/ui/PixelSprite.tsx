@@ -49,8 +49,17 @@ function PixelSpriteImpl<Frame extends string>({ sprite, frame, size, label, cla
       role="img"
       aria-label={label}
     >
+      {/* A `var(...)` color (a themed sprite, like the dice) goes in `style`: not every browser
+          resolves `var()` in the `fill` attribute. */}
       {toRuns(rows, sprite.palette).map((run) => (
-        <rect key={`${run.x}-${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={run.color} />
+        <rect
+          key={`${run.x}-${run.y}`}
+          x={run.x}
+          y={run.y}
+          width={run.width}
+          height={1}
+          {...(run.color.startsWith('var(') ? { style: { fill: run.color } } : { fill: run.color })}
+        />
       ))}
     </svg>
   );

@@ -57,6 +57,24 @@ export type SfxId =
   | 'pet'
   | 'parry'
   | 'feed'
+  // Milestone 18 spells
+  | 'slow'
+  | 'scare'
+  | 'confuse'
+  | 'scapegoat'
+  | 'amp'
+  | 'spikes'
+  | 'echo'
+  | 'recycle'
+  | 'redirect'
+  | 'forge'
+  // Milestone 18.3: the Arena 2 intents
+  | 'drag'
+  | 'hide'
+  | 'scramble'
+  | 'thorns'
+  | 'prick'
+  | 'fizzle'
   | 'victory'
   | 'defeat'
   // Menus
@@ -70,7 +88,9 @@ export type SfxId =
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
   'spellShadow', 'spellArcane', 'spellGold', 'hit', 'hitBig', 'hurt', 'blockedHit', 'poisonTick',
-  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'pet', 'parry', 'feed', 'victory',
+  'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'pet', 'parry', 'feed',
+  'slow', 'scare', 'confuse', 'scapegoat', 'amp', 'spikes', 'echo', 'recycle', 'redirect', 'forge',
+  'drag', 'hide', 'scramble', 'thorns', 'prick', 'fizzle', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
 ];
 
@@ -166,6 +186,72 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
     { wave: 'noise', freq: 5000, slideTo: 2500, attack: 0.001, sustain: 0.02, decay: 0.06, volume: 0.15 },
   ],
   feed: [{ wave: 'sine', freq: 440, slideTo: 880, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.2, vibrato: { rate: 18, depth: 0.03 } }],
+  // Milestone 18 statuses and spells. Slow winds down like a clock; Scare is a startled squeak over a
+  // gasp; Confuse wobbles through a crooked arpeggio; Scapegoat bleats.
+  slow: [
+    { wave: 'triangle', freq: 660, slideTo: 300, attack: 0.01, sustain: 0.18, decay: 0.22, volume: 0.22, vibrato: { rate: 6, depth: 0.04 } },
+    { wave: 'square', freq: 1320, attack: 0.001, sustain: 0.01, decay: 0.03, volume: 0.06, lowpass: 2500, delay: 0.12 },
+    { wave: 'square', freq: 990, attack: 0.001, sustain: 0.01, decay: 0.03, volume: 0.06, lowpass: 2500, delay: 0.3 },
+  ],
+  scare: [
+    { wave: 'square', freq: 300, slideTo: 900, attack: 0.005, sustain: 0.08, decay: 0.1, volume: 0.12, lowpass: 2000, vibrato: { rate: 30, depth: 0.08 } },
+    { wave: 'noise', freq: 3000, slideTo: 800, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.1 },
+  ],
+  confuse: [{ wave: 'sine', freq: 500, arp: [0, 6, -3, 8, 1], attack: 0.01, sustain: 0.3, decay: 0.15, volume: 0.2, vibrato: { rate: 12, depth: 0.05 } }],
+  scapegoat: [{ wave: 'sawtooth', freq: 380, slideTo: 340, attack: 0.02, sustain: 0.18, decay: 0.12, volume: 0.12, lowpass: 1500, vibrato: { rate: 18, depth: 0.06 } }],
+  // Amp up charges with a rising buzz and a crackle; Spikes ring out like drawn steel.
+  amp: [
+    { wave: 'sawtooth', freq: 220, slideTo: 880, attack: 0.01, sustain: 0.15, decay: 0.12, volume: 0.15, lowpass: 2400 },
+    { wave: 'noise', freq: 4000, attack: 0.002, sustain: 0.04, decay: 0.06, volume: 0.08, delay: 0.12 },
+  ],
+  spikes: [
+    { wave: 'triangle', freq: 1200, slideTo: 1600, attack: 0.002, sustain: 0.04, decay: 0.15, volume: 0.2, vibrato: { rate: 45, depth: 0.02 } },
+    { wave: 'square', freq: 600, attack: 0.002, sustain: 0.03, decay: 0.08, volume: 0.08, lowpass: 2200, delay: 0.05 },
+  ],
+  // Echo Cast: one note, then two fainter echoes of it.
+  echo: [
+    { wave: 'triangle', freq: 784, attack: 0.005, sustain: 0.06, decay: 0.1, volume: 0.22 },
+    { wave: 'triangle', freq: 784, attack: 0.005, sustain: 0.06, decay: 0.1, volume: 0.12, delay: 0.12 },
+    { wave: 'triangle', freq: 784, attack: 0.005, sustain: 0.06, decay: 0.1, volume: 0.06, delay: 0.24 },
+  ],
+  // Tidal Recycle's drops bubble up; Scapegoat pulls an action aside with a swerve; Steam Forge hisses into Block.
+  recycle: [
+    { wave: 'sine', freq: 300, slideTo: 700, attack: 0.01, sustain: 0.08, decay: 0.1, volume: 0.2, vibrato: { rate: 16, depth: 0.06 } },
+    { wave: 'sine', freq: 450, slideTo: 900, attack: 0.01, sustain: 0.08, decay: 0.1, volume: 0.15, delay: 0.1 },
+  ],
+  redirect: [
+    { wave: 'square', freq: 500, slideTo: 250, attack: 0.005, sustain: 0.05, decay: 0.08, volume: 0.1, lowpass: 1600 },
+    { wave: 'square', freq: 350, slideTo: 700, attack: 0.005, sustain: 0.05, decay: 0.08, volume: 0.1, lowpass: 1600, delay: 0.08 },
+  ],
+  forge: [
+    { wave: 'noise', freq: 5000, slideTo: 1500, attack: 0.02, sustain: 0.15, decay: 0.2, volume: 0.15 },
+    { wave: 'triangle', freq: 330, slideTo: 220, attack: 0.005, sustain: 0.06, decay: 0.1, volume: 0.2, delay: 0.05 },
+  ],
+  // Milestone 18.3 (Arena 2). Drag clanks a heavy chain; Hide fades out in a soft falling whoosh; Scramble
+  // tumbles through a jumbled arpeggio; Thorns bristle with a dry rattle; Thorns striking back prick high
+  // and sharp; a Confused Drag or Scramble fizzles out like a dud fuse.
+  drag: [
+    { wave: 'square', freq: 180, slideTo: 110, attack: 0.002, sustain: 0.06, decay: 0.18, volume: 0.16, lowpass: 900 },
+    { wave: 'noise', freq: 3200, slideTo: 1800, attack: 0.001, sustain: 0.02, decay: 0.05, volume: 0.1, delay: 0.04 },
+    { wave: 'noise', freq: 2800, slideTo: 1500, attack: 0.001, sustain: 0.02, decay: 0.05, volume: 0.08, delay: 0.12 },
+  ],
+  hide: [
+    { wave: 'noise', freq: 2400, slideTo: 600, attack: 0.03, sustain: 0.1, decay: 0.2, volume: 0.1 },
+    { wave: 'sine', freq: 880, slideTo: 440, attack: 0.02, sustain: 0.08, decay: 0.2, volume: 0.12 },
+  ],
+  scramble: [{ wave: 'square', freq: 440, arp: [7, -5, 3, -2, 9, 0], attack: 0.005, sustain: 0.28, decay: 0.08, volume: 0.1, lowpass: 2200 }],
+  thorns: [
+    { wave: 'noise', freq: 6000, slideTo: 3000, attack: 0.002, sustain: 0.08, decay: 0.08, volume: 0.1 },
+    { wave: 'triangle', freq: 520, slideTo: 780, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.15 },
+  ],
+  prick: [
+    { wave: 'square', freq: 2200, slideTo: 1400, attack: 0.001, sustain: 0.015, decay: 0.08, volume: 0.1, lowpass: 4500 },
+    { wave: 'noise', freq: 7000, attack: 0.001, sustain: 0.01, decay: 0.04, volume: 0.1 },
+  ],
+  fizzle: [
+    { wave: 'noise', freq: 4000, slideTo: 900, attack: 0.005, sustain: 0.12, decay: 0.15, volume: 0.1 },
+    { wave: 'triangle', freq: 300, slideTo: 150, attack: 0.005, sustain: 0.05, decay: 0.12, volume: 0.12, delay: 0.08 },
+  ],
   victory: [
     { wave: 'square', freq: 523, arp: [0, 4, 7, 12], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.12, lowpass: 3000 },
     { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.3, decay: 0.4, volume: 0.2, delay: 0.45 },

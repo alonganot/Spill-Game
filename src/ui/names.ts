@@ -1,6 +1,6 @@
 import { formatNumber, t, tId } from '../i18n';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
-import { FLOOR_ORDER, floorUnlocking } from '../data/floors';
+import { floorUnlocking, MEDAL_FLOORS } from '../data/floors';
 import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
@@ -71,7 +71,8 @@ function achievementParams(id: AchievementId): Record<string, string | number> {
     case 'golden_touch':
       return { floor: floorUnlocking('gold') };
     case 'master_of_the_spectrum':
-      return { floor: FLOOR_ORDER[FLOOR_ORDER.length - 1]! };
+      // Arena 1's top (Floor 5), the Floor the achievement asks for (metaSave's progressEarned).
+      return { floor: MEDAL_FLOORS[MEDAL_FLOORS.length - 1]! };
     case 'trial_by_fire':
       return { count: GOALS.burnInTurn };
     case 'toxic_overload':

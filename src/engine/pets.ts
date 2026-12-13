@@ -25,7 +25,10 @@ export function enemyStatusConfig(status: StatusConfig, pet: RunPetConfig | null
  * A spell's effects as a charged Hum casts them (RULES.md §4, Pets): every number times
  * `multiplier`. Damage, Block (its clean amount too), Heal, a limited Cleanse, Poison, Bounty, and
  * gold are multiplied; each Burn stack is repeated; a Poison multiplier adds `multiplier` times the
- * stacks it would. Curse, Silence, Chill, and an unlimited Cleanse have no number and stay as they are.
+ * stacks it would; Steam Forge's Block per Burn stack is multiplied. Curse, Silence, Chill, an unlimited
+ * Cleanse, the Milestone 18 statuses (Slow, Scare, Confuse, Scapegoat, Amped, Spikes), Pandemic, Reroll, Echo
+ * Cast, and the counts of Tidal Recycle's drops and Sanctuary's faces stay as they are. Amped and a charged
+ * Hum on one spell pass their product here (×4, RULES.md §2).
  */
 export function multiplySpellEffects(effects: readonly Effect[], by: number): Effect[] {
   // Numbers stay whole: a tuned multiplier is rounded, and never below 1.
@@ -51,17 +54,43 @@ export function multiplySpellEffects(effects: readonly Effect[], by: number): Ef
         return Array<Effect>(multiplier).fill(effect);
       case 'multiplyPoison':
         return [{ ...effect, factor: 1 + (effect.factor - 1) * multiplier }];
+      case 'burnToBlock':
+        return [{ ...effect, perStack: effect.perStack * multiplier }];
       case 'curse':
       case 'silence':
       case 'chill':
+      case 'slow':
+      case 'scare':
+      case 'confuse':
+      case 'spreadPoison':
+      case 'scapegoat':
+      // Counts of things, not amounts: Tidal Recycle's drops and Sanctuary's faces stay as they are.
+      case 'amp':
+      case 'recycle':
+      case 'reroll':
+      case 'echo':
+      case 'spikes':
+      case 'cleanDice':
         return [effect];
     }
   });
 }
 
-/** Whether Scrape can be armed against this intent: an Attack, Poison, Burn, or Stain (not a Block or Heal). */
+/**
+ * Whether Scrape can be armed against this intent: an Attack, Poison, Burn, Stain, Drag, or Scramble
+ * (not a Block or Heal, nor a Hide or Thorns, which are about the enemy itself).
+ */
 export function isGuardable(intent: EnemyIntent | undefined): boolean {
-  return intent !== undefined && intent.type !== 'block' && intent.type !== 'heal';
+  if (intent === undefined) return false;
+  switch (intent.type) {
+    case 'block':
+    case 'heal':
+    case 'hide':
+    case 'thorns':
+      return false;
+    default:
+      return true;
+  }
 }
 
 /**

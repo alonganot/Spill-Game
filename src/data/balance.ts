@@ -12,6 +12,11 @@ export const STATUS_CONFIG: StatusConfig = {
   curseBonus: 3,
   chillMultiplier: 0.5,
   bountyGold: BOUNTY_GOLD_PER_STACK,
+  confusedStainDamage: 1,
+  scapegoatMinEnemies: 2,
+  ampMultiplier: 2,
+  /** Thorns (an enemy intent, Milestone 18): this share of a spell's damage on the enemy comes back to you. */
+  thornsShare: 0.5,
 };
 
 /** How many mixes ahead the Spellbook looks when marking a spell craftable. */

@@ -6,6 +6,23 @@ import { findMixPlan, mixCost } from './mixing';
 const outputs = (plan: ReturnType<typeof findMixPlan>) => plan?.map((r) => r.output);
 
 describe('findMixPlan', () => {
+  it('plans a Tertiary color in two steps: its Secondary, then the Tertiary (Milestone 18)', () => {
+    expect(outputs(findMixPlan(['red', 'green', 'white'], { yellow: 1 }, MIX_RECIPES, MIX_HINT_MAX_MIXES))).toEqual([
+      'orange',
+      'yellow',
+    ]);
+    // A cost of a Tertiary plus a Secondary (two mixes here) fits in the bot's three.
+    expect(outputs(findMixPlan(['purple', 'white', 'blue', 'black'], { violet: 1, navy: 1 }, MIX_RECIPES, 3))?.sort()).toEqual([
+      'navy',
+      'violet',
+    ]);
+    expect(findMixPlan(['red', 'green', 'white'], { yellow: 1 }, MIX_RECIPES, 1)).toBeNull();
+  });
+
+  it('mixes Navy from Blue and Black for Hush', () => {
+    expect(outputs(findMixPlan(['blue', 'black'], { navy: 1 }, MIX_RECIPES, 1))).toEqual(['navy']);
+  });
+
   it('needs no mixes when the pool can already pay', () => {
     expect(findMixPlan(['red', 'red'], { red: 1 }, MIX_RECIPES, MIX_HINT_MAX_MIXES)).toEqual([]);
   });

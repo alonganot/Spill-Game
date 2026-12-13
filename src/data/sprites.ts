@@ -692,6 +692,513 @@ const MILDEW_KNIGHT = withRows(KNIGHT, {
 // Leech Drip: a Drip with fangs.
 const LEECH_DRIP = withRows(DRIP, { 16: '...kdbbfbbb', 17: '....kdbbbbb' });
 
+// Arena 2 (Milestone 18.3): Floors 6-10, the Molten Crucible.
+
+// Floor 6, the Shifting Sands.
+const SCARAB = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '.......k...',
+  '........k..',
+  '........kkk',
+  '.......kddd',
+  '......kdwwd',
+  '......kdwpd',
+  '....kkkkkkk',
+  '...kslllsss',
+  '..ksllssssg',
+  '..kslsssggg',
+  '.kssssssgGg',
+  '.kssssssssg',
+  '.kdssssssss',
+  '.kddsssssss',
+  '..kdddddddk',
+  '...d..d..d.',
+  '..d...d..d.',
+  '...........',
+];
+
+const WISP = [
+  '...........',
+  '.....l.....',
+  '...l..kkkkk',
+  '.....klllll',
+  '....klsssss',
+  '...klsswwss',
+  '...kssswpss',
+  '...ksssssss',
+  '....kdsoooo',
+  '.....kdssss',
+  '..l...kdsss',
+  '.......ksss',
+  '......ksssd',
+  '.....ksssdd',
+  '......kdsss',
+  '.......kdss',
+  '.l......kss',
+  '........kds',
+  '.........kd',
+  '..l.......k',
+  '...........',
+  '...........',
+];
+
+const DJINN = [
+  '...........',
+  '.......kkkk',
+  '.....kkyttt',
+  '....ktytttt',
+  '....kttttkr',
+  '....kkkkkkk',
+  '.....kbbbbb',
+  '.....kbeebb',
+  '.....kbbbbb',
+  '.....kbbddd',
+  '..kk..kbbbb',
+  '.kbbkkbbbbb',
+  'kbllbbblbbb',
+  'kbbbbkkkkkk',
+  'kbbbkbblbbb',
+  '.kbkbbbbbbb',
+  '..k.kdbbbbb',
+  '.....kdssss',
+  '......ksSss',
+  '.......kssS',
+  '........kss',
+  '.........kk',
+];
+
+const PHARAOH = [
+  '...........',
+  '.......kkkk',
+  '.....kkgbgb',
+  '....kgbgbgr',
+  '...kgbgbgbg',
+  '...kbgkkkkk',
+  '..kbgkGgggg',
+  '..kgbkgeegg',
+  '..kbgkgkkgg',
+  '.kgbgkggggd',
+  '.kbgbkggggg',
+  '.kgbgbkgkkk',
+  'kbgbgbkkggd',
+  'kgbgbkkkkgd',
+  'kggrrggbkkk',
+  'kbbbbbbbbgg',
+  'kgggrgggggg',
+  '.kbbbbbbbbb',
+  '..kgggggggg',
+  '...kdddkddd',
+  '...kdddkddd',
+  '...kkkkkkkk',
+];
+
+// Floor 7, the Forge.
+const CRAB = [
+  '...........',
+  '..kk.......',
+  '.kook.k....',
+  '.kok.kok...',
+  '.kok..kok..',
+  '.koookok...',
+  '..kooook...',
+  '...kook.kw.',
+  '....kok.kp.',
+  '.....kok.k.',
+  '...kkkkkkkk',
+  '..ksslsssss',
+  '.kslsssysss',
+  '.ksssyyysss',
+  '.ksssssyyyy',
+  '.kdssssssss',
+  '..kdddddddd',
+  '..kkkkkkkkk',
+  '..l.l..l...',
+  '.l..l...l..',
+  '.l...l...l.',
+  '...........',
+];
+
+const MITE = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '....y......',
+  '...........',
+  '.......y...',
+  '...........',
+  '........kkk',
+  '......kkrrr',
+  '.....krroyy',
+  '..k.krroooy',
+  '...kroowwoo',
+  '....krowpoo',
+  '..kkrroooor',
+  '.k.krrrrrrr',
+  '...kdrrdrrd',
+  '..k.kdddddd',
+  '.k...kkkkkk',
+  '..k...k.k..',
+  '...........',
+];
+
+const SENTINEL = [
+  '...........',
+  '.......kkkk',
+  '......kssss',
+  '.....kslsss',
+  '.....ksskkk',
+  '.....kskyyy',
+  '.....ksskkk',
+  '.....kdssss',
+  '..kkkkkkkkk',
+  '.ksslskssss',
+  '.kslsskssyy',
+  '.ksssksyyoy',
+  '.kssskssyyy',
+  '.kdssksssss',
+  '.kyk.kdsssd',
+  '.kkk.kddddd',
+  '.....kssk..',
+  '.....kssk..',
+  '....kdssk..',
+  '....kdddk..',
+  '....kkkkk..',
+  '...........',
+];
+
+const IGNIS = [
+  '...y..y..y.',
+  '...o..o..o.',
+  '..kgkkgkkgk',
+  '..kgggggggg',
+  '..kgrgggrgg',
+  '..kkkkkkkkk',
+  '...kddddddd',
+  '...kdddyydd',
+  '...kdddddod',
+  '...kddkoooo',
+  '...kdddkkkk',
+  '.kkkkdddddd',
+  'kddddkdddod',
+  'kdoddkddooo',
+  'kdddkddoyyo',
+  'kddkdddooyo',
+  'kdkddddddoo',
+  '.kkdddodddd',
+  '..kdddddddd',
+  '..kdddk....',
+  '..koook....',
+  '..kkkkk....',
+];
+
+// Floor 8, the Clockwork Sky.
+const HOURGLASS = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '......kkkkk',
+  '......kdddd',
+  '......kwpdd',
+  '......kkkkk',
+  '......kclcc',
+  '.......kcss',
+  '........kss',
+  '.........ks',
+  '........kcs',
+  '.......kccs',
+  '...d..kcsss',
+  '..d.dkkssss',
+  '.d...kkkkkk',
+  '..dd..kdddd',
+  '....d.kkkkk',
+  '.....d.....',
+  '...........',
+  '...........',
+];
+
+const JELLY = [
+  '...........',
+  '...........',
+  '...........',
+  '........kkk',
+  '......kkvvv',
+  '.....kvllvv',
+  '....kvlvvvv',
+  '....kvvvvvv',
+  '...kvvvwwvv',
+  '...kvvvwpvv',
+  '...kvvvvvvv',
+  '...kddddddd',
+  '....t..t..t',
+  '.....t..t.t',
+  '....t..t..t',
+  '.....t.t..t',
+  '....t...t.t',
+  '.....t.t..t',
+  '......t...t',
+  '.....t..t..',
+  '...........',
+  '...........',
+];
+
+const WEAVER = [
+  '...........',
+  '...........',
+  '........kkk',
+  '......kkggg',
+  '.....kgffff',
+  '....kgffffk',
+  '....kgfkffk',
+  '....kgffffk',
+  '....kgffffk',
+  '....kgfffff',
+  '.....kgffff',
+  '......kkggg',
+  '..LL....kkk',
+  '.L..LL.kddd',
+  'L.....kdrdr',
+  'L...LLkdddd',
+  '...L...kkkk',
+  '..L...L.L..',
+  '.L...L...L.',
+  'L...L....L.',
+  '...........',
+  '...........',
+];
+
+const ARCHON = [
+  '......yyyyy',
+  '.....y.....',
+  '......yyyyy',
+  '........kkk',
+  'ww.....kfff',
+  'wlw....kfef',
+  'wllw...kfff',
+  '.wllw...kkk',
+  '.wlllwkkvvv',
+  '..wllwkvvvl',
+  '..wlwkvvvvl',
+  '...wwkvvvvv',
+  '....kvvvvvv',
+  '....kvvdvvv',
+  '...kvvvdvvv',
+  '...kvvvvdvv',
+  '..kvvvvvdvv',
+  '..kvvvvvvdv',
+  '...kkvvvvvv',
+  '.....kkvvvv',
+  '.......kkkk',
+  '..y........',
+];
+
+// Floor 9, the Gilded Vault.
+const AUTOMATON = [
+  '..........r',
+  '..........k',
+  '......kkkkk',
+  '.....kbllbb',
+  '.....kbwwbb',
+  '.....kbwpbb',
+  '.....kbbbbb',
+  '.....kbkkkk',
+  '.....kdbbbb',
+  '...kkkkkkkk',
+  '.kkbbkbbbbb',
+  'kbbk.kbbkkk',
+  'kblk.kbkddd',
+  'kbbk.kbkddk',
+  'kbbk.kbkddd',
+  'kddk.kbbkkk',
+  '.kk..kdbbbb',
+  '.....kkkkkk',
+  '......kbbk.',
+  '......kbbk.',
+  '.....kdddk.',
+  '.....kkkkk.',
+];
+
+const MIMIC = [
+  '...........',
+  '...........',
+  '...y.......',
+  '........y..',
+  '..kkkkkkkkk',
+  '.kbbbbbbbbb',
+  '.kbgbbbbbbb',
+  '.kbgbbwwbbb',
+  '.kbgbbwpbbb',
+  '.kkkkkkkkkk',
+  '.kwkwkwkwkw',
+  '.krrrrrrrrr',
+  '.krrrrrrttt',
+  '.kwkwkwkwkw',
+  '.kkkkkkkkkk',
+  '.kbgbbbbbbb',
+  '.kbgbbbbbyy',
+  '.kbgbbbbbyk',
+  '.kbgbbbbbbb',
+  '.kddddddddd',
+  '..kkkkkkkkk',
+  '...........',
+];
+
+const BASTION = [
+  '..........r',
+  '.........rr',
+  '.......kkkk',
+  '......kglgg',
+  '......kgggg',
+  '......kgkkk',
+  '......kgkee',
+  '......kgkkk',
+  '......kdggg',
+  'kkkkk.kkkkk',
+  'kgggk.kgglg',
+  'kgbgkkkgggg',
+  'kbbbkggkggg',
+  'kgbgkggkggd',
+  'kgbgkggkggg',
+  'kgbgk.kdddd',
+  'kgggk.kggkg',
+  '.kgk..kggk.',
+  '..k...kggk.',
+  '.....kdddk.',
+  '.....kkkkk.',
+  '...........',
+];
+
+const SOVEREIGN = [
+  '.....g...g.',
+  '.....gg.ggg',
+  '.....gggggg',
+  '.....grgggr',
+  '....kkkkkkk',
+  '....kiiiiii',
+  '....kilikkk',
+  '....kiiikee',
+  '....kiiikkk',
+  '....kdiiiii',
+  'kkkkkkkkkkk',
+  'kiiliikiiii',
+  'kiliikiiiii',
+  'kiiiikiikkk',
+  '.kddkiikggg',
+  '..kk.kiiigr',
+  '.....kiiiii',
+  '.....kddddd',
+  '....kiiik..',
+  '....kiiik..',
+  '...kddddk..',
+  '...kkkkkk..',
+];
+
+// Floor 10, the Prism Throne.
+const OOZE = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '........kkk',
+  '.......kSSs',
+  '......ksSss',
+  '......kspps',
+  '......kspps',
+  '.....kssssd',
+  '....kssssss',
+  '...ksSsssss',
+  '..kssssssds',
+  '..ksssssddd',
+  '.kssssssssd',
+  '.ksdsssssss',
+  'kssdssddsss',
+  'kdddddddddd',
+  '.kkdkkkkdkk',
+  '...k....k..',
+];
+
+const SHADE = [
+  '...........',
+  '.......kkkk',
+  '.....kkhhhh',
+  '....khhhhhh',
+  '...khhlhhhh',
+  '...khhhhhhh',
+  '...khhwwhhh',
+  '...khhwwhhh',
+  '..khhhhhhhh',
+  '..khhhhhkkh',
+  '..khhhhhhhh',
+  '.krhhhhhhhh',
+  '.kohhhhhhhh',
+  'kyhhhhhhhhh',
+  'kghhhhhhhhh',
+  'kbhhhhhhhhh',
+  'kvhhhhhhhhh',
+  'kvhhhhhhhhh',
+  '.kvhhkkhhkh',
+  '..kk...kk.k',
+  '...........',
+  '...........',
+];
+
+const ALCHEMIST = [
+  '.........kk',
+  '........kpp',
+  '.......kppp',
+  '......kpplp',
+  '.....kppppp',
+  '.....kpkkkk',
+  '.....kpkkek',
+  '.....kpkbbb',
+  '..k.kppkbbb',
+  '.kqkkppkbbb',
+  'kqQqkppkbbb',
+  'kqqqkpppkbb',
+  '.kkkpppppkb',
+  '...kpppyppp',
+  '...kppypppp',
+  '...kppypppp',
+  '..kpppypppp',
+  '..kpppypppp',
+  '.kppppypppp',
+  '.kddddddddd',
+  '.kkkkkkkkkk',
+  '...........',
+];
+
+const LEVIATHAN = [
+  '..k........',
+  '..kc.......',
+  '..kcc..kkkk',
+  '...kcckssss',
+  '...kcksssls',
+  '....kssssss',
+  '...ksssswws',
+  '...ksssswps',
+  '...ksssssss',
+  '....ksskkkk',
+  '....kswkwkw',
+  '.....kkkkkk',
+  '.......kssd',
+  '.......kssd',
+  '..kkkkkkkkk',
+  '.krrooyyggb',
+  'krrooyyggbb',
+  'krrooyyggbb',
+  '.krrooyyggb',
+  '..kkkkkkkkk',
+  '.kv........',
+  '...........',
+];
+
 export const ENEMY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
   puddleSlime: {
     palette: { k: '#13213d', b: '#3e9bfa', l: '#b4dcff', d: '#2559b3', w: '#ffffff', p: '#14121a' },
@@ -898,6 +1405,162 @@ export const ENEMY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
     frames: {
       idle: mirror(ERASURE),
       blink: mirror(withRows(ERASURE, { 6: 'keeeeeeeeee', 7: 'keeekkeeeee' })),
+    },
+  },
+
+  // Arena 2 (Milestone 18.3).
+  dustScarab: {
+    palette: { k: '#2a1a0a', s: '#d9a85a', l: '#f5d896', d: '#8a5a24', g: '#f2c94c', G: '#fff3b0', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(SCARAB),
+      blink: mirror(withRows(SCARAB, { 8: '......kdddd', 9: '......kdkkd' })),
+    },
+  },
+  sandWisp: {
+    palette: { k: '#2a1f10', s: '#e8c98a', l: '#fff1cc', d: '#b08a4a', o: '#f08a24', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(WISP),
+      blink: mirror(withRows(WISP, { 5: '...klssssss', 6: '...kssskkss' })),
+    },
+  },
+  sandstormDjinn: {
+    palette: { k: '#1a1008', b: '#4fb3c9', l: '#bff0f7', d: '#2a6f80', t: '#9b5de5', y: '#d4b8ff', r: '#f2c94c', e: '#f2c94c', s: '#e8c98a', S: '#b08a4a' },
+    frames: {
+      idle: mirror(DJINN),
+      blink: mirror(withRows(DJINN, { 7: '.....kbkkbb' })),
+    },
+  },
+  pharaohOfSands: {
+    palette: { k: '#1a1008', g: '#f2c94c', G: '#fff3b0', b: '#3e7bfa', d: '#b07a45', e: '#9fe6ff', r: '#e5484d' },
+    frames: {
+      idle: mirror(PHARAOH),
+      blink: mirror(withRows(PHARAOH, { 7: '..kgbkgddgg' })),
+    },
+  },
+  magmaCrab: {
+    palette: { k: '#1a0806', o: '#d9572a', s: '#4a2a24', l: '#7a4a3a', d: '#2a1410', y: '#f2c94c', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(CRAB),
+      blink: mirror(withRows(CRAB, { 7: '...kook.kk.', 8: '....kok.kk.' })),
+    },
+  },
+  emberMite: {
+    palette: { k: '#2a0f08', r: '#c0392b', o: '#f08a24', y: '#f2c94c', d: '#8f2a1c', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(MITE),
+      blink: mirror(withRows(MITE, { 13: '...kroooooo', 14: '....krokkoo' })),
+    },
+  },
+  moltenSentinel: {
+    palette: { k: '#0b0508', s: '#3a2a3a', l: '#6a5a70', d: '#1e141e', y: '#f2c94c', o: '#f08a24' },
+    frames: {
+      idle: mirror(SENTINEL),
+      blink: mirror(withRows(SENTINEL, { 5: '.....kskooo' })),
+    },
+  },
+  ignisCrucibleKing: {
+    palette: { k: '#1a0604', y: '#ffe94d', o: '#f08a24', g: '#d9a520', r: '#e5484d', d: '#5a1a12' },
+    frames: {
+      idle: mirror(IGNIS),
+      blink: mirror(withRows(IGNIS, { 7: '...kdddkkdd' })),
+    },
+  },
+  hourglassMite: {
+    palette: { k: '#141018', d: '#8a5a24', c: '#bff0f7', l: '#e6fbff', s: '#e8c98a', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(HOURGLASS),
+      blink: mirror(withRows(HOURGLASS, { 6: '......kkkdd' })),
+    },
+  },
+  aetherJelly: {
+    palette: { k: '#1d1030', v: '#9b8cf0', l: '#e6dcff', d: '#5a4aa8', t: '#c4b0ff', w: '#ffffff', p: '#14121a' },
+    frames: {
+      idle: mirror(JELLY),
+      blink: mirror(withRows(JELLY, { 8: '...kvvvvvvv', 9: '...kvvvkkvv' })),
+    },
+  },
+  chronoWeaver: {
+    palette: { k: '#0e0b18', L: '#6f68a0', g: '#d9a520', f: '#ece4f6', d: '#3a3550', r: '#e5484d' },
+    frames: {
+      idle: mirror(WEAVER),
+      blink: mirror(withRows(WEAVER, { 14: 'L.....kdddd' })),
+    },
+  },
+  aetherArchon: {
+    palette: { k: '#1a1030', y: '#ffe94d', w: '#e6f4ff', l: '#b4dcff', f: '#cfe8ff', e: '#ffe94d', v: '#5a4aa8', d: '#3a2a70' },
+    frames: {
+      idle: mirror(ARCHON),
+      blink: mirror(withRows(ARCHON, { 5: 'wlw....kfkf' })),
+    },
+  },
+  brassAutomaton: {
+    palette: { k: '#221408', b: '#c98a2e', l: '#f2c94c', d: '#7a4d16', w: '#9fe6ff', p: '#14121a', r: '#e5484d' },
+    frames: {
+      idle: mirror(AUTOMATON),
+      blink: mirror(withRows(AUTOMATON, { 4: '.....kbbbbb', 5: '.....kbkkbb' })),
+    },
+  },
+  coinMimic: {
+    palette: { k: '#24170a', b: '#8a5a24', d: '#5a3a16', g: '#d9a520', y: '#f2c94c', w: '#ffffff', p: '#14121a', r: '#5a1020', t: '#ff7eb6' },
+    frames: {
+      idle: mirror(MIMIC),
+      blink: mirror(withRows(MIMIC, { 7: '.kbgbbbbbbb', 8: '.kbgbbkkbbb' })),
+    },
+  },
+  gildedBastion: {
+    palette: { k: '#1c1208', g: '#f2c94c', l: '#fff3b0', d: '#b07a45', b: '#3e7bfa', r: '#e5484d', e: '#9fe6ff' },
+    frames: {
+      idle: mirror(BASTION),
+      blink: mirror(withRows(BASTION, { 6: '......kgkkk' })),
+    },
+  },
+  ironSovereign: {
+    palette: { k: '#0a0a10', i: '#5a6070', l: '#9aa4b8', d: '#30343e', g: '#f2c94c', r: '#e5484d', e: '#ff9229' },
+    frames: {
+      idle: mirror(SOVEREIGN),
+      blink: mirror(withRows(SOVEREIGN, { 7: '....kiiikkk' })),
+    },
+  },
+  quicksilverOoze: {
+    palette: { k: '#1a1f2a', s: '#c9d3e3', S: '#ffffff', d: '#7d889c', p: '#14121a' },
+    frames: {
+      idle: mirror(OOZE),
+      blink: mirror(withRows(OOZE, { 9: '......kssss' })),
+    },
+  },
+  prismShade: {
+    palette: { k: '#05040a', h: '#2a2440', l: '#4a4270', w: '#9fe6ff', r: '#ef4b4b', o: '#ff9229', y: '#ffe94d', g: '#45c95a', b: '#3f86ff', v: '#d96bff' },
+    frames: {
+      idle: mirror(SHADE),
+      blink: mirror(withRows(SHADE, { 6: '...khhhhhhh', 7: '...khhkkhhh' })),
+    },
+  },
+  grandAlchemist: {
+    palette: { k: '#120a1a', p: '#6a3aa8', l: '#d4b8ff', b: '#ece4f6', e: '#ffe94d', q: '#45c95a', Q: '#9be6a6', y: '#f2c94c', d: '#3f1f6a' },
+    frames: {
+      idle: mirror(ALCHEMIST),
+      blink: mirror(withRows(ALCHEMIST, { 6: '.....kpkkkk' })),
+    },
+  },
+  chromaLeviathan: {
+    palette: {
+      k: '#07121a',
+      c: '#d96bff',
+      s: '#0e8a6a',
+      l: '#6fd3c0',
+      d: '#065a44',
+      w: '#ffffff',
+      p: '#14121a',
+      r: '#ef4b4b',
+      o: '#ff9229',
+      y: '#ffe94d',
+      g: '#45c95a',
+      b: '#3f86ff',
+      v: '#d96bff',
+    },
+    frames: {
+      idle: mirror(LEVIATHAN),
+      blink: mirror(withRows(LEVIATHAN, { 6: '...ksssssss', 7: '...ksssskks' })),
     },
   },
 };
@@ -1204,10 +1867,13 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
 };
 
 /** Enemies with no art of their own: the tutorial's practice enemies borrow these sprites. */
-const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = { practiceSlime: 'puddleSlime', practiceBlob: 'inkBlob' };
+const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = {
+  practiceSlime: 'puddleSlime',
+  practiceBlob: 'inkBlob',
+};
 
 export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {
-  const id = BORROWED_SPRITES[enemyId] ?? enemyId;
+  const id = Object.hasOwn(BORROWED_SPRITES, enemyId) ? BORROWED_SPRITES[enemyId]! : enemyId;
   return Object.hasOwn(ENEMY_SPRITES, id) ? ENEMY_SPRITES[id as EnemyId] : undefined;
 }
 
@@ -1409,9 +2075,146 @@ export const MEDAL_SOCKET_PALETTE: Readonly<Record<string, string>> = {
   r: '#544d70',
 };
 
+/** `--red`, `--orange`, and `--yellow`: the flame aura's outer tongues, body, and hot core. */
+const FLAME_PALETTE = { R: '#ef4b4b', O: '#ff9229', Y: '#ffe94d' };
+
+export type FlameFrame = 'a' | 'b';
+
+/**
+ * The Flame-forged aura (RULES.md §4, Progression; DESIGN.md §2.4) at the Victory size:
+ * fire tongues around the medal, 14×16, with the medal set at (3, 4) by `flameForged`.
+ * Its two frames flicker. Where the medal is drawn, the medal covers it.
+ */
+export const FLAME_AURA_SPRITE: SpriteSheet<FlameFrame> = {
+  palette: FLAME_PALETTE,
+  frames: {
+    a: [
+      '..............',
+      '..R........R..',
+      '..R.......RR..',
+      '.ROR......ROR.',
+      '.RO........OR.',
+      '.ROY......YOR.',
+      '..ROY....YOR..',
+      '..ROY....YOR..',
+      '.ROY......YOR.',
+      'ROY........YOR',
+      'ROY........YOR',
+      'ROY........YOR',
+      '.ROY......YOR.',
+      '..ROY....YOR..',
+      '...ROYYYYOR...',
+      '....ROOOOR....',
+    ],
+    b: [
+      '...........R..',
+      '.R.........R..',
+      '.RR.......ROR.',
+      '..OR.......OR.',
+      '..RO......ORR.',
+      '.ROY......YOR.',
+      '.ROY.....YOR..',
+      '..ROO....OOR..',
+      '.ROY......YOR.',
+      'ROO........OOR',
+      'ROY........YOR',
+      'ROO........OOR',
+      '.ROY......YOR.',
+      '..ROO....OOR..',
+      '...ROOYYOOR...',
+      '...RROOOORR...',
+    ],
+  },
+};
+
+/** The aura at the medal row's 8×10 size: a 1-pixel flame rim, 10×12, with the medal set at (1, 1). */
+export const FLAME_RIM_SPRITE: SpriteSheet<FlameFrame> = {
+  palette: FLAME_PALETTE,
+  frames: {
+    a: [
+      '..........',
+      '..........',
+      '..........',
+      '.Y......O.',
+      '.O......Y.',
+      '.O......O.',
+      'R........R',
+      'O........O',
+      'R........O',
+      '.O......R.',
+      '..O....O..',
+      '...ROOR...',
+    ],
+    b: [
+      '..........',
+      '..........',
+      '..........',
+      '.O......Y.',
+      '.Y......O.',
+      '.R......O.',
+      'O........R',
+      'R........O',
+      'O........R',
+      '.R......O.',
+      '..R....R..',
+      '...ORRO...',
+    ],
+  },
+};
+
+/** The two auras and where `flameForged` sets the medal inside each (its top-left pixel). */
+export const FLAME_AURAS = {
+  aura: { sheet: FLAME_AURA_SPRITE, left: 3, top: 4 },
+  rim: { sheet: FLAME_RIM_SPRITE, left: 1, top: 1 },
+} as const;
+
+/** A medal (the `medal` frame of a medal sheet) set inside a flame aura: the aura's two frames with the medal drawn over them. */
+export function flameForged(medal: SpriteSheet<MedalFrame>, size: keyof typeof FLAME_AURAS): SpriteSheet<FlameFrame> {
+  const { sheet: aura, left, top } = FLAME_AURAS[size];
+  const rows = medal.frames.medal;
+  const set = (frame: readonly string[]) =>
+    frame.map((line, y) => {
+      const medalRow = rows[y - top];
+      if (!medalRow) return line;
+      return [...line].map((c, x) => (x >= left && medalRow[x - left] && medalRow[x - left] !== TRANSPARENT ? medalRow[x - left] : c)).join('');
+    });
+  return { palette: { ...aura.palette, ...medal.palette }, frames: { a: set(aura.frames.a), b: set(aura.frames.b) } };
+}
+
 /** The status overlay particles (DESIGN.md §5.1): one small sheet each, two frames that CSS swaps. */
-export type OverlayParticle = 'droplet' | 'flame' | 'frost' | 'wisp' | 'rune' | 'ward' | 'coin' | 'sparkle' | 'shield';
+export type OverlayParticle =
+  | 'droplet'
+  | 'flame'
+  | 'frost'
+  | 'wisp'
+  | 'rune'
+  | 'ward'
+  | 'coin'
+  | 'sparkle'
+  | 'shield'
+  | 'hourglass'
+  | 'sweat'
+  | 'star'
+  | 'spike'
+  | 'spikeLeft'
+  | 'spark'
+  | 'target'
+  | 'weight';
 export type OverlayFrame = 'a' | 'b';
+
+/** Spikes point at the foe: right for the hero, mirrored (`spikeLeft`) for enemies. */
+const SPIKE_SHEET: SpriteSheet<OverlayFrame> = {
+  palette: { d: '#7d889c', s: '#c9d3e3', S: '#ffffff' },
+  frames: {
+    a: ['d...', 'dss.', 'dssS', 'dss.', 'd...'],
+    b: ['d...', 'dsS.', 'dsss', 'dss.', 'd...'],
+  },
+};
+
+const mirrored = (sheet: SpriteSheet<OverlayFrame>): SpriteSheet<OverlayFrame> => ({
+  palette: sheet.palette,
+  frames: { a: sheet.frames.a.map((r) => [...r].reverse().join('')), b: sheet.frames.b.map((r) => [...r].reverse().join('')) },
+});
 
 export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<OverlayFrame>>> = {
   // Poison: a --green droplet with a --heal shine, then a bubble.
@@ -1484,6 +2287,57 @@ export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<Overl
     frames: {
       a: ['kkkkk', 'kWBbk', 'kBBbk', 'kBBbk', '.kbk.', '..k..'],
       b: ['kkkkk', 'kBBbk', 'kBWbk', 'kBBbk', '.kbk.', '..k..'],
+    },
+  },
+  // Slowed (Milestone 18): a small --yellow hourglass in a --medal-bronze frame, its sand stopped; only a glint moves.
+  hourglass: {
+    palette: { k: '#8c6d46', y: '#ffe94d', Y: '#fff8c4' },
+    frames: {
+      a: ['kkkkk', 'k.y.k', '.kyk.', '..k..', '.k.k.', 'kyyyk', 'kkkkk'],
+      b: ['kkkkk', 'k.Y.k', '.kyk.', '..k..', '.k.k.', 'kyYyk', 'kkkkk'],
+    },
+  },
+  // Scared: a pale --block sweat drop, sliding.
+  sweat: {
+    palette: { w: '#e6f4ff', b: '#7fb2ff' },
+    frames: {
+      a: ['.w.', 'wbw', 'wbw', '.w.'],
+      b: ['...', '.w.', 'wbw', '.w.'],
+    },
+  },
+  // Confused: a --violet and --pink star that turns (a plus, then a cross) as it circles.
+  star: {
+    palette: { v: '#d96bff', p: '#ff7eb6', W: '#f4f0e6' },
+    frames: {
+      a: ['..v..', '..v..', 'vvWvv', '..v..', '..v..'],
+      b: ['p...p', '.p.p.', '..W..', '.p.p.', 'p...p'],
+    },
+  },
+  // Spikes: --silver spikes on the side facing the foe, a --silver-shine glint on the point.
+  spike: SPIKE_SHEET,
+  spikeLeft: mirrored(SPIKE_SHEET),
+  // Amped: crackling --yellow sparks with an --orange edge.
+  spark: {
+    palette: { y: '#ffe94d', Y: '#fff8c4', o: '#ff9229' },
+    frames: {
+      a: ['..yo', '.yY.', 'yyyo', '.Yy.', 'oy..'],
+      b: ['....', '..y.', '.yYo', '.y..', '....'],
+    },
+  },
+  // Scapegoat: a small --red target mark on the chest, its --white center blinking.
+  target: {
+    palette: { r: '#ef4b4b', W: '#f4f0e6' },
+    frames: {
+      a: ['.rrr.', 'r.W.r', 'rWrWr', 'r.W.r', '.rrr.'],
+      b: ['.rrr.', 'r...r', 'r.r.r', 'r...r', '.rrr.'],
+    },
+  },
+  // Dragged (Milestone 18.3): a --navy weight on a short --navy-rim chain; only a --frame-light glint moves.
+  weight: {
+    palette: { c: '#7d92e0', k: '#0f0d1a', n: '#2a3f9e', N: '#e6f4ff' },
+    frames: {
+      a: ['..c..', '.c.c.', '..c..', '.kkk.', 'knNnk', 'knnnk', '.kkk.'],
+      b: ['..c..', '.c.c.', '..c..', '.kkk.', 'knnnk', 'knnNk', '.kkk.'],
     },
   },
 };

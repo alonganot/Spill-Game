@@ -47,10 +47,17 @@ export function findMixPlan(
     if (found) return found.plan;
     if (depth === maxMixes) break;
     const next: typeof frontier = [];
+    // Pools already reached at this depth (as sorted colors): a later twin can't find a better plan,
+    // so skipping it keeps the result while the three-mix search stays small.
+    const seen = new Set<string>();
     for (const node of frontier) {
       for (const recipe of recipes) {
         const mixed = mixColors(node.pool, recipes, recipe.inputs[0], recipe.inputs[1]);
-        if (mixed.ok) next.push({ pool: mixed.pool, plan: [...node.plan, recipe] });
+        if (!mixed.ok) continue;
+        const key = [...mixed.pool].sort().join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        next.push({ pool: mixed.pool, plan: [...node.plan, recipe] });
       }
     }
     frontier = next;

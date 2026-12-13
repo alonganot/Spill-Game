@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 5 Floors, 15 fights a run in 3 acts, 6 paints and 8 mixes, 27 spells each with a `+` form, 28 enemies (elites and bosses included), 6 vault dice, 7 pets, 45 Floor medals, 29 achievements (none hidden), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 15 fights a run in 3 acts, 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 7 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -64,7 +64,7 @@ The Steam build is 392 MB unpacked. Electron 45 needs Windows 10 or later.
 
 ### Short description
 
-Roll paint dice, mix colors, and cast spells in a turn-based roguelite. Unused paint carries over, so every roll asks: cast now, or mix something bigger? Climb a five-Floor tower with 9 characters and 27 spells, each with an upgrade.
+Roll paint dice, mix colors, and cast spells in a turn-based roguelite. Unused paint carries over, so every roll asks: cast now, or mix something bigger? Climb a ten-Floor tower with 9 characters and 40 spells, each with an upgrade.
 
 ### About This Game
 
@@ -82,14 +82,14 @@ Paint you don't use carries over to the next turn, so every roll is a choice: ca
 [*]Gold paint earns gold mid-fight, and the gold you hold earns interest.
 [/list]
 
-[h2]Six paints, eight mixes, 27 spells[/h2]
-Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-spreading Blight, chilling Frost, and more. Burn, Poison, Curse, Silence, Chill, and Bounty all stack up into combos, and every spell has a stronger [b]+[/b] form to unlock during a run.
+[h2]Six paints, fourteen mixes, 40 spells[/h2]
+Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-spreading Blight, chilling Frost, and more. Higher Floors open two-step mixes too: mix Orange with White, and you get Yellow. Burn, Poison, Curse, Silence, Chill, Slow, and Bounty all stack up into combos, and every spell has a stronger [b]+[/b] form to unlock during a run.
 
 [h2]A tower to climb[/h2]
 [list]
 [*][b]9 characters,[/b] each with their own dice and HP, unlocked with the Essence every run earns.
-[*][b]5 Floors,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint.
-[*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor.
+[*][b]10 Floors in two Arenas,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint, and five two-step mixes. In the second Arena, enemies hide, scramble your paint, and turn your spells back on you.
+[*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor of the first Arena, Flame-forged in the second.
 [*][b]7 pets[/b] to earn through achievements, each a small paint creature with its own help in a fight, and its own price.
 [*][b]Seeded runs[/b] to share with friends.
 [*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
@@ -111,7 +111,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 
 ### Short description
 
-Tira dados de pintura, mezcla colores y lanza hechizos en un roguelite por turnos. La pintura que no usas se guarda para el siguiente turno: ¿lanzar ya o mezclar algo más grande? Sube una torre de cinco pisos con 9 personajes y 27 hechizos, cada uno con su mejora.
+Tira dados de pintura, mezcla colores y lanza hechizos en un roguelite por turnos. La pintura que no usas se guarda para el siguiente turno: ¿lanzar ya o mezclar algo más grande? Sube una torre de diez pisos con 9 personajes y 40 hechizos, cada uno con su mejora.
 
 ### About This Game
 
@@ -129,14 +129,14 @@ La pintura que no usas se guarda para el siguiente turno, así que cada tirada e
 [*]La pintura de color Dorado da oro en pleno combate, y el oro que guardas genera interés.
 [/list]
 
-[h2]Seis pinturas, ocho mezclas, 27 hechizos[/h2]
-Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vampírico, el Tizón que esparce plagas, la Escarcha que hiela y mucho más. Quemadura, Veneno, Maldición, Silencio, Frío y Botín se acumulan en combos, y cada hechizo tiene una forma [b]+[/b] más fuerte que desbloquear durante la partida.
+[h2]Seis pinturas, catorce mezclas, 40 hechizos[/h2]
+Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vampírico, el Tizón que esparce plagas, la Escarcha que hiela y mucho más. Los pisos más altos abren también mezclas de dos pasos: mezcla Naranja con Blanco y obtienes Amarillo. Quemadura, Veneno, Maldición, Silencio, Frío, Lentitud y Botín se acumulan en combos, y cada hechizo tiene una forma [b]+[/b] más fuerte que desbloquear durante la partida.
 
 [h2]Una torre que escalar[/h2]
 [list]
 [*][b]9 personajes,[/b] cada uno con sus propios dados y PV, que se desbloquean con la Esencia que gana cada partida.
-[*][b]5 pisos,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado.
-[*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso.
+[*][b]10 pisos en dos Arenas,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado, y cinco mezclas de dos pasos. En la segunda Arena, los enemigos se esconden, revuelven tu pintura y te devuelven tus hechizos.
+[*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso de la primera Arena, Forjada en llamas en la segunda.
 [*][b]7 mascotas[/b] que se ganan con logros: pequeñas criaturas de pintura, cada una con su propia ayuda en combate y su propio precio.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
 [*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
@@ -158,7 +158,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 
 ### Short description
 
-Role dados de tinta, misture cores e lance feitiços num roguelite por turnos. A tinta que sobra fica para o próximo turno: lançar agora ou misturar algo maior? Suba uma torre de cinco andares com 9 personagens e 27 feitiços, cada um com seu aprimoramento.
+Role dados de tinta, misture cores e lance feitiços num roguelite por turnos. A tinta que sobra fica para o próximo turno: lançar agora ou misturar algo maior? Suba uma torre de dez andares com 9 personagens e 40 feitiços, cada um com seu aprimoramento.
 
 ### About This Game
 
@@ -176,14 +176,14 @@ A tinta que você não usa fica para o próximo turno, então cada rolagem é um
 [*]A tinta Dourado rende ouro no meio do combate, e o ouro que você guarda rende juros.
 [/list]
 
-[h2]Seis tintas, oito misturas, 27 feitiços[/h2]
-Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampírico, a Praga que espalha doenças, a Geada que congela e muito mais. Queimadura, Veneno, Maldição, Silêncio, Frio e Prêmio se acumulam em combos, e cada feitiço tem uma forma [b]+[/b] mais forte para liberar durante a partida.
+[h2]Seis tintas, catorze misturas, 40 feitiços[/h2]
+Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampírico, a Praga que espalha doenças, a Geada que congela e muito mais. Os andares mais altos também liberam misturas de dois passos: misture Laranja com Branco e você tem Amarelo. Queimadura, Veneno, Maldição, Silêncio, Frio, Lentidão e Prêmio se acumulam em combos, e cada feitiço tem uma forma [b]+[/b] mais forte para liberar durante a partida.
 
 [h2]Uma torre para escalar[/h2]
 [list]
 [*][b]9 personagens,[/b] cada um com seus próprios dados e PV, liberados com a Essência que cada partida rende.
-[*][b]5 andares,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado.
-[*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar.
+[*][b]10 andares em duas Arenas,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado, e cinco misturas de dois passos. Na segunda Arena, os inimigos se escondem, embaralham sua tinta e devolvem seus feitiços contra você.
+[*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar da primeira Arena, Forjada no fogo na segunda.
 [*][b]7 mascotes[/b] liberados por conquistas: pequenas criaturas de tinta, cada uma com sua própria ajuda em combate e seu próprio preço.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
 [*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
@@ -205,7 +205,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 
 ### Short description
 
-Бросайте кубики с красками, смешивайте цвета и применяйте заклинания в пошаговом рогалике. Неистраченная краска переходит на следующий ход: применить сейчас или смешать что-то посильнее? Покорите башню из пяти этажей с 9 персонажами и 27 заклинаниями, у каждого есть улучшение.
+Бросайте кубики с красками, смешивайте цвета и применяйте заклинания в пошаговом рогалике. Неистраченная краска переходит на следующий ход: применить сейчас или смешать что-то посильнее? Покорите башню из десяти этажей с 9 персонажами и 40 заклинаниями, у каждого есть улучшение.
 
 ### About This Game
 
@@ -223,14 +223,14 @@ Spill — пошаговый рогалик за верстаком художн
 [*]Золотая краска приносит золото прямо в бою, а накопленное золото приносит проценты.
 [/list]
 
-[h2]Шесть красок, восемь смесей, 27 заклинаний[/h2]
-Для начала — Огонь, Вода и Яд. Дальше — целебный Розовый, вампирский Багровый, заразная Гниль, леденящий Иней и многое другое. Ожог, Яд, Проклятие, Безмолвие, Озноб и Награда за голову складываются в комбинации, а у каждого заклинания есть более сильная форма [b]+[/b], которую можно открыть за забег.
+[h2]Шесть красок, четырнадцать смесей, 40 заклинаний[/h2]
+Для начала — Огонь, Вода и Яд. Дальше — целебный Розовый, вампирский Багровый, заразная Гниль, леденящий Иней и многое другое. На верхних этажах открываются и двухшаговые смеси: смешайте Оранжевый с Белым — получится Жёлтый. Ожог, Яд, Проклятие, Безмолвие, Озноб, Замедление и Награда за голову складываются в комбинации, а у каждого заклинания есть более сильная форма [b]+[/b], которую можно открыть за забег.
 
 [h2]Башня, которую нужно покорить[/h2]
 [list]
 [*][b]9 персонажей[/b] со своими кубиками и ОЗ. Их открывает Эссенция, которую приносит каждый забег.
-[*][b]5 этажей,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски.
-[*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже.
+[*][b]10 этажей на двух Аренах,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски и пять двухшаговых смесей. На второй Арене враги прячутся, перемешивают ваши краски и обращают ваши заклинания против вас.
+[*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже первой Арены — на второй она становится Закалённой в пламени.
 [*][b]7 питомцев[/b] за достижения — маленькие существа из краски, у каждого своя помощь в бою и своя цена.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
 [*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
@@ -252,7 +252,7 @@ Spill — пошаговый рогалик за верстаком художн
 
 ### Short description
 
-掷出颜料骰子，调配颜色，施放法术——一款回合制 Roguelite。没用完的颜料会留到下一回合：现在施放，还是调出更强的颜色？带上 9 名角色和 27 个可升级的法术，攀登五层高塔。
+掷出颜料骰子，调配颜色，施放法术——一款回合制 Roguelite。没用完的颜料会留到下一回合：现在施放，还是调出更强的颜色？带上 9 名角色和 40 个可升级的法术，攀登十层高塔。
 
 ### About This Game
 
@@ -270,14 +270,14 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*]金色颜料能在战斗中直接赚取金币，手上的金币还会生利息。
 [/list]
 
-[h2]六种颜料，八种调配色，27 个法术[/h2]
-从火、水和中毒开始。之后还有治疗的粉、吸血的绯红、散播瘟疫的疫绿、冰冻敌人的霜，等等。灼烧、中毒、诅咒、沉默、寒冷和悬赏可以叠加成连招，而每个法术都有更强的 [b]+[/b] 形态，可在冒险中解锁。
+[h2]六种颜料，十四种调配色，40 个法术[/h2]
+从火、水和中毒开始。之后还有治疗的粉、吸血的绯红、散播瘟疫的疫绿、冰冻敌人的霜，等等。更高的楼层还会开放两步调配：橙加白得黄。灼烧、中毒、诅咒、沉默、寒冷、迟缓和悬赏可以叠加成连招，而每个法术都有更强的 [b]+[/b] 形态，可在冒险中解锁。
 
 [h2]一座等你攀登的高塔[/h2]
 [list]
 [*][b]9 名角色，[/b]各有自己的骰子和生命值，用每次冒险获得的精华解锁。
-[*][b]5 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料。
-[*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在每一层都能赢得一枚奖章。
+[*][b]两座竞技场共 10 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料，以及五种两步调配色。在第二座竞技场，敌人会隐匿、搅乱你的颜料，还会把你的法术反弹回来。
+[*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在第一座竞技场的每一层都能赢得一枚奖章，并在第二座竞技场将其升为炎铸。
 [*][b]7 只宠物，[/b]通过成就获得：每只都是颜料小生物，在战斗中各有帮助，也各有代价。
 [*][b]种子冒险，[/b]可以分享给朋友。
 [*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。

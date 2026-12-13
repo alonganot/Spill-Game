@@ -70,7 +70,7 @@ export const TUTORIAL_SHOP_SEED = 23;
  * and the reward's third offer is always a Free Spell Upgrade.
  */
 export function tutorialRunConfig(): RunConfig {
-  const base = runConfigFor('apprentice', 1, BASE_PALETTE);
+  const base = runConfigFor('apprentice', 1, BASE_PALETTE, [], null, []);
   return {
     ...base,
     battle: { ...base.battle, playerMaxHp: TUTORIAL_PLAYER_HP },

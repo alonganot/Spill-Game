@@ -25,11 +25,23 @@ export const COLOR_HEX: Record<Color, string> = {
   crimson: '#b5173f',
   blight: '#8e9c1e',
   frost: '#a6ecff',
+  navy: '#2a3f9e',
+  yellow: '#ffe94d',
+  teal: '#0e8a6a',
+  amber: '#e86a12',
+  violet: '#d96bff',
+  silver: '#c9d3e3',
   dirty: '#5e573a',
 };
 
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */
 export const BLACK_RIM = '#8f86a8';
+
+/** Navy paint's light rim (`--navy-rim`, Milestone 18): its drop outline and glow, as deep as Black on the dark UI. */
+export const NAVY_RIM = '#7d92e0';
+
+/** Silver paint's shine (`--silver-shine`, Milestone 18): the drop's highlight and the chip gradient's light end. */
+export const SILVER_SHINE = '#ffffff';
 
 /** Dirty paint's light mud rim (`--dirty-rim`): its drop outline and its glow, so the murky paint reads on the dark UI. */
 export const DIRTY_RIM = '#a89c6a';
@@ -37,9 +49,12 @@ export const DIRTY_RIM = '#a89c6a';
 /** Dirty paint's tar specks (`--dirty-speck`). */
 export const DIRTY_SPECK = '#26220f';
 
-/** A color's paint as a glowing effect (paint bolts, splatters): Black and Dirty show as their rims so they stay visible. */
+/** A color's paint as a glowing effect (paint bolts, splatters): Black, Navy, and Dirty show as their rims so they stay visible. */
 export function glowHex(color: Color): string {
-  return color === 'black' ? BLACK_RIM : color === 'dirty' ? DIRTY_RIM : COLOR_HEX[color];
+  if (color === 'black') return BLACK_RIM;
+  if (color === 'navy') return NAVY_RIM;
+  if (color === 'dirty') return DIRTY_RIM;
+  return COLOR_HEX[color];
 }
 
 export type FloatKind =
@@ -56,7 +71,18 @@ export type FloatKind =
   | 'resist'
   | 'gold'
   | 'bounty'
-  | 'pet';
+  | 'pet'
+  | 'slow'
+  | 'scare'
+  | 'confuse'
+  | 'scapegoat'
+  | 'amped'
+  | 'spikes'
+  | 'echo'
+  | 'hidden'
+  | 'thorns'
+  | 'dragged'
+  | 'scramble';
 
 /** A number that rises from a combatant on one playback beat. */
 export interface FloatText {
@@ -90,8 +116,37 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `❄ ${t('float.chilled')}`, kind: 'chill' }];
       case 'bounty':
         return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
+      case 'slow':
+        return [{ text: `⏳ ${t('float.slowed')}`, kind: 'slow' }];
+      case 'scare':
+        return [{ text: `😱 ${t('float.scared')}`, kind: 'scare' }];
+      case 'confuse':
+        return [{ text: `💫 ${t('float.confused')}`, kind: 'confuse' }];
+      case 'scapegoat':
+        return [{ text: `🐐 ${t('float.scapegoat')}`, kind: 'scapegoat' }];
+      case 'amped':
+        return [{ text: `⚡ ${t('float.amped')}`, kind: 'amped' }];
+      case 'spikes':
+        return [{ text: `⚔ ${t('float.spikes')}`, kind: 'spikes' }];
+      // Milestone 18.3: the Arena 2 intents' statuses.
+      case 'hidden':
+        return [{ text: `👻 ${t('float.hidden')}`, kind: 'hidden' }];
+      case 'thorns':
+        return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+      case 'dragged':
+        return [{ text: `⛓ ${t('float.dragged')}`, kind: 'dragged' }];
     }
   }
+  // Thorns strike back off the Thorned enemy (your damage follows as its own beat); a Scramble rises off
+  // you when it changed any drops; a Confused Drag or Scramble fizzles off its enemy.
+  if (event.type === 'thorned' && event.enemy === who) return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+  if (event.type === 'scrambled' && who === 'player' && event.drops.length > 0) {
+    return [{ text: `🔀 ${t('float.scrambled')}`, kind: 'scramble' }];
+  }
+  if (event.type === 'fizzled' && event.enemy === who) return [{ text: `💫 ${t('float.fizzles')}`, kind: 'confuse' }];
+  // Echo Cast's copy rises off you; a Sanctuary face comes clean off you too.
+  if (event.type === 'echoed' && who === 'player') return [{ text: `🔁 ${t('float.echo')}`, kind: 'echo' }];
+  if (event.type === 'cleaned' && who === 'player') return [{ text: `✨ ${t('float.cleaned')}`, kind: 'cleanse' }];
   // Gold from a spell rises off the player; a Bounty's payout (or Gilt's find) rises off the defeated enemy.
   if (event.type === 'goldGained') {
     return goldFrom(event) === who ? [{ text: t('gold.plus', { amount: event.amount }), kind: 'gold' }] : [];
@@ -119,8 +174,16 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
   // Immune, or about to Stain (Issue #47): the event doesn't say which, so the float doesn't either.
-  if (event.type === 'silenceResisted' && event.enemy === who) return [{ text: t('float.resists'), kind: 'resist' }];
-  if (event.type === 'enemySkipped' && event.enemy === who) return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
+  if ((event.type === 'silenceResisted' || event.type === 'statusResisted') && event.enemy === who) {
+    return [{ text: t('float.resists'), kind: 'resist' }];
+  }
+  if (event.type === 'enemySkipped' && event.enemy === who) {
+    if (event.by === 'slow') return [{ text: `⏳ ${t('float.delays')}`, kind: 'slow' }];
+    if (event.by === 'scare') return [{ text: `😱 ${t('float.skips')}`, kind: 'scare' }];
+    return [{ text: `🤐 ${t('float.skips')}`, kind: 'silence' }];
+  }
+  // A Confused enemy turns on someone else: it says so as it acts.
+  if (event.type === 'confused' && event.enemy === who) return [{ text: `💫 ${t('float.confused')}`, kind: 'confuse' }];
   return [];
 }
 
@@ -139,12 +202,31 @@ export type StageFx =
   | 'chill'
   | 'bounty'
   | 'gold'
-  | 'petAct';
+  | 'petAct'
+  | 'slow'
+  | 'scare'
+  | 'confuse'
+  | 'scapegoat'
+  | 'amped'
+  | 'spikes'
+  | 'echo'
+  | 'hidden'
+  | 'thorns'
+  | 'dragged'
+  | 'scramble';
 
 /** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
 function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
   return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
 }
+
+/** The sprite reaction to a status landing: each status glows in its own color and flares its overlay. */
+function statusFx(status: Extract<BattleEvent, { type: 'statusApplied' }>['status']): StageFx {
+  return status;
+}
+
+/** Intents an enemy keeps to itself (its sprite doesn't lunge at you for them). */
+const SELF_INTENTS: ReadonlySet<string> = new Set(['block', 'heal', 'hide', 'thorns']);
 
 export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null {
   if (!event) return null;
@@ -155,7 +237,7 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':
-      return aimsAt(event, who) ? event.status : null;
+      return aimsAt(event, who) ? statusFx(event.status) : null;
     case 'healed':
       return aimsAt(event, who) ? 'heal' : null;
     case 'cleansed':
@@ -169,10 +251,25 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
       // The pet hops as it acts, eats, arms, or is ready again.
       return who === 'pet' ? 'petAct' : null;
     case 'enemySkipped':
-      return event.enemy === who ? 'silence' : null;
+      if (event.enemy !== who) return null;
+      return event.by ?? 'silence';
+    case 'confused':
+      return event.enemy === who ? 'confuse' : null;
+    case 'echoed':
+      return who === 'player' ? 'echo' : null;
+    case 'spiked':
+      return who === 'player' ? 'spikes' : null;
+    case 'thorned':
+      return event.enemy === who ? 'thorns' : null;
+    case 'scrambled':
+      return who === 'player' && event.drops.length > 0 ? 'scramble' : null;
+    case 'fizzled':
+      return event.enemy === who ? 'confuse' : null;
+    case 'cleaned':
+      return who === 'player' ? 'cleanse' : null;
     case 'enemyIntent':
-      // Attackers lunge; poisoners and burners lunge too, since they reach the player. Block and Heal stay put.
-      return event.enemy === who && event.intent.type !== 'block' && event.intent.type !== 'heal' ? 'lunge' : null;
+      // Attackers lunge, and so does anything that reaches the player. Block, Heal, Hide, and Thorns stay put.
+      return event.enemy === who && !SELF_INTENTS.has(event.intent.type) ? 'lunge' : null;
     case 'triggered':
       return who === 'player' ? 'cast' : null;
     default:

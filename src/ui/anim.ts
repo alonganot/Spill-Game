@@ -27,6 +27,19 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   healed: 400,
   cleansed: 350,
   silenceResisted: 350,
+  statusResisted: 350,
+  burnForged: 350,
+  confused: 350,
+  redirected: 350,
+  statusEnded: 200,
+  echoed: 320,
+  recycled: 350,
+  rerolled: 500,
+  spiked: 300,
+  thorned: 300,
+  scrambled: 350,
+  fizzled: 350,
+  cleaned: 350,
   goldGained: 400,
   rolled: 700,
   victory: 300,
@@ -85,9 +98,10 @@ export function chipPopMs(diceCount: number, index: number): number {
 
 export function beatDuration(event: BattleEvent | null): number {
   if (event === null || prefersReducedMotion()) return 0;
-  if (event.type === 'rolled') {
+  // Reroll (Milestone 18) plays the same roll on the stage as a turn's roll.
+  if (event.type === 'rolled' || event.type === 'rerolled') {
     const n = event.colors.length;
-    return Math.max(BEAT_MS.rolled, chipPopMs(n, Math.max(0, n - 1)) + ROLL_SETTLE_MS);
+    return Math.max(BEAT_MS[event.type], chipPopMs(n, Math.max(0, n - 1)) + ROLL_SETTLE_MS);
   }
   return BEAT_MS[event.type];
 }

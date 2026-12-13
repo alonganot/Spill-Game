@@ -312,6 +312,258 @@ export const ENEMIES = {
       { type: 'poison', stacks: 4 },
     ],
   },
+
+  // ---------- Arena 2 (Milestone 18.3): Floors 6-10, with the Drag, Hide, Scramble, and Thorns intents ----------
+  // Tuned in 18.3 Stage 4 (the Arena 2 band in balance.sim.test.ts). Every Stain comes second or later in its cycle (Issue #47).
+
+  // ---------- Floor 6: the Shifting Sands (Hide and Scramble) ----------
+  /** Burrows (Hides), then bites. */
+  dustScarab: {
+    id: 'dustScarab',
+    maxHp: 18,
+    intents: [
+      { type: 'attack', amount: 6 },
+      { type: 'hide' },
+      { type: 'attack', amount: 3, hits: 2 },
+    ],
+  },
+  /** Blows sand through the pool (Scramble). */
+  sandWisp: {
+    id: 'sandWisp',
+    maxHp: 16,
+    intents: [
+      { type: 'attack', amount: 4 },
+      { type: 'scramble', drops: 2 },
+      { type: 'attack', amount: 4 },
+    ],
+  },
+  /** Elite: Scrambles, Hides, Stains, and hits. */
+  sandstormDjinn: {
+    id: 'sandstormDjinn',
+    maxHp: 36,
+    intents: [
+      { type: 'scramble', drops: 2 },
+      { type: 'attack', amount: 5, hits: 2 },
+      { type: 'stain' },
+      { type: 'hide' },
+      { type: 'attack', amount: 9 },
+    ],
+  },
+  /** Floor 6 boss: Hides and Scrambles, Stains, and heals its weakest. */
+  pharaohOfSands: {
+    id: 'pharaohOfSands',
+    maxHp: 150,
+    intents: [
+      { type: 'attack', amount: 13 },
+      { type: 'stain' },
+      { type: 'scramble', drops: 2 },
+      { type: 'hide' },
+      { type: 'attack', amount: 5, hits: 3 },
+      { type: 'heal', amount: 12, target: 'lowest' },
+      { type: 'block', amount: 12 },
+    ],
+  },
+
+  // ---------- Floor 7: the Crucible (Thorns and Burn) ----------
+  /** Grows Thorns behind its Block, then pinches hard. */
+  magmaCrab: {
+    id: 'magmaCrab',
+    maxHp: 24,
+    intents: [
+      { type: 'block', amount: 8 },
+      { type: 'thorns' },
+      { type: 'attack', amount: 9 },
+    ],
+  },
+  /** Burns, nips, ducks into the slag (Hides), and bites. */
+  emberMite: {
+    id: 'emberMite',
+    maxHp: 15,
+    intents: [
+      { type: 'burn' },
+      { type: 'attack', amount: 4, hits: 2 },
+      { type: 'hide' },
+      { type: 'attack', amount: 5 },
+    ],
+  },
+  /** Elite: Thorns, Burn, Stain, and heavy Block. */
+  moltenSentinel: {
+    id: 'moltenSentinel',
+    maxHp: 44,
+    intents: [
+      { type: 'thorns' },
+      { type: 'attack', amount: 10 },
+      { type: 'stain' },
+      { type: 'burn' },
+      { type: 'block', amount: 10 },
+      { type: 'attack', amount: 4, hits: 3 },
+    ],
+  },
+  /** Floor 7 boss: heavy Burn and hits behind Thorns, and Stains. */
+  ignisCrucibleKing: {
+    id: 'ignisCrucibleKing',
+    maxHp: 160,
+    intents: [
+      { type: 'attack', amount: 14 },
+      { type: 'burn' },
+      { type: 'stain' },
+      { type: 'thorns' },
+      { type: 'attack', amount: 6, hits: 3 },
+      { type: 'burn' },
+      { type: 'block', amount: 14 },
+    ],
+  },
+
+  // ---------- Floor 8: the Aether (Drag) ----------
+  /** Weighs your hand down (Drag), then strikes. */
+  hourglassMite: {
+    id: 'hourglassMite',
+    maxHp: 14,
+    intents: [
+      { type: 'drag' },
+      { type: 'attack', amount: 5 },
+      { type: 'attack', amount: 3, hits: 2 },
+    ],
+  },
+  /** Poisons, fades from sight (Hides), then stings. */
+  aetherJelly: {
+    id: 'aetherJelly',
+    maxHp: 16,
+    intents: [
+      { type: 'poison', stacks: 3 },
+      { type: 'hide' },
+      { type: 'attack', amount: 6 },
+    ],
+  },
+  /** Elite: Drags, Scrambles, Stains, and heals the weakest. */
+  chronoWeaver: {
+    id: 'chronoWeaver',
+    maxHp: 42,
+    intents: [
+      { type: 'drag' },
+      { type: 'attack', amount: 5, hits: 2 },
+      { type: 'stain' },
+      { type: 'scramble', drops: 2 },
+      { type: 'attack', amount: 10 },
+      { type: 'heal', amount: 8, target: 'lowest' },
+    ],
+  },
+  /** Floor 8 boss: Drags, Hides, Stains, and heals the whole group. */
+  aetherArchon: {
+    id: 'aetherArchon',
+    maxHp: 165,
+    intents: [
+      { type: 'drag' },
+      { type: 'attack', amount: 14 },
+      { type: 'stain' },
+      { type: 'hide' },
+      { type: 'heal', amount: 10, target: 'all' },
+      { type: 'attack', amount: 5, hits: 3 },
+      { type: 'poison', stacks: 5 },
+    ],
+  },
+
+  // ---------- Floor 9: the Gilded Vault (Thorns and Block) ----------
+  /** Thorns, then a flurry, then Block. */
+  brassAutomaton: {
+    id: 'brassAutomaton',
+    maxHp: 22,
+    intents: [
+      { type: 'thorns' },
+      { type: 'attack', amount: 4, hits: 2 },
+      { type: 'block', amount: 6 },
+      { type: 'attack', amount: 8 },
+    ],
+  },
+  /** Hides among the coins, then bites hard. */
+  coinMimic: {
+    id: 'coinMimic',
+    maxHp: 16,
+    intents: [
+      { type: 'hide' },
+      { type: 'attack', amount: 8 },
+      { type: 'attack', amount: 3 },
+    ],
+  },
+  /** Elite: huge Block and Thorns, and Stains. */
+  gildedBastion: {
+    id: 'gildedBastion',
+    maxHp: 50,
+    intents: [
+      { type: 'block', amount: 14 },
+      { type: 'thorns' },
+      { type: 'stain' },
+      { type: 'attack', amount: 11 },
+      { type: 'attack', amount: 5, hits: 2 },
+      { type: 'block', amount: 10 },
+    ],
+  },
+  /** Floor 9 boss: the tankiest of Arena 2, with Thorns, Drag, Stain, and heals its weakest. */
+  ironSovereign: {
+    id: 'ironSovereign',
+    maxHp: 175,
+    intents: [
+      { type: 'block', amount: 16 },
+      { type: 'attack', amount: 15 },
+      { type: 'stain' },
+      { type: 'thorns' },
+      { type: 'drag' },
+      { type: 'attack', amount: 6, hits: 3 },
+      { type: 'heal', amount: 14, target: 'lowest' },
+    ],
+  },
+
+  // ---------- Floor 10: the Summit (everything) ----------
+  /** Scrambles the pool and poisons. */
+  quicksilverOoze: {
+    id: 'quicksilverOoze',
+    maxHp: 20,
+    intents: [
+      { type: 'scramble', drops: 2 },
+      { type: 'poison', stacks: 2 },
+      { type: 'attack', amount: 6 },
+    ],
+  },
+  /** Hides, strikes, Drags, strikes. */
+  prismShade: {
+    id: 'prismShade',
+    maxHp: 18,
+    intents: [
+      { type: 'hide' },
+      { type: 'attack', amount: 5, hits: 2 },
+      { type: 'drag' },
+      { type: 'attack', amount: 7 },
+    ],
+  },
+  /** Elite: Scramble, Poison, Burn, Stain, and heals the whole group. */
+  grandAlchemist: {
+    id: 'grandAlchemist',
+    maxHp: 46,
+    intents: [
+      { type: 'scramble', drops: 2 },
+      { type: 'poison', stacks: 4 },
+      { type: 'stain' },
+      { type: 'burn' },
+      { type: 'heal', amount: 8, target: 'all' },
+      { type: 'attack', amount: 11 },
+    ],
+  },
+  /** Floor 10 boss, the summit: every new intent, Stain, heavy hits, and heals its weakest. */
+  chromaLeviathan: {
+    id: 'chromaLeviathan',
+    maxHp: 200,
+    intents: [
+      { type: 'attack', amount: 16 },
+      { type: 'scramble', drops: 2 },
+      { type: 'stain' },
+      { type: 'thorns' },
+      { type: 'attack', amount: 6, hits: 3 },
+      { type: 'drag' },
+      { type: 'heal', amount: 14, target: 'lowest' },
+      { type: 'hide' },
+      { type: 'poison', stacks: 5 },
+    ],
+  },
 } as const satisfies Record<string, EnemyDefinition>;
 
 /**
@@ -330,8 +582,13 @@ export function toughened(enemy: EnemyDefinition, hpScale: number, powerScale: n
         return { ...intent, amount: scale(intent.amount) };
       case 'poison':
         return { ...intent, stacks: scale(intent.stacks) };
+      // Burn, Stain, and the Milestone 18 intents have no amount to scale (a Scramble's drops are a count).
       case 'burn':
       case 'stain':
+      case 'drag':
+      case 'hide':
+      case 'scramble':
+      case 'thorns':
         return intent;
     }
   });

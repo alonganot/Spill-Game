@@ -1,13 +1,27 @@
 // Core engine types. Values for these shapes live in `src/data/`.
 
 export type BaseColor = 'red' | 'blue' | 'green' | 'white' | 'black' | 'gold';
-export type SecondaryColor = 'purple' | 'cyan' | 'orange' | 'pink' | 'grey' | 'crimson' | 'blight' | 'frost';
+export type SecondaryColor =
+  | 'purple'
+  | 'cyan'
+  | 'orange'
+  | 'pink'
+  | 'grey'
+  | 'crimson'
+  | 'blight'
+  | 'frost'
+  | 'navy';
 /**
  * Paint an enemy forces onto a die face (Issue #36): it rolls into the pool like any drop but can't be
  * mixed or spent, and no repaint draws it. Never a base or secondary color.
  */
 export type HazardColor = 'dirty';
-export type Color = BaseColor | SecondaryColor | HazardColor;
+/**
+ * Two-step mixes (RULES.md §2, Milestone 18): a Secondary color plus a base paint, each opened by a
+ * Floor's first clear. Mix only: never on a face, a vault die, or a Repaint draw.
+ */
+export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
+export type Color = BaseColor | SecondaryColor | TertiaryColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;
@@ -35,7 +49,8 @@ export type Effect =
   /** `cleanAmount`, if set, replaces `amount` when the player has no Poison or Burn. */
   | { type: 'block'; amount: number; cleanAmount?: number }
   | { type: 'poison'; stacks: number; area?: true }
-  | { type: 'burn'; area?: true }
+  /** `stacks` Burn stacks (default 1). Data lists one Burn per stack; a cast merges a spell's adjacent Burns (`mergeBurns`). */
+  | { type: 'burn'; area?: true; stacks?: number }
   /** Restores player HP, capped at max HP. */
   | { type: 'heal'; amount: number }
   /** Removes the player's Poison and Burn: all of it, or up to `stacks` of each. */
@@ -51,7 +66,31 @@ export type Effect =
   /** Adds `amount` to the run's gold right away. */
   | { type: 'gold'; amount: number }
   /** Adds Bounty stacks: the enemy pays `bountyGold` per stack when it is defeated. */
-  | { type: 'bounty'; stacks: number; area?: true };
+  | { type: 'bounty'; stacks: number; area?: true }
+  /** Slows the enemy (Milestone 18): it skips its next action, and that intent comes back next turn. */
+  | { type: 'slow' }
+  /** Scares the enemy for `actions` of its actions: it skips them and is untouchable until then. */
+  | { type: 'scare'; actions: number }
+  /** Confuses the enemy: its next action is turned against someone else (RULES.md §2). */
+  | { type: 'confuse' }
+  /** Every other living enemy gains as much Poison as the target has now (Pandemic). */
+  | { type: 'spreadPoison' }
+  /** The target's Burn becomes your Block, `perStack` per stack, and its Burn is removed (Steam Forge). */
+  | { type: 'burnToBlock'; perStack: number }
+  /** Marks the target as Scapegoat: other enemies' Attacks, Poison, and Burn hit it this enemy phase. */
+  | { type: 'scapegoat' }
+  /** You're Amped: your next spell's numbers are multiplied by `ampMultiplier` (Amp up). */
+  | { type: 'amp' }
+  /** `drops` new drops in the pool, each drawn from the fight RNG among `colors` (Tidal Recycle). */
+  | { type: 'recycle'; drops: number; colors: readonly BaseColor[] }
+  /** Throws away every clean drop in the pool, then rolls every die again (Reroll). */
+  | { type: 'reroll' }
+  /** Casts the last spell you cast earlier this turn again, free; `upgraded`: in its `+` form (Echo Cast). */
+  | { type: 'echo'; upgraded?: true }
+  /** You have Spikes until your next turn: enemy Attack hits on you are dealt back (Spike Chestplate). */
+  | { type: 'spikes' }
+  /** Cleans `faces` Dirty faces of the run's dice, back to their color before the Stain (Sanctuary). */
+  | { type: 'cleanDice'; faces: number };
 
 /** A spell's `+` form: new effects, same cost (RULES.md §2). */
 export interface SpellUpgrade {
@@ -88,7 +127,15 @@ export type EnemyIntent =
    * Turns `faces` (default 1) distinct random non-Dirty faces of the player's dice Dirty, for the rest
    * of the run (RULES.md §3). Enemy tables leave `faces` out; the Floor's Stain count sets it. Can't be Silenced.
    */
-  | { type: 'stain'; faces?: number };
+  | { type: 'stain'; faces?: number }
+  /** Your next roll uses one die fewer (Milestone 18, RULES.md §3); Drags add up, never below 1 die. */
+  | { type: 'drag' }
+  /** This enemy is Hidden (untouchable, like Scared) until its next action, which it still takes. */
+  | { type: 'hide' }
+  /** Up to `drops` clean drops in your pool each turn into another of the run's base paints. */
+  | { type: 'scramble'; drops: number }
+  /** This enemy has Thorns until its next action: part of your spell damage on it comes back to you. */
+  | { type: 'thorns' };
 
 /** Who an enemy's heal intent restores. */
 export type HealTarget = 'self' | 'all' | 'lowest';
@@ -111,6 +158,21 @@ export interface StatusConfig {
   chillMultiplier: number;
   /** Gold a defeated enemy pays per Bounty stack. */
   bountyGold: number;
+  /** Damage a Confused enemy takes when its Stain fizzles (Milestone 18). */
+  confusedStainDamage: number;
+  /** Living enemies Scapegoat needs to be cast (Milestone 18). */
+  scapegoatMinEnemies: number;
+  /** What Amped multiplies your next spell's numbers by (Milestone 18). */
+  ampMultiplier: number;
+  /** The share of a spell's damage on a Thorned enemy dealt back to you, rounded down (Milestone 18). */
+  thornsShare: number;
+}
+
+/** A Dirty face of the run's dice and the color it had before its Stain (Sanctuary puts it back). */
+export interface StainRecord {
+  dieIndex: number;
+  faceIndex: number;
+  from: Color;
 }
 
 export interface BattleConfig {
@@ -129,6 +191,10 @@ export interface BattleConfig {
   pet?: RunPetConfig | null;
   /** A fed pet's favorite color (Hum): drops of it spent on spells fill its meter. Left out or null otherwise. */
   petColor?: SecondaryColor | null;
+  /** The color each Dirty face had before its Stain, from the run (Sanctuary); left out: no face can be cleaned. */
+  stains?: readonly StainRecord[];
+  /** The run's unlocked base paints, which a Scramble turns drops into; left out: Red, Blue, and Green. */
+  basePaints?: readonly BaseColor[];
 }
 
 export interface Statuses {
@@ -159,6 +225,22 @@ export interface EnemyState extends Combatant {
   chilled: boolean;
   /** Bounty stacks: paid out as gold when this enemy is defeated. Never decay. */
   bounty: number;
+  /** Skips its next action without using up its intent, then gains Slow Immunity (Milestone 18). */
+  slowed: boolean;
+  /** Can't be Slowed until it next really acts. */
+  slowImmune: boolean;
+  /** Actions it still skips while Scared; untouchable while above 0. Then it gains Scare Immunity. */
+  scared: number;
+  /** Can't be Scared until it next really acts. */
+  scareImmune: boolean;
+  /** Its next real action is turned against someone else; clears after that action. */
+  confused: boolean;
+  /** Other enemies' Attacks, Poison, and Burn hit it instead of you; clears after the enemy phase. */
+  scapegoat: boolean;
+  /** Untouchable until its turn to act comes (its Hide intent, Milestone 18); it still acts then. */
+  hidden: boolean;
+  /** Part of your spell damage on it comes back to you, until its turn to act comes (its Thorns intent). */
+  thorns: boolean;
   /** How this enemy went down; set on the hit or tick that defeated it. */
   defeat?: EnemyDefeat;
 }
@@ -172,8 +254,14 @@ export interface EnemyDefeat {
   bounty: number;
 }
 
-/** Statuses that only enemies carry (from White/Black spells). */
-export type EnemyCondition = 'curse' | 'silence' | 'chill';
+/** Statuses that only enemies carry (from White/Black spells, and the Milestone 18 spells). */
+export type EnemyCondition = 'curse' | 'silence' | 'chill' | 'slow' | 'scare' | 'confuse' | 'scapegoat' | 'hidden' | 'thorns';
+
+/** Statuses only you carry (Milestone 18): Amped and Spikes from your spells, Dragged from an enemy's Drag. All end with the fight. */
+export type PlayerCondition = 'amped' | 'spikes' | 'dragged';
+
+/** Statuses that make an enemy skip its next action, and that it can resist (RULES.md §2). */
+export type SkipStatus = 'silence' | 'slow' | 'scare';
 
 export type BattlePhase = 'player' | 'victory' | 'defeat';
 
@@ -192,6 +280,14 @@ export interface BattleState {
   petUses: number;
   /** The enemy Scrape guards against (armed, not yet used), or null. */
   guarding: number | null;
+  /** You're Amped (Amp up): your next spell's numbers are multiplied; lasts until you cast. */
+  amped: boolean;
+  /** You have Spikes (Spike Chestplate) until your next turn starts. */
+  spikes: boolean;
+  /** The last spell you cast this turn, Echo Cast aside (Echo Cast copies it); null at the start of a turn. */
+  lastCast: string | null;
+  /** Dice your next roll leaves out: one per enemy Drag since your last roll (Milestone 18). */
+  dragged: number;
 }
 
 export type BattleAction =
@@ -206,16 +302,24 @@ export type Target = 'player' | 'enemy';
 
 /** Events that happen to an enemy carry its index in `enemy`; events on the player leave it out. */
 export type BattleEvent =
-  /** `faces` is the index of the face each die landed on, in the same order as `colors`. */
-  | { type: 'rolled'; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
+  /**
+   * `faces` is the index of the face each die landed on, in the same order as `colors`. `dragged` (a Drag,
+   * Milestone 18) lists the dice left out, by index: then `colors` and `faces` are the other dice's, in dice order.
+   */
+  | { type: 'rolled'; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[]; dragged?: readonly number[] }
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
   /** `source` `pet` is Hum's sting (on the player, ignoring Block). */
   | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
-  /** Poison, Burn, and Bounty (enemies only) add `stacks`; Curse, Silence, and Chill (enemies only) are on/off, with `stacks` 1. */
-  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition; stacks: number }
+  /**
+   * Poison, Burn, and Bounty (enemies only) add `stacks`; Scare's `stacks` are the actions it lasts;
+   * the other enemy conditions are on/off, with `stacks` 1.
+   */
+  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition | PlayerCondition; stacks: number }
+  /** Your status ended: Amped used up by a spell, Spikes at the start of your turn, or Dragged as your dice roll. */
+  | { type: 'statusEnded'; target: 'player'; status: PlayerCondition }
   /**
    * Gold for the run, mid-fight: from a Gold spell, a Bounty paid by defeated enemy `enemy`, or the
    * pet (Gilt, for defeating enemy `enemy`).
@@ -227,10 +331,40 @@ export type BattleEvent =
   | { type: 'cleansed'; target: 'player'; poison: number; burn: number }
   /** Silence aimed at an enemy with Silence Immunity: nothing happens. */
   | { type: 'silenceResisted'; enemy: number }
+  /** Slow or Scare aimed at an enemy that resists it (immune, or about to Stain): nothing happens. */
+  | { type: 'statusResisted'; enemy: number; status: 'slow' | 'scare' }
+  /** Steam Forge turned enemy `enemy`'s `stacks` Burn stacks into your Block (a `blockGained` follows). */
+  | { type: 'burnForged'; enemy: number; stacks: number }
+  /** Echo Cast casts spell `attackId` again, free, in its `+` form when `upgraded`, aimed at enemy `target`; its results follow. */
+  | { type: 'echoed'; attackId: string; upgraded: boolean; target: number }
+  /** Tidal Recycle added `added` to the pool; `discarded` didn't fit. */
+  | { type: 'recycled'; added: readonly Color[]; discarded: readonly Color[] }
+  /** Reroll threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
+  | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
+  /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
+  | { type: 'spiked'; enemy: number }
+  /** Enemy `enemy`'s Thorns deal part of your spell's hit back to you (a `damaged` on you follows). */
+  | { type: 'thorned'; enemy: number }
+  /** Enemy `enemy`'s Scramble turned pool drop `index` from `from` to `to`, for each drop it changed (none: no clean drop). */
+  | { type: 'scrambled'; enemy: number; drops: readonly { index: number; from: Color; to: Color }[] }
+  /** Enemy `enemy` is Confused and its Drag or Scramble (just announced by `enemyIntent`) fizzles. */
+  | { type: 'fizzled'; enemy: number }
+  /** Sanctuary cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
+  | { type: 'cleaned'; die: number; face: number; to: Color }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
-  /** Enemy `enemy` is Silenced and skips this intent. `noImmunity`: it gains no Silence Immunity. */
-  | { type: 'enemySkipped'; enemy: number; intent: EnemyIntent; noImmunity?: true }
+  /**
+   * Enemy `enemy` skips this intent: Silenced (no `by`), Slowed (`by` `slow`: the intent comes back next
+   * turn), or Scared (`by` `scare`). `noImmunity`: it gains no immunity afterwards (Hush+, or Scare still on).
+   */
+  | { type: 'enemySkipped'; enemy: number; intent: EnemyIntent; noImmunity?: true; by?: 'slow' | 'scare' }
+  /**
+   * Enemy `enemy` is Confused: its action (just announced by `enemyIntent`) is turned against `target`,
+   * enemy `at` (itself, for a fizzled Stain) or you; the results follow as their own events.
+   */
+  | { type: 'confused'; enemy: number; target: Target; at?: number }
+  /** Enemy `enemy`'s Attack, Poison, or Burn hits Scapegoat enemy `to` instead of you; the results follow. */
+  | { type: 'redirected'; enemy: number; to: number }
   /** Enemy `enemy`'s Stain turned face `face` of die `die` (until now `from`) Dirty. */
   | { type: 'stained'; enemy: number; die: number; face: number; from: Color }
   /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
@@ -268,9 +402,23 @@ export type ActionError =
   | 'silence_immune'
   /** A spell that only Silences, aimed only at enemies about to Stain, which can't be Silenced (Issue #47). */
   | 'silence_stain'
+  /** A spell that only Slows, aimed at an enemy immune to Slow (Milestone 18). */
+  | 'slow_immune'
+  /** A spell that only Slows, aimed at an enemy about to Stain. */
+  | 'slow_stain'
+  /** A spell that only Scares, aimed at an enemy immune to Scare. */
+  | 'scare_immune'
+  /** A spell that only Scares, aimed at an enemy about to Stain. */
+  | 'scare_stain'
+  /** A single-target spell aimed at an untouchable (Scared) enemy. */
+  | 'untouchable'
+  /** Scapegoat with fewer than 2 living enemies. */
+  | 'scapegoat_alone'
+  /** Echo Cast with no spell cast earlier this turn to copy. */
+  | 'echo_nothing'
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
-  /** Scrape can only guard against an Attack, Poison, Burn, or Stain intent. */
+  /** Scrape can only guard against an Attack, Poison, Burn, Stain, Drag, or Scramble intent. */
   | 'not_guardable';
 
 export type ActionResult =
@@ -378,7 +526,8 @@ export interface ProgressCount {
   total: number;
 }
 
-/** Overall completion (RULES.md §4, Progression): every Floor, purchasable character, vault die, and Floor medal counts once. */
+/** Overall completion (RULES.md §4, Progression): every Floor, purchasable character, vault die, Floor medal,
+ * Flame-forged medal, achievement, and pet counts once. */
 export interface ProgressionSummary {
   completedCount: number;
   totalCount: number;
@@ -389,6 +538,8 @@ export interface ProgressionSummary {
     characters: ProgressCount;
     dice: ProgressCount;
     medals: ProgressCount;
+    /** Floor medals Flame-forged by a win on Floors 6–10 (Milestone 18). */
+    flameForged: ProgressCount;
     achievements: ProgressCount;
     pets: ProgressCount;
   };
@@ -536,6 +687,8 @@ export interface RunState {
   stats: RunStats;
   /** The run's pet, kept all run; null without one. */
   pet: RunPet | null;
+  /** Each Dirty face of `dice` with its color before the Stain (RULES.md §2, Sanctuary). */
+  stains: StainRecord[];
 }
 
 // ---------- Achievements ----------

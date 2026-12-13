@@ -141,7 +141,7 @@ export const PALETTE_ATTACKS = {
   },
   hush: {
     id: 'hush',
-    cost: { black: 1, blue: 1 },
+    cost: { navy: 1 },
     effects: [{ type: 'silence' }],
     upgrade: { effects: [{ type: 'silence', noImmunity: true }] },
   },
@@ -196,8 +196,106 @@ export const GOLD_ATTACKS = {
   },
 } as const satisfies Record<string, AttackDefinition>;
 
+/**
+ * Milestone 18 spells that act on enemies (RULES.md §2): each costs a Tertiary color, so it joins a
+ * run only once that color is open (`runConfigFor`). Starting numbers, tuned in the balance stages.
+ */
+/** Tidal Recycle's drops are drawn among Teal's base paints (RULES.md §2). */
+const RECYCLE_COLORS = ['green', 'black', 'blue'] as const;
+
+export const TERTIARY_ATTACKS = {
+  // Yellow: time and nerve
+  slow: {
+    id: 'slow',
+    cost: { yellow: 1 },
+    effects: [{ type: 'slow' }],
+    upgrade: { effects: [{ type: 'slow' }, { type: 'damage', amount: 4 }] },
+  },
+  scare: {
+    id: 'scare',
+    cost: { yellow: 1, black: 1 },
+    effects: [{ type: 'scare', actions: 1 }],
+    upgrade: { effects: [{ type: 'scare', actions: 2 }] },
+  },
+  // Navy + Pink: no Tertiary in its cost, but it belongs with Slow and Scare.
+  confuse: {
+    id: 'confuse',
+    cost: { navy: 1, pink: 1 },
+    effects: [{ type: 'confuse' }],
+    upgrade: { effects: [{ type: 'confuse' }, { type: 'damage', amount: 5 }] },
+  },
+  // Yellow + Blue: Amp up doesn't double itself; its Amped doubles your next spell.
+  ampUp: {
+    id: 'ampUp',
+    cost: { yellow: 1, blue: 1 },
+    effects: [{ type: 'amp' }],
+    upgrade: { effects: [{ type: 'block', amount: 4 }, { type: 'amp' }] },
+  },
+  // Teal: contagion
+  pandemic: {
+    id: 'pandemic',
+    cost: { teal: 1 },
+    effects: [{ type: 'spreadPoison' }],
+    upgrade: { effects: [{ type: 'poison', stacks: 2 }, { type: 'spreadPoison' }] },
+  },
+  // Teal + Blue: recycling. The drops are new paint among Teal's base paints, not a refund.
+  tidalRecycle: {
+    id: 'tidalRecycle',
+    cost: { teal: 1, blue: 1 },
+    effects: [{ type: 'damage', amount: 8 }, { type: 'recycle', drops: 2, colors: RECYCLE_COLORS }],
+    upgrade: { effects: [{ type: 'damage', amount: 11 }, { type: 'recycle', drops: 3, colors: RECYCLE_COLORS }] },
+  },
+  // Amber: molten fire
+  pyroclasm: {
+    id: 'pyroclasm',
+    cost: { amber: 1 },
+    effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }],
+    upgrade: { effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'burn', area: true }] },
+  },
+  steamForge: {
+    id: 'steamForge',
+    cost: { amber: 1, blue: 1 },
+    // The damage lands first; the Burn left on the target then becomes Block.
+    effects: [{ type: 'damage', amount: 6 }, { type: 'burnToBlock', perStack: 3 }],
+    upgrade: { effects: [{ type: 'damage', amount: 9 }, { type: 'burnToBlock', perStack: 4 }] },
+  },
+  // Violet: chance and echoes
+  reroll: {
+    id: 'reroll',
+    cost: { violet: 1 },
+    effects: [{ type: 'reroll' }],
+    upgrade: { effects: [{ type: 'reroll' }, { type: 'block', amount: 4 }] },
+  },
+  echoCast: {
+    id: 'echoCast',
+    cost: { violet: 1, white: 1 },
+    effects: [{ type: 'echo' }],
+    upgrade: { effects: [{ type: 'echo', upgraded: true }] },
+  },
+  // Silver: sanctuary
+  spikeChestplate: {
+    id: 'spikeChestplate',
+    cost: { silver: 1 },
+    effects: [{ type: 'spikes' }],
+    upgrade: { effects: [{ type: 'spikes' }, { type: 'block', amount: 5 }] },
+  },
+  sanctuary: {
+    id: 'sanctuary',
+    cost: { silver: 1, pink: 1 },
+    effects: [{ type: 'cleanse' }, { type: 'heal', amount: 6 }, { type: 'cleanDice', faces: 1 }],
+    upgrade: { effects: [{ type: 'cleanse' }, { type: 'heal', amount: 9 }, { type: 'cleanDice', faces: 2 }] },
+  },
+  scapegoat: {
+    id: 'scapegoat',
+    cost: { silver: 1, red: 1 },
+    effects: [{ type: 'scapegoat' }],
+    upgrade: { effects: [{ type: 'scapegoat' }, { type: 'curse' }] },
+  },
+} as const satisfies Record<string, AttackDefinition>;
+
 export const STARTING_ATTACKS: readonly AttackDefinition[] = [
   ...Object.values(ATTACKS),
   ...Object.values(PALETTE_ATTACKS),
   ...Object.values(GOLD_ATTACKS),
+  ...Object.values(TERTIARY_ATTACKS),
 ];

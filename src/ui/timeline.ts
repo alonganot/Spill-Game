@@ -1,10 +1,35 @@
 import type { BattleEvent, BattleState, Color, Combatant, DieDefinition, EnemyState, StatusConfig, Statuses } from '../engine';
 
-/** Curse, Silence, Silence Immunity, Chill, and Bounty stacks: only enemies carry them. */
-export type Conditions = Pick<EnemyState, 'cursed' | 'silenced' | 'silenceImmune' | 'chilled' | 'bounty'>;
+/** Curse, Silence, Chill, Bounty stacks, and the Milestone 18 statuses (with their immunities): only enemies carry them. */
+export type Conditions = Pick<
+  EnemyState,
+  | 'cursed'
+  | 'silenced'
+  | 'silenceImmune'
+  | 'chilled'
+  | 'bounty'
+  | 'slowed'
+  | 'slowImmune'
+  | 'scared'
+  | 'scareImmune'
+  | 'confused'
+  | 'scapegoat'
+  | 'hidden'
+  | 'thorns'
+>;
 
-/** The parts of a combatant that change beat by beat during playback. Enemies also carry their Conditions. */
-export interface Vitals extends Partial<Conditions> {
+/** Your own statuses (Milestone 18): they live on the battle, not on your combatant. `dragged` counts the Drags on your next roll. */
+export interface PlayerConditions {
+  amped?: boolean;
+  spikes?: boolean;
+  dragged?: number;
+}
+
+/**
+ * The parts of a combatant that change beat by beat during playback. Enemies also carry their
+ * Conditions; you, your Amped, Spikes, and Dragged.
+ */
+export interface Vitals extends Partial<Conditions>, PlayerConditions {
   hp: number;
   block: number;
   statuses: Statuses;
@@ -35,10 +60,30 @@ function petVitals(state: BattleState): PetVitals {
   return { meter: state.petMeter, uses: state.petUses, guarding: state.guarding };
 }
 
+/** You as the screen shows you: your combatant, plus Amped, Spikes, and Dragged from the battle. */
+function playerVitals(state: BattleState): Vitals {
+  return { ...vitals(state.player), amped: state.amped, spikes: state.spikes, dragged: state.dragged };
+}
+
 function vitals(c: Combatant | EnemyState): Vitals {
   const base = { hp: c.hp, block: c.block, statuses: c.statuses };
   if (!('cursed' in c)) return base;
-  return { ...base, cursed: c.cursed, silenced: c.silenced, silenceImmune: c.silenceImmune, chilled: c.chilled, bounty: c.bounty };
+  return {
+    ...base,
+    cursed: c.cursed,
+    silenced: c.silenced,
+    silenceImmune: c.silenceImmune,
+    chilled: c.chilled,
+    bounty: c.bounty,
+    slowed: c.slowed,
+    slowImmune: c.slowImmune,
+    scared: c.scared,
+    scareImmune: c.scareImmune,
+    confused: c.confused,
+    scapegoat: c.scapegoat,
+    hidden: c.hidden,
+    thorns: c.thorns,
+  };
 }
 
 /**
@@ -52,12 +97,13 @@ export function buildTimeline(
   after: BattleState,
   status: StatusConfig,
 ): Step[] {
-  let player = vitals(before.player);
+  let player = playerVitals(before);
   let enemies = before.enemies.map(vitals);
   let pool: readonly Color[] = before.pool;
   let goldGained = 0;
   let pet = petVitals(before);
   const steps: Step[] = [];
+  const reroll = events.find((e) => e.type === 'rerolled');
   /** Applies `change` to the player, or to the enemy the event names. */
   const update = (target: 'player' | 'enemy', index: number | undefined, change: (v: Vitals) => Vitals) => {
     if (target === 'player') player = change(player);
@@ -97,8 +143,15 @@ export function buildTimeline(
           }));
         } else if (applied === 'bounty') {
           update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
+        } else if (applied === 'amped' || applied === 'spikes') {
+          player = { ...player, [applied]: true };
+        } else if (applied === 'dragged') {
+          // Each Drag holds back one more die of your next roll.
+          player = { ...player, dragged: (player.dragged ?? 0) + 1 };
+        } else if (applied === 'scare') {
+          update('enemy', event.enemy, (v) => ({ ...v, scared: stacks }));
         } else {
-          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled' } as const;
+          const flag = { curse: 'cursed', silence: 'silenced', chill: 'chilled', slow: 'slowed', confuse: 'confused', scapegoat: 'scapegoat', hidden: 'hidden', thorns: 'thorns' } as const;
           update(event.target, event.enemy, (v) => ({ ...v, [flag[applied]]: true }));
         }
         break;
@@ -112,7 +165,27 @@ export function buildTimeline(
           statuses: { ...v.statuses, poison: v.statuses.poison - event.poison, burn: v.statuses.burn - event.burn },
         }));
         break;
+      case 'statusEnded':
+        player = event.status === 'dragged' ? { ...player, dragged: 0 } : { ...player, [event.status]: false };
+        break;
       case 'silenceResisted':
+      case 'statusResisted':
+      case 'confused':
+      case 'redirected':
+      case 'echoed':
+      case 'spiked':
+      case 'cleaned':
+        break;
+      case 'recycled':
+        // The pool already changed with the spell's cast (`triggered`).
+        break;
+      case 'rerolled':
+        // Reroll's dice land in the pool on its own beat, like a roll (the cast beat left only the Dirty drops).
+        pool = after.pool;
+        break;
+      case 'burnForged':
+        // Steam Forge: the target's Burn is gone (its Block arrives as its own beat).
+        update('enemy', event.enemy, (v) => ({ ...v, statuses: { ...v.statuses, burn: 0 } }));
         break;
       case 'goldGained':
         goldGained += event.amount;
@@ -123,24 +196,50 @@ export function buildTimeline(
       case 'enemyIntent':
         // The status step is over once enemies act, so every Curse has cleared.
         enemies = enemies.map((v) => (v.cursed ? { ...v, cursed: false } : v));
-        // The enemy's old block expires right before it acts (or skips).
-        update('enemy', event.enemy, (v) =>
-          event.type === 'enemySkipped'
-            ? { ...v, block: 0, silenced: false, silenceImmune: !event.noImmunity }
-            : // An enemy that acts is never Silenced after (a Stain acts even when Silenced, Issue #47).
-              { ...v, block: 0, chilled: false, silenced: false, silenceImmune: false },
-        );
+        // The enemy's old block expires right before it acts (or skips), and its Hidden and Thorns
+        // end as its turn to act comes (a Hide or Thorns it acts on comes back as its own beat).
+        update('enemy', event.enemy, (v) => {
+          v = v.hidden || v.thorns ? { ...v, hidden: false, thorns: false } : v;
+          if (event.type === 'enemyIntent') {
+            // An enemy that acts is never Silenced or Slowed after (a Stain acts through them, Issue #47), and a
+            // Stain counts as one of a Scare's actions.
+            return {
+              ...v,
+              block: 0,
+              chilled: false,
+              silenced: false,
+              silenceImmune: false,
+              slowed: false,
+              slowImmune: false,
+              scared: Math.max(0, (v.scared ?? 0) - 1),
+              scareImmune: false,
+              confused: false,
+            };
+          }
+          if (event.by === 'scare') {
+            const scared = Math.max(0, (v.scared ?? 0) - 1);
+            return { ...v, block: 0, scared, scareImmune: scared === 0 };
+          }
+          if (event.by === 'slow') return { ...v, block: 0, slowed: false, slowImmune: true };
+          return { ...v, block: 0, silenced: false, silenceImmune: !event.noImmunity };
+        });
         break;
       case 'rolled':
         // A new player turn: player block expires and the dice land in the pool. Any Curse is gone by now.
         player = { ...player, block: 0 };
-        enemies = enemies.map((v) => (v.cursed ? { ...v, cursed: false } : v));
+        // Scapegoat lasted the enemy phase that just ended.
+        enemies = enemies.map((v) => (v.cursed || v.scapegoat ? { ...v, cursed: false, scapegoat: false } : v));
         pool = after.pool;
         break;
       case 'mixed':
       case 'triggered':
-        // Mixing and attacking change the pool once, at the start of the action.
-        pool = after.pool;
+        // Mixing and attacking change the pool once, at the start of the action; a Reroll's new
+        // drops wait for its own beat, so the cast beat shows only what it kept.
+        pool = reroll ? after.pool.slice(0, after.pool.length - (reroll.colors.length - reroll.discarded.length)) : after.pool;
+        break;
+      case 'scrambled':
+        // A Scramble changes drops you carry over, before the next roll.
+        pool = pool.map((c, i) => event.drops.find((d) => d.index === i)?.to ?? c);
         break;
       case 'petArmed':
         // Arming Scrape eats its drops, and it guards against that enemy.
@@ -165,7 +264,7 @@ export function buildTimeline(
 
   const final: Step = {
     event: steps.at(-1)?.event ?? null,
-    player: vitals(after.player),
+    player: playerVitals(after),
     enemies: after.enemies.map(vitals),
     pool: after.pool,
     goldGained,
@@ -200,7 +299,8 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
 /**
  * The dice as they stood at beat `index` of an action's `events`. `dice` already carry every Stain
  * the action made (the run's dice change as the action resolves), so a Stain whose beat hasn't
- * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands.
+ * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands (and a face
+ * Sanctuary cleans stays Dirty until its `cleaned` beat).
  * Returns `dice` itself when nothing is undone.
  */
 export function diceAtBeat(
@@ -211,8 +311,10 @@ export function diceAtBeat(
   let shown = dice;
   for (let i = events.length - 1; i > index; i--) {
     const e = events[i]!;
-    if (e.type !== 'stained') continue;
-    shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? e.from : c)) } : d));
+    if (e.type !== 'stained' && e.type !== 'cleaned') continue;
+    // A face Sanctuary cleans stays Dirty until its `cleaned` beat.
+    const was: Color = e.type === 'stained' ? e.from : 'dirty';
+    shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? was : c)) } : d));
   }
   return shown;
 }

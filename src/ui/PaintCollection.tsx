@@ -1,0 +1,71 @@
+import { BASE_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
+import { paintUnlockFloor, type CollectablePaint } from '../data/floors';
+import { t, tId } from '../i18n';
+import { colorName } from './names';
+import { PaintDrop } from './PaintDrop';
+
+const GROUPS: readonly { id: 'base' | 'secondary' | 'tertiary'; colors: readonly CollectablePaint[] }[] = [
+  { id: 'base', colors: BASE_COLORS },
+  { id: 'secondary', colors: SECONDARY_COLORS },
+  { id: 'tertiary', colors: TERTIARY_COLORS },
+];
+
+const ALL: readonly CollectablePaint[] = GROUPS.flatMap((g) => g.colors);
+
+/**
+ * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Achievements): an
+ * unlocked one in full color with the Floor that opened it, a locked one dimmed with a lock and the
+ * Floor to clear. Screen readers get one sentence per paint.
+ */
+export function PaintCollection({ highestFloorCleared }: { highestFloorCleared: number }) {
+  const done = ALL.filter((c) => paintUnlockFloor(c) <= highestFloorCleared).length;
+  const total = ALL.length;
+  return (
+    <section className="paint-collection" aria-labelledby="paint-collection-title">
+      <div className="paint-collection-title">
+        <h3 id="paint-collection-title">{t('achievements.paints')}</h3>
+        <span className="achievements-count" aria-label={t('achievements.countLabel', { done, total })}>
+          {t('achievements.count', { done, total })}
+        </span>
+      </div>
+      {GROUPS.map((group) => (
+        <div key={group.id} className="paint-group">
+          <p className="paint-group-label small" id={`paint-group-${group.id}`}>
+            {tId(`achievements.paintGroup.${group.id}`)}
+          </p>
+          <ul className="paint-row" aria-labelledby={`paint-group-${group.id}`}>
+            {group.colors.map((color) => (
+              <PaintItem key={color} color={color} highestFloorCleared={highestFloorCleared} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PaintItem({ color, highestFloorCleared }: { color: CollectablePaint; highestFloorCleared: number }) {
+  const floor = paintUnlockFloor(color);
+  const unlocked = floor <= highestFloorCleared;
+  const name = colorName(color);
+  const label = !unlocked
+    ? t('achievements.paintLocked', { color: name, floor })
+    : floor === 0
+      ? t('achievements.paintUnlockedStart', { color: name })
+      : t('achievements.paintUnlockedFloor', { color: name, floor });
+  return (
+    <li className={`paint-item ${unlocked ? 'unlocked' : 'locked'}`}>
+      <span className="sr-only">{label}</span>
+      <span className="paint-item-drop" aria-hidden="true">
+        <PaintDrop color={color} size={36} />
+      </span>
+      <span className="paint-item-name" aria-hidden="true">
+        {name}
+      </span>
+      <span className="paint-item-when" aria-hidden="true">
+        {!unlocked && '🔒 '}
+        {floor === 0 ? t('achievements.paintStart') : t('achievements.paintFloor', { floor })}
+      </span>
+    </li>
+  );
+}

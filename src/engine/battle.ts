@@ -1,13 +1,16 @@
-import { applyEffect, settleDefeat, silenceResistance, silenceWasted } from './attacks';
+import { aimsAtTarget, applyEffect, isSelfEffect, isTouchable, mergeBurns, settleDefeat, skipRefusal, type NextIntents, type SelfEffect } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
 import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers } from './pets';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
+import { upgradeAttack } from './upgrades';
 import type {
   ActionError,
   ActionResult,
+  AttackDefinition,
+  BaseColor,
   BattleAction,
   BattleConfig,
   BattleEvent,
@@ -17,6 +20,7 @@ import type {
   EnemyIntent,
   EnemyState,
   Rng,
+  StainRecord,
 } from './types';
 
 type HealIntent = Extract<EnemyIntent, { type: 'heal' }>;
@@ -80,6 +84,10 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
     petMeter: 0,
     petUses: petNumbers(config.pet, 'scrape')?.usesPerFight ?? 0,
     guarding: null,
+    amped: false,
+    spikes: false,
+    lastCast: null,
+    dragged: 0,
     player,
     enemies: config.enemies.map((enemy) => ({
       ...createCombatant(enemy.maxHp),
@@ -90,6 +98,14 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
       silenceNoImmunity: false,
       chilled: false,
       bounty: 0,
+      slowed: false,
+      slowImmune: false,
+      scared: 0,
+      scareImmune: false,
+      confused: false,
+      scapegoat: false,
+      hidden: false,
+      thorns: false,
     })),
   };
   const started = startPlayerTurn(initial, config, rng);
@@ -112,6 +128,53 @@ export function nextIntents(state: BattleState, config: BattleConfig): (EnemyInt
 /** Index of the first enemy still standing, or -1 if none. */
 export function firstLivingEnemy(state: BattleState): number {
   return state.enemies.findIndex((e) => !isDefeated(e));
+}
+
+/** Index of the first enemy a spell can be aimed at (living, not Scared or Hidden), else the first living one. */
+export function firstTargetableEnemy(state: BattleState): number {
+  const touchable = state.enemies.findIndex(isTouchable);
+  return touchable >= 0 ? touchable : firstLivingEnemy(state);
+}
+
+/**
+ * Why `attack` can't be cast at enemy `target` right now, or null if it can (colors aside): the
+ * target must be alive, and touchable when the spell aims at it alone; a spell that only makes
+ * enemies skip can't be aimed only at ones that resist (`skipRefusal`); Scapegoat needs `scapegoatMinEnemies` living enemies.
+ * `intents` (from `nextIntents`) can be passed in when checking many spells at once.
+ */
+export function castError(
+  state: BattleState,
+  config: BattleConfig,
+  attack: AttackDefinition,
+  target: number,
+  intents: NextIntents = nextIntents(state, config),
+): ActionError | null {
+  // Echo Cast is cast as the spell it copies, so that spell's own rules decide (RULES.md §2).
+  if (attack.effects.some((e) => e.type === 'echo')) {
+    const copy = echoCopy(state, config, attack);
+    return copy ? castError(state, config, copy, target, intents) : 'echo_nothing';
+  }
+  const aimed = state.enemies[target];
+  if (!aimed || isDefeated(aimed)) return 'invalid_target';
+  if (aimsAtTarget(attack) && !isTouchable(aimed)) return 'untouchable';
+  const skip = skipRefusal(attack, state.enemies, target, intents);
+  if (skip) return skip;
+  const living = state.enemies.filter((e) => !isDefeated(e)).length;
+  if (attack.effects.some((e) => e.type === 'scapegoat') && living < config.status.scapegoatMinEnemies) return 'scapegoat_alone';
+  return null;
+}
+
+/**
+ * The spell Echo Cast would cast (RULES.md §2): the last spell you cast earlier this turn, as you
+ * cast it (`+` or not), or its `+` form for Echo Cast+. Null for a spell that isn't Echo Cast, or
+ * when nothing was cast this turn yet. It never copies Echo Cast.
+ */
+export function echoCopy(state: BattleState, config: BattleConfig, attack: AttackDefinition): AttackDefinition | null {
+  const echo = attack.effects.find((e) => e.type === 'echo');
+  if (!echo || state.lastCast === null) return null;
+  const copied = config.attacks.find((a) => a.id === state.lastCast);
+  if (!copied || copied.effects.some((e) => e.type === 'echo')) return null;
+  return echo.upgraded ? upgradeAttack(copied) : copied;
 }
 
 /** Applies a player action. Invalid actions return the unchanged state and an error. */
@@ -140,7 +203,7 @@ export function applyAction(
       return { ok: true, state: { ...state, pool, mixesThisFight: state.mixesThisFight + 1 }, events };
     }
     case 'trigger':
-      return triggerAttack(state, action.attackId, action.target, config);
+      return triggerAttack(state, action.attackId, action.target, config, rng);
     case 'armPet':
       return armPet(state, action.target, config, rng);
     case 'endTurn':
@@ -153,50 +216,132 @@ function triggerAttack(
   attackId: string,
   requested: number | undefined,
   config: BattleConfig,
+  rng: Rng,
 ): ActionResult {
   const attack = config.attacks.find((a) => a.id === attackId);
   if (!attack) return { ok: false, state, error: 'unknown_attack' };
-  const target = requested ?? firstLivingEnemy(state);
-  const aimed = state.enemies[target];
-  if (!aimed || isDefeated(aimed)) return { ok: false, state, error: 'invalid_target' };
-  // Hush on an enemy that resists Silence (immune, or about to Stain) would only waste the paint.
-  // The intents are fixed for the turn, so one read serves every effect below.
+  const target = requested ?? firstTargetableEnemy(state);
+  // Hush, Slow, or Scare on an enemy that resists it (immune, or about to Stain) would only waste the paint.
+  // The intents are fixed for the turn, so one read serves the checks and every effect below.
   const intents = nextIntents(state, config);
-  if (silenceWasted(attack, state.enemies, target, intents)) {
-    const why = silenceResistance(attack, state.enemies, target, intents);
-    return { ok: false, state, error: why === 'stain' ? 'silence_stain' : 'silence_immune' };
-  }
+  const error = castError(state, config, attack, target, intents);
+  if (error) return { ok: false, state, error };
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
-  let { player, enemies, petMeter } = state;
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
-  // A charged Hum (RULES.md §4, Pets) multiplies this spell's numbers, then stings you.
+  // Echo Cast casts the spell it copies (castError made sure there is one); Echo Cast itself is never copied.
+  const echo = echoCopy(state, config, attack);
+  if (echo) events.push({ type: 'echoed', attackId: echo.id, upgraded: echo.upgraded === true, target });
+  const spell = echo ?? attack;
+  // A charged Hum (RULES.md §4, Pets) and Amped (RULES.md §2) each multiply this spell's numbers: both, ×4.
   const hum = petNumbers(config.pet, 'hum');
-  const charged = hum !== null && petMeter >= hum.meterSize;
-  if (charged) events.push({ type: 'petActed', pet: 'hum' });
-  const effects = charged ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+  const charged = hum !== null && state.petMeter >= hum.meterSize;
+  // Each multiplier is made whole on its own (as `multiplySpellEffects` would), then they multiply.
+  let multiplier = 1;
+  if (charged) {
+    events.push({ type: 'petActed', pet: 'hum' });
+    multiplier *= Math.max(1, Math.round(hum.spellMultiplier));
+  }
+  if (state.amped) {
+    events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
+    multiplier *= Math.max(1, Math.round(config.status.ampMultiplier));
+  }
+  // Adjacent Burns land together, one application of that many stacks (Pyroclasm, RULES.md §2).
+  const effects = mergeBurns(multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects);
+
+  // Amped is used up before the effects, so Amp up never doubles itself.
+  let current: BattleState = { ...state, pool, amped: false, lastCast: echo ? state.lastCast : attackId };
   for (const effect of effects) {
-    const result = applyEffect(effect, player, enemies, target, config.status, config.pet ?? null, intents);
-    player = result.player;
-    enemies = result.enemies;
+    // Thorns that took you down stop the spell there (RULES.md §2): the fight is lost.
+    if (isDefeated(current.player)) break;
+    if (isSelfEffect(effect)) {
+      current = applySelfEffect(current, effect, config, rng, events);
+      continue;
+    }
+    const result = applyEffect(effect, current.player, current.enemies, target, config.status, config.pet ?? null, intents);
+    current = { ...current, player: result.player, enemies: result.enemies };
     events.push(...result.events);
   }
-  if (charged) {
+  let { player, petMeter } = current;
+  if (isDefeated(player)) {
+    // Down to Thorns: no sting, no feeding; the fight is lost.
+  } else if (charged) {
     // The sting ignores Block and never takes you below 1 HP; the meter starts again.
     const { combatant, dealt } = loseHp(player, Math.min(hum.stingHp, player.hp - 1));
     player = combatant;
     if (dealt > 0) events.push({ type: 'damaged', target: 'player', amount: dealt, blocked: 0, source: 'pet' });
     petMeter = 0;
   } else if (hum && config.petColor) {
-    // Its favorite color spent on this spell fills the meter, up to full.
+    // Its favorite color spent on this spell fills the meter, up to full (an Echo Cast's copy spends nothing).
     const fed = Math.min(hum.meterSize, petMeter + (attack.cost[config.petColor] ?? 0)) - petMeter;
     if (fed > 0) {
       petMeter += fed;
       events.push({ type: 'petFed', amount: fed, meter: petMeter });
     }
   }
-  return { ok: true, state: checkOutcome({ ...state, pool, player, enemies, petMeter }, events), events };
+  return { ok: true, state: checkOutcome({ ...current, player, petMeter }, events), events };
+}
+
+/**
+ * The Milestone 18 effects on you and your paint (RULES.md §2): Amped and Spikes, Tidal Recycle's
+ * drops and Reroll (fight RNG), and Sanctuary's cleaning (run RNG, which the fight shares).
+ */
+function applySelfEffect(state: BattleState, effect: SelfEffect, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  switch (effect.type) {
+    case 'amp':
+      events.push({ type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 });
+      return { ...state, amped: true };
+    case 'spikes':
+      events.push({ type: 'statusApplied', target: 'player', status: 'spikes', stacks: 1 });
+      return { ...state, spikes: true };
+    case 'recycle': {
+      // New paint, drawn among the spell's colors; drops that don't fit are lost.
+      const drawn = Array.from({ length: effect.drops }, () => pick(effect.colors, rng));
+      const { pool, discarded } = addToPool(state.pool, drawn, config.maxPoolSize);
+      events.push({ type: 'recycled', added: pool.slice(state.pool.length), discarded });
+      return { ...state, pool };
+    }
+    case 'reroll': {
+      // Dirty drops stay (nothing removes them); every clean drop goes, then every die rolls as at a turn's start.
+      const thrown = state.pool.filter((c) => c !== 'dirty');
+      const kept = state.pool.filter((c) => c === 'dirty');
+      const faces = rollFaces(config.dice, rng);
+      const colors = faces.map((face, i) => config.dice[i]!.faces[face]!);
+      const { pool, discarded } = addToPool(kept, colors, config.maxPoolSize);
+      events.push({ type: 'rerolled', thrown, colors, faces, discarded });
+      return { ...state, pool };
+    }
+    case 'cleanDice': {
+      // Each face drawn among the Dirty faces whose color before the Stain the run knows.
+      let dirty = cleanableFaces(config.dice, config.stains ?? []);
+      for (let n = 0; n < effect.faces && dirty.length > 0; n++) {
+        const face = pick(dirty, rng);
+        events.push({ type: 'cleaned', die: face.dieIndex, face: face.faceIndex, to: face.from });
+        dirty = dirty.filter((f) => f !== face);
+      }
+      return state;
+    }
+    case 'echo':
+      // Echo Cast is resolved as the spell it copies (`echoCopy`), so its own effect does nothing.
+      return state;
+  }
+}
+
+/** One item of `items` (not empty), drawn evenly from `rng`. */
+function pick<T>(items: readonly T[], rng: Rng): T {
+  return items[Math.min(Math.floor(rng() * items.length), items.length - 1)]!;
+}
+
+/** The Dirty faces of these dice with a known color before their Stain (the latest record of each face), in dice order. */
+export function cleanableFaces(dice: readonly DieDefinition[], stains: readonly StainRecord[]): StainRecord[] {
+  return dice.flatMap((die, dieIndex) =>
+    die.faces.flatMap((color, faceIndex) => {
+      if (color !== 'dirty') return [];
+      const record = [...stains].reverse().find((r) => r.dieIndex === dieIndex && r.faceIndex === faceIndex);
+      return record ? [record] : [];
+    }),
+  );
 }
 
 /**
@@ -267,8 +412,6 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   current = { ...current, enemies: current.enemies.map((e) => (e.cursed ? { ...e, cursed: false } : e)) };
 
   // 2. Each living enemy acts in order. Its own block lasts until its next action.
-  //    A Silenced enemy skips its intent (which still counts as used) and becomes
-  //    immune to Silence (unless Hush+ silenced it); an enemy that really acts loses its Chill and immunity.
   for (let i = 0; i < current.enemies.length; i++) {
     if (isDefeated(current.enemies[i]!)) {
       current = guardBack(current, i, events);
@@ -276,50 +419,215 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     }
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
-    const enemy: EnemyState = { ...current.enemies[i]!, block: 0 };
-    // Stain can't be Silenced (Issue #47). Casting already refuses a Silence on a Stainer; should one
-    // be Silenced anyway (a state built by hand), it Stains regardless and the Silence clears.
-    if (enemy.silenced && intent.type !== 'stain') {
-      const immune = !enemy.silenceNoImmunity;
-      events.push(immune ? { type: 'enemySkipped', enemy: i, intent } : { type: 'enemySkipped', enemy: i, intent, noImmunity: true });
-      current = withEnemy(current, i, {
-        ...enemy,
-        silenced: false,
-        silenceImmune: immune,
-        silenceNoImmunity: false,
-        intentIndex: enemy.intentIndex + 1,
-      });
-      current = guardBack(current, i, events);
+    // Its Block, Hidden, and Thorns last until its turn to act comes, whether it acts or not (RULES.md §3).
+    const enemy: EnemyState = { ...current.enemies[i]!, block: 0, hidden: false, thorns: false };
+    const skipped = skipAction(enemy, intent, i, events);
+    if (skipped) {
+      current = guardBack(withEnemy(current, i, skipped), i, events);
       continue;
     }
-    current = withEnemy(current, i, { ...enemy, silenced: false, silenceNoImmunity: false });
+    // Stain can't be Silenced, Slowed, or Scared (Issue #47, Milestone 18). Casting already refuses those
+    // on a Stainer; should one carry them anyway (a Scare+ whose second action is a Stain), the Stain
+    // happens and uses them up: a Scare counts the Stain as one of its actions.
+    current = withEnemy(current, i, { ...enemy, silenced: false, silenceNoImmunity: false, slowed: false, scared: Math.max(0, enemy.scared - 1) });
     events.push({ type: 'enemyIntent', enemy: i, intent });
-    // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
-    let acting: EnemyIntent | null = intent;
-    if (current.guarding === i && isGuardable(intent)) {
-      events.push({ type: 'petActed', pet: 'scrape', enemy: i }, { type: 'petGuarded', enemy: i });
-      current = { ...current, guarding: null };
-      const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
-      acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
+    if (enemy.confused) {
+      // Confuse (RULES.md §2) turns the action against someone else; it never reaches you as itself.
+      current = performConfused(current, i, intent, config, rng, events);
+    } else {
+      const goat = scapegoatFor(current, i, intent);
+      if (goat !== null && intent.type !== 'stain') {
+        events.push({ type: 'redirected', enemy: i, to: goat });
+        current = hitEnemy(current, i, goat, intent, config, events);
+      } else {
+        // Scrape (RULES.md §4, Pets) absorbs a guarded enemy's action: an Attack's first hit, or all of the rest.
+        let acting: EnemyIntent | null = intent;
+        if (current.guarding === i && isGuardable(intent)) {
+          events.push({ type: 'petActed', pet: 'scrape', enemy: i }, { type: 'petGuarded', enemy: i });
+          current = { ...current, guarding: null };
+          const hits = Math.max(1, intent.type === 'attack' ? (intent.hits ?? 1) : 1);
+          acting = intent.type === 'attack' && hits > 1 ? { ...intent, hits: hits - 1 } : null;
+        }
+        if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events, acting.faces ?? 1) };
+        else if (acting) current = performIntent(current, i, acting, config, rng, events);
+      }
     }
-    if (acting?.type === 'stain') config = { ...config, dice: stainDice(config.dice, i, rng, events, acting.faces ?? 1) };
-    else if (acting) current = performIntent(current, i, acting, config, events);
     // A guard on an enemy that acted without being absorbed can't stay armed: it comes back.
     current = guardBack(current, i, events);
+    // A real action ends Chill, Confuse, and every skip immunity.
     const acted = current.enemies[i]!;
     current = withEnemy(current, i, {
       ...acted,
       chilled: false,
+      confused: false,
       silenceImmune: false,
+      slowImmune: false,
+      scareImmune: false,
       intentIndex: acted.intentIndex + 1,
     });
     current = checkOutcome(current, events);
     if (over()) return { ok: true, state: current, events };
   }
+  // Scapegoat lasts one enemy phase.
+  current = { ...current, enemies: current.enemies.map((e) => (e.scapegoat ? { ...e, scapegoat: false } : e)) };
 
   // 3. Next player turn.
   const started = startPlayerTurn(current, config, rng);
   return { ok: true, state: started.state, events: [...events, ...started.events] };
+}
+
+/**
+ * Enemy `index` skips its action when it is Scared, Silenced, or Slowed (checked in that order: one
+ * skip uses up one of them, and the rest wait for its next action), never on a Stain. Returns the
+ * enemy after the skip (and logs it), or null when it acts. Scare and Silence use up the intent;
+ * Slow keeps it for next turn. Each grants its immunity as it ends (not Hush+'s Silence).
+ */
+function skipAction(enemy: EnemyState, intent: EnemyIntent, index: number, events: BattleEvent[]): EnemyState | null {
+  if (intent.type === 'stain') return null;
+  if (enemy.scared > 0) {
+    const scared = enemy.scared - 1;
+    events.push({ type: 'enemySkipped', enemy: index, intent, by: 'scare', ...(scared > 0 ? { noImmunity: true as const } : {}) });
+    return { ...enemy, scared, scareImmune: scared === 0, intentIndex: enemy.intentIndex + 1 };
+  }
+  if (enemy.silenced) {
+    const immune = !enemy.silenceNoImmunity;
+    events.push(immune ? { type: 'enemySkipped', enemy: index, intent } : { type: 'enemySkipped', enemy: index, intent, noImmunity: true });
+    return { ...enemy, silenced: false, silenceImmune: immune, silenceNoImmunity: false, intentIndex: enemy.intentIndex + 1 };
+  }
+  if (enemy.slowed) {
+    events.push({ type: 'enemySkipped', enemy: index, intent, by: 'slow' });
+    return { ...enemy, slowed: false, slowImmune: true };
+  }
+  return null;
+}
+
+/**
+ * The Scapegoat (RULES.md §2) that takes enemy `index`'s Attack, Poison, or Burn instead of you: another
+ * living enemy marked this turn that spells can still touch. Null when there is none, or for other intents.
+ */
+function scapegoatFor(state: BattleState, index: number, intent: EnemyIntent): number | null {
+  if (intent.type !== 'attack' && intent.type !== 'poison' && intent.type !== 'burn') return null;
+  const goat = state.enemies.findIndex((e, j) => j !== index && e.scapegoat && isTouchable(e));
+  return goat >= 0 ? goat : null;
+}
+
+/**
+ * Enemy `from`'s Attack, Poison, or Burn landing on enemy `to` instead of you (Confuse, Scapegoat):
+ * each Attack hit (after the attacker's Chill) goes through `to`'s Block, and a kill pays its Bounty.
+ */
+function hitEnemy(
+  state: BattleState,
+  from: number,
+  to: number,
+  intent: EnemyIntent,
+  config: BattleConfig,
+  events: BattleEvent[],
+): BattleState {
+  const target = state.enemies[to]!;
+  switch (intent.type) {
+    case 'attack': {
+      const amount = attackHitDamage(intent.amount, state.enemies[from]!, config);
+      let hit = target;
+      for (let h = 0; h < Math.max(1, intent.hits ?? 1) && !isDefeated(hit); h++) {
+        const { combatant, blocked, dealt } = takeDamage(hit, amount);
+        events.push({ type: 'damaged', target: 'enemy', enemy: to, amount: dealt, blocked, source: 'attack' });
+        hit = settleDefeat(hit, { ...hit, ...combatant }, to, config.status, events, 'attack', config.pet ?? null);
+      }
+      return withEnemy(state, to, hit);
+    }
+    case 'poison':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: to, status: 'poison', stacks: intent.stacks });
+      return withEnemy(state, to, { ...target, statuses: { ...target.statuses, poison: target.statuses.poison + intent.stacks } });
+    case 'burn':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: to, status: 'burn', stacks: 1 });
+      return withEnemy(state, to, { ...target, statuses: { ...target.statuses, burn: target.statuses.burn + 1 } });
+    default:
+      return state;
+  }
+}
+
+/**
+ * A Confused enemy's action (RULES.md §2): an Attack, Poison, or Burn hits a random other enemy spells
+ * can touch (one draw from `rng` when there are several), or itself if there is none; a Block or Heal
+ * goes to you; a Stain fizzles and it takes `confusedStainDamage`; a Drag or Scramble fizzles; a Hide
+ * or Thorns happens as normal (it's about itself).
+ */
+function performConfused(
+  state: BattleState,
+  index: number,
+  intent: EnemyIntent,
+  config: BattleConfig,
+  rng: Rng,
+  events: BattleEvent[],
+): BattleState {
+  switch (intent.type) {
+    case 'attack':
+    case 'poison':
+    case 'burn': {
+      const others = state.enemies.flatMap((e, j) => (j !== index && isTouchable(e) ? [j] : []));
+      const at = others.length === 0 ? index : others.length === 1 ? others[0]! : others[Math.min(Math.floor(rng() * others.length), others.length - 1)]!;
+      events.push({ type: 'confused', enemy: index, target: 'enemy', at });
+      return hitEnemy(state, index, at, intent, config, events);
+    }
+    case 'block':
+      events.push({ type: 'confused', enemy: index, target: 'player' });
+      events.push({ type: 'blockGained', target: 'player', amount: intent.amount });
+      return { ...state, player: gainBlock(state.player, intent.amount) };
+    case 'heal': {
+      events.push({ type: 'confused', enemy: index, target: 'player' });
+      const amount = Math.min(intent.amount, state.player.maxHp - state.player.hp);
+      if (amount <= 0) return state;
+      events.push({ type: 'healed', target: 'player', amount });
+      return { ...state, player: { ...state.player, hp: state.player.hp + amount } };
+    }
+    case 'stain': {
+      events.push({ type: 'confused', enemy: index, target: 'enemy', at: index });
+      const enemy = state.enemies[index]!;
+      const { combatant, blocked, dealt } = takeDamage(enemy, config.status.confusedStainDamage);
+      events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
+      return withEnemy(state, index, settleDefeat(enemy, { ...enemy, ...combatant }, index, config.status, events, 'attack', config.pet ?? null));
+    }
+    case 'drag':
+    case 'scramble':
+      events.push({ type: 'fizzled', enemy: index });
+      return state;
+    case 'hide':
+    case 'thorns':
+      return performIntent(state, index, intent, config, rng, events);
+  }
+}
+
+/** The base paints a Scramble draws from when the run doesn't say (the starting three are always unlocked). */
+const DEFAULT_BASE_PAINTS: readonly BaseColor[] = ['red', 'blue', 'green'];
+
+/**
+ * Enemy `enemy`'s Scramble (RULES.md §3): up to `drops` distinct clean drops of the pool (one draw each,
+ * evenly among the clean ones not drawn yet) each turn into one of `paints` other than its own color
+ * (one more draw). Dirty drops are left alone. Logs one `scrambled` event, empty when nothing changed.
+ */
+export function scramblePool(
+  pool: readonly Color[],
+  drops: number,
+  paints: readonly BaseColor[],
+  enemy: number,
+  rng: Rng,
+  events: BattleEvent[],
+): Color[] {
+  const next = [...pool];
+  let clean = next.flatMap((c, i) => (c === 'dirty' ? [] : [i]));
+  const changed: { index: number; from: Color; to: Color }[] = [];
+  for (let n = 0; n < drops && clean.length > 0; n++) {
+    const index = pick(clean, rng);
+    clean = clean.filter((i) => i !== index);
+    const from = next[index]!;
+    const options = paints.filter((c) => c !== from);
+    if (options.length === 0) continue;
+    const to = pick(options, rng);
+    next[index] = to;
+    changed.push({ index, from, to });
+  }
+  events.push({ type: 'scrambled', enemy, drops: changed });
+  return next;
 }
 
 /**
@@ -358,19 +666,29 @@ function performIntent(
   index: number,
   intent: Exclude<EnemyIntent, { type: 'stain' }>,
   config: BattleConfig,
+  rng: Rng,
   events: BattleEvent[],
 ): BattleState {
   switch (intent.type) {
     case 'attack': {
       let player = state.player;
+      let attacker = state.enemies[index]!;
       const hits = Math.max(1, intent.hits ?? 1);
-      const amount = attackHitDamage(intent.amount, state.enemies[index]!, config);
-      for (let h = 0; h < hits && !isDefeated(player); h++) {
+      const amount = attackHitDamage(intent.amount, attacker, config);
+      for (let h = 0; h < hits && !isDefeated(player) && !isDefeated(attacker); h++) {
         const { combatant, blocked, dealt } = takeDamage(player, amount);
         player = combatant;
         events.push({ type: 'damaged', target: 'player', amount: dealt, blocked, source: 'attack' });
+        // Spikes (RULES.md §2) deal the hit back: its damage after Chill, before your Block, through the attacker's
+        // Block. A hit that defeats you isn't dealt back: you're down, and a fight can't be won at 0 HP.
+        if (state.spikes && amount > 0 && !isDefeated(player)) {
+          events.push({ type: 'spiked', enemy: index });
+          const back = takeDamage(attacker, amount);
+          events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: back.dealt, blocked: back.blocked, source: 'attack' });
+          attacker = settleDefeat(attacker, { ...attacker, ...back.combatant }, index, config.status, events, 'attack', config.pet ?? null);
+        }
       }
-      return { ...state, player };
+      return withEnemy({ ...state, player }, index, attacker);
     }
     case 'block':
       events.push({ type: 'blockGained', target: 'enemy', enemy: index, amount: intent.amount });
@@ -394,6 +712,18 @@ function performIntent(
       }
       return next;
     }
+    // The Milestone 18 intents (RULES.md §3).
+    case 'drag':
+      events.push({ type: 'statusApplied', target: 'player', status: 'dragged', stacks: 1 });
+      return { ...state, dragged: state.dragged + 1 };
+    case 'hide':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: 'hidden', stacks: 1 });
+      return withEnemy(state, index, { ...state.enemies[index]!, hidden: true });
+    case 'thorns':
+      events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: 'thorns', stacks: 1 });
+      return withEnemy(state, index, { ...state.enemies[index]!, thorns: true });
+    case 'scramble':
+      return { ...state, pool: scramblePool(state.pool, intent.drops, config.basePaints ?? DEFAULT_BASE_PAINTS, index, rng, events) };
   }
 }
 
@@ -407,27 +737,51 @@ function withEnemy(state: BattleState, index: number, enemy: EnemyState): Battle
 }
 
 /**
- * Player block expires at the start of their turn; then dice are rolled into the pool.
- * Then an every-turn pet acts: Smear Poisons a random living enemy (one draw from the fight's RNG).
+ * The dice a roll leaves out for `dragged` Drags (RULES.md §3), by index in ascending order: one draw
+ * from `rng` each, evenly among the dice not left out yet, always leaving at least one die to roll.
+ * No draw without a Drag.
+ */
+export function draggedDice(diceCount: number, dragged: number, rng: Rng): number[] {
+  let rolling = Array.from({ length: diceCount }, (_, i) => i);
+  const left: number[] = [];
+  for (let n = 0; n < Math.min(dragged, diceCount - 1); n++) {
+    const die = pick(rolling, rng);
+    rolling = rolling.filter((i) => i !== die);
+    left.push(die);
+  }
+  return left.sort((a, b) => a - b);
+}
+
+/**
+ * Player block (and Spikes) expire at the start of their turn; then dice are rolled into the pool,
+ * leaving out one die per Drag on you (drawn first). Then an every-turn pet acts: Smear Poisons a
+ * random living enemy (one draw from the fight's RNG).
  */
 function startPlayerTurn(
   state: BattleState,
   config: BattleConfig,
   rng: Rng,
 ): { state: BattleState; events: BattleEvent[] } {
-  const faces = rollFaces(config.dice, rng);
-  const rolled = faces.map((face, i) => config.dice[i]!.faces[face]!);
+  const left = draggedDice(config.dice.length, state.dragged, rng);
+  const dice = left.length > 0 ? config.dice.filter((_, i) => !left.includes(i)) : config.dice;
+  const faces = rollFaces(dice, rng);
+  const rolled = faces.map((face, i) => dice[i]!.faces[face]!);
   const { pool, discarded } = addToPool(state.pool, rolled, config.maxPoolSize);
   const settled = settleIntents(state, config);
-  const events: BattleEvent[] = [{ type: 'rolled', colors: rolled, faces, discarded }];
-  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 } };
+  // Spikes last until your next turn starts, along with your Block; Echo Cast looks back only this turn.
+  const events: BattleEvent[] = state.spikes ? [{ type: 'statusEnded', target: 'player', status: 'spikes' }] : [];
+  // A Drag is used up by this roll.
+  if (state.dragged > 0) events.push({ type: 'statusEnded', target: 'player', status: 'dragged' });
+  events.push(left.length > 0 ? { type: 'rolled', colors: rolled, faces, discarded, dragged: left } : { type: 'rolled', colors: rolled, faces, discarded });
+  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null, dragged: 0 };
   return { state: smearTurn(next, config, rng, events), events };
 }
 
 /** Smear's every-turn Poison on one random living enemy (RULES.md §4, Pets); other pets do nothing here. */
 function smearTurn(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
   const stacks = petNumbers(config.pet, 'smear')?.poisonPerTurn ?? 0;
-  const living = state.enemies.flatMap((e, i) => (isDefeated(e) ? [] : [i]));
+  // A Scared or Hidden enemy is untouchable: Smear's Poison can't land on it either.
+  const living = state.enemies.flatMap((e, i) => (isTouchable(e) ? [i] : []));
   if (stacks <= 0 || living.length === 0) return state;
   const index = living[Math.min(Math.floor(rng() * living.length), living.length - 1)]!;
   const enemy = state.enemies[index]!;

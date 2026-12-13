@@ -1,6 +1,6 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
 import { mirrorSave } from '../desktop/saves';
-import { BASE_COLORS } from '../data/colors';
+import { BASE_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
 import { isPetId, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
@@ -15,6 +15,7 @@ import {
   type RunAction,
   type RunConfig,
   type RunState,
+  type TertiaryColor,
 } from '../engine';
 
 /**
@@ -30,6 +31,8 @@ export interface RunSetup {
   unlockedDice: readonly VaultDieId[];
   /** The run's pet; null for none. */
   pet: PetId | null;
+  /** The Tertiary colors open when the run started (Milestone 18): the run may mix them. */
+  unlockedTertiaries: readonly TertiaryColor[];
 }
 
 /**
@@ -38,12 +41,19 @@ export interface RunSetup {
  * everyone the same run.
  */
 export function seededSetup(characterId: CharacterId, pet: PetId | null): RunSetup {
-  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet };
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet, unlockedTertiaries: [] };
 }
 
 /** The config a run plays with: its character, its Floor, its pet, and only the paints and vault dice it had unlocked. */
 export function setupConfig(setup: RunSetup): RunConfig {
-  return runConfigFor(setup.characterId, setup.floor, setup.unlockedColors, setup.unlockedDice, setup.pet);
+  return runConfigFor(
+    setup.characterId,
+    setup.floor,
+    setup.unlockedColors,
+    setup.unlockedDice,
+    setup.pet,
+    setup.unlockedTertiaries,
+  );
 }
 
 /**
@@ -52,15 +62,15 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 12;
+  version: 13;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
 }
 
 /** The setup a saved run replays with. */
-export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet }: RunSave): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet };
+export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries }: RunSave): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
@@ -76,8 +86,10 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // v11 (Milestone 17): a run has a pet, and Hum draws its favorite color from the run RNG at run start.
 // v12 (Issue #47): Stain moved earlier in its enemies' cycles, more enemies Stain, and a Stain on
 // Floors 3+ stains several faces (more run-RNG draws), so fights replay differently.
+// v13 (Milestone 18): the tower has 10 Floors, and the new paints, spells, and enemy intents change
+// the run's draws and fights. Nothing ships between 18's stages, so the key moves once, here.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v12';
+export const SAVE_KEY = 'spill.run.v13';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -91,6 +103,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v9',
   'spill.run.v10',
   'spill.run.v11',
+  'spill.run.v12',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -100,6 +113,15 @@ function isColorList(value: unknown): value is BaseColor[] {
     value.every((c) => (BASE_COLORS as readonly unknown[]).includes(c)) &&
     new Set(value).size === value.length &&
     BASE_PALETTE.every((c) => value.includes(c))
+  );
+}
+
+/** A saved list of open Tertiary colors: known ones, no repeats. */
+function isTertiaryList(value: unknown): value is TertiaryColor[] {
+  return (
+    Array.isArray(value) &&
+    value.every((c) => (TERTIARY_COLORS as readonly unknown[]).includes(c)) &&
+    new Set(value).size === value.length
   );
 }
 
@@ -147,16 +169,18 @@ export function parseSave(text: string | null): RunSave | null {
   const { version, seed, seeded, characterId, floor, unlockedColors, pet, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
-  if (version !== 12) return null;
+  // v13 saves from before Milestone 18.2 opened no Tertiary color: they replay without one.
+  const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
+  if (version !== 13) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
   if (!isCharacterId(characterId) || !isFloorId(floor) || !isColorList(unlockedColors)) return null;
-  if (!isDieList(unlockedDice)) return null;
+  if (!isDieList(unlockedDice) || !isTertiaryList(unlockedTertiaries)) return null;
   // No pet is saved as null; a pet this version doesn't know would replay without its effect.
   if (pet !== null && !isPetId(pet)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, pet, actions };
+  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, actions };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;
@@ -175,9 +199,14 @@ export function petUpgradesIn(events: readonly BattleEvent[]): string[] {
   return events.flatMap((e) => (e.type === 'petUpgraded' ? [e.attackId] : []));
 }
 
-/** The roll among `events`, if any. */
+/**
+ * The dice roll among `events`, if any: a turn's roll, or a Reroll (Milestone 18) as the roll it
+ * shows (it rolls every die, the same way). An action has at most one of them.
+ */
 export function findRoll(events: readonly BattleEvent[]): RolledEvent | null {
-  return events.find((e): e is RolledEvent => e.type === 'rolled') ?? null;
+  const roll = events.find((e) => e.type === 'rolled' || e.type === 'rerolled');
+  if (!roll || (roll.type !== 'rolled' && roll.type !== 'rerolled')) return null;
+  return roll.type === 'rolled' ? roll : { type: 'rolled', colors: roll.colors, faces: roll.faces, discarded: roll.discarded };
 }
 
 /**

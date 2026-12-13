@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runConfigFor } from '../data/run';
 import { applyRunAction, createRun, createSeededRng, type RunConfig, type RunState } from '../engine';
 import { botAction } from '../engine/testBot';
-import { DEFAULT_META, META_KEY } from './metaSave';
+import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
 import { getMeta, resetMetaStore } from './useMeta';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
 import { grantRunAchievements, payUnconfirmedEnd, pendingMedal, recordFloorClear, settleFinishedRun, unconfirmedEssence, unconfirmedVictory, type RunView } from './useRun';
@@ -81,6 +81,21 @@ describe('Floor clears', () => {
     expect(getMeta().characterFloorClears).toEqual({ warrior: [1], tank: [2] });
     recordFloorClear({ floor: 3, seeded: true, characterId: 'warrior' });
     expect(getMeta().characterFloorClears).toEqual({ warrior: [1], tank: [2] });
+  });
+
+  it('climbs Arena 2: Floors 6-10 open, can be picked, and their wins Flame-forge medals (Milestone 18)', () => {
+    stubStorage({ ...DEFAULT_META, highestFloorCleared: 5, selectedFloor: 6 });
+    for (const floor of [6, 7, 8, 9] as const) {
+      expect(isFloorUnlocked(getMeta(), floor)).toBe(true);
+      expect(isFloorUnlocked(getMeta(), (floor + 1) as 7)).toBe(false);
+      expect(recordFloorClear({ floor, seeded: false, characterId: 'warrior' })).toMatchObject({ floor, openedFloor: floor + 1 });
+      expect(getMeta().selectedFloor).toBe(floor + 1);
+    }
+    expect(recordFloorClear({ floor: 10, seeded: false, characterId: 'warrior' })).toEqual({ floor: 10 });
+    expect(getMeta()).toMatchObject({ highestFloorCleared: 10, selectedFloor: 10 });
+    expect(getMeta().characterFloorClears).toEqual({ warrior: [6, 7, 8, 9, 10] });
+    expect(progressionSummary(getMeta()).breakdown.flameForged).toEqual({ done: 5, total: 45 });
+    expect(progressionSummary(getMeta()).breakdown.medals.done).toBe(0);
   });
 
   it('a seeded run clears nothing', () => {

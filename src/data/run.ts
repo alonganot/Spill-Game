@@ -8,11 +8,12 @@ import type {
   EnemyIntent,
   MixRecipe,
   RunConfig,
+  TertiaryColor,
 } from '../engine/types';
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
-import { BASE_COLORS, MIX_RECIPES, paintTiersFor, SECONDARY_COLORS } from './colors';
+import { BASE_COLORS, isTertiaryColor, MIX_RECIPES, paintTiersFor, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
@@ -70,9 +71,24 @@ export function withStainFaces(enemy: EnemyDefinition, faces: number): EnemyDefi
   return { ...enemy, intents: enemy.intents.map((i): EnemyIntent => (i.type === 'stain' ? { ...i, faces } : i)) };
 }
 
-/** Whether `recipe` can be mixed with only `colors` in the dice. */
-function recipeAvailable(recipe: MixRecipe, colors: readonly Color[]): boolean {
-  return recipe.inputs.every((c) => colors.includes(c));
+/**
+ * The run's mixes: those whose inputs can be rolled or mixed from `colors` (so a Tertiary needs its
+ * Secondary input to be mixable first), with a Tertiary recipe only when its color is `open`.
+ */
+export function runRecipes(
+  recipes: readonly MixRecipe[],
+  colors: readonly Color[],
+  open: readonly TertiaryColor[],
+): MixRecipe[] {
+  const allowed = recipes.filter((r) => !isTertiaryColor(r.output) || open.includes(r.output));
+  const makeable = new Set<Color>(colors);
+  let chosen: MixRecipe[] = [];
+  for (;;) {
+    const next = allowed.filter((r) => r.inputs.every((c) => makeable.has(c)));
+    if (next.length === chosen.length) return chosen;
+    chosen = next;
+    for (const r of next) makeable.add(r.output);
+  }
 }
 
 /** Whether every paint a die needs (its base faces, and the inputs of its mixed faces) is in `colors`. */
@@ -80,11 +96,13 @@ export function dieAvailable(die: DieDefinition, colors: readonly BaseColor[]): 
   return diePaints(die).every((c) => colors.includes(c));
 }
 
-/** Whether every color a spell costs can be rolled, or mixed from colors that can, with only `colors` unlocked. */
+/**
+ * Whether every color a spell costs can be rolled with only `colors` unlocked, or mixed with
+ * `recipes` (only those whose inputs can be made from `colors`, two steps included, count).
+ */
 export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRecipe[], colors: readonly Color[]): boolean {
-  return (Object.keys(attack.cost) as Color[]).every(
-    (c) => colors.includes(c) || recipes.some((r) => r.output === c && recipeAvailable(r, colors)),
-  );
+  const mixable = runRecipes(recipes, colors, TERTIARY_COLORS);
+  return (Object.keys(attack.cost) as Color[]).every((c) => colors.includes(c) || mixable.some((r) => r.output === c));
 }
 
 /**
@@ -94,7 +112,9 @@ export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRe
  * and spells those paints allow. The character's own dice count as unlocked, so
  * its spells are always there. Vault dice unlocked with Essence (`unlockedDice`)
  * join the shop's dice once their paints are unlocked too. The run's pet (if any) rides along.
- * The defaults (Floor 1, every color, no vault dice, no pet) are the base game.
+ * A Tertiary color's mix (and spells that cost it) is in the run only once it's open
+ * (`unlockedTertiaries`) and its inputs can be made.
+ * The defaults (Floor 1, every color, Tertiary ones included, no vault dice, no pet) are the full game.
  */
 export function runConfigFor(
   characterId: CharacterId,
@@ -102,13 +122,14 @@ export function runConfigFor(
   unlockedColors: readonly BaseColor[] = BASE_COLORS,
   unlockedDice: readonly VaultDieId[] = [],
   pet: PetId | null = null,
+  unlockedTertiaries: readonly TertiaryColor[] = TERTIARY_COLORS,
 ): RunConfig {
   const character = CHARACTERS[characterId];
   const config = defaultRunConfig();
   const own = new Set<BaseColor>([...unlockedColors, ...character.dice.flatMap((d) => diePaints(d))]);
   const colors = BASE_COLORS.filter((c) => own.has(c));
   const repaintColors = BASE_COLORS.filter((c) => unlockedColors.includes(c));
-  const recipes = config.battle.recipes.filter((r) => recipeAvailable(r, colors));
+  const recipes = runRecipes(config.battle.recipes, colors, unlockedTertiaries);
   return {
     ...config,
     battle: {

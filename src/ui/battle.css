@@ -256,6 +256,22 @@
   filter: grayscale(1);
 }
 
+/* A die a Drag held back (Milestone 18.3): an empty slot ringed in --navy-rim, with a --slow chain on its corner. */
+.tray-die-dragged .tray-die-blank {
+  border-color: var(--navy-rim);
+}
+
+.tray-die-dragged::after {
+  content: '⛓';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--slow);
+  text-shadow: 0 0 2px var(--bg);
+}
+
 /* A small puff when a rolled color has no room in the pool. */
 .tray-die-overflow::after {
   content: '';
@@ -375,6 +391,16 @@
 .badge-immune { color: var(--muted); }
 .badge-chill { color: var(--chill); }
 .badge-bounty { color: var(--bounty); }
+.badge-slow { color: var(--slow); }
+.badge-scare { color: var(--scare); }
+.badge-confuse { color: var(--confuse); }
+.badge-scapegoat { color: var(--scapegoat); }
+.badge-amped { color: var(--amped); }
+.badge-spikes { color: var(--spikes); }
+/* Milestone 18.3: the Arena 2 intents' statuses. */
+.badge-hidden { color: var(--scare); }
+.badge-thorns { color: var(--spikes); }
+.badge-dragged { color: var(--slow); }
 
 .intent {
   font-size: 0.85rem;
@@ -391,6 +417,11 @@
 .intent-heal { color: var(--heal); }
 /* Stain (Issue #36): Dirty's light mud rim, with the pixel splat as its icon. */
 .intent-stain { color: var(--dirty-rim); }
+/* Milestone 18.3 (Arena 2): Drag in its status's --slow, Hide in --scare, Thorns in --spikes, Scramble in --pink. */
+.intent-drag { color: var(--slow); }
+.intent-hide { color: var(--scare); }
+.intent-thorns { color: var(--spikes); }
+.intent-scramble { color: var(--pink); }
 .intent .intent-icon {
   display: inline-block;
   line-height: 0;
@@ -400,9 +431,20 @@
   top: -2px;
 }
 /* Silenced: the intent is shown but won't happen. */
-.intent.intent-skipped {
+.intent.intent-skipped,
+.intent.intent-scared {
   color: var(--muted);
   text-decoration: line-through;
+}
+/* Slowed (Milestone 18): not lost, only put off a turn, so it's dimmed but not struck through. */
+.intent.intent-slowed {
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--slow) 50%, transparent);
+}
+/* Confused: it happens, but turned on someone else. */
+.intent.intent-confused {
+  color: var(--confuse);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--confuse) 50%, transparent);
 }
 /* Chilled: the attack shows its reduced numbers. */
 .intent.intent-chilled {
@@ -748,6 +790,20 @@
 .chip-crimson, .dot-crimson { background: var(--crimson); }
 .chip-blight, .dot-blight { background: var(--blight); }
 .chip-frost, .dot-frost { background: var(--frost); }
+/* Milestone 18 paints. Navy gets its light rim (like Black); Amber a molten Yellow core; Silver a metallic sheen. All static. */
+.chip-navy, .dot-navy { background: var(--navy); box-shadow: inset 0 0 0 2px var(--navy-rim); }
+.chip-yellow, .dot-yellow { background: var(--yellow); }
+.chip-teal, .dot-teal { background: var(--teal); }
+.chip-amber, .dot-amber {
+  background:
+    radial-gradient(circle at 70% 30%, var(--yellow) 0 8%, transparent 10%),
+    radial-gradient(circle at 50% 55%, var(--yellow) 0 18%, transparent 34%),
+    var(--amber);
+}
+.chip-violet, .dot-violet { background: var(--violet); }
+.chip-silver, .dot-silver {
+  background: linear-gradient(135deg, var(--silver-shine) 0%, var(--silver) 35%, var(--silver) 70%, var(--silver-shade) 100%);
+}
 /* Dirty paint (Issue #36): murky tar with specks and a light mud rim, so it reads on the dark UI. */
 .chip-dirty, .dot-dirty {
   background:
@@ -1129,6 +1185,13 @@
   gap: 6px 12px;
 }
 
+/* The mix groups (primary, White/Black/Gold, Tertiary) are split by a hairline. */
+.recipe-list + .recipe-list {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .recipe {
   display: flex;
   align-items: center;
@@ -1365,6 +1428,29 @@
   }
 }
 
+/*
+ * Phones: two spells per row, like the workbench, and a little less padding, so a card's cost
+ * drops (up to three) stay in one row beside Cast.
+ */
+@media (max-width: 599px) {
+  .spellbook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .attacks .attack {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .attacks .cost-slots {
+    gap: 3px;
+  }
+
+  .attacks .btn.attack-cast {
+    padding: 0 8px;
+  }
+}
+
 /* ---------- Workbench: drag colors into the bowl or onto spells ---------- */
 
 .attack {
@@ -1464,6 +1550,12 @@ button.attack-mix-tag {
 .slot-crimson { border-color: var(--crimson); }
 .slot-blight { border-color: var(--blight); }
 .slot-frost { border-color: var(--frost); }
+.slot-navy { border-color: var(--navy-rim); }
+.slot-yellow { border-color: var(--yellow); }
+.slot-teal { border-color: var(--teal); }
+.slot-amber { border-color: var(--amber); }
+.slot-violet { border-color: var(--violet); }
+.slot-silver { border-color: var(--silver); }
 .slot-dirty { border-color: var(--dirty-rim); }
 .slot-gold { border-color: var(--paint-gold); }
 

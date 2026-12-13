@@ -1,7 +1,8 @@
 import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canAfford,
-  firstLivingEnemy,
+  firstTargetableEnemy,
+  isTouchable,
   isAreaSpell,
   mixColors,
   mixCost,
@@ -10,8 +11,9 @@ import {
   getEnemyIntent,
   nextIntents,
   attackHitDamage,
-  silenceResistance,
-  silenceWasted,
+  castError,
+  echoCopy,
+  skipResistance,
   type AttackDefinition,
   enemyStatusConfig,
   type BattleAction,
@@ -40,10 +42,10 @@ import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
-import { formatNumber, joinList, t } from '../i18n';
+import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { colorName, petCost, petDescription, petKindName, petName } from './names';
 import { useLocale } from './useLocale';
-import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, type IntentMark } from './format';
+import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
@@ -52,9 +54,10 @@ import { useDesktop, useWindowSize } from './useMediaQuery';
 import { useSettings } from './settings';
 import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
-import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type SilenceCheck, type Workbench } from './workbench';
+import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
+import type { ArenaId } from '../data/floors';
 import {
   bowlResult,
   carryStaging,
@@ -68,7 +71,8 @@ import {
   type StageTarget,
   type Staging,
 } from './staging';
-import type { RolledEvent } from './runSave';
+import { findRoll, type RolledEvent } from './runSave';
+import { rollSlots } from './rollSlots';
 import { rimSpots } from './paletteRim';
 import './battle.css';
 import './fx.css';
@@ -96,6 +100,8 @@ interface BattleScreenProps {
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** The run's Arena (RULES.md §4, Floors): Arena 2 fights take the Molten Crucible's art. Default 1. */
+  arena?: ArenaId;
   /** The Floor medal a won final fight earns (not on seeded runs), shown on the Victory popup. */
   medal?: MedalAwardProps | null;
   /** The Victory popup's button label, in place of Continue / Finish run (the tutorial's). */
@@ -133,6 +139,7 @@ export function BattleScreen({
   paused,
   reward,
   heroSprite,
+  arena = 1,
   medal = null,
   continueLabel,
   onWorkbench,
@@ -150,13 +157,14 @@ export function BattleScreen({
 
   // The tray shows the last roll through mixes and attacks, and keeps the
   // previous roll on screen until this action's roll beat comes up.
-  const rollIndex = events.findIndex((e) => e.type === 'rolled');
-  const rollEvent = rollIndex >= 0 ? (events[rollIndex] as RolledEvent) : undefined;
+  // A Reroll (Milestone 18) plays as a roll too; `findRoll` makes a new object, so it's kept per action.
+  const rollIndex = events.findIndex((e) => e.type === 'rolled' || e.type === 'rerolled');
+  const rollEvent = useMemo(() => findRoll(events) ?? undefined, [events]);
   const [rolls, setRolls] = useState<{ current?: RolledEvent; previous?: RolledEvent }>({ current: rollEvent ?? lastRoll ?? undefined });
   if (rollEvent && rollEvent !== rolls.current) setRolls({ current: rollEvent, previous: rolls.current });
   const beforeRollBeat = playing && rollEvent !== undefined && index < rollIndex;
   const shownRoll = beforeRollBeat ? rolls.previous : (rollEvent ?? rolls.current);
-  const rolling = playing && step.event?.type === 'rolled';
+  const rolling = playing && (step.event?.type === 'rolled' || step.event?.type === 'rerolled');
   // The roll plays big in the middle of the screen, unless motion is reduced.
   const reducedMotion = useReducedMotion();
   const onStage = rolling && !reducedMotion && rollEvent !== undefined;
@@ -172,6 +180,7 @@ export function BattleScreen({
   // The pet is a small creature: about half the hero's pixel scale, in whole pixels.
   const petSize = desktop ? 22 * Math.max(2, Math.floor(pixel / 2)) : 44;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
+  const shownSlots = rollSlots(shownRoll, config.dice.length);
 
   // While the beats play, show the numbers of the current beat, not the final ones.
   const player = { ...state.player, ...step.player };
@@ -182,9 +191,10 @@ export function BattleScreen({
   const locale = useLocale();
   const labels = useMemo(() => enemyLabels(config), [config, locale]);
 
-  // The enemy single-target spells hit. It moves on to the next living enemy when it falls.
+  // The enemy single-target spells hit. It moves on to the next enemy spells can touch when it falls or is Scared.
   const [picked, setPicked] = useState(0);
-  const target = state.enemies[picked] && state.enemies[picked]!.hp > 0 ? picked : Math.max(0, firstLivingEnemy(state));
+  const pickedEnemy = state.enemies[picked];
+  const target = pickedEnemy && isTouchable(pickedEnemy) ? picked : Math.max(0, firstTargetableEnemy(state));
   const choosing = enemyCount > 1 && state.phase === 'player';
 
   // Effects only play while the beats run; once settled, the sprites rest.
@@ -200,7 +210,7 @@ export function BattleScreen({
   useEffect(() => {
     if (paused || beatEvent === null) return;
     playSfx(sfxFor(beatEvent, config.attacks));
-    if (beatEvent.type !== 'rolled' || reducedMotion) return;
+    if ((beatEvent.type !== 'rolled' && beatEvent.type !== 'rerolled') || reducedMotion) return;
     const timers = beatEvent.colors.map((_, i) => setTimeout(() => playSfx('dieLand'), dieLandMs(i)));
     return () => timers.forEach(clearTimeout);
     // The beat key changes exactly when a new beat starts.
@@ -379,12 +389,23 @@ export function BattleScreen({
     return place(staging, drag.chip, parsed, pool, costs).ok ? ' drop-ok' : ' drop-bad';
   }
 
-  /** Puts the chips a craftable spell's next mix needs into the bowl. */
-  function prepareMix(plan: MixRecipe[]) {
+  /**
+   * Puts the chips a craftable spell's next mix needs into the bowl. When the bowl already holds that
+   * mix, mixes it instead: the last mix of the plan goes straight onto the spell (or the pool, if it
+   * can't take it), an earlier one to the pool, so the next tap sets up the next mix.
+   */
+  function prepareMix(plan: MixRecipe[], attackId: string) {
+    const next = plan[0];
+    if (next && bowl.kind === 'mix' && bowl.recipe.output === next.output && sameColors(bowl.inputs, next.inputs)) {
+      const target: StageTarget = { kind: 'spell', attackId };
+      mixInto(plan.length === 1 && placeMixed(target) ? target : 'pool');
+      closeBook();
+      return;
+    }
     const chips = chipsForPlan(pool, plan, onSpells).slice(0, 2);
-    let next = staging;
-    for (const chip of [...staging.bowl, ...chips]) next = remove(next, chip);
-    setStaging({ ...next, bowl: chips });
+    let staged = staging;
+    for (const chip of [...staging.bowl, ...chips]) staged = remove(staged, chip);
+    setStaging({ ...staged, bowl: chips });
     closeBook();
   }
 
@@ -396,12 +417,24 @@ export function BattleScreen({
   useEffect(() => {
     onWorkbench?.({ pool, staging, selectedChip, autoCast, playing, bookOpen, target });
   }, [onWorkbench, pool, staging, selectedChip, autoCast, playing, bookOpen, target]);
-  // Silence Immunity and the intents live on the settled battle state, not the playback beat.
+  // Immunities, Scare, and the intents live on the settled battle state, not the playback beat.
   const intents = nextIntents(state, config);
-  const silenceCheck = (attack: AttackDefinition): SilenceCheck => {
-    const reason = silenceResistance(attack, state.enemies, target, intents);
-    if (reason === null) return null;
-    return { kind: silenceWasted(attack, state.enemies, target, intents) ? 'blocked' : 'resisted', reason };
+  const castCheck = (attack: AttackDefinition): CastCheck => {
+    const error = castError(state, config, attack, target, intents);
+    // No living target (the fight is won): nothing to say on the cards.
+    if (error === 'invalid_target') return null;
+    if (error) return { kind: 'blocked', error };
+    // Echo Cast casts its copy, so the copy's Silence or Slow is the one that could be wasted.
+    const cast = echoCopy(state, config, attack) ?? attack;
+    // Its damage on a Thorned enemy comes partly back to you (Thorns, RULES.md §2): that warning comes
+    // before a wasted Silence or Slow, since it costs you HP.
+    const thorns = thornsCheck(cast, state.enemies, target, config.status);
+    if (thorns) return thorns;
+    for (const status of ['silence', 'slow'] as const) {
+      const reason = skipResistance(status, cast, state.enemies, target, intents);
+      if (reason) return { kind: 'resisted', status, reason };
+    }
+    return null;
   };
   const workbench: Workbench = {
     pool,
@@ -427,7 +460,7 @@ export function BattleScreen({
       if (source?.kind === 'mixed') return mixInto(target);
       // The color isn't in the pool: offer the mix that makes it.
       const plan = spells.find((s) => s.attack.id === attackId)?.plan;
-      if (plan) prepareMix(plan);
+      if (plan) prepareMix(plan, attackId);
       else setReject((r) => ({ target: keyOf(target), n: (r?.n ?? 0) + 1 }));
     },
     returnChip: (chip) => setStaging(remove(staging, chip)),
@@ -435,15 +468,15 @@ export function BattleScreen({
     cast: (attackId) => {
       const cost = costs[attackId];
       if (!cost || !spellReady(staging, attackId, cost, pool)) return;
-      // Hush on a target that resists Silence would do nothing; the card says so instead.
+      // A spell the engine would refuse (Hush on an immune target, anything aimed at a Scared one); the card says why.
       const attack = config.attacks.find((a) => a.id === attackId);
-      if (attack && silenceCheck(attack)?.kind === 'blocked') return;
+      if (attack && castCheck(attack)?.kind === 'blocked') return;
       closeBook();
       act({ type: 'trigger', attackId, target });
       const after = spendColors(pool, cost);
       if (after) carryOver(carryStaging(staging, pool, cost, after, { kind: 'spell', attackId }), after);
     },
-    silenceCheck,
+    castCheck,
     prepareMix,
     hint: setHintedAttack,
   };
@@ -456,7 +489,7 @@ export function BattleScreen({
   const autoCastAt = useRef<number | null>(null);
   const autoReady =
     autoCast && !locked && !paused && fresh
-      ? config.attacks.find((a) => spellReady(staging, a.id, a.cost, pool) && silenceCheck(a)?.kind !== 'blocked')?.id
+      ? config.attacks.find((a) => spellReady(staging, a.id, a.cost, pool) && castCheck(a)?.kind !== 'blocked')?.id
       : undefined;
   useEffect(() => {
     if (autoReady === undefined || autoCastAt.current === actionCount) return;
@@ -494,8 +527,9 @@ export function BattleScreen({
                   <PaintDrop color={color} />
                 </span>
               );
-            // While dice land, each new chip pops in as its die lands.
-            const fromDie = i - before.pool.length;
+            // While dice land, each new chip pops in as its die lands (after the chips already there: a
+            // turn's carried-over paint, or the Dirty drops a Reroll keeps).
+            const fromDie = i - (pool.length - keptCount);
             const landing = rolling && fromDie >= 0;
             const splash = splashColor !== null && i === pool.length - 1;
             // Dirty paint can't be mixed or spent (RULES.md §1): it sits in its slot, not draggable or tappable.
@@ -563,8 +597,8 @@ export function BattleScreen({
     <WorkbenchProvider value={workbench}>
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
-      <div className={`arena${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
-      {desktop && <ArenaBackdrop />}
+      <div className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
+      {desktop && <ArenaBackdrop arena={arena} />}
       {desktop && (
         <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} splat={splat} />
       )}
@@ -630,9 +664,9 @@ export function BattleScreen({
                     <span
                       className={`intent intent-${intent.type}${plan.mark ? ` intent-${plan.mark}` : ''}`}
                       data-tutorial={`intent:${i}`}
-                      aria-label={t(plan.mark === 'skipped' ? 'battle.intentSkipped' : plan.mark === 'chilled' ? 'battle.intentChilled' : 'battle.intent', { name: label })}
+                      aria-label={t(plan.mark ? INTENT_MARK_LABEL[plan.mark] : 'battle.intent', { name: label })}
                     >
-                      {plan.mark === 'skipped' ? '🤐 ' : plan.mark === 'chilled' ? '❄ ' : ''}
+                      {plan.mark ? `${INTENT_MARK_ICON[plan.mark]} ` : ''}
                       {INTENT_ICON[intent.type]} {describeIntent(plan.intent)}
                     </span>
                   </Tip>
@@ -791,16 +825,21 @@ export function BattleScreen({
       {!desktop && (
       <footer className="footer footer-battle">
         <div className="dice-tray" role="group" aria-label={t('ui.yourDice')} ref={trayRef} data-tutorial="dice">
-          {dice.map((die, i) => (
-            <TrayDie
-              key={i}
-              die={die}
-              result={shownRoll?.colors[i]}
-              discarded={shownRoll !== undefined && i >= keptCount}
-              away={onStage}
-              splatKey={splat?.die === i ? splat.key : null}
-            />
-          ))}
+          {dice.map((die, i) => {
+            // A Drag (Milestone 18.3) holds dice back: the roll's colors are the other dice's, in order.
+            const slot = shownSlots[i] ?? null;
+            return (
+              <TrayDie
+                key={i}
+                die={die}
+                result={slot === null ? undefined : shownRoll?.colors[slot]}
+                discarded={slot !== null && slot >= keptCount}
+                dragged={shownRoll !== undefined && slot === null}
+                away={onStage}
+                splatKey={splat?.die === i ? splat.key : null}
+              />
+            );
+          })}
         </div>
         <button
           type="button"
@@ -820,6 +859,7 @@ export function BattleScreen({
           dice={dice}
           colors={rollEvent.colors}
           kept={rollEvent.colors.length - rollEvent.discarded.length}
+          dragged={rollEvent.dragged}
           trayRef={trayRef}
           big={desktop}
         />
@@ -844,7 +884,7 @@ export function BattleScreen({
 
       {isOver && !playing && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-          <div className="result ornate-frame">
+          <div className={`result ornate-frame${arena === 2 && state.phase === 'victory' ? ' result-arena-2' : ''}`}>
             <FrameGems />
             <h2 id="result-title" className={state.phase}>
               {state.phase === 'victory' ? t('battle.victory') : t('battle.defeated')}
@@ -879,18 +919,18 @@ function chipColor(color: Color): CSSProperties {
 
 /**
  * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
- * stars, the stone floor in perspective, a shade that darkens its front so the
+ * stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
  * plates read, and the frame's corner gems. All decorative.
  */
 
-function ArenaBackdrop() {
+function ArenaBackdrop({ arena }: { arena: ArenaId }) {
+  const motes = arena === 2 ? ['ember-1', 'ember-2', 'ember-3', 'ember-4', 'ember-5'] : ['sparkle-1', 'sparkle-2', 'sparkle-3', 'sparkle-4'];
   return (
     <>
       <div className="arena-backdrop" aria-hidden="true">
-        <span className="sparkle sparkle-1" />
-        <span className="sparkle sparkle-2" />
-        <span className="sparkle sparkle-3" />
-        <span className="sparkle sparkle-4" />
+        {motes.map((mote) => (
+          <span key={mote} className={`${mote.split('-')[0]} ${mote}`} />
+        ))}
         <div className="arena-floor" />
         <div className="arena-shade-top" />
         <div className="arena-shade" />
@@ -955,21 +995,48 @@ const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
       <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={20} label="" />
     </span>
   ),
+  // Milestone 18 (Arena 2): a chain on your dice, a ghostly vanish, a shuffle of your paint, thorns.
+  drag: '⛓',
+  hide: '👻',
+  scramble: '🔀',
+  thorns: '🌵',
+};
+
+/** Whether two color pairs are the same, in either order. */
+function sameColors(a: readonly Color[], b: readonly Color[]): boolean {
+  return a.length === b.length && [...a].sort().join() === [...b].sort().join();
+}
+
+/** The mark before a changed intent, and its screen-reader label. */
+const INTENT_MARK_ICON: Record<IntentMark, string> = { skipped: '🤐', slowed: '⏳', scared: '😱', confused: '💫', chilled: '❄' };
+const INTENT_MARK_LABEL: Record<IntentMark, MessageKey> = {
+  skipped: 'battle.intentSkipped',
+  slowed: 'battle.intentSlowed',
+  scared: 'battle.intentScared',
+  confused: 'battle.intentConfused',
+  chilled: 'battle.intentChilled',
 };
 
 /**
- * What an enemy will really do: a Silenced enemy skips its intent, and a Chilled
- * one's attack shows its reduced per-hit damage.
+ * What an enemy will really do. It skips its intent for the first of Scare, Silence, and Slow it
+ * carries (RULES.md §2), and a Stain goes through all three; a Confused enemy's action is turned on
+ * someone else; a Chilled one's attack shows its reduced per-hit damage.
  */
 function intentPlan(
   intent: EnemyIntent,
   enemy: EnemyState,
   config: BattleConfig,
 ): { intent: EnemyIntent; mark: IntentMark | null } {
-  if (enemy.silenced) return { intent, mark: 'skipped' };
-  if (enemy.chilled && intent.type === 'attack') {
-    return { intent: { ...intent, amount: attackHitDamage(intent.amount, enemy, config) }, mark: 'chilled' };
+  if (intent.type !== 'stain') {
+    if (enemy.scared > 0) return { intent, mark: 'scared' };
+    if (enemy.silenced) return { intent, mark: 'skipped' };
+    if (enemy.slowed) return { intent, mark: 'slowed' };
   }
+  // A Chilled attack hits softer, even when Confusion turns it on someone else.
+  const chilled = enemy.chilled && intent.type === 'attack';
+  const shown = chilled ? { ...intent, amount: attackHitDamage(intent.amount, enemy, config) } : intent;
+  if (enemy.confused) return { intent: shown, mark: 'confused' };
+  if (chilled) return { intent: shown, mark: 'chilled' };
   return { intent, mark: null };
 }
 

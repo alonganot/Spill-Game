@@ -14,6 +14,10 @@ import {
   MEDAL_PALETTES,
   MEDAL_SOCKET_PALETTE,
   MEDAL_SPRITE,
+  FLAME_AURA_SPRITE,
+  FLAME_AURAS,
+  FLAME_RIM_SPRITE,
+  flameForged,
   OVERLAY_SPRITES,
   PET_SPRITES,
   petSprite,
@@ -36,6 +40,9 @@ const sheets: [string, SpriteSheet][] = [
   ]),
   ['medal:socket', { palette: MEDAL_SOCKET_PALETTE, frames: { socket: MEDAL_SPRITE.frames.socket } }],
   ['medal', MEDAL_SPRITE],
+  ['flame:aura', FLAME_AURA_SPRITE],
+  ['flame:rim', FLAME_RIM_SPRITE],
+  ['flame:forged', flameForged({ ...MEDAL_SPRITE, palette: MEDAL_PALETTES[5] }, 'aura')],
   ['coin', COIN_ICON],
   ['forbid', FORBID_SPRITE],
   ['stain', STAIN_SPRITE],
@@ -81,6 +88,25 @@ describe('sprites', () => {
     // The new heroes look different from each other and from the Apprentice.
     const looks = new Set(CHARACTER_ORDER.map((id) => JSON.stringify([HERO_SPRITES[id].frames.idle, HERO_SPRITES[id].palette])));
     expect(looks.size).toBe(CHARACTER_ORDER.length);
+  });
+
+  it('a Flame-forged medal is the medal set inside the aura, the aura showing around it', () => {
+    const medal = MEDAL_SPRITE.frames.medal;
+    for (const size of ['aura', 'rim'] as const) {
+      const { sheet: aura, left, top } = FLAME_AURAS[size];
+      const forged = flameForged(MEDAL_SPRITE, size);
+      for (const frame of ['a', 'b'] as const) {
+        const rows = forged.frames[frame];
+        rows.forEach((row, y) =>
+          [...row].forEach((c, x) => {
+            const m = medal[y - top]?.[x - left];
+            expect(c).toBe(m && m !== TRANSPARENT ? m : aura.frames[frame][y]![x]);
+          }),
+        );
+        // Some fire shows in every frame.
+        expect(rows.join('')).toMatch(/[ROY]/);
+      }
+    }
   });
 
   it('enemy sprites are 22×22', () => {

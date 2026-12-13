@@ -174,6 +174,16 @@ describe('pets at run start (Milestone 17)', () => {
     expect([...seen].sort()).toEqual(['cyan', 'frost', 'orange', 'pink', 'purple']);
   });
 
+  it('may favor Navy once Black is in play, and never a Tertiary color (Milestone 18)', () => {
+    const seen = new Set<Color>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const cfg = runConfigFor('demon', 10, undefined, [], 'hum');
+      seen.add(createRun(cfg, createSeededRng(seed)).state.pet!.favoriteColor!);
+    }
+    expect(seen).toContain('navy');
+    for (const c of ['yellow', 'teal', 'amber', 'violet', 'silver'] as const) expect(seen).not.toContain(c);
+  });
+
   it('picks evenly among the outputs, ignoring repeats, and none without recipes', () => {
     const recipes = [
       { inputs: ['red', 'blue'], output: 'purple' },
@@ -412,8 +422,8 @@ describe('rewards', () => {
     const run = winFight(start());
     const offers = (roll: number) =>
       applyRunAction(run, { type: 'continue' }, config, () => roll).state.rewardOffers;
-    // 0.99 rolls the Secondary tier, then its last color.
-    expect(offers(0.99)[2]).toEqual({ type: 'repaint', color: 'frost' });
+    // 0.99 rolls the Secondary tier, then its last color (Navy, Milestone 18).
+    expect(offers(0.99)[2]).toEqual({ type: 'repaint', color: 'navy' });
     // With only Red/Blue/Green, the Secondary tier holds only their mixes.
     const basePalette = testRunConfig({ repaintColors: ['red', 'blue', 'green'] });
     expect(applyRunAction(run, { type: 'continue' }, basePalette, () => 0.99).state.rewardOffers[2]).toEqual({

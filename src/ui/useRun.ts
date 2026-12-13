@@ -38,6 +38,7 @@ import {
   type RunConfig,
   type RunError,
   type RunState,
+  type TertiaryColor,
 } from '../engine';
 
 export interface RunView {
@@ -56,6 +57,8 @@ export interface RunView {
   unlockedDice: readonly VaultDieId[];
   /** The run's pet; null for none. */
   pet: PetId | null;
+  /** The Tertiary colors open when the run started; the run keeps them. */
+  unlockedTertiaries: readonly TertiaryColor[];
   /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
@@ -87,8 +90,8 @@ export interface RunView {
 let nextRunId = 1;
 
 /** The setup a run was started with, to restart or replay it as it was. */
-export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet }: RunView): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet };
+export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries }: RunView): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries };
 }
 
 function startView(setup: RunSetup, chosenSeed?: number): RunView {
@@ -157,7 +160,7 @@ function isOver(run: RunState): boolean {
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
 function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
-  else saveRun({ version: 12, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
+  else saveRun({ version: 13, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
 }
 
 /** Identifies one finished run, so its Essence is paid once. */

@@ -17,8 +17,29 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   crimson: 'spellShadow',
   purple: 'spellArcane',
   gold: 'spellGold',
+  // Milestone 18: Navy (Hush, Confuse) keeps Hush's Shadow sound; Tertiary sounds follow their paint.
+  navy: 'spellShadow',
+  yellow: 'spellLight',
+  teal: 'spellNature',
+  amber: 'spellFire',
+  violet: 'spellArcane',
+  silver: 'spellLight',
   // No spell costs Dirty paint (Issue #36); listed only so every color has a sound.
   dirty: 'spellArcane',
+};
+
+/** Statuses with a sound of their own (Milestone 18); the rest play `status`. */
+const STATUS_SFX: Partial<Record<Extract<BattleEvent, { type: 'statusApplied' }>['status'], SfxId>> = {
+  slow: 'slow',
+  scare: 'scare',
+  confuse: 'confuse',
+  scapegoat: 'scapegoat',
+  amped: 'amp',
+  spikes: 'spikes',
+  // Milestone 18.3: the Arena 2 intents' statuses.
+  hidden: 'hide',
+  thorns: 'thorns',
+  dragged: 'drag',
 };
 
 /** The sound a spell makes when cast. */
@@ -47,7 +68,7 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'blockGained':
       return 'block';
     case 'statusApplied':
-      return 'status';
+      return STATUS_SFX[event.status] ?? 'status';
     case 'goldGained':
       return 'gold';
     case 'healed':
@@ -55,8 +76,37 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'cleansed':
       return 'cleanse';
     case 'silenceResisted':
+    case 'statusResisted':
     case 'enemySkipped':
       return 'resisted';
+    // Milestone 18 (DESIGN.md §11).
+    case 'burnForged':
+      return 'forge';
+    case 'confused':
+      return 'confuse';
+    case 'redirected':
+      return 'redirect';
+    case 'echoed':
+      return 'echo';
+    case 'recycled':
+      return 'recycle';
+    // Spikes strike back like Scrape's parry; the hit's own beat follows.
+    case 'spiked':
+      return 'parry';
+    // Milestone 18.3: Thorns prick back (your hurt follows), a Scramble that changed nothing stays quiet.
+    case 'thorned':
+      return 'prick';
+    case 'scrambled':
+      return event.drops.length > 0 ? 'scramble' : null;
+    case 'fizzled':
+      return 'fizzle';
+    case 'cleaned':
+      return 'cleanse';
+    // A status running out says nothing: Amped is used up by the spell that sounds, Spikes as your dice roll.
+    case 'statusEnded':
+      return null;
+    case 'rerolled':
+      return 'roll';
     case 'enemyIntent':
       return 'enemyAct';
     case 'stained':

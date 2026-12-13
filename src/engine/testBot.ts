@@ -1,10 +1,10 @@
 // A simple greedy bot for simulation tests. Not part of the game.
-import { isAreaEffect, resistsSilence } from './attacks';
-import { armPetError, attackHitDamage, firstLivingEnemy, getEnemyIntent, healTargets } from './battle';
+import { isAreaEffect, isTouchable, resistsSkip } from './attacks';
+import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { multiplySpellEffects, petNumbers } from './pets';
-import { canAfford } from './pool';
+import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, repaintDice } from './run';
 import type {
   AttackDefinition,
@@ -21,13 +21,36 @@ import type {
 } from './types';
 import { runAttacks, targetedUpgradePrice, upgradableSpells } from './upgrades';
 
-/** Damage enemy `i` will deal when the turn ends (block ignored, Chill and Silence counted). */
-function enemyThreat(state: BattleState, config: BattleConfig, i: number): number {
+/** Whether enemy `i` will skip its action this turn: Silenced, Slowed, or Scared, and not about to Stain. */
+function willSkip(state: BattleState, config: BattleConfig, i: number): boolean {
   const enemy = state.enemies[i]!;
-  if (isDefeated(enemy) || enemy.silenced) return 0;
+  if (getEnemyIntent(state, config, i)?.type === 'stain') return false;
+  return enemy.silenced || enemy.slowed || enemy.scared > 0;
+}
+
+/**
+ * Whether enemy `i`'s action this turn will reach the player as itself: it is alive and won't skip,
+ * isn't Confused, and its Attack, Poison, or Burn isn't taken by a Scapegoat.
+ */
+function reachesPlayer(state: BattleState, config: BattleConfig, i: number): boolean {
+  const enemy = state.enemies[i]!;
+  if (isDefeated(enemy) || enemy.confused || willSkip(state, config, i)) return false;
+  const intent = getEnemyIntent(state, config, i);
+  const redirectable = intent?.type === 'attack' || intent?.type === 'poison' || intent?.type === 'burn';
+  return !(redirectable && state.enemies.some((e, j) => j !== i && e.scapegoat && isTouchable(e)));
+}
+
+/** Damage enemy `i` will deal when the turn ends (block ignored; Chill, skips, Confuse, and Scapegoat counted). */
+function enemyThreat(state: BattleState, config: BattleConfig, i: number): number {
+  if (!reachesPlayer(state, config, i)) return 0;
+  return attackThreat(state, config, i);
+}
+
+/** Damage enemy `i`'s Attack intent deals in all, after its Chill, wherever it lands (0 for other intents). */
+function attackThreat(state: BattleState, config: BattleConfig, i: number): number {
   const intent = getEnemyIntent(state, config, i);
   if (intent?.type !== 'attack') return 0;
-  return attackHitDamage(intent.amount, enemy, config) * (intent.hits ?? 1);
+  return attackHitDamage(intent.amount, state.enemies[i]!, config) * (intent.hits ?? 1);
 }
 
 /** Damage the living enemies will deal when the turn ends (block ignored). */
@@ -37,9 +60,20 @@ function incomingDamage(state: BattleState, config: BattleConfig): number {
 
 /** What the bot thinks one Stained face costs it, in HP: a guess, like Poison's ×2 above. */
 const STAIN_HARM = 3;
+/** Guesses for the Milestone 18 intents, in HP: a die fewer next roll, each scrambled drop, a turn its target can't be hit, Thorns on it. */
+const DRAG_HARM = 3;
+const SCRAMBLE_HARM_PER_DROP = 1;
+const HIDE_HARM = 4;
+const THORNS_HARM = 3;
 
 /** Rough worth of everything an enemy intent would do to the player (attack damage, poison, burn), or undo (a heal). */
 function intentHarm(state: BattleState, config: BattleConfig, i: number): number {
+  if (!reachesPlayer(state, config, i)) return 0;
+  return rawHarm(state, config, i);
+}
+
+/** `intentHarm` as if enemy `i`'s action were sure to reach the player (for spells that would stop or turn it). */
+function rawHarm(state: BattleState, config: BattleConfig, i: number): number {
   const enemy = state.enemies[i]!;
   if (isDefeated(enemy)) return 0;
   const intent = getEnemyIntent(state, config, i);
@@ -47,6 +81,10 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
   if (intent?.type === 'burn') return config.status.burnDamage;
   // A Dirty face costs a little every roll for the rest of the run, until it's repainted.
   if (intent?.type === 'stain') return STAIN_HARM * (intent.faces ?? 1);
+  if (intent?.type === 'drag') return DRAG_HARM;
+  if (intent?.type === 'scramble') return SCRAMBLE_HARM_PER_DROP * intent.drops;
+  if (intent?.type === 'hide') return HIDE_HARM;
+  if (intent?.type === 'thorns') return THORNS_HARM;
   if (intent?.type === 'heal') {
     // The damage it would undo: the HP its targets are missing, up to the amount each.
     return healTargets(state, i, intent).reduce((sum, j) => {
@@ -54,7 +92,7 @@ function intentHarm(state: BattleState, config: BattleConfig, i: number): number
       return sum + Math.min(intent.amount, e.maxHp - e.hp);
     }, 0);
   }
-  return enemyThreat(state, config, i);
+  return attackThreat(state, config, i);
 }
 
 /**
@@ -78,7 +116,7 @@ function incomingHeal(state: BattleState, config: BattleConfig, j: number, hpAft
   });
   let total = 0;
   state.enemies.forEach((healer, k) => {
-    if (isDefeated(healer) || healer.silenced) return;
+    if (isDefeated(healer) || healer.confused || willSkip(state, config, k)) return;
     const intent = getEnemyIntent(state, config, k);
     if (intent?.type !== 'heal') return;
     const reach = intent.target ?? 'self';
@@ -93,10 +131,39 @@ const HEALED_DAMAGE_WORTH = 0.5;
 /** What 1 gold is worth to the bot, in damage-equivalent points. */
 const GOLD_WORTH = 0.5;
 
-/** The effects `attack` would have if cast now: a charged Hum multiplies its numbers (RULES.md §4, Pets). */
+/** The effects `attack` would have if cast now: a charged Hum and Amped multiply its numbers (RULES.md §2, §4 Pets). */
 function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
   const hum = petNumbers(config.pet, 'hum');
-  return hum && state.petMeter >= hum.meterSize ? multiplySpellEffects(attack.effects, hum.spellMultiplier) : attack.effects;
+  const whole = (n: number) => Math.max(1, Math.round(n));
+  const multiplier = (hum && state.petMeter >= hum.meterSize ? whole(hum.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1);
+  return multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects;
+}
+
+/** What one new drop in the pool is worth to the bot (Tidal Recycle, Reroll). */
+const DROP_WORTH = 2;
+/** What Spikes are worth per point of damage they'd deal back. */
+const SPIKES_WORTH = 0.8;
+/** What Amped is worth against the best spell it could double next (that spell isn't sure to come). */
+const AMP_WORTH = 0.7;
+
+/**
+ * What Amped would add to the next spell (RULES.md §2): the best other spell still affordable once
+ * `attack` is paid for, scored as it is now (its extra value is what Amped doubles). Nothing while already Amped.
+ */
+function ampWorth(attack: AttackDefinition, state: BattleState, config: BattleConfig): number {
+  if (state.amped) return 0;
+  const pool = spendColors(state.pool, attack.cost);
+  if (!pool) return 0;
+  // A charged Hum fires on Amp up itself, so the next spell gets only Amped.
+  const hum = petNumbers(config.pet, 'hum');
+  const petMeter = hum && state.petMeter >= hum.meterSize ? 0 : state.petMeter;
+  const after: BattleState = { ...state, pool, petMeter };
+  let best = 0;
+  for (const other of config.attacks) {
+    if (other.effects.some((e) => e.type === 'amp' || e.type === 'echo') || !canAfford(pool, other.cost)) continue;
+    best = Math.max(best, bestTarget(other, after, config).value);
+  }
+  return best * (config.status.ampMultiplier - 1) * AMP_WORTH;
 }
 
 /** What each drop that fills Hum's meter is worth to the bot: a step toward a doubled spell. */
@@ -113,11 +180,14 @@ function humFeedWorth(attack: AttackDefinition, state: BattleState, config: Batt
 /** Rough value of casting `attack` at enemy `target` now. */
 function score(attack: AttackDefinition, state: BattleState, config: BattleConfig, target: number): number {
   const { status } = config;
-  const living = state.enemies.map((e, i) => ({ e, i })).filter(({ e }) => !isDefeated(e));
+  // Spells can't touch a Scared enemy, so it counts for nothing here.
+  const living = state.enemies.map((e, i) => ({ e, i })).filter(({ e }) => isTouchable(e));
   const { player } = state;
   const uncoveredHit = Math.max(0, incomingDamage(state, config) - player.block);
   const afflicted = player.statuses.poison > 0 || player.statuses.burn > 0;
   let value = humFeedWorth(attack, state, config);
+  // Thorns (RULES.md §2): HP this spell's hits on Thorned enemies would deal back to you.
+  let thorned = 0;
   for (const effect of castEffects(attack, state, config)) {
     const hit = isAreaEffect(effect) ? living : living.filter(({ i }) => i === target);
     switch (effect.type) {
@@ -128,13 +198,15 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
           const hpAfter = e.hp - Math.max(0, dealt - e.block);
           const undone = hpAfter <= 0 ? 0 : Math.min(dealt, incomingHeal(state, config, i, hpAfter));
           value += dealt - undone * (1 - HEALED_DAMAGE_WORTH);
+          // A hit that kills a Thorned enemy isn't dealt back.
+          if (e.thorns && hpAfter > 0) thorned += Math.floor(dealt * status.thornsShare);
         }
         break;
       case 'poison':
         value += effect.stacks * 2 * hit.length;
         break;
       case 'burn':
-        value += status.burnDamage * hit.length;
+        value += status.burnDamage * (effect.stacks ?? 1) * hit.length;
         break;
       case 'multiplyPoison':
         for (const { e } of hit) value += e.statuses.poison * (effect.factor - 1) * 2;
@@ -162,10 +234,57 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         }
         break;
       case 'silence':
+      case 'slow':
+        // A skip is worth the action it stops (`intentHarm` is 0 for one that won't reach you anyway).
+        // A Slowed intent comes back next turn, but the enemy still loses an action over the fight.
         for (const { e, i } of hit) {
-          // A Stain can't be Silenced (Issue #47).
-          if (e.silenced || resistsSilence(e, getEnemyIntent(state, config, i))) continue;
-          value += Math.min(intentHarm(state, config, i), uncoveredHit + 6);
+          // A Stain can't be Silenced or Slowed (Issue #47, Milestone 18).
+          if (resistsSkip(effect.type, e, getEnemyIntent(state, config, i))) continue;
+          value += Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
+        }
+        break;
+      case 'scare':
+        // Like a Silence for each action it lasts (the later ones are guesses, so they count for less).
+        for (const { e, i } of hit) {
+          if (resistsSkip('scare', e, getEnemyIntent(state, config, i))) continue;
+          const first = Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
+          value += first * (1 + LATER_SCARE_WORTH * (effect.actions - 1));
+        }
+        break;
+      case 'confuse':
+        // It stops the action reaching you; an Attack turned on another enemy hurts it too.
+        for (const { e, i } of hit) {
+          // A Confused Hide or Thorns happens as normal: nothing to stop.
+          const own = getEnemyIntent(state, config, i)?.type;
+          if (e.confused || own === 'hide' || own === 'thorns') continue;
+          const others = living.filter((o) => o.i !== i).length;
+          value += Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
+          if (others > 0 && reachesPlayer(state, config, i)) value += attackThreat(state, config, i) * CONFUSED_HIT_WORTH;
+        }
+        break;
+      case 'spreadPoison':
+        for (const { e, i } of hit) value += e.statuses.poison * 2 * living.filter((o) => o.i !== i).length;
+        break;
+      case 'burnToBlock':
+        // Block now, for the Burn that would have ticked: only worth it when the Block is needed,
+        // and none comes if the spell's damage kills the target first.
+        for (const { e } of hit) {
+          if (spellDamage(castEffects(attack, state, config), e, status) - e.block >= e.hp) continue;
+          const stacks = e.statuses.burn;
+          value += Math.min(stacks * effect.perStack, uncoveredHit) - stacks * status.burnDamage;
+        }
+        break;
+      case 'scapegoat':
+        // Every other enemy's Attack, Poison, or Burn hits the target instead: harm stopped, damage dealt.
+        for (const { i } of hit) {
+          let stopped = 0;
+          let dealt = 0;
+          for (const { i: j } of living) {
+            if (j === i || !reachesPlayer(state, config, j)) continue;
+            stopped += rawHarm(state, config, j);
+            dealt += attackThreat(state, config, j);
+          }
+          value += Math.min(stopped, uncoveredHit + SKIP_HARM_CAP) + dealt;
         }
         break;
       case 'chill':
@@ -182,14 +301,66 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         // Pays only if the enemy dies, which the bot usually manages.
         value += effect.stacks * status.bountyGold * GOLD_WORTH * hit.length;
         break;
+      case 'amp':
+        value += ampWorth(attack, state, config);
+        break;
+      case 'recycle':
+        value += effect.drops * DROP_WORTH;
+        break;
+      case 'reroll': {
+        // Fresh paint for every die, minus the clean drops thrown away (left over, so worth a little less).
+        const thrown = state.pool.filter((c) => c !== 'dirty').length;
+        value += (config.dice.length - thrown * 0.75) * DROP_WORTH;
+        break;
+      }
+      case 'echo': {
+        // Worth what the copy would do at this target (no paint spent on it).
+        const copy = echoCopy(state, config, attack);
+        if (copy) value += score(copy, state, config, target);
+        break;
+      }
+      case 'spikes':
+        if (!state.spikes) value += incomingDamage(state, config) * SPIKES_WORTH;
+        break;
+      case 'cleanDice':
+        // Each cleaned face stops what a Stain costs.
+        value += STAIN_HARM * Math.min(effect.faces, cleanableFaces(config.dice, config.stains ?? []).length);
+        break;
     }
+  }
+  if (thorned > 0) {
+    // Never a spell whose Thorns would take the bot down; otherwise each point back costs more when low.
+    if (thorned >= player.hp + player.block) return -Infinity;
+    value -= Math.max(0, thorned - player.block) * (player.hp < player.maxHp / 2 ? THORNS_HP_WORTH_LOW : 1);
   }
   return value;
 }
 
-/** The best enemy to aim `attack` at; ties go to the weakest, so the crowd thins out. */
+/** What each HP Thorns would take is worth below half HP (1 above). */
+const THORNS_HP_WORTH_LOW = 2;
+
+/** Damage these effects' hits deal to `enemy` (its Curse included), before its Block. */
+function spellDamage(effects: readonly Effect[], enemy: BattleState['enemies'][number], status: StatusConfig): number {
+  const bonus = enemy.cursed ? status.curseBonus : 0;
+  return effects.reduce((sum, e) => sum + (e.type === 'damage' ? e.amount + bonus : 0), 0);
+}
+
+/** How far past the uncovered hit a skipped action counts (its Poison, Burn, or Stain still matter). */
+const SKIP_HARM_CAP = 6;
+/** What each Scare action after the first is worth, against the first. */
+const LATER_SCARE_WORTH = 0.7;
+/** What a Confused Attack's damage on another enemy is worth, per point (the target is random). */
+const CONFUSED_HIT_WORTH = 0.5;
+
+/**
+ * The best enemy to aim `attack` at, among those it can be cast at (`castError`); ties go to the
+ * weakest, so the crowd thins out. Value -Infinity when it can't be cast at anyone.
+ */
 function bestTarget(attack: AttackDefinition, state: BattleState, config: BattleConfig): { target: number; value: number } {
-  const living = state.enemies.map((e, i) => ({ e, i })).filter(({ e }) => !isDefeated(e));
+  const intents = nextIntents(state, config);
+  const living = state.enemies
+    .map((e, i) => ({ e, i }))
+    .filter(({ e, i }) => !isDefeated(e) && castError(state, config, attack, i, intents) === null);
   let best = { target: living[0]?.i ?? firstLivingEnemy(state), value: -Infinity, hp: Infinity };
   for (const { e, i } of living) {
     const value = score(attack, state, config, i);
@@ -197,6 +368,9 @@ function bestTarget(attack: AttackDefinition, state: BattleState, config: Battle
   }
   return { target: best.target, value: best.value };
 }
+
+/** How many mixes ahead the bot plans: three, so a Tertiary spell with a Secondary in its cost (Sanctuary: Silver + Pink, from Grey, Silver, and Pink) is reachable. */
+const BOT_MAX_MIXES = 3;
 
 /** A spell one mix away must beat the best ready spell by this factor before the bot mixes for it. */
 const MIX_WORTH = 1.5;
@@ -208,22 +382,26 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
     .sort((x, y) => y.value - x.value);
   const bestReady = ready[0] && ready[0].value > 0 ? ready[0] : undefined;
 
-  // Spells a mix or two away, best first.
+  // Spells up to three mixes away, best first.
+  // Only spells with a mix plan are scored (scoring is the slow part).
   const craftable = config.attacks
-    .map((a) => ({ a, plan: findMixPlan(state.pool, a.cost, config.recipes, 2), value: bestTarget(a, state, config).value }))
-    .filter((x) => x.plan && x.plan.length > 0 && x.value > 0)
+    .flatMap((a) => {
+      const plan = findMixPlan(state.pool, a.cost, config.recipes, BOT_MAX_MIXES);
+      return plan && plan.length > 0 ? [{ a, plan, value: bestTarget(a, state, config).value }] : [];
+    })
+    .filter((x) => x.value > 0)
     .sort((x, y) => y.value - x.value);
-  const oneMix = craftable.find((x) => x.plan!.length === 1);
+  const oneMix = craftable.find((x) => x.plan.length === 1);
 
   // Mix first when a spell one mix away is clearly better than anything ready.
   if (oneMix && (!bestReady || oneMix.value > bestReady.value * MIX_WORTH)) {
-    return { type: 'battle', action: { type: 'mix', colors: oneMix.plan![0]!.inputs } };
+    return { type: 'battle', action: { type: 'mix', colors: oneMix.plan[0]!.inputs } };
   }
   if (bestReady) {
     return { type: 'battle', action: { type: 'trigger', attackId: bestReady.a.id, target: bestReady.target } };
   }
-  // Nothing worth casting: mix toward the best spell two mixes away.
-  const mix = craftable[0]?.plan?.[0];
+  // Nothing worth casting: mix toward the best spell a few mixes away.
+  const mix = craftable[0]?.plan[0];
   if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
 
   // About to end the turn: the drops left over can feed Scrape.
@@ -238,7 +416,7 @@ const SCRAPE_MIN_HARM = 5;
 /**
  * The enemy the bot arms Scrape on as it ends its turn (RULES.md §4, Pets): the one whose action
  * Scrape would absorb the most of (an Attack's first hit, or a whole Poison, Burn, or Stain), if
- * that clears `SCRAPE_MIN_HARM`. Silenced enemies won't act, so they're skipped.
+ * that clears `SCRAPE_MIN_HARM`. Enemies whose action won't reach you are skipped.
  */
 function scrapeTarget(state: BattleState, config: BattleConfig): number | null {
   if (!petNumbers(config.pet, 'scrape')) return null;
@@ -246,7 +424,8 @@ function scrapeTarget(state: BattleState, config: BattleConfig): number | null {
   let bestHarm = SCRAPE_MIN_HARM;
   for (let i = 0; i < state.enemies.length; i++) {
     const enemy = state.enemies[i]!;
-    if (enemy.silenced || armPetError(state, config, i)) continue;
+    // An enemy that skips, is Confused, or whose action a Scapegoat takes won't reach you: no guard needed.
+    if (!reachesPlayer(state, config, i) || armPetError(state, config, i)) continue;
     const intent = getEnemyIntent(state, config, i);
     const harm = intent?.type === 'attack' ? attackHitDamage(intent.amount, enemy, config) : intentHarm(state, config, i);
     if (best === null ? harm >= bestHarm : harm > bestHarm) {
@@ -292,6 +471,20 @@ function effectsWorth(effects: readonly Effect[], status: StatusConfig): number 
       case 'silence':
         value += (effect.noImmunity ? 9 : 6) * targets;
         break;
+      case 'slow':
+      case 'confuse':
+      case 'scapegoat':
+        value += 6;
+        break;
+      case 'scare':
+        value += 6 * effect.actions;
+        break;
+      case 'spreadPoison':
+        value += 4;
+        break;
+      case 'burnToBlock':
+        value += effect.perStack * 0.7;
+        break;
       case 'chill':
         value += 4 * targets;
         break;
@@ -300,6 +493,25 @@ function effectsWorth(effects: readonly Effect[], status: StatusConfig): number 
         break;
       case 'bounty':
         value += effect.stacks * status.bountyGold * GOLD_WORTH * targets;
+        break;
+      case 'amp':
+        value += 6;
+        break;
+      case 'recycle':
+        value += effect.drops * DROP_WORTH;
+        break;
+      case 'reroll':
+        value += 4;
+        break;
+      case 'echo':
+        // Echo Cast+'s copy is a `+` spell: about what an upgrade adds.
+        value += effect.upgraded ? 9 : 6;
+        break;
+      case 'spikes':
+        value += 5;
+        break;
+      case 'cleanDice':
+        value += effect.faces * STAIN_HARM;
         break;
     }
   }

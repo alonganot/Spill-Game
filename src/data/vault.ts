@@ -1,6 +1,6 @@
 import type { BaseColor, DieDefinition, DieForSale, MixRecipe } from '../engine/types';
 import { BASE_COLORS, MIX_RECIPES } from './colors';
-import { FLOOR_ORDER, FLOORS, floorUnlocking, type FloorId, type LockedColor } from './floors';
+import { FLOOR_ORDER, floorBaseUnlocks, floorUnlocking, type FloorId, type LockedColor } from './floors';
 
 /**
  * Vault dice (RULES.md §4, Vault): dice with pre-mixed secondary colors (and the
@@ -51,7 +51,7 @@ export const VAULT_DICE: Readonly<Record<VaultDieId, VaultDieDef>> = {
 export const VAULT_DIE_ORDER: readonly VaultDieId[] = ['alchemist', 'storm', 'magma', 'rose', 'void', 'golden'];
 
 /** The paints some Floor's first clear unlocks, read from the Floors themselves. */
-const LOCKED_PAINTS: readonly LockedColor[] = FLOOR_ORDER.flatMap((f) => FLOORS[f].unlocksColor ?? []);
+const LOCKED_PAINTS: readonly LockedColor[] = FLOOR_ORDER.flatMap(floorBaseUnlocks);
 
 /** Every vault die needs at least this Floor cleared to be unlocked. */
 export const VAULT_MIN_FLOOR: FloorId = 1;

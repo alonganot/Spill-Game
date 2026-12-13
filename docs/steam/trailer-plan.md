@@ -12,10 +12,10 @@ A shot list for the store-page trailer (about 55 seconds). You record it; this p
 ## Setting up a moment
 The saves in `docs/steam/saves/` reproduce the screenshot moments exactly. A run is its seed plus the actions so far, so a save replays the same fight every time.
 1. Run `npm run dev` and open the game in a browser at 1920×1080 (or use the game with `SPILL_USER_DATA=<a throwaway folder>`, so your own saves stay untouched).
-2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v12`, then reload:
+2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v13`, then reload:
    ```js
    localStorage.setItem('spill.meta.v1', JSON.stringify(/* paste meta.json */));
-   localStorage.setItem('spill.run.v12', JSON.stringify(/* paste mixing.json */));
+   localStorage.setItem('spill.run.v13', JSON.stringify(/* paste mixing.json */));
    location.reload();
    ```
 3. Press **Continue**. The run replays to the saved moment, and you play on from there.
@@ -42,7 +42,7 @@ Record each beat a few times. A good take is a cut, so the beats don't have to p
 | 0:28–0:33 | **Carry over** | `mixing` | End the turn with drops still in the pool. They stay for the next turn. | *Unused paint carries over. Cast now, or mix bigger?* |
 | 0:33–0:39 | **Statuses** | `statuses` | Spore Cloud poisons all three enemies, and the poison ticks at the end of the turn. | *Poison, Burn, Curse, Chill…* |
 | 0:39–0:43 | **Shop** | `shop` | Buy a Draft Repaint, pick one of the rolled paints, and repaint one face of a die. | *Repaint your dice. Upgrade your spells.* |
-| 0:43–0:47 | **Characters** | (main menu) | New run: swipe through the carousel, past Venom, Pyro, and Demon. | *9 characters. 5 Floors.* |
+| 0:43–0:47 | **Characters** | (main menu) | New run: swipe through the carousel, past Venom, Pyro, and Demon. | *9 characters. 10 Floors.* |
 | 0:47–0:53 | **Boss finish** | `boss` | Switch to the `boss` track. Finish Grand Smudge, then the victory screen. | — |
 | 0:53–0:57 | **End card** | — | The logo, then "Wishlist now on Steam" (later: "Available now"). Hold for 3–4 seconds. | **Wishlist on Steam** |
 
@@ -59,7 +59,7 @@ Steam shows one trailer to every language. Either burn in the English cards, or 
 | Unused paint carries over. Cast now, or mix bigger? | La pintura que no usas se queda. ¿Lanzar ya o mezclar algo mayor? | A tinta não usada fica para depois. Lançar agora ou misturar algo maior? | Неиспользованная краска остаётся. Колдовать сейчас или смешать что-то сильнее? | 没用完的颜料会保留。现在施法，还是调出更强的？ |
 | Poison, Burn, Curse, Chill… | Veneno, Quemadura, Maldición, Frío… | Veneno, Queimadura, Maldição, Frio… | Яд, Ожог, Проклятие, Озноб… | 中毒、灼烧、诅咒、寒冷…… |
 | Repaint your dice. Upgrade your spells. | Repinta tus dados. Mejora tus hechizos. | Repinte seus dados. Melhore seus feitiços. | Перекрашивай кубики. Улучшай заклинания. | 重涂你的骰子。升级你的法术。 |
-| 9 characters. 5 Floors. | 9 personajes. 5 Pisos. | 9 personagens. 5 Andares. | 9 персонажей. 5 Этажей. | 9 名角色，5 层。 |
+| 9 characters. 10 Floors. | 9 personajes. 10 Pisos. | 9 personagens. 10 Andares. | 9 персонажей. 10 Этажей. | 9 名角色，10 层。 |
 | Wishlist on Steam | Añádelo a tu lista de deseados en Steam | Adicione à lista de desejos na Steam | Добавь в список желаемого в Steam | 在 Steam 上加入愿望单 |
 
 The status names and "Floor" follow `docs/i18n-glossary.md` (Chill: *Frío*, *Frio*, *Озноб*, 寒冷; Floor: *Piso*, *Andar*, *Этаж*, 层).

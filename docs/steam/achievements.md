@@ -25,7 +25,7 @@ The numbers come from `ACHIEVEMENT_GOALS` in `src/data/achievements.ts`. If a go
 | `pure_light` | Pure Light | Unlock White paint by clearing Floor 2. |
 | `dark_abyss` | Dark Abyss | Unlock Black paint by clearing Floor 3. |
 | `golden_touch` | Golden Touch | Unlock Gold paint by clearing Floor 4. |
-| `master_of_the_spectrum` | Master of the Spectrum | Clear Floor 5, the top of the tower. |
+| `master_of_the_spectrum` | Master of the Spectrum | Clear Floor 5, the top of Arena 1. |
 | `full_roster` | Full Roster | Unlock every character. |
 | `workshop_completionist` | Workshop Completionist | Reach 100% Completion on the main menu. |
 | `chroma_champion` | Chroma Champion | Earn every Floor medal with one character. |

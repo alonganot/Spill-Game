@@ -250,3 +250,76 @@
     animation: none;
   }
 }
+
+/* The paint collection (Milestone 18): every paint as its drop, and the Floor that unlocks it. */
+.paint-collection {
+  padding: 10px 12px 12px;
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.paint-collection-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.paint-collection-title h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.paint-group-label {
+  margin: 10px 0 4px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.paint-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+
+.paint-item {
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.paint-item-drop {
+  line-height: 0;
+}
+
+.paint-item-name {
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.paint-item-when {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* Locked: the drop dimmed to a grey silhouette, the name and Floor in --muted behind a lock. */
+.paint-item.locked .paint-item-drop {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.paint-item.locked .paint-item-name,
+.paint-item.locked .paint-item-when {
+  color: var(--muted);
+}

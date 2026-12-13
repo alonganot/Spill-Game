@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
-import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS } from '../data/attacks';
+import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
-import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS } from '../data/colors';
+import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { DICE } from '../data/dice';
 import { ENEMIES } from '../data/enemies';
-import { FLOOR_ORDER } from '../data/floors';
+import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
 import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
@@ -46,13 +46,14 @@ function keysWithGoldUnit(locale: Locale, catalog: Readonly<Record<string, Messa
 describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
-      ...[...BASE_COLORS, ...SECONDARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
-      ...[...Object.keys(ATTACKS), ...Object.keys(PALETTE_ATTACKS), ...Object.keys(GOLD_ATTACKS)].map((id) => `spell.${id}.name`),
+      ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
+      ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
       ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
       ...CHARACTER_ORDER.flatMap((id) => [`character.${id}.name`, `character.${id}.description`]),
-      ...FLOOR_ORDER.flatMap((id) => [`floor.${id}.description`, `medal.${id}`]),
+      ...FLOOR_ORDER.map((id) => `floor.${id}.description`),
+      ...MEDAL_FLOORS.map((id) => `medal.${id}`),
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
       ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),
       ...PET_ORDER.flatMap((id) => [`pet.${id}.name`, `pet.${id}.description`, `pet.${id}.cost`, `petKind.${PETS[id].kind}`]),
@@ -61,6 +62,8 @@ describe('the English catalog', () => {
       'error.not_guardable',
       // Hush on an enemy about to Stain has its own message too (Issue #47).
       'error.silence_stain',
+      // So does every refusal of the Milestone 18 spells.
+      ...['slow_immune', 'slow_stain', 'scare_immune', 'scare_stain', 'untouchable', 'scapegoat_alone', 'echo_nothing'].map((e) => `error.${e}`),
     ];
     const missing = keys.filter((key) => !(key in english));
     expect(missing).toEqual([]);

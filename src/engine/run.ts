@@ -31,6 +31,7 @@ import type {
   RunState,
   SecondaryColor,
   ShopDieOffer,
+  StainRecord,
   ShopRepaint,
   ShopUpgrades,
   StageDefinition,
@@ -99,6 +100,7 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     shopRepaint: NO_SHOP_REPAINT,
     stats: emptyRunStats(),
     pet,
+    stains: [],
   };
   return startStage(initial, 0, config, rng);
 }
@@ -137,6 +139,8 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
     dice: run.dice,
+    stains: run.stains,
+    basePaints: config.repaintColors,
     attacks: runAttacks(run, config),
     enemies: stage.enemies,
   };
@@ -180,16 +184,38 @@ export function goldFromEvents(events: readonly BattleEvent[]): number {
   return events.reduce((sum, e) => (e.type === 'goldGained' ? sum + e.amount : sum), 0);
 }
 
-/** These dice with every face these events stained turned Dirty (the same dice when there were none). */
+/**
+ * These dice with every face these events stained turned Dirty, and every face Sanctuary cleaned back
+ * to its color before the Stain, in event order (the same dice when there were none).
+ */
 export function stainsFromEvents(dice: DieDefinition[], events: readonly BattleEvent[]): DieDefinition[] {
-  return events.reduce((d, e) => (e.type === 'stained' ? applyStain(d, e.die, e.face) : d), dice);
+  return events.reduce((d, e) => {
+    if (e.type === 'stained') return applyStain(d, e.die, e.face);
+    if (e.type === 'cleaned') return d.map((die, i) => (i === e.die ? { ...die, faces: die.faces.map((c, f) => (f === e.face ? e.to : c)) } : die));
+    return d;
+  }, dice);
+}
+
+/**
+ * The run's Stain records after these events: each stained face's color before the Stain (a face
+ * stained again replaces its record). Only faces still Dirty in `dice` keep theirs, so a cleaned,
+ * repainted, or replaced face drops it.
+ */
+export function stainRecords(stains: readonly StainRecord[], events: readonly BattleEvent[], dice: readonly DieDefinition[]): StainRecord[] {
+  let records = [...stains];
+  for (const e of events) {
+    if (e.type !== 'stained') continue;
+    records = [...records.filter((r) => r.dieIndex !== e.die || r.faceIndex !== e.face), { dieIndex: e.die, faceIndex: e.face, from: e.from }];
+  }
+  return records.filter((r) => dice[r.dieIndex]?.faces[r.faceIndex] === 'dirty');
 }
 
 /** Applies a run action. Invalid actions return the unchanged run and an error. Its stats follow every action. */
 export function applyRunAction(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
   const result = applyRunActionRules(run, action, config, rng);
   if (!result.ok) return result;
-  return { ...result, state: { ...result.state, stats: foldStats(run, result.state, action, result.events) } };
+  const stains = stainRecords(run.stains, result.events, result.state.dice);
+  return { ...result, state: { ...result.state, stains, stats: foldStats(run, result.state, action, result.events) } };
 }
 
 function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
@@ -215,7 +241,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const result = applyAction(run.battle, action.action, battleConfigFor(run, config), rng);
       if (!result.ok) return fail(result.error);
       // Gold earned mid-fight goes straight into the run's gold (so it counts as held for interest),
-      // and a Stain marks the run's own dice, for the rest of the run.
+      // and a Stain marks the run's own dice, for the rest of the run (until Sanctuary or a repaint cleans it).
       return done(
         {
           ...run,
