@@ -1,6 +1,6 @@
 # src/engine — combat and run rules
 
-Pure TypeScript combat state, dice rolls, color mixing, attack/combo resolution, enemy turns, status effects, and stage/run state.
+Pure TypeScript combat state, dice rolls, color mixing, attack/combo resolution, enemy turns, status effects, and stage/run state. A run is 15 fights on one of 10 Floors (Arena 1: Floors 1–5, Arena 2: Floors 6–10, `arenaFor` in `src/data/floors.ts`); Floor scaling, unlocks, and encounter tables are data, and the engine takes the Floor from `RunConfig`. Medals: Floors 1–5 earn them, Floors 6–10 Flame-forge the same slot (`medalFloorOf` in `src/data/floors.ts`; Completion counts both in `meta.ts`).
 
 - **No React, DOM, or Capacitor imports.**
 - Avoid hardcoded gameplay numbers here: they belong in `src/data/` (`src/data/CLAUDE.md`).
