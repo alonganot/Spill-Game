@@ -71,8 +71,8 @@ describe('floors', () => {
 
   it('has the RULES.md §4 numbers for Floors 6-10', () => {
     const arena2 = ([6, 7, 8, 9, 10] as const).map((id) => FLOORS[id]);
-    expect(arena2.map((f) => f.enemyHpScale)).toEqual([1.22, 1.26, 1.3, 1.34, 1.38]);
-    expect(arena2.map((f) => f.enemyPowerScale)).toEqual([1.18, 1.21, 1.24, 1.27, 1.3]);
+    expect(arena2.map((f) => f.enemyHpScale)).toEqual([1.19, 1.21, 1.23, 1.25, 1.28]);
+    expect(arena2.map((f) => f.enemyPowerScale)).toEqual([1.16, 1.17, 1.18, 1.19, 1.21]);
     expect(arena2.map((f) => f.essenceMultiplier)).toEqual([2.25, 2.5, 2.75, 3, 3.5]);
   });
 
@@ -86,8 +86,8 @@ describe('floors', () => {
     }
   });
 
-  it('a Stain turns 1 face Dirty on Floors 1-2, 2 on 3-4, 3 on 5-7, and 4 on 8-10', () => {
-    expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 4, 4]);
+  it('a Stain turns 1 face Dirty on Floors 1-2, 2 on 3-4, 3 on 5-9, and 4 on 10', () => {
+    expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3, 3, 3, 3, 3, 4]);
   });
 
   it('Floors 2, 3, and 4 unlock White, Black, and Gold, and Floors 5-9 a Tertiary color (RULES.md §4)', () => {

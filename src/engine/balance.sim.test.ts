@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
-import { FLOOR_ORDER, floorUnlocking, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
+import { arenaFor, FLOOR_ORDER, floorUnlocking, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
@@ -64,6 +64,38 @@ function winRate(cfg: RunConfig): number {
   return wins / SEEDS;
 }
 
+/** Every seed's outcome on one config. */
+function outcomesOf(cfg: RunConfig): Outcome[] {
+  return Array.from({ length: SEEDS }, (_, i) => playRun(i + 1, cfg));
+}
+
+function winShare(outcomes: readonly Outcome[]): number {
+  return outcomes.filter((o) => o.won).length / outcomes.length;
+}
+
+/** The average number of fights won per run (15 for a win): how far the bot gets, even when it rarely wins. */
+function depth(outcomes: readonly Outcome[]): number {
+  return outcomes.reduce((sum, o) => sum + (o.won ? 15 : o.fight - 1), 0) / outcomes.length;
+}
+
+/** The largest share of runs lost on one fight. */
+function worstWall(outcomes: readonly Outcome[]): number {
+  const losses = new Map<number, number>();
+  for (const o of outcomes) if (!o.won) losses.set(o.fight, (losses.get(o.fight) ?? 0) + 1);
+  return Math.max(0, ...losses.values()) / outcomes.length;
+}
+
+function lossHistogram(outcomes: readonly Outcome[]): string {
+  const losses = new Map<number, number>();
+  for (const o of outcomes) if (!o.won) losses.set(o.fight, (losses.get(o.fight) ?? 0) + 1);
+  return [...losses.entries()].sort(([a], [b]) => a - b).map(([f, n]) => `${f}:${n}`).join(' ');
+}
+
+const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
+
+/** Arena 2's Floors (Milestone 18): 6-10. */
+const ARENA_2_FLOORS = FLOOR_ORDER.filter((f) => arenaFor(f) === 2);
+
 /**
  * Tier 2 characters that start with a vault die (Issue #17) are meant to be strong:
  * on Floors 1-2 they may win far more than the band allows (Support ~93%, Plaguemancer
@@ -77,18 +109,14 @@ const STRONG_ON_EARLY_FLOORS: ReadonlySet<CharacterId> = new Set(['support', 'pl
 // with no vault dice and with every vault die its progress allows (Issue #15).
 describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] as const]))('balance as the %s, vault dice %s (greedy bot over many seeded runs)', (id, vault) => {
   it('is hard: the bot wins only some runs, and losses spread over the later acts', () => {
-    const cfg = realConfig(id, 1, vault);
-    const outcomes = Array.from({ length: SEEDS }, (_, i) => playRun(i + 1, cfg));
+    const outcomes = outcomesOf(realConfig(id, 1, vault));
     const wins = outcomes.filter((o) => o.won).length;
-    const lossesByFight = new Map<number, number>();
-    for (const o of outcomes) if (!o.won) lossesByFight.set(o.fight, (lossesByFight.get(o.fight) ?? 0) + 1);
     const pastFight3 = outcomes.filter((o) => o.won || o.fight > 3).length;
     const reachedAct3 = outcomes.filter((o) => o.won || o.fight > 10).length;
 
-    const histogram = [...lossesByFight.entries()].sort(([a], [b]) => a - b).map(([f, n]) => `${f}:${n}`).join(' ');
     console.log(
-      `Balance (${id}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${((wins / SEEDS) * 100).toFixed(1)}%); ` +
-        `past fight 3: ${pastFight3}; reached act 3: ${reachedAct3}; losses by fight ${histogram}`,
+      `Balance (${id}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${pct(wins / SEEDS)}); ` +
+        `past fight 3: ${pastFight3}; reached act 3: ${reachedAct3}; losses by fight ${lossHistogram(outcomes)}`,
     );
 
     // Target 10-30% wins; the band is wider so small data tweaks don't break the test.
@@ -99,22 +127,84 @@ describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] 
     if (!STRONG_ON_EARLY_FLOORS.has(id)) expect(wins / SEEDS).toBeLessThanOrEqual(0.4);
     // The opening stays fair, and the run isn't decided by a single wall.
     expect(pastFight3 / SEEDS).toBeGreaterThanOrEqual(0.8);
-    expect(Math.max(...lossesByFight.values()) / SEEDS).toBeLessThanOrEqual(0.4);
+    expect(worstWall(outcomes)).toBeLessThanOrEqual(0.4);
   }, 60_000);
 });
 
-// Each Floor is harder than the one below it, and the top one can still be won.
+// Each Floor is harder than the one below it, across both Arenas.
 describe('Floors (greedy bot as the Apprentice)', () => {
   it.each([false, true])('win rates fall Floor by Floor (vault dice %s)', (vault) => {
-    const rates = FLOOR_ORDER.map((floor) => winRate(realConfig('apprentice', floor, vault)));
-    console.log(`Floors (Apprentice${vault ? ', vault dice' : ''}): ${rates.map((r, i) => `F${i + 1} ${(r * 100).toFixed(1)}%`).join(', ')}`);
+    const byFloor = FLOOR_ORDER.map((floor) => outcomesOf(realConfig('apprentice', floor, vault)));
+    const rates = byFloor.map(winShare);
+    const depths = byFloor.map(depth);
+    const depthOf = (f: FloorId) => depths[FLOOR_ORDER.indexOf(f)]!;
+    console.log(
+      `Floors (Apprentice${vault ? ', vault dice' : ''}): ${rates.map((r, i) => `F${i + 1} ${pct(r)}`).join(', ')}\n` +
+        `  fights won per run: ${depths.map((d, i) => `F${i + 1} ${d.toFixed(2)}`).join(', ')}\n` +
+        ARENA_2_FLOORS.map((f) => `  F${f} losses by fight ${lossHistogram(byFloor[FLOOR_ORDER.indexOf(f)]!)}`).join('\n'),
+    );
     // Seeded runs are noisy (fewer than 200 even more so), so a Floor may beat the one below by a few points.
     // 3 -> 5 points in Issue #36: Dirty paint hurt Floor 2 more than Floor 3 with vault dice (12.5% -> 16%), and
     // playtesters win far more than the bot, so the sweep only catches a Floor that is clearly easier.
     for (let i = 1; i < rates.length; i++) expect(rates[i]!, `Floor ${i + 1}`).toBeLessThanOrEqual(rates[i - 1]! + 0.05);
     // 8 -> 3 points in Issue #47: earlier Stains pulled Floor 1 down (vault dice 12% -> 6% with 50 seeds).
-    expect(rates[0]! - rates.at(-1)!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.03);
-  }, 120_000);
+    expect(rates[0]! - rates[FLOOR_ORDER.indexOf(5)]!, 'Floor 5 is much harder than Floor 1').toBeGreaterThanOrEqual(0.03);
+    // Arena 2 (Milestone 18): since Issue #47 the bot barely wins Floor 5 (0.1% averaged over the characters with
+    // vault dice), so Arena 2 is held to how far the bot gets (fights won per run) instead of its win rate. Each Floor
+    // may beat the one below only by noise, and Floor 6 opens the Arena without a cliff after Floor 5.
+    for (const f of ARENA_2_FLOORS) {
+      expect(depthOf(f), `Floor ${f} gets further than Floor ${f - 1}`).toBeLessThanOrEqual(depthOf((f - 1) as FloorId) + ARENA_2_DEPTH_NOISE);
+    }
+    expect(depthOf(5) - depthOf(6), 'Floor 6 is a cliff after Floor 5').toBeLessThanOrEqual(ARENA_2_OPENING_DROP);
+  }, 1_800_000);
+});
+
+/** Fights won per run an Arena 2 Floor may beat the one below by (seed noise; the Apprentice alone is noisier). */
+const ARENA_2_DEPTH_NOISE = 0.3;
+/** At most this many fewer fights won per run on Floor 6 than on Floor 5 (the Apprentice). */
+const ARENA_2_OPENING_DROP = 1.5;
+/** Averaged over the characters, at most this much further on an Arena 2 Floor than on the one below (seed noise). */
+const ARENA_2_AVERAGE_NOISE = 0.25;
+/** Averaged over the characters, at least this many fewer fights won per run on Floor 10 than on Floor 6. */
+const ARENA_2_SUMMIT_DROP = 1;
+/** No single Arena 2 fight takes more than this share of a character's runs (Floor 1's band is 40%). */
+const ARENA_2_MAX_WALL = 0.5;
+
+/**
+ * Arena 2 (Milestone 18.3): what a player who got there really plays, every character with every vault die
+ * and every paint its Floor allows. Averaged over the characters (Support and Plaguemancer left out, as on
+ * Floor 1), each Floor gets the bot less far than the one below, the summit clearly so, and no fight is a
+ * wall that ends most of a character's runs. Win rates are reported, not held to a band (see the Floors sweep).
+ */
+describe('Arena 2 (greedy bot, every character, vault dice)', () => {
+  it('each Floor is harder than the one below, and no fight is a wall', () => {
+    const rows: string[] = [];
+    const depths = new Map<FloorId, number[]>();
+    const wins = new Map<FloorId, number[]>();
+    const walls: string[] = [];
+    for (const floor of ARENA_2_FLOORS) {
+      for (const id of CHARACTER_ORDER) {
+        const outcomes = outcomesOf(realConfig(id, floor, true));
+        const wall = worstWall(outcomes);
+        rows.push(`  F${floor} ${id}: won ${pct(winShare(outcomes))}, fights won ${depth(outcomes).toFixed(2)}, worst fight ${pct(wall)}; losses by fight ${lossHistogram(outcomes)}`);
+        if (STRONG_ON_EARLY_FLOORS.has(id)) continue;
+        depths.set(floor, [...(depths.get(floor) ?? []), depth(outcomes)]);
+        wins.set(floor, [...(wins.get(floor) ?? []), winShare(outcomes)]);
+        if (wall > ARENA_2_MAX_WALL) walls.push(`${id} F${floor} ${pct(wall)}`);
+      }
+    }
+    const average = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const avgDepth = (f: FloorId) => average(depths.get(f)!);
+    console.log(
+      `Arena 2 (vault dice, ${SEEDS} seeds):\n${rows.join('\n')}\n  average (without ${[...STRONG_ON_EARLY_FLOORS].join(', ')}): ` +
+        ARENA_2_FLOORS.map((f) => `F${f} won ${pct(average(wins.get(f)!))}, fights won ${avgDepth(f).toFixed(2)}`).join('; '),
+    );
+    for (const f of ARENA_2_FLOORS.slice(1)) {
+      expect(avgDepth(f), `Floor ${f} gets further than Floor ${f - 1}`).toBeLessThanOrEqual(avgDepth((f - 1) as FloorId) + ARENA_2_AVERAGE_NOISE);
+    }
+    expect(avgDepth(6) - avgDepth(10), 'Floor 10 is much harder than Floor 6').toBeGreaterThanOrEqual(ARENA_2_SUMMIT_DROP);
+    expect(walls, 'a single fight ends most runs').toEqual([]);
+  }, 1_800_000);
 });
 
 /**
