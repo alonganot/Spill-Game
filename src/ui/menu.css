@@ -269,6 +269,11 @@
   font-size: 0.95rem;
 }
 
+/* A past day's daily has no Restart or Try again: the button left takes the row. */
+.settings-row > .btn:only-child {
+  grid-column: 1 / -1;
+}
+
 .btn-menu-danger {
   color: #ff8a8d;
   border-color: color-mix(in srgb, var(--red) 55%, var(--border));
@@ -469,6 +474,97 @@
   width: 100%;
   height: auto;
   image-rendering: pixelated;
+}
+
+/* New run: Campaign and the Daily Challenge, side by side where they fit. */
+.confirm:has(.new-run-options) {
+  max-width: 640px;
+}
+
+.new-run-options {
+  display: grid;
+  gap: 12px;
+}
+
+.new-run-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.new-run-option:hover,
+.new-run-option:focus-visible {
+  border-color: var(--charged);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 45%, transparent);
+  outline: none;
+}
+
+.new-run-option-title {
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.daily-setup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.daily-modifier {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--recess);
+}
+
+.daily-modifier strong {
+  color: var(--accent);
+}
+
+.daily-status {
+  font-weight: 700;
+}
+
+.daily-status.cleared {
+  color: var(--hp);
+}
+
+@media (min-width: 600px) {
+  .new-run-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Run End: the day's modifier and the streak. */
+.daily-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daily-result-title {
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  text-wrap: balance;
 }
 
 .run-end-actions {
@@ -1241,7 +1337,9 @@
 .menu-progress {
   order: -1;
   align-self: flex-end;
-  width: 168px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 @media (min-width: 600px), (min-height: 700px) {
@@ -1253,7 +1351,26 @@
 }
 
 .progress-track-tip {
-  width: 100%;
+  width: 168px;
+}
+
+/* The Daily Challenge streak, left of the Completion bar: a flame and the days won in a row. */
+.menu-streak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--coin);
+}
+
+.menu-streak.broken {
+  color: var(--muted);
+}
+
+.menu-streak.broken .sprite {
+  filter: grayscale(1) brightness(0.7);
 }
 
 .progress-track {

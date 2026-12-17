@@ -209,7 +209,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Pyro, Support, and Plaguemancer (Issue #17) start with a vault die (§4 Vault), so they roll pre-mixed secondary colors from fight 1. Buying one of them doesn't unlock its die for the shop: Magma, Rose, and Void are still unlocked separately in the Vault.
 - Prices vary within a tier; each character's price is on its Vault card.
 
-- **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that some characters also need a Floor cleared first: Pyro Floor 1 (like its Magma die), the Healer and Support Floor 2 (White), the Demon and Plaguemancer Floor 3 (Black) (Floors below).
+- **Choosing and unlocking:** New run asks **Campaign** or **Daily Challenge** (then whether to end the run in progress, if there is one; the Daily Challenge is below). Campaign opens the New run screen: the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that some characters also need a Floor cleared first: Pyro Floor 1 (like its Magma die), the Healer and Support Floor 2 (White), the Demon and Plaguemancer Floor 3 (Black) (Floors below).
 - **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing, except in Endless Mode, below; a Daily Challenge pays once a day, below):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
@@ -230,7 +230,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - **Seeded runs** can go Endless too, but pay nothing and set no best. The tutorial has no Endless.
 
 ### Daily Challenge (Milestone 20)
-- **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character** and **modifier** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7.
+- **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character** and **modifier** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7. Pick it from **New run** (main menu or Run End); it starts right away, since everything is fixed. A seed typed in Settings is always a Campaign run.
 - **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character needn't be unlocked either). No pet, no vault dice in the shop.
 - **Modifiers** change only the run's starting numbers (`DAILY_NUMBERS` in `src/data/daily.ts`). Results are rounded to the nearest whole number, except Thin Canvas's HP, which rounds up:
 

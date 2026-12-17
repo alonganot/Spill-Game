@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stages 1 and 2 (20.1 and 20.2, Endless Mode) and Stage 3 (20.3, the Daily Challenge engine) are done. Next: Stage 4 (20.4, Daily Challenge UI and wrap-up).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** on branch `milestone-20`, waiting for its PR to merge: Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). Next: Milestone 21 (the Codex and new pets).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -123,7 +123,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Balance result (50 seeds, average without Support and Plaguemancer):** no modifier 5.7%; Thin Canvas 22.6%, Ink Storm 18.0%, Boom Town 62.6%, Head Start 13.1%, Brittle 10.9%, Thick Paint 24.6%, Wildfire 19.1%, Small Palette 33.4%. Ink Storm was retuned: with the Stain as each enemy's second action it won 0% for every character, so the Stain is now the last action, always 1 face, and comes with an extra Standard die.
   - **For Stage 4:** `dailySetup(day)` (`runSave.ts`) with `start(setup, day)` starts a daily; `dayKey` turns the local date into `day`. `view.daily` marks one, `canRestart(view, today)` says whether Restart and Replay show (nothing else stops a past day's restart), and `currentStreak(meta.daily, today)` is the streak to show. `view.essence` is null when the day had already paid, which Run End now words as `runEnd.noEssence`. Run End also still says the Floor was cleared, which a daily never does. The modifiers' numbers for the text are `DAILY_NUMBERS`. `RunScreen` already leaves Continue to Endless out when `config.endless` is null.
 
-- [ ] **20.4 — Stage 4: Daily Challenge (UI) & Wrap-up**
+- [x] **20.4 — Stage 4: Daily Challenge (UI) & Wrap-up**
   - **Goal:** New run lets the player pick Campaign or today's challenge.
   - **What:**
     - **New run** (main menu and Run End) opens a dialog with two options:
@@ -139,6 +139,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Files:** new `src/ui/NewRunDialog.tsx`; `MainMenu.tsx` (the abandon warning moves after the choice), `menu.css`, `App.tsx`, `RunScreen.tsx`, `RunEndScreen.tsx`, `SettingsScreen.tsx`, `runCard.ts`, `src/i18n/`, `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md` (Endless and Daily, five languages). Then the PR.
   - **Done when:** starting, winning, losing, retrying, and reloading a daily all show the right state; Campaign works as New run did before; the daily and the menu's streak turn over at midnight; and the dialog and the streak fit at every checked size and language.
   - **Code review:** yes (whole branch). **Balance check:** none.
+  - **How it was built:** `App` owns the dialog, since New run is on two screens, and passes `useToday()` down. Choosing the daily while already playing today's asks to restart it. The translations, modifier names included, are drafts for a native-speaker pass, like the rest.
 
 ### Milestone 21: Alchemist's Codex (Unified Hub) & New Pets
 Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent. The Trophy Room, a journal, and career stats become one tabbed screen, so the main menu stays short and doesn't scroll.

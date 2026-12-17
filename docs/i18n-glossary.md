@@ -94,6 +94,14 @@ Change a term here first, then in every message that uses it. English is the sou
 | New best / best (Endless fight) | Nuevo récord / récord | Novo recorde / recorde | Новый рекорд / рекорд | 新纪录 / 最佳纪录 |
 | Claim & Finish / Continue to Endless (fight 15's popup) | Cobrar y terminar / Seguir en Infinito | Receber e encerrar / Continuar no Infinito | Забрать и завершить / В бесконечный режим | 领取并结束 / 进入无尽模式 |
 | End run (Endless only; not Abandon run) | Terminar partida | Encerrar partida | Завершить забег | 结束冒险 |
+| Campaign (New run's other choice, Milestone 20) | Campaña | Campanha | Кампания | 战役 |
+| Daily Challenge / Daily (tag) | Desafío diario / Diario | Desafio diário / Diário | Испытание дня / Испытание | 每日挑战 / 每日 |
+| Daily streak | Racha diaria | Sequência diária | Серия дней | 每日连胜 |
+| cleared (a day) | superado | vencido | пройдено | 通关 |
+| Thin Canvas / Ink Storm | Lienzo fino / Tormenta de tinta | Tela fina / Tempestade de tinta | Тонкий холст / Чернильная буря | 薄画布 / 墨水风暴 |
+| Boom Town / Head Start | Fiebre del oro / Ventaja inicial | Corrida do ouro / Vantagem inicial | Золотая лихорадка / Фора | 淘金热 / 抢先起步 |
+| Brittle / Thick Paint | Frágiles / Pintura espesa | Frágeis / Tinta grossa | Хрупкость / Густая краска | 脆弱 / 厚涂 |
+| Wildfire / Small Palette | Incendio / Paleta pequeña | Incêndio / Paleta pequena | Лесной пожар / Малая палитра | 野火 / 小调色板 |
 | Final dice (run card) | Dados finales | Dados finais | Итоговые кубики | 最终骰子 |
 | Share run (Run End button and its dialog) | Compartir partida | Compartilhar partida | Поделиться забегом | 分享冒险 |
 | Save image / Copy image (Share dialog; "image" is the picture of the run card) | Guardar imagen / Copiar imagen | Salvar imagem / Copiar imagem | Сохранить изображение / Копировать изображение | 保存图片 / 复制图片 |

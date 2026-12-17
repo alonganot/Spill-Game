@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { desktopBridge } from '../desktop/bridge';
-import { TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { STREAK_ICON, TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import type { ArenaId } from '../data/floors';
 import type { ProgressionSummary } from '../engine';
-import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 import { formatNumber, t } from '../i18n';
@@ -13,22 +12,30 @@ import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
 import { useDesktop, useWindowSize } from './useMediaQuery';
 
+/** The Daily Challenge streak shown beside the Completion bar. */
+export interface DailyStreak {
+  /** Days won in a row as of today; 0 once it's broken. */
+  current: number;
+  best: number;
+  clearedToday: boolean;
+}
+
 interface MainMenuProps {
   /** A run is in progress and hasn't ended, so it can be continued. */
   canContinue: boolean;
-  /** That run went on to Endless: a new run ends it and pays it, rather than abandoning it. */
-  endless: boolean;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the menu takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
   /** The Essence balance, kept between runs. */
   essence: number;
   /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
   progress: ProgressionSummary;
+  /** The Daily Challenge streak; null until the first daily win. */
+  streak: DailyStreak | null;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
   /** The enemy it faces: the run's current fight, or the one the last run ended on (`menuFoe`). */
   foeSprite: SpriteSheet<EnemyFrame> | undefined;
-  /** Opens New run (a new player is first offered the tutorial, by the app). */
+  /** Opens the New run dialog (a new player is first offered the tutorial, by the app). */
   onNewRun: () => void;
   onContinue: () => void;
   /** Opens the Vault: characters and dice to unlock with Essence. */
@@ -44,6 +51,9 @@ interface MainMenuProps {
 export function titleLogoPixel(height: number): number {
   return Math.max(8, Math.min(20, Math.floor((height * 0.25) / 12)));
 }
+
+/** The streak flame's height: 2px per sprite pixel. */
+const STREAK_ICON_SIZE = 22;
 
 /** The smallest the desktop logo shrinks to (pixels per sprite pixel) when the menu wouldn't fit otherwise. */
 const MIN_LOGO_PIXEL = 4;
@@ -104,10 +114,10 @@ export function titleFighterPixel(width: number, height: number): number {
  */
 export function MainMenu({
   canContinue,
-  endless,
   arena = 1,
   essence,
   progress,
+  streak,
   heroSprite,
   foeSprite,
   onNewRun,
@@ -117,7 +127,6 @@ export function MainMenu({
   onAchievements,
   onSettings,
 }: MainMenuProps) {
-  const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // The balance for the Vault button's spoken name and tooltip: the number without the ✦
   // glyph, which some screen readers read as "four pointed star".
   const essenceLabel = formatNumber(essence);
@@ -167,7 +176,7 @@ export function MainMenu({
         <button
           type="button"
           className={`btn ${canContinue ? 'btn-menu' : 'btn-primary'}`}
-          onClick={() => (canContinue ? setConfirmingNewRun(true) : onNewRun())}
+          onClick={onNewRun}
         >
           {t('menu.newRun')}
         </button>
@@ -200,25 +209,29 @@ export function MainMenu({
 
       {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
       <div className="menu-progress">
+        {streak && <StreakBadge {...streak} />}
         <ProgressTrack progress={progress} />
       </div>
 
       <p className="app-version muted">v{APP_VERSION}</p>
-
-      {confirmingNewRun && (
-        <ConfirmDialog
-          title={endless ? t('settings.endRunTitle') : t('menu.abandonTitle')}
-          body={t('menu.abandonBody')}
-          confirmLabel={t('menu.newRun')}
-          danger
-          onConfirm={() => {
-            setConfirmingNewRun(false);
-            onNewRun();
-          }}
-          onCancel={() => setConfirmingNewRun(false)}
-        />
-      )}
     </main>
+  );
+}
+
+/** The Daily Challenge streak (RULES.md §4): a flame and the days won in a row, grey once it's broken. */
+function StreakBadge({ current, best, clearedToday }: DailyStreak) {
+  const lines = [
+    t('daily.streak', { streak: formatNumber(current) }),
+    t('daily.bestStreak', { best: formatNumber(best) }),
+    clearedToday ? t('daily.cleared') : t('daily.notCleared'),
+  ];
+  return (
+    <Tip text={lines} className="menu-streak-tip" focusable>
+      <span className={`menu-streak${current === 0 ? ' broken' : ''}`} aria-hidden="true">
+        <PixelSprite sprite={STREAK_ICON} frame="flame" size={STREAK_ICON_SIZE} label="" />
+        {formatNumber(current)}
+      </span>
+    </Tip>
   );
 }
 

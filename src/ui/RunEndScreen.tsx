@@ -3,9 +3,10 @@ import { runWon, type EssenceReward, type RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
+import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
 import { formatEssence, formatMultiplier } from './format';
-import { dieName, enemyName, floorName } from './names';
+import { dieName, enemyName, floorName, modifierDescription, modifierName } from './names';
 import { tRich } from './rich';
 import { FloorClearBanner } from './FloorClearBanner';
 import type { EndlessBest, FloorClear } from './metaSave';
@@ -14,6 +15,14 @@ import { SeedLine } from './SeedLine';
 import { ShareDialog } from './ShareDialog';
 import { runCardData } from './runCard';
 import type { CharacterId } from '../data/characters';
+import type { DailyModifierId } from '../data/daily';
+
+/** The Daily Challenge a finished run was, and the player's streak after it. */
+interface DailyResult {
+  modifier: DailyModifierId;
+  streak: number;
+  bestStreak: number;
+}
 
 interface RunEndScreenProps {
   run: RunState;
@@ -26,7 +35,11 @@ interface RunEndScreenProps {
   fights: number;
   /** What this win opened, the first time its Floor was cleared. */
   floorClear: FloorClear | null;
-  /** What the run paid; null for a seeded run (or a run that ended before this version paid Essence). */
+  /** The Daily Challenge this run was; null for any other run. */
+  daily: DailyResult | null;
+  /** The run can be started again (a past day's daily can't). */
+  canReplay: boolean;
+  /** What the run paid; null for a seeded run, and for a daily whose day already paid (or a run that ended before this version paid Essence). */
   essence: EssenceReward | null;
   /** What Endless paid on top; null without it, and for a seeded run. */
   endlessEssence: EssenceReward | null;
@@ -55,12 +68,18 @@ export function RunEndScreen({
   newBest,
   best,
   essenceTotal,
+  daily,
+  canReplay,
   onNewRun,
   onReplaySeed,
   onMainMenu,
 }: RunEndScreenProps) {
   const [sharing, setSharing] = useState(false);
-  const card = useMemo(() => runCardData(run, { seed, seeded, characterId, floor }), [run, seed, seeded, characterId, floor]);
+  const modifier = daily?.modifier ?? null;
+  const card = useMemo(
+    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor }),
+    [run, seed, seeded, modifier, characterId, floor],
+  );
   // Losing in Endless never takes the win back.
   const won = runWon(run);
   const fight = run.stageIndex + 1;
@@ -72,8 +91,10 @@ export function RunEndScreen({
   return (
     <section className="panel run-end ornate-frame">
       <FrameGems />
-      {/* A seeded run never counts as a Floor clear, so it doesn't say so. */}
-      <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? t('runEnd.complete') : t('runEnd.floorCleared', { floor: where })) : t('runEnd.over')}</h2>
+      {/* A seeded run or a daily never counts as a Floor clear, so it doesn't say so. */}
+      <h2 className={won ? 'victory' : 'defeat'}>
+        {!won ? t('runEnd.over') : daily ? t('runEnd.dailyCleared') : seeded ? t('runEnd.complete') : t('runEnd.floorCleared', { floor: where })}
+      </h2>
       <p className="muted">
         {endless
           ? run.phase === 'defeat'
@@ -83,13 +104,15 @@ export function RunEndScreen({
             ? t('runEnd.won', { character: characterName, fights, floor: where, hp: run.hp })
             : t('runEnd.lost', { character: characterName, foes, fight, fights, floor: where })}
       </p>
+      {daily && <DailyLines {...daily} />}
       {endless && <EndlessResult fight={fight} newBest={newBest} best={seeded ? null : best} characterName={characterName} />}
       {floorClear && <FloorClearBanner clear={floorClear} />}
       {won && seeded && <p className="muted small">{t('runEnd.seededNoProgress')}</p>}
+      {won && daily && <p className="muted small">{t('runEnd.dailyNoProgress')}</p>}
       <EssenceEarned
         essence={essence}
         endlessEssence={endless ? endlessEssence : null}
-        seeded={seeded}
+        none={seeded ? t('runEnd.seededNoEssence') : daily ? t('runEnd.dailyNoEssence') : t('runEnd.noEssence')}
         total={essenceTotal}
         floor={floor}
       />
@@ -108,21 +131,34 @@ export function RunEndScreen({
         {t('runEnd.share')}
       </button>
       {sharing && <ShareDialog card={card} onClose={() => setSharing(false)} />}
-      <SeedLine seed={seed} seeded={seeded} />
+      <SeedLine seed={seed} seeded={seeded} daily={daily !== null} />
       <div className="run-end-actions">
         <button type="button" className="btn btn-primary" onClick={onNewRun}>
           {t('runEnd.newRun')}
         </button>
         <div className="settings-row">
-          <button type="button" className="btn btn-menu" onClick={onReplaySeed}>
-            {t('runEnd.replaySeed')}
-          </button>
+          {canReplay && (
+            <button type="button" className="btn btn-menu" onClick={onReplaySeed}>
+              {daily ? t('runEnd.retryDaily') : t('runEnd.replaySeed')}
+            </button>
+          )}
           <button type="button" className="btn btn-menu" onClick={onMainMenu}>
             {t('runEnd.mainMenu')}
           </button>
         </div>
       </div>
     </section>
+  );
+}
+
+/** The day's modifier and what it did, then the streak once any daily has been won. */
+function DailyLines({ modifier, streak, bestStreak }: DailyResult) {
+  return (
+    <div className="daily-result">
+      <p className="daily-result-title">{t('daily.label', { modifier: modifierName(modifier) })}</p>
+      <p className="muted small">{coinText(modifierDescription(modifier))}</p>
+      {bestStreak > 0 && <p>{t('daily.streakBest', { streak: formatNumber(streak), best: formatNumber(bestStreak) })}</p>}
+    </div>
   );
 }
 
@@ -157,18 +193,19 @@ function EndlessResult({
 function EssenceEarned({
   essence,
   endlessEssence,
-  seeded,
+  none,
   total,
   floor,
 }: {
   essence: EssenceReward | null;
   endlessEssence: EssenceReward | null;
-  seeded: boolean;
+  /** Said instead when the run paid nothing. */
+  none: string;
   total: number;
   floor: FloorId;
 }) {
   if (essence === null) {
-    return <p className="muted essence-earned">{seeded ? t('runEnd.seededNoEssence') : t('runEnd.noEssence')}</p>;
+    return <p className="muted essence-earned">{none}</p>;
   }
   return (
     <div className={`essence-earned${endlessEssence ? ' essence-two' : ''}`}>

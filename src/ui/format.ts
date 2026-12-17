@@ -3,6 +3,7 @@ import { isFlameForgeFloor, MEDAL_FLOORS, type FloorId } from '../data/floors';
 import {
   aimsAtTarget,
   calculateGoldInterest,
+  dayNumber,
   isAreaSpell,
   isUntouchable,
   type ActionError,
@@ -10,6 +11,7 @@ import {
   type BattleConfig,
   type BattleEvent,
   type Color,
+  type DayKey,
   type Effect,
   type EnemyIntent,
   type EnemyState,
@@ -764,6 +766,12 @@ export function formatEssence(amount: number): string {
 /** A Floor multiplier with two decimals at most: ×1, ×1.05, ×1.5. */
 export function formatMultiplier(value: number): string {
   return `×${Number(value.toFixed(2)).toLocaleString(langTag())}`;
+}
+
+/** A Daily Challenge's day in the current language ("Thursday, December 17"). A day key has no time zone, so it's read as UTC. */
+export function formatDay(day: DayKey): string {
+  const date = new Date(dayNumber(day) * 86_400_000);
+  return new Intl.DateTimeFormat(langTag(), { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
 /** One sentence for screen readers: which Floors the character has won, e.g. "Warrior medals: Floors 1, 2, 3 cleared, 2 to go". */

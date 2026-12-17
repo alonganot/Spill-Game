@@ -15,6 +15,7 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     won: true,
     seed: 123456,
     seeded: false,
+    daily: null,
     characterId: 'warrior',
     pet: null,
     floor: 3,
@@ -38,10 +39,11 @@ describe('runCardData', () => {
       if (!result.ok) throw new Error(result.error);
       run = result.state;
     }
-    expect(runCardData(run, { seed: 7, seeded: true, characterId: 'apprentice', floor: 1 })).toEqual({
+    expect(runCardData(run, { seed: 7, seeded: true, daily: null, characterId: 'apprentice', floor: 1 })).toEqual({
       won: run.phase === 'victory',
       seed: 7,
       seeded: true,
+      daily: null,
       characterId: 'apprentice',
       pet: null,
       floor: 1,
@@ -56,7 +58,7 @@ describe('runCardData', () => {
 describe('runCardData in Endless', () => {
   it('still says Victory after a loss, with the fight reached and no total', () => {
     const run = createRun(defaultRunConfig(), createSeededRng(7)).state;
-    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, stageIndex: 18 }, { seed: 7, seeded: false, characterId: 'apprentice', floor: 1 });
+    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, stageIndex: 18 }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
     expect(data).toMatchObject({ won: true, fight: 19 });
     expect(data.fights).toBeUndefined();
   });
@@ -84,6 +86,12 @@ describe('runCardText', () => {
     expect(text.badge).toBe('Defeat');
     expect(text.pet).toBe('Hum');
     expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/15' }, {}, { value: '123456', tag: 'Seeded' }]);
+  });
+
+  it("shows a daily's modifier in place of the pet, and tags its seed", () => {
+    const text = runCardText(card({ seed: 20261217, daily: 'brittle' }));
+    expect(text.pet).toBe('Daily · Brittle');
+    expect(text.facts[3]).toEqual({ label: 'Seed', value: '20261217', tag: 'Daily' });
   });
 
   it('shows a fight with no total for a run with no end', () => {

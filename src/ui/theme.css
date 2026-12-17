@@ -982,6 +982,12 @@ button.attack-mix-tag:focus-visible {
     line-height: 1.2;
     text-wrap: balance;
   }
+
+  /* A daily's two lines need the width the HP and gold take outside a fight: they get their own row. */
+  .run-screen:not(.in-battle) > .topbar:has(.stage-daily) .stage {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 /* ======================= Secondary screens (DESIGN.md §7) ======================= */

@@ -3,7 +3,7 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import type { BattleConfig, BattleEvent } from '../engine';
 import { runPetConfig, type PetId } from '../data/pets';
-import { describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, groupRecipes, intentTip, thornsCheck } from './format';
+import { formatDay, describeEffect, shownEffects, describeIntent, describeUpdate, enemyLabels, formatEvent, forgedSummary, medalSummary, castNote, effectSentence, groupRecipes, intentTip, thornsCheck } from './format';
 import { createBattle } from '../engine';
 import { createSeededRng } from '../engine/rng';
 import { isTertiaryColor, MIX_RECIPES } from '../data/colors';
@@ -11,6 +11,13 @@ import { TERTIARY_ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
 
 const config = defaultBattleConfig();
+
+describe('formatDay', () => {
+  it("names the key's own day, whatever the PC's time zone", () => {
+    expect(formatDay(20261217)).toBe('Thursday, December 17');
+    expect(formatDay(20280229)).toBe('Tuesday, February 29');
+  });
+});
 
 describe('formatEvent', () => {
   it.each([

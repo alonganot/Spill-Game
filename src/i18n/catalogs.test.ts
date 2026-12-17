@@ -3,6 +3,7 @@ import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements'
 import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
+import { DAILY_MODIFIERS } from '../data/daily';
 import { DICE } from '../data/dice';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
@@ -52,6 +53,7 @@ describe('the English catalog', () => {
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
       ...CHARACTER_ORDER.flatMap((id) => [`character.${id}.name`, `character.${id}.description`]),
+      ...DAILY_MODIFIERS.flatMap((id) => [`modifier.${id}.name`, `modifier.${id}.description`]),
       ...FLOOR_ORDER.map((id) => `floor.${id}.description`),
       ...MEDAL_FLOORS.map((id) => `medal.${id}`),
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),

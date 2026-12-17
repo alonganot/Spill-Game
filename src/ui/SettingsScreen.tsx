@@ -17,6 +17,10 @@ export interface ActiveRun {
   seeded: boolean;
   /** It went on to Endless: leaving it ends it at Run End, rather than abandoning it. */
   endless: boolean;
+  /** It's a Daily Challenge. */
+  daily: boolean;
+  /** It can be started over: a past day's daily can only be finished. */
+  canRestart: boolean;
 }
 
 interface SettingsScreenProps {
@@ -106,11 +110,13 @@ export function SettingsScreen({
           {run && (
             <div className="settings-group">
               <h3 className="subhead">{t('settings.currentRun')}</h3>
-              <SeedLine seed={run.seed} seeded={run.seeded} />
+              <SeedLine seed={run.seed} seeded={run.seeded} daily={run.daily} />
               <div className="settings-row">
-                <button type="button" className="btn btn-menu" onClick={() => setPending({ kind: 'restart' })}>
-                  {t('settings.restartRun')}
-                </button>
+                {run.canRestart && (
+                  <button type="button" className="btn btn-menu" onClick={() => setPending({ kind: 'restart' })}>
+                    {t('settings.restartRun')}
+                  </button>
+                )}
                 <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => setPending({ kind: 'abandon' })}>
                   {run.endless ? t('settings.endRun') : t('settings.abandonRun')}
                 </button>
@@ -237,7 +243,8 @@ export function SettingsScreen({
 
       {keysOpen && <KeysDialog onClose={() => setKeysOpen(false)} />}
 
-      {pending && (
+      {/* A daily can't be restarted past midnight, so its open question goes away with the button. */}
+      {pending && (pending.kind !== 'restart' || run?.canRestart) && (
         <ConfirmDialog
           title={
             pending.kind === 'restart'

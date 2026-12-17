@@ -2,7 +2,7 @@
 
 ## Overview
 **Spill** is a turn-based roguelite combat game built with TypeScript, React, and Vite. V1 is a PC game (a web build that also ships as a Windows app via Electron) that stays playable on a phone-sized window.
-Players roll colored dice each turn, mix colors to create new colors (Secondary mixes, then two-step Tertiary ones), and combine/spend colors to trigger elemental attacks and effects. A run is 15 fights on one Floor of a 10-Floor tower in two Arenas (Floors 1–5 and 6–10); clearing Floors unlocks paints, mixes, and medals (`RULES.md` §4).
+Players roll colored dice each turn, mix colors to create new colors (Secondary mixes, then two-step Tertiary ones), and combine/spend colors to trigger elemental attacks and effects. A run is 15 fights on one Floor of a 10-Floor tower in two Arenas (Floors 1–5 and 6–10); clearing Floors unlocks paints, mixes, and medals (`RULES.md` §4). A won run can go on in Endless Mode, and a Daily Challenge offers one fixed run a day.
 
 ## Source of Truth Docs
 - `CLAUDE.md` — Tech stack, architecture boundaries, and engineering workflow; each folder below has its own `CLAUDE.md` with the detail.

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, onFinalFight, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, currentStreak, onFinalFight, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
-import { characterName, floorName } from './names';
+import { characterName, floorName, modifierDescription, modifierName } from './names';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
@@ -12,6 +12,7 @@ import { interestTip } from './format';
 import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
+import { canRestart } from './runSave';
 import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
@@ -67,12 +68,14 @@ function stageLabel(run: RunState, floor: FloorId): string {
 
 interface RunScreenProps {
   view: RunView;
+  /** The player's local day: a past day's daily can't be tried again. */
+  today: DayKey;
   /** The Essence balance now, shown on the Run End screen. */
   essenceTotal: number;
   dispatch: (action: RunAction) => void;
   clearError: () => void;
   onNewRun: () => void;
-  /** Starts the finished run's seed again. */
+  /** Starts the finished run's seed (or today's daily) again. */
   onReplaySeed: () => void;
   onMainMenu: () => void;
   /** Opens the in-run menu (Settings). */
@@ -89,6 +92,7 @@ interface RunScreenProps {
  */
 export function RunScreen({
   view,
+  today,
   essenceTotal,
   dispatch,
   clearError,
@@ -122,7 +126,14 @@ export function RunScreen({
           </button>
           <BrandLogo />
         </span>
-        <span className="stage">{stageLabel(run, view.floor)}</span>
+        <span className="stage">
+          {view.daily && (
+            <Tip text={modifierDescription(view.daily.modifier)} className="stage-daily" focusable>
+              {t('daily.label', { modifier: modifierName(view.daily.modifier) })}
+            </Tip>
+          )}
+          {stageLabel(run, view.floor)}
+        </span>
         <span className="stats">
           {outsideBattle && run.phase !== 'defeat' && (
             <span aria-label={t('ui.hp')}>
@@ -194,6 +205,12 @@ export function RunScreen({
           newBest={isNewEndlessBest(view)}
           best={meta.bestEndless[view.characterId] ?? null}
           essenceTotal={essenceTotal}
+          daily={
+            view.daily
+              ? { modifier: view.daily.modifier, streak: currentStreak(meta.daily, today), bestStreak: meta.daily.bestStreak }
+              : null
+          }
+          canReplay={canRestart(view, today)}
           onNewRun={onNewRun}
           onReplaySeed={onReplaySeed}
           onMainMenu={onMainMenu}

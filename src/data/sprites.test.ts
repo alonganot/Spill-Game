@@ -5,6 +5,7 @@ import { PET_ORDER } from './pets';
 import {
   CAULDRON_SPRITE,
   COIN_ICON,
+  STREAK_ICON,
   ENEMY_SPRITES,
   FLASK_SPRITE,
   FORBID_SPRITE,
@@ -44,6 +45,7 @@ const sheets: [string, SpriteSheet][] = [
   ['flame:rim', FLAME_RIM_SPRITE],
   ['flame:forged', flameForged({ ...MEDAL_SPRITE, palette: MEDAL_PALETTES[5] }, 'aura')],
   ['coin', COIN_ICON],
+  ['streak', STREAK_ICON],
   ['forbid', FORBID_SPRITE],
   ['stain', STAIN_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
