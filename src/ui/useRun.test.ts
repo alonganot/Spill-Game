@@ -7,7 +7,7 @@ import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './m
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
 import { dailySetup, setupConfig, type RunSetup } from './runSave';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { advanceView, codexWithRun, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
+import { advanceView, journalWithRun, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -559,8 +559,8 @@ describe('Daily Challenge (Milestone 20)', () => {
     const meta = getMeta();
     expect(meta.daily).toMatchObject({ lastPaid: DAY, lastWon: DAY, daysWon: 1 });
     payUnconfirmedEnd(won);
-    // The Codex alone counts every call: the hook leaves a run only once.
-    expect({ ...getMeta(), codex: meta.codex }).toEqual(meta);
+    // The Journal alone counts every call: the hook leaves a run only once.
+    expect({ ...getMeta(), journal: meta.journal }).toEqual(meta);
   });
 
   it('each day won counts, missed days or not, and a clock set back a day pays and adds nothing', () => {
@@ -607,7 +607,7 @@ describe('Daily Challenge (Milestone 20)', () => {
   });
 });
 
-describe('the Codex (Milestone 21)', () => {
+describe('the Journal (Milestone 21)', () => {
   const tank: RunSetup = { characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [], pet: null, unlockedTertiaries: [] };
   const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
 
@@ -649,12 +649,12 @@ describe('the Codex (Milestone 21)', () => {
 
   const wonFight = (n: number) => (run: RunState) => run.stageIndex === n - 1 && run.battle?.phase === 'victory';
   const lose = (view: RunView): RunView => ({ ...view, run: { ...view.run, battle: { ...view.run.battle!, phase: 'defeat' } } });
-  const saved = () => getMeta().codex;
+  const saved = () => getMeta().journal;
   const expectSaved = (totals: RunTally, runs: object, wins: object) => expect(saved()).toEqual({ totals, runs, wins });
 
   it('a win adds its totals and counts as played and won, once, whether or not Finish run is pressed', () => {
     const won = play(easyView(), wonFight(15));
-    expect(saved()).toEqual(DEFAULT_META.codex);
+    expect(saved()).toEqual(DEFAULT_META.journal);
     const over = dispatch(won, { type: 'continue' });
     const { tally } = over.run.stats;
     expect(tally).toMatchObject({ met: { puddleSlime: 15 }, defeated: { puddleSlime: 15 } });
@@ -684,7 +684,7 @@ describe('the Codex (Milestone 21)', () => {
     ['lost', (v: RunView) => dispatch(lose(v), { type: 'continue' })],
   ])('Endless %s: the run and its win count as it goes on, its totals once, at the end', (_, end) => {
     const on = dispatch(play(easyView(), wonFight(15)), { type: 'enterEndless' });
-    expectSaved(DEFAULT_META.codex.totals, { tank: 1 }, { tank: 1 });
+    expectSaved(DEFAULT_META.journal.totals, { tank: 1 }, { tank: 1 });
     const over = end(play(on, (r) => r.stageIndex === 16 && r.battle?.phase === 'player'));
     expect(over.run.stats.tally).toMatchObject({ met: { puddleSlime: 17 }, defeated: { puddleSlime: 16 } });
     payUnconfirmedEnd(over);
@@ -709,8 +709,8 @@ describe('the Codex (Milestone 21)', () => {
     persist(live);
     resetMetaStore();
     const back = restoreView()!;
-    expect(saved()).toEqual(DEFAULT_META.codex);
-    expect(codexWithRun(getMeta(), back)).toEqual(codexWithRun(getMeta(), live));
+    expect(saved()).toEqual(DEFAULT_META.journal);
+    expect(journalWithRun(getMeta(), back)).toEqual(journalWithRun(getMeta(), live));
     payUnconfirmedEnd(back);
     expectSaved(live.run.stats.tally, {}, {});
   });
@@ -732,20 +732,20 @@ describe('the Codex (Milestone 21)', () => {
     payUnconfirmedEnd(won);
     payUnconfirmedEnd(easyView(seeded));
     dispatch(lose(easyView(seeded)), { type: 'continue' });
-    expect(saved()).toEqual(DEFAULT_META.codex);
-    expect(codexWithRun(getMeta(), easyView(seeded))).toEqual(DEFAULT_META.codex);
+    expect(saved()).toEqual(DEFAULT_META.journal);
+    expect(journalWithRun(getMeta(), easyView(seeded))).toEqual(DEFAULT_META.journal);
   });
 
-  it('codexWithRun shows the saved totals plus the run in progress, and a finished run only once', () => {
+  it('journalWithRun shows the saved totals plus the run in progress, and a finished run only once', () => {
     const first = dispatch(lose(easyView()), { type: 'continue' });
-    expect(codexWithRun(getMeta(), first)).toEqual(saved());
-    expect(codexWithRun(getMeta(), null)).toEqual(saved());
+    expect(journalWithRun(getMeta(), first)).toEqual(saved());
+    expect(journalWithRun(getMeta(), null)).toEqual(saved());
     const second = easyView();
-    expect(codexWithRun(getMeta(), second)).toMatchObject({ totals: { met: { puddleSlime: 2 } }, runs: { tank: 1 } });
+    expect(journalWithRun(getMeta(), second)).toMatchObject({ totals: { met: { puddleSlime: 2 } }, runs: { tank: 1 } });
     expect(saved().totals.met).toEqual({ puddleSlime: 1 });
     // In Endless the win is saved already, and the totals still come from the run.
     const on = dispatch(play(second, wonFight(15)), { type: 'enterEndless' });
-    const shown = codexWithRun(getMeta(), on);
+    const shown = journalWithRun(getMeta(), on);
     expect(shown).toMatchObject({ totals: { met: { puddleSlime: 16 } }, runs: { tank: 2 }, wins: { tank: 1 } });
     dispatch(on, { type: 'endRun' });
     expect(saved()).toEqual(shown);

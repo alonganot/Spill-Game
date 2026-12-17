@@ -109,7 +109,7 @@ describe('run stats', () => {
   });
 });
 
-describe('the Codex tally (Milestone 21)', () => {
+describe('the Journal tally (Milestone 21)', () => {
   const sum = (counts: Readonly<Record<string, number | undefined>>) => Object.values(counts).reduce<number>((n, c) => n + (c ?? 0), 0);
 
   it.each([

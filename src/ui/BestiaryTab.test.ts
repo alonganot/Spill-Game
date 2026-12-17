@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../data/enemies';
 import { BestiaryTab } from './BestiaryTab';
-import { enemiesByFloor } from './codexGroups';
+import { enemiesByFloor } from './journalGroups';
 import { describeIntent } from './format';
 import { enemyName } from './names';
 

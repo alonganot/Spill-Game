@@ -3,15 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_ORDER, type CharacterId } from '../data/characters';
 import { CareerTab } from './CareerTab';
-import { DEFAULT_META, type Codex } from './metaSave';
+import { DEFAULT_META, type Journal } from './metaSave';
 
 describe('CareerTab', () => {
-  const render = (codex: Codex, unlocked: readonly CharacterId[] = CHARACTER_ORDER) =>
-    renderToStaticMarkup(createElement(CareerTab, { codex, bestEndless: {}, unlocked }));
+  const render = (journal: Journal, unlocked: readonly CharacterId[] = CHARACTER_ORDER) =>
+    renderToStaticMarkup(createElement(CareerTab, { journal, bestEndless: {}, unlocked }));
   const rows = (html: string) => html.match(/<tbody>.*<\/tbody>/s)![0].split('</tr>').slice(0, -1);
 
   it('shows every character, with a dash for the win rate before their first run', () => {
-    const all = rows(render(DEFAULT_META.codex));
+    const all = rows(render(DEFAULT_META.journal));
     expect(all).toHaveLength(CHARACTER_ORDER.length);
     for (const row of all) {
       expect(row).toContain('<span aria-hidden="true">—</span><span class="sr-only">No runs yet</span>');
@@ -20,7 +20,7 @@ describe('CareerTab', () => {
   });
 
   it('shows runs, wins, and the win rate, and the totals', () => {
-    const { totals } = DEFAULT_META.codex;
+    const { totals } = DEFAULT_META.journal;
     const html = render({ totals: { ...totals, gold: 12345, damage: 678, poison: 90, defeated: { inkBlob: 3, puddleSlime: 1 } }, runs: { tank: 3, venom: 2 }, wins: { tank: 1 } });
     const row = (id: (typeof CHARACTER_ORDER)[number]) => rows(html)[CHARACTER_ORDER.indexOf(id)];
     expect(row('tank')).toContain('<td>3</td><td>1</td><td class="career-rate">33%</td>');
@@ -32,7 +32,7 @@ describe('CareerTab', () => {
   });
 
   it('hides a locked character never played as a nameless silhouette, like an unmet enemy', () => {
-    const html = render({ ...DEFAULT_META.codex, runs: { venom: 1 } }, ['apprentice']);
+    const html = render({ ...DEFAULT_META.journal, runs: { venom: 1 } }, ['apprentice']);
     const row = (id: CharacterId) => rows(html)[CHARACTER_ORDER.indexOf(id)]!;
     expect(row('apprentice')).toContain('Apprentice');
     expect(row('tank')).toContain('<tr class="unplayed locked">');

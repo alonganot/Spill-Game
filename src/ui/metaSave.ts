@@ -82,11 +82,11 @@ export interface MetaSave {
   bestEndless: BestEndless;
   /** The last days paid and won, and how many were won (RULES.md §4, Daily Challenge). */
   daily: DailyProgress;
-  /** What the Codex shows about every run so far, seeded runs left out (RULES.md §4, Codex). */
-  codex: Codex;
+  /** What the Journal shows about every run so far, seeded runs left out (RULES.md §4, Journal). */
+  journal: Journal;
 }
 
-export interface Codex {
+export interface Journal {
   /** Every run's tally added up, abandoned runs included. */
   totals: RunTally;
   /** Runs finished with each character, won or lost. */
@@ -97,7 +97,7 @@ export interface Codex {
 
 export type CharacterCounts = Readonly<Partial<Record<CharacterId, number>>>;
 
-const NO_CODEX: Codex = { totals: EMPTY_TALLY, runs: {}, wins: {} };
+const NO_JOURNAL: Journal = { totals: EMPTY_TALLY, runs: {}, wins: {} };
 
 /** The highest Endless fight a character reached, and the Floor it was on. */
 export interface EndlessBest {
@@ -133,7 +133,7 @@ export const DEFAULT_META: MetaSave = {
   selectedPet: null,
   bestEndless: {},
   daily: NO_DAILY_PROGRESS,
-  codex: NO_CODEX,
+  journal: NO_JOURNAL,
 };
 
 /**
@@ -204,9 +204,9 @@ const SPELL_IDS: ReadonlySet<string> = new Set(STARTING_ATTACKS.map((a) => a.id)
 const MIXED_COLORS: ReadonlySet<string> = new Set(MIX_RECIPES.map((r) => r.output));
 const isEnemyId = (id: string) => Object.hasOwn(ENEMIES, id);
 
-/** The saved Codex read back defensively, field by field; saves from before it start every count at zero. */
-function parseCodex(value: unknown): Codex {
-  if (typeof value !== 'object' || value === null) return NO_CODEX;
+/** The saved Journal read back defensively, field by field; saves from before it start every count at zero. */
+function parseJournal(value: unknown): Journal {
+  if (typeof value !== 'object' || value === null) return NO_JOURNAL;
   const { totals, runs, wins } = value as Record<string, unknown>;
   const { met, defeated, casts, mixes, gold, damage, poison } = (typeof totals === 'object' && totals !== null ? totals : {}) as Record<string, unknown>;
   // An enemy defeated was met, and a run won was played, whatever a damaged save says.
@@ -288,7 +288,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet,
     bestEndless,
     daily,
-    codex,
+    journal,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -329,7 +329,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
     bestEndless: parseBestEndless(bestEndless),
     daily: parseDaily(daily),
-    codex: parseCodex(codex),
+    journal: parseJournal(journal),
   };
 }
 
@@ -468,7 +468,7 @@ export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cl
 /**
  * Developer shortcut (Settings → Developer, local builds only): every Floor cleared, so every paint open, and
  * every character, vault die, and pet unlocked, for testing the game fully unlocked. Essence, achievements,
- * medals, and the Codex are left as they are. Unchanged (the same object) once everything is unlocked.
+ * medals, and the Journal are left as they are. Unchanged (the same object) once everything is unlocked.
  */
 export function unlockEverything(meta: MetaSave): MetaSave {
   const missing = <T,>(owned: readonly T[], every: readonly T[]): T[] => every.filter((id) => !owned.includes(id));
@@ -499,22 +499,22 @@ export function recordEndlessFight(meta: MetaSave, characterId: CharacterId, flo
   return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { fight, floor } } };
 }
 
-/** Counts a run finished with `characterId` in the Codex, and its win. */
-export function recordCodexRun(meta: MetaSave, characterId: CharacterId, won: boolean): MetaSave {
-  const { runs, wins } = meta.codex;
+/** Counts a run finished with `characterId` in the Journal, and its win. */
+export function recordJournalRun(meta: MetaSave, characterId: CharacterId, won: boolean): MetaSave {
+  const { runs, wins } = meta.journal;
   const plusOne = (counts: CharacterCounts): CharacterCounts => ({ ...counts, [characterId]: (counts[characterId] ?? 0) + 1 });
-  return { ...meta, codex: { ...meta.codex, runs: plusOne(runs), wins: won ? plusOne(wins) : wins } };
+  return { ...meta, journal: { ...meta.journal, runs: plusOne(runs), wins: won ? plusOne(wins) : wins } };
 }
 
 /** A character's wins out of 100 runs played, rounded down so only a spotless record reads 100; null with no runs. */
-export function winRate({ runs, wins }: Pick<Codex, 'runs' | 'wins'>, characterId: CharacterId): number | null {
+export function winRate({ runs, wins }: Pick<Journal, 'runs' | 'wins'>, characterId: CharacterId): number | null {
   const played = runs[characterId] ?? 0;
   return played === 0 ? null : Math.floor(((wins[characterId] ?? 0) * 100) / played);
 }
 
-/** Adds a run's tally to the Codex's totals. */
-export function addCodexTally(codex: Codex, tally: RunTally): Codex {
-  return { ...codex, totals: addTallies(codex.totals, tally) };
+/** Adds a run's tally to the Journal's totals. */
+export function addJournalTally(journal: Journal, tally: RunTally): Journal {
+  return { ...journal, totals: addTallies(journal.totals, tally) };
 }
 
 /** The best Endless fight over every character, with who reached it; null before any. */

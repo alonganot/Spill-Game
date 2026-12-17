@@ -62,7 +62,7 @@ export function addTallies(a: RunTally, b: RunTally): RunTally {
 }
 
 /**
- * Adds one step of a run to its tally (RULES.md §4, Codex): a successful action, or, with `before`
+ * Adds one step of a run to its tally (RULES.md §4, Journal): a successful action, or, with `before`
  * null, the run's start, whose first fight `foldStats` never sees.
  */
 export function tallyStep(tally: RunTally, before: RunState | null, after: RunState, events: readonly BattleEvent[]): RunTally {

@@ -6,7 +6,7 @@ import { TRANSPARENT, type SpriteSheet } from '../data/sprites';
 import type { AttackDefinition, EnemyDefinition } from '../engine';
 
 /**
- * A sprite's idle shape in one flat `--border` color, for what the Codex keeps hidden (an unmet enemy,
+ * A sprite's idle shape in one flat `--border` color, for what the Journal keeps hidden (an unmet enemy,
  * a locked character): not even the page's markup shows its paints.
  */
 export function silhouette({ frames }: SpriteSheet<'idle'>): SpriteSheet<'idle'> {

@@ -271,7 +271,7 @@ describe('Suds', () => {
     expect(state.stains).toEqual([{ dieIndex: 0, faceIndex: 0, from: 'red' }]);
   });
 
-  it("counts the win's full gold in the Codex tally, and its fee isn't shop spending", () => {
+  it("counts the win's full gold in the Journal tally, and its fee isn't shop spending", () => {
     const cfg = runConfig();
     const run = won(stained(createRun(cfg, noopRng).state, 0));
     const { state } = act(run, { type: 'continue' }, cfg);

@@ -3,7 +3,7 @@ import type { MusicTrack } from './music';
 
 /** What's on screen, as far as the music cares. `screen` is the top screen, `below` the one under an overlay. */
 export interface MusicScene {
-  screen: 'menu' | 'run' | 'settings' | 'characters' | 'vault' | 'codex' | 'tutorial';
+  screen: 'menu' | 'run' | 'settings' | 'characters' | 'vault' | 'journal' | 'tutorial';
   below?: MusicScene['screen'];
   /** The run's phase and the current fight's kind, when there's a run. */
   phase?: RunPhase;
@@ -17,7 +17,7 @@ export function musicFor(scene: MusicScene): MusicTrack | null {
     case 'menu':
     case 'characters':
     case 'vault':
-    case 'codex':
+    case 'journal':
     case 'settings':
       return 'menu';
     case 'tutorial':

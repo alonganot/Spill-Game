@@ -41,8 +41,8 @@ interface MainMenuProps {
   onVault: () => void;
   /** Achievements unlocked, of all of them. */
   achievements: { done: number; total: number };
-  /** Opens the Codex. */
-  onCodex: () => void;
+  /** Opens the Journal. */
+  onJournal: () => void;
   onSettings: () => void;
 }
 
@@ -123,7 +123,7 @@ export function MainMenu({
   onContinue,
   onVault,
   achievements,
-  onCodex,
+  onJournal,
   onSettings,
 }: MainMenuProps) {
   // The balance for the Vault button's spoken name and tooltip: the number without the ✦
@@ -190,11 +190,11 @@ export function MainMenu({
         </button>
         <button
           type="button"
-          className="btn btn-menu menu-btn-codex"
-          aria-label={t('menu.codexLabel', achievements)}
-          onClick={onCodex}
+          className="btn btn-menu menu-btn-journal"
+          aria-label={t('menu.journalLabel', achievements)}
+          onClick={onJournal}
         >
-          {t('menu.codex')} <span className="menu-btn-note">{t('achievements.count', achievements)}</span>
+          {t('menu.journal')} <span className="menu-btn-note">{t('achievements.count', achievements)}</span>
         </button>
         <button type="button" className="btn btn-menu" onClick={onSettings}>
           {t('menu.settings')}

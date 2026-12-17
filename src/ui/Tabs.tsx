@@ -32,7 +32,7 @@ interface TabsProps<Id extends string> {
 }
 
 /**
- * A row of tabs over the selected one's panel (DESIGN.md §7, Codex). Only the selected tab takes the
+ * A row of tabs over the selected one's panel (DESIGN.md §7, Journal). Only the selected tab takes the
  * Tab key; the arrows, Home, and End move between them, selecting as they go.
  */
 export function Tabs<Id extends string>({ label, tabs, selected, onSelect, children }: TabsProps<Id>) {

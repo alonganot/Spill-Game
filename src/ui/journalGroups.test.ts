@@ -4,7 +4,7 @@ import { FLOOR_ENCOUNTERS, floorBoss } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER } from '../data/floors';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
-import { enemiesByFloor, spellsByFloor, spellUnlockFloor } from './codexGroups';
+import { enemiesByFloor, spellsByFloor, spellUnlockFloor } from './journalGroups';
 
 describe('enemiesByFloor', () => {
   const groups = enemiesByFloor();

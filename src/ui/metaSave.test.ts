@@ -66,7 +66,7 @@ describe('parseMeta', () => {
       selectedPet: 'hum',
       bestEndless: { tank: { fight: 18, floor: 3 } },
       daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9 },
-      codex: {
+      journal: {
         totals: { met: { puddleSlime: 4 }, defeated: { puddleSlime: 3 }, casts: { ember: 7 }, mixes: { purple: 2, yellow: 1 }, gold: 90, damage: 210, poison: 14 },
         runs: { tank: 3, apprentice: 1 },
         wins: { tank: 1 },
@@ -117,7 +117,7 @@ describe('Floors in the meta save', () => {
       highestFloorCleared: 0,
       bestEndless: {},
       daily: DEFAULT_META.daily,
-      codex: DEFAULT_META.codex,
+      journal: DEFAULT_META.journal,
       selectedFloor: 1,
       unlockedDice: [],
       characterFloorClears: {},
@@ -738,13 +738,13 @@ describe('Endless bests (Milestone 20)', () => {
   });
 });
 
-describe('the Codex in the meta save (Milestone 21)', () => {
-  const read = (codex: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, codex }));
+describe('the Journal in the meta save (Milestone 21)', () => {
+  const read = (journal: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, journal }));
 
   it('a save from before it starts at zero, and a damaged one costs nothing else', () => {
     for (const bad of [undefined, null, 'x', 7, [], { totals: 3, runs: 'x', wins: [2] }]) {
       expect(read(bad)).toMatchObject({ essence: 5 });
-      expect(read(bad).codex).toEqual(DEFAULT_META.codex);
+      expect(read(bad).journal).toEqual(DEFAULT_META.journal);
     }
   });
 
@@ -758,7 +758,7 @@ describe('the Codex in the meta save (Milestone 21)', () => {
       damage: 'lots',
       poison: 12,
     };
-    expect(read({ totals, runs: { tank: 1, wizard: 9 }, wins: { tank: 2, venom: 0 } }).codex).toEqual({
+    expect(read({ totals, runs: { tank: 1, wizard: 9 }, wins: { tank: 2, venom: 0 } }).journal).toEqual({
       // Never fewer met than defeated, or played than won.
       totals: { met: { puddleSlime: 2, thornSprite: 3 }, defeated: { thornSprite: 3 }, casts: { ember: 6 }, mixes: { purple: 1 }, gold: 0, damage: 0, poison: 12 },
       runs: { tank: 2 },

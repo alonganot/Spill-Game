@@ -7,7 +7,7 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { addCodexTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordCodexRun, recordEndlessFight, recordHeroClear, recordLastFoe, type Codex, type FloorClear, type MetaSave } from './metaSave';
+import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordJournalRun, recordEndlessFight, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -183,11 +183,11 @@ function isOver(run: RunState): boolean {
 }
 
 /**
- * The Codex to display: the saved one plus the run in progress (RULES.md §4, Codex). A seeded run never
+ * The Journal to display: the saved one plus the run in progress (RULES.md §4, Journal). A seeded run never
  * counts, and a finished one is already in the saved totals.
  */
-export function codexWithRun({ codex }: Pick<MetaSave, 'codex'>, view: Pick<RunView, 'run' | 'seeded'> | null): Codex {
-  return view === null || view.seeded || isOver(view.run) ? codex : addCodexTally(codex, view.run.stats.tally);
+export function journalWithRun({ journal }: Pick<MetaSave, 'journal'>, view: Pick<RunView, 'run' | 'seeded'> | null): Journal {
+  return view === null || view.seeded || isOver(view.run) ? journal : addJournalTally(journal, view.run.stats.tally);
 }
 
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
@@ -273,7 +273,7 @@ export function pendingMedal(
 
 /**
  * What the action that wins or ends a run does: pays its Essence (none for a seeded
- * run), counts it in the Codex and, on a win, clears its Floor and gives the character its medal. Going on to
+ * run), counts it in the Journal and, on a win, clears its Floor and gives the character its medal. Going on to
  * Endless settles the win there and then; Endless's own end only pays for its fights.
  * A daily has its own end (`settleDaily`). Returns the view with the Essence and what the clear opened.
  */
@@ -285,8 +285,8 @@ export function settleFinishedRun(next: RunView): RunView {
   if (!seeded) {
     changeMeta((meta) => {
       // Going on to Endless already counted the run and its win; its totals wait until it's over.
-      const counted = endlessOver ? meta : recordCodexRun(meta, next.characterId, runWon(run));
-      return isOver(run) ? { ...counted, codex: addCodexTally(counted.codex, run.stats.tally) } : counted;
+      const counted = endlessOver ? meta : recordJournalRun(meta, next.characterId, runWon(run));
+      return isOver(run) ? { ...counted, journal: addJournalTally(counted.journal, run.stats.tally) } : counted;
     });
   }
   if (next.daily) return settleDaily(next, next.daily);
@@ -332,14 +332,14 @@ export function grantRunAchievements(
 
 /**
  * Settles a run that is being left (abandoned, restarted, replaced). If leaving it ends it (see `endIfLeft`),
- * that's its end; otherwise an unfinished run only adds its totals to the Codex, not a run played.
- * Call it once per run left: the Codex doesn't remember which runs it has counted.
+ * that's its end; otherwise an unfinished run only adds its totals to the Journal, not a run played.
+ * Call it once per run left: the Journal doesn't remember which runs it has counted.
  */
 export function payUnconfirmedEnd(view: RunView | null): void {
   if (view === null || isOver(view.run)) return;
   const end = endIfLeft(view.run, view.config);
   if (!end) {
-    if (!view.seeded) changeMeta((meta) => ({ ...meta, codex: addCodexTally(meta.codex, view.run.stats.tally) }));
+    if (!view.seeded) changeMeta((meta) => ({ ...meta, journal: addJournalTally(meta.journal, view.run.stats.tally) }));
     return;
   }
   grantRunAchievements(view, view.run, end.action, end.result);

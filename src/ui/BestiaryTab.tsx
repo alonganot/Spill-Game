@@ -1,7 +1,7 @@
 import { enemySprite } from '../data/sprites';
 import type { EnemyDefinition, RunTally } from '../engine';
 import { formatNumber, t } from '../i18n';
-import { enemiesByFloor, silhouette } from './codexGroups';
+import { enemiesByFloor, silhouette } from './journalGroups';
 import { describeIntent } from './format';
 import { INTENT_ICON } from './intentIcon';
 import { enemyName, floorName } from './names';
@@ -20,7 +20,7 @@ const SILHOUETTES = new Map(
 const SPRITE_SIZE = 66;
 
 /**
- * The Codex's Bestiary tab (RULES.md §4, Codex; DESIGN.md §7): every enemy under the first Floor it
+ * The Journal's Bestiary tab (RULES.md §4, Journal; DESIGN.md §7): every enemy under the first Floor it
  * appears on, with its base numbers and how often it was met and defeated. One not met yet is a
  * nameless silhouette.
  */
@@ -28,17 +28,17 @@ export function BestiaryTab({ met, defeated }: Pick<RunTally, 'met' | 'defeated'
   const metIn = (enemies: readonly EnemyDefinition[]) => enemies.filter((e) => (met[e.id] ?? 0) > 0).length;
   return (
     <>
-      <div className="codex-intro">
+      <div className="journal-intro">
         <p className="muted">{t('bestiary.note')}</p>
         <MetCount done={metIn(ALL)} total={ALL.length} />
       </div>
       {GROUPS.map(({ floor, enemies }) => (
-        <section key={floor} className="codex-panel" aria-labelledby={`bestiary-floor-${floor}`}>
-          <div className="codex-panel-title">
+        <section key={floor} className="journal-panel" aria-labelledby={`bestiary-floor-${floor}`}>
+          <div className="journal-panel-title">
             <h3 id={`bestiary-floor-${floor}`}>{floorName(floor)}</h3>
             <MetCount done={metIn(enemies)} total={enemies.length} />
           </div>
-          <ul className="codex-grid bestiary-grid">
+          <ul className="journal-grid bestiary-grid">
             {enemies.map((enemy) => (
               <li key={enemy.id}>
                 {(met[enemy.id] ?? 0) > 0 ? (
@@ -67,12 +67,12 @@ function MetCount({ done, total }: { done: number; total: number }) {
 function EnemyCard({ enemy, met, defeated }: { enemy: EnemyDefinition; met: number; defeated: number }) {
   const sprite = enemySprite(enemy.id);
   return (
-    <article className="codex-card bestiary-card" aria-label={enemyName(enemy)}>
+    <article className="journal-card bestiary-card" aria-label={enemyName(enemy)}>
       <span className="bestiary-sprite" aria-hidden="true">
         {sprite && <PixelSprite sprite={sprite} frame="idle" size={SPRITE_SIZE} label="" />}
       </span>
       <div className="bestiary-info">
-        <div className="codex-card-head">
+        <div className="journal-card-head">
           <h4>{enemyName(enemy)}</h4>
           <span className="bestiary-hp">{t('bestiary.hp', { hp: enemy.maxHp })}</span>
         </div>
@@ -83,7 +83,7 @@ function EnemyCard({ enemy, met, defeated }: { enemy: EnemyDefinition; met: numb
             </li>
           ))}
         </ol>
-        <p className="codex-card-foot">
+        <p className="journal-card-foot">
           <span>{t('bestiary.met', { amount: formatNumber(met) })}</span>
           <span>{t('bestiary.defeated', { amount: formatNumber(defeated) })}</span>
         </p>
@@ -96,7 +96,7 @@ function EnemyCard({ enemy, met, defeated }: { enemy: EnemyDefinition; met: numb
 function UnmetCard({ id }: { id: string }) {
   const sprite = SILHOUETTES.get(id);
   return (
-    <article className="codex-card bestiary-card unmet">
+    <article className="journal-card bestiary-card unmet">
       <span className="bestiary-sprite" aria-hidden="true">
         {sprite && <PixelSprite sprite={sprite} frame="idle" size={SPRITE_SIZE} label="" />}
       </span>
@@ -105,7 +105,7 @@ function UnmetCard({ id }: { id: string }) {
           <span aria-hidden="true">???</span>
           <span className="sr-only">{t('bestiary.unknown')}</span>
         </h4>
-        <p className="codex-card-foot">{t('bestiary.unmet')}</p>
+        <p className="journal-card-foot">{t('bestiary.unmet')}</p>
       </div>
     </article>
   );

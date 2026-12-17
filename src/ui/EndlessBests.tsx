@@ -7,13 +7,13 @@ import { PixelSprite } from './PixelSprite';
 
 /**
  * The best Endless fight reached with each character (RULES.md §4, Endless Mode), under the overall
- * one. Part of the Codex's Career tab.
+ * one. Part of the Journal's Career tab.
  */
 export function EndlessBests({ bestEndless }: { bestEndless: BestEndless }) {
   const top = overallEndlessBest({ bestEndless });
   return (
-    <section className="codex-panel" aria-labelledby="endless-bests-title">
-      <div className="codex-panel-title">
+    <section className="journal-panel" aria-labelledby="endless-bests-title">
+      <div className="journal-panel-title">
         <h3 id="endless-bests-title">{t('career.endless')}</h3>
         {top && <span className="achievements-count">{t('career.endlessFight', { fight: top.fight })}</span>}
       </div>

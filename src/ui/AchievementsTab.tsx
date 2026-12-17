@@ -18,7 +18,7 @@ function unlockDate(at: number): string {
 }
 
 /**
- * The Codex's Achievements tab, the Trophy Room (RULES.md §4, Achievements; DESIGN.md §7): every
+ * The Journal's Achievements tab, the Trophy Room (RULES.md §4, Achievements; DESIGN.md §7): every
  * achievement, locked or not, with its goal always shown, filtered by category. Extreme feats carry
  * their own accent.
  */

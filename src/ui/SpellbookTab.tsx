@@ -2,7 +2,7 @@ import { MIX_RECIPES } from '../data/colors';
 import { paintUnlockFloor, type CollectablePaint } from '../data/floors';
 import { upgradeAttack, type AttackDefinition, type MixRecipe, type RunTally } from '../engine';
 import { formatNumber, t } from '../i18n';
-import { spellsByFloor, spellUnlockFloor } from './codexGroups';
+import { spellsByFloor, spellUnlockFloor } from './journalGroups';
 import { groupRecipes, recipeText } from './format';
 import { spellName } from './names';
 import { PaintCollection } from './PaintCollection';
@@ -17,20 +17,20 @@ interface SpellbookTabProps extends Pick<RunTally, 'casts' | 'mixes'> {
 }
 
 /**
- * The Codex's Spellbook tab (RULES.md §4, Codex; DESIGN.md §7): the paint collection, then every mix
+ * The Journal's Spellbook tab (RULES.md §4, Journal; DESIGN.md §7): the paint collection, then every mix
  * and spell with the Floor it needs and how often it was used. One whose Floor isn't cleared yet, and
  * never used (a character's own dice can bring one early), is a blank card with a lock.
  */
 export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTabProps) {
   return (
     <>
-      <p className="muted codex-intro">{t('spells.since')}</p>
+      <p className="muted journal-intro">{t('spells.since')}</p>
       <PaintCollection highestFloorCleared={highestFloorCleared} />
 
-      <section className="codex-panel" aria-labelledby="codex-mixes-title">
-        <h3 id="codex-mixes-title">{t('book.mixes')}</h3>
+      <section className="journal-panel" aria-labelledby="journal-mixes-title">
+        <h3 id="journal-mixes-title">{t('book.mixes')}</h3>
         {RECIPE_GROUPS.map((group) => (
-          <ul key={group[0]!.output} className="codex-grid codex-recipes" aria-labelledby="codex-mixes-title">
+          <ul key={group[0]!.output} className="journal-grid journal-recipes" aria-labelledby="journal-mixes-title">
             {group.map((recipe) => (
               <li key={recipe.output}>
                 {hidden(paintUnlockFloor(recipe.output as CollectablePaint), mixes[recipe.output] ?? 0, highestFloorCleared) ? (
@@ -44,9 +44,9 @@ export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTab
         ))}
       </section>
 
-      <section className="codex-panel" aria-labelledby="codex-spells-title">
-        <h3 id="codex-spells-title">{t('spells.title')}</h3>
-        <ul className="codex-grid">
+      <section className="journal-panel" aria-labelledby="journal-spells-title">
+        <h3 id="journal-spells-title">{t('spells.title')}</h3>
+        <ul className="journal-grid">
           {SPELLS.map((attack) => (
             <li key={attack.id}>
               {hidden(spellUnlockFloor(attack), casts[attack.id] ?? 0, highestFloorCleared) ? (
@@ -70,8 +70,8 @@ function hidden(floor: number, used: number, highestFloorCleared: number): boole
 /** A spell or mix still locked: a blank card with a lock in the middle. Screen readers hear the Floor that opens it. */
 function LockedEntry({ floor }: { floor: number }) {
   return (
-    <article className="codex-card codex-locked" aria-label={t('spells.lockedCard', { floor })}>
-      <span className="codex-lock" aria-hidden="true">
+    <article className="journal-card journal-locked" aria-label={t('spells.lockedCard', { floor })}>
+      <span className="journal-lock" aria-hidden="true">
         🔒
       </span>
     </article>
@@ -82,8 +82,8 @@ function LockedEntry({ floor }: { floor: number }) {
 function SpellEntry({ attack, casts, highestFloorCleared }: { attack: AttackDefinition; casts: number; highestFloorCleared: number }) {
   const plus = upgradeAttack(attack);
   return (
-    <article className="codex-card" aria-label={spellName(attack)}>
-      <div className="codex-card-head">
+    <article className="journal-card" aria-label={spellName(attack)}>
+      <div className="journal-card-head">
         <h4>
           <SpellName attack={attack} className="spell-entry-name" />
         </h4>
@@ -97,7 +97,7 @@ function SpellEntry({ attack, casts, highestFloorCleared }: { attack: AttackDefi
         <span className="sr-only">{spellName(plus)}</span>
         <EffectLine effects={plus.effects} base={attack.effects} className="spell-entry-fx" />
       </span>
-      <p className="codex-card-foot">
+      <p className="journal-card-foot">
         <UnlockFloor floor={spellUnlockFloor(attack)} highestFloorCleared={highestFloorCleared} />
         <span>{t('spells.casts', { amount: formatNumber(casts) })}</span>
       </p>
@@ -108,12 +108,12 @@ function SpellEntry({ attack, casts, highestFloorCleared }: { attack: AttackDefi
 function RecipeEntry({ recipe, mixed, highestFloorCleared }: { recipe: MixRecipe; mixed: number; highestFloorCleared: number }) {
   const { inputs, output } = recipe;
   return (
-    <div className="codex-card">
+    <div className="journal-card">
       <span className="recipe-drops" aria-hidden="true">
         <PaintDrop color={inputs[0]} size={20} /> + <PaintDrop color={inputs[1]} size={20} /> → <PaintDrop color={output} size={20} />
       </span>
-      <span className="codex-recipe-text">{recipeText(recipe)}</span>
-      <p className="codex-card-foot">
+      <span className="journal-recipe-text">{recipeText(recipe)}</span>
+      <p className="journal-card-foot">
         <UnlockFloor floor={paintUnlockFloor(output as CollectablePaint)} highestFloorCleared={highestFloorCleared} />
         <span>{t('spells.mixed', { amount: formatNumber(mixed) })}</span>
       </p>
@@ -131,5 +131,5 @@ function UnlockFloor({ floor, highestFloorCleared }: { floor: number; highestFlo
       </span>
     );
   }
-  return <span className="codex-open">{floor === 0 ? t('spells.start') : t('spells.unlocked', { floor })}</span>;
+  return <span className="journal-open">{floor === 0 ? t('spells.start') : t('spells.unlocked', { floor })}</span>;
 }

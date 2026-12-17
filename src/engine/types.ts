@@ -746,11 +746,11 @@ export interface RunStats {
   diceBought: number;
   capUpgrades: number;
   battle: BattleStats;
-  /** What the run adds to the Codex. */
+  /** What the run adds to the Journal. */
   tally: RunTally;
 }
 
-/** What the Codex counts (RULES.md §4, Codex): over one run, or over every run saved so far. */
+/** What the Journal counts (RULES.md §4, Journal): over one run, or over every run saved so far. */
 export interface RunTally {
   /** Enemies met, by id: each enemy of a fight counts as the fight starts. */
   met: Readonly<Record<string, number>>;

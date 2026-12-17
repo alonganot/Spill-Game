@@ -1,4 +1,4 @@
-/* The Alchemist's Codex (Milestone 21, DESIGN.md §7): its tabs, the Bestiary and Spellbook cards, and the Career tab. */
+/* The Alchemist's Journal (Milestone 21, DESIGN.md §7): its tabs, the Bestiary and Spellbook cards, and the Career tab. */
 
 /* Tabs: tags standing on a rule; the selected one is charged and open at the bottom, onto its panel. */
 .tabs {
@@ -67,8 +67,8 @@
   }
 }
 
-/* A Codex panel: framed like an achievement card. */
-.codex-panel {
+/* A Journal panel: framed like an achievement card. */
+.journal-panel {
   padding: 10px 12px 12px;
   border: 2px solid var(--border);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
@@ -76,20 +76,20 @@
 }
 
 /* Its heading, with a count or best at the right. */
-.codex-panel-title {
+.journal-panel-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
 
-.codex-panel h3 {
+.journal-panel h3 {
   margin: 0;
   font-size: 16px;
 }
 
 /* A tab's opening note, straight on the sky, with a count at its right. */
-.codex-intro {
+.journal-intro {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -99,19 +99,19 @@
   text-shadow: 0 1px 0 var(--bg-deep), 0 0 4px var(--bg-deep);
 }
 
-.codex-intro p {
+.journal-intro p {
   margin: 0;
 }
 
 @media (max-width: 599px) {
-  .codex-intro {
+  .journal-intro {
     flex-direction: column;
     gap: 4px;
   }
 }
 
 /* Cards in a panel (enemies, spells, mixes): as many columns as fit. */
-.codex-grid {
+.journal-grid {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
@@ -120,7 +120,7 @@
   gap: 8px;
 }
 
-.codex-card {
+.journal-card {
   box-sizing: border-box;
   height: 100%;
   display: flex;
@@ -133,7 +133,7 @@
   font-size: 14px;
 }
 
-.codex-card h4 {
+.journal-card h4 {
   margin: 0;
   min-width: 0;
   font-family: var(--font-pixel);
@@ -143,19 +143,19 @@
 }
 
 /* The name, with the HP or cost at its right. */
-.codex-card-head {
+.journal-card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
-.codex-card-head > :last-child {
+.journal-card-head > :last-child {
   flex: none;
 }
 
 /* The counts (and the Floor needed) along the bottom, level across a row. */
-.codex-card-foot {
+.journal-card-foot {
   margin: auto 0 0;
   display: flex;
   flex-wrap: wrap;
@@ -166,7 +166,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.codex-open {
+.journal-open {
   color: var(--accent);
 }
 
@@ -237,7 +237,7 @@
   animation: none;
 }
 
-.codex-recipe-text {
+.journal-recipe-text {
   color: var(--text);
 }
 
@@ -400,14 +400,14 @@
 }
 
 /* A spell or mix still locked: a blank card, only a lock in its middle. */
-.codex-locked {
+.journal-locked {
   min-height: 88px;
   align-items: center;
   justify-content: center;
   border-style: dashed;
 }
 
-.codex-lock {
+.journal-lock {
   font-size: 28px;
   line-height: 1;
   opacity: 0.7;

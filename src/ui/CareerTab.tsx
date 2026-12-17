@@ -1,15 +1,15 @@
 import { CHARACTER_ORDER, type CharacterId } from '../data/characters';
 import { HERO_SPRITES } from '../data/sprites';
-import { silhouette } from './codexGroups';
+import { silhouette } from './journalGroups';
 import { formatNumber, t } from '../i18n';
 import { EndlessBests } from './EndlessBests';
-import { winRate, type BestEndless, type Codex } from './metaSave';
+import { winRate, type BestEndless, type Journal } from './metaSave';
 import { characterName } from './names';
 import { PixelSprite } from './PixelSprite';
 
 interface CareerTabProps {
   /** The counts to show, the run in progress included. */
-  codex: Codex;
+  journal: Journal;
   bestEndless: BestEndless;
   /** The characters unlocked with Essence (the starter included). */
   unlocked: readonly CharacterId[];
@@ -19,12 +19,12 @@ interface CareerTabProps {
 const HERO_SILHOUETTES = new Map(CHARACTER_ORDER.map((id) => [id, silhouette(HERO_SPRITES[id])] as const));
 
 /**
- * The Codex's Career tab (RULES.md §4, Codex): totals over every run, each character's record, and the Endless bests.
+ * The Journal's Career tab (RULES.md §4, Journal): totals over every run, each character's record, and the Endless bests.
  * A character still locked and never played (a daily can bring a locked one) is a nameless silhouette, like an
  * unmet enemy in the Bestiary.
  */
-export function CareerTab({ codex, bestEndless, unlocked }: CareerTabProps) {
-  const { gold, damage, poison, defeated } = codex.totals;
+export function CareerTab({ journal, bestEndless, unlocked }: CareerTabProps) {
+  const { gold, damage, poison, defeated } = journal.totals;
   const enemies = Object.values(defeated).reduce((sum, n) => sum + n, 0);
   const totals = [
     { id: 'gold', label: t('career.gold'), value: gold },
@@ -45,7 +45,7 @@ export function CareerTab({ codex, bestEndless, unlocked }: CareerTabProps) {
       </dl>
       <p className="muted career-note">{t('career.since')}</p>
 
-      <section className="codex-panel">
+      <section className="journal-panel">
         <h3 id="career-characters-title">{t('career.characters')}</h3>
         <table className="career-table" aria-labelledby="career-characters-title">
           <thead>
@@ -58,7 +58,7 @@ export function CareerTab({ codex, bestEndless, unlocked }: CareerTabProps) {
           </thead>
           <tbody>
             {CHARACTER_ORDER.map((id) => {
-              const rate = winRate(codex, id);
+              const rate = winRate(journal, id);
               const hidden = rate === null && !unlocked.includes(id);
               return (
                 <tr key={id} className={hidden ? 'unplayed locked' : rate === null ? 'unplayed' : undefined}>
@@ -77,8 +77,8 @@ export function CareerTab({ codex, bestEndless, unlocked }: CareerTabProps) {
                       )}
                     </span>
                   </th>
-                  <td>{formatNumber(codex.runs[id] ?? 0)}</td>
-                  <td>{formatNumber(codex.wins[id] ?? 0)}</td>
+                  <td>{formatNumber(journal.runs[id] ?? 0)}</td>
+                  <td>{formatNumber(journal.wins[id] ?? 0)}</td>
                   <td className="career-rate">
                     {rate === null ? (
                       <>

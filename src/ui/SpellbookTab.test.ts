@@ -16,23 +16,23 @@ describe('SpellbookTab', () => {
     const html = render();
     const at = (id: string) => html.indexOf(`id="${id}"`);
     expect(at('paint-collection-title')).toBeGreaterThan(-1);
-    expect(at('paint-collection-title')).toBeLessThan(at('codex-mixes-title'));
-    expect(at('codex-mixes-title')).toBeLessThan(at('codex-spells-title'));
+    expect(at('paint-collection-title')).toBeLessThan(at('journal-mixes-title'));
+    expect(at('journal-mixes-title')).toBeLessThan(at('journal-spells-title'));
   });
 
   it('lists every spell and mix once Floor 10 is cleared', () => {
     const html = render(10);
     expect(html.match(/<article/g)).toHaveLength(STARTING_ATTACKS.length);
-    for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="codex-card" aria-label="${spellName(attack)}"`);
+    for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="journal-card" aria-label="${spellName(attack)}"`);
     for (const recipe of MIX_RECIPES) expect(html).toContain(recipeText(recipe));
-    expect(html).not.toContain('codex-locked');
+    expect(html).not.toContain('journal-locked');
   });
 
   it('shows a spell or mix still locked as a blank card with a lock, naming its Floor only to screen readers', () => {
     const html = render(0);
-    const locked = html.match(/<article class="codex-card codex-locked"[^>]*>.*?<\/article>/gs)!;
+    const locked = html.match(/<article class="journal-card journal-locked"[^>]*>.*?<\/article>/gs)!;
     expect(locked.length).toBeGreaterThan(0);
-    expect(html).toContain('<article class="codex-card codex-locked" aria-label="Locked: clear Floor 8 to unlock"><span class="codex-lock" aria-hidden="true">🔒</span></article>');
+    expect(html).toContain('<article class="journal-card journal-locked" aria-label="Locked: clear Floor 8 to unlock"><span class="journal-lock" aria-hidden="true">🔒</span></article>');
     expect(html).not.toContain('aria-label="Echo Cast"');
     expect(html).not.toContain('White + Black → Grey');
     // Every card is there, locked or not.
