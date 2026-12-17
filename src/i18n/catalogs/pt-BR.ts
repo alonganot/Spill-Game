@@ -1057,7 +1057,7 @@ export const ptBR: Catalog = {
 
   // ---------- New run dialog and the Daily Challenge (Milestone 20) ----------
   'newRunDialog.campaign': 'Campanha',
-  'newRunDialog.campaignBody': 'Suba a torre: escolha seu Andar e seu personagem.',
+  'newRunDialog.campaignBody': 'Suba a torre',
   'daily.title': 'Desafio diário',
   'daily.setup': '{character} · {floor}',
   'daily.cleared': 'Vencido hoje',

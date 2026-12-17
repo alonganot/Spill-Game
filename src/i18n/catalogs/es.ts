@@ -1057,7 +1057,7 @@ export const es: Catalog = {
 
   // ---------- New run dialog and the Daily Challenge (Milestone 20) ----------
   'newRunDialog.campaign': 'Campaña',
-  'newRunDialog.campaignBody': 'Sube la torre: elige tu Piso y tu personaje.',
+  'newRunDialog.campaignBody': 'Sube la torre',
   'daily.title': 'Desafío diario',
   'daily.setup': '{character} · {floor}',
   'daily.cleared': 'Superado hoy',

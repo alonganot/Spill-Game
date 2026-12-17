@@ -1098,7 +1098,7 @@ export const ru: Catalog = {
 
   // ---------- New run dialog and the Daily Challenge (Milestone 20) ----------
   'newRunDialog.campaign': 'Кампания',
-  'newRunDialog.campaignBody': 'Покоряйте башню: выберите этаж и персонажа.',
+  'newRunDialog.campaignBody': 'Покоряйте башню',
   'daily.title': 'Испытание дня',
   'daily.setup': '{character} · {floor}',
   'daily.cleared': 'Сегодня пройдено',

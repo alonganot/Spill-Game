@@ -1021,7 +1021,7 @@ export const en = {
 
   // ---------- New run dialog and the Daily Challenge (Milestone 20) ----------
   'newRunDialog.campaign': 'Campaign',
-  'newRunDialog.campaignBody': 'Climb the tower: pick your Floor and character.',
+  'newRunDialog.campaignBody': 'Climb the tower',
   'daily.title': 'Daily Challenge',
   'daily.setup': '{character} · {floor}',
   'daily.cleared': 'Cleared today',

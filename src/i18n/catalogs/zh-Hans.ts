@@ -993,7 +993,7 @@ export const zhHans: Catalog = {
 
   // ---------- New run dialog and the Daily Challenge (Milestone 20) ----------
   'newRunDialog.campaign': '战役',
-  'newRunDialog.campaignBody': '攀登高塔：选择楼层和角色。',
+  'newRunDialog.campaignBody': '攀登高塔',
   'daily.title': '每日挑战',
   'daily.setup': '{character} · {floor}',
   'daily.cleared': '今日已通关',
