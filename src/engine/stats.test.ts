@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRunConfig } from '../data/run';
+import { defaultRunConfig, runConfigFor } from '../data/run';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { emptyRunStats } from './stats';
@@ -50,6 +50,38 @@ describe('run stats', () => {
       expect(spent).toBeGreaterThanOrEqual(2 * mixes);
       expect(replay(seed, cfg, actions).stats).toEqual(run.stats);
     }
+  });
+
+  it('counts every turn of every fight, from the opening roll, and a replay rebuilds it', () => {
+    for (const seed of [3, 7, 11]) {
+      const { actions, run } = botRun(seed, cfg);
+      const rng = createSeededRng(seed);
+      let state = createRun(cfg, rng).state;
+      expect(state.stats.turns).toBe(1);
+      let past = 0;
+      for (const action of actions) {
+        const before = state;
+        state = (applyRunAction(state, action, cfg, rng) as { state: RunState }).state;
+        if (before.battle && !state.battle) past += before.battle.turn;
+        expect(state.stats.turns).toBe(past + (state.battle?.turn ?? 0));
+      }
+      expect(run.stageIndex).toBeGreaterThan(0);
+      expect(replay(seed, cfg, actions).stats.turns).toBe(run.stats.turns);
+    }
+  });
+
+  it('a Reroll rolls the dice again without counting a turn', () => {
+    const full = runConfigFor('apprentice');
+    const rng = createSeededRng(1);
+    const started = createRun(full, rng).state;
+    const run: RunState = { ...started, battle: { ...started.battle!, pool: ['violet'] } };
+    const rerolled = applyRunAction(run, { type: 'battle', action: { type: 'trigger', attackId: 'reroll', target: 0 } }, full, rng);
+    if (!rerolled.ok) throw new Error(rerolled.error);
+    expect(rerolled.events.some((e) => e.type === 'rerolled')).toBe(true);
+    expect(rerolled.state.stats.turns).toBe(1);
+    const ended = applyRunAction(rerolled.state, { type: 'battle', action: { type: 'endTurn' } }, full, rng);
+    if (!ended.ok) throw new Error(ended.error);
+    expect(ended.state.stats.turns).toBe(2);
   });
 
   it('a fight restarts its own counters; Block and shop gold add up over the run', () => {

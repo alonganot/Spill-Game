@@ -1,0 +1,162 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defaultRunConfig } from '../data/run';
+import { applyRunAction, createRun, createSeededRng, type DieDefinition } from '../engine';
+import { botAction } from '../engine/testBot';
+import { setLocale } from '../i18n';
+import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, fitText, petFavoriteHex, runCardData, runCardLayout, runCardText, type Box, type RunCardData } from './runCard';
+
+const die: DieDefinition = { id: 'standard', faces: ['red', 'blue', 'green', 'red', 'dirty', 'green'] };
+
+function card(changes: Partial<RunCardData> = {}): RunCardData {
+  return {
+    won: true,
+    seed: 123456,
+    seeded: false,
+    characterId: 'warrior',
+    pet: null,
+    floor: 3,
+    fight: 15,
+    fights: 15,
+    turns: 1234,
+    dice: [die, die],
+    ...changes,
+  };
+}
+
+afterEach(() => setLocale('en'));
+
+describe('runCardData', () => {
+  it('reads a finished run', () => {
+    const cfg = defaultRunConfig();
+    const rng = createSeededRng(7);
+    let { state: run } = createRun(cfg, rng);
+    while (run.phase !== 'victory' && run.phase !== 'defeat') {
+      const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+      if (!result.ok) throw new Error(result.error);
+      run = result.state;
+    }
+    expect(runCardData(run, { seed: 7, seeded: true, characterId: 'apprentice', floor: 1 })).toEqual({
+      won: run.phase === 'victory',
+      seed: 7,
+      seeded: true,
+      characterId: 'apprentice',
+      pet: null,
+      floor: 1,
+      fight: run.stageIndex + 1,
+      fights: 15,
+      turns: run.stats.turns,
+      dice: run.dice,
+    });
+  });
+});
+
+describe('runCardText', () => {
+  it('says how the run went', () => {
+    expect(runCardText(card())).toEqual({
+      badge: 'Victory',
+      character: 'Warrior',
+      pet: 'No pet',
+      facts: [
+        { label: 'Arena 1', value: 'Floor 3' },
+        { label: 'Fight', value: '15/15' },
+        { label: 'Turns', value: '1,234' },
+        { label: 'Seed', value: '123456' },
+      ],
+      diceTitle: 'Final dice',
+      dice: ['Standard', 'Standard'],
+    });
+  });
+
+  it('shows a loss, the pet, Arena 2, and the Seeded tag', () => {
+    const text = runCardText(card({ won: false, fight: 4, floor: 6, seeded: true, pet: { id: 'hum', favoriteColor: 'orange' } }));
+    expect(text.badge).toBe('Defeat');
+    expect(text.pet).toBe('Hum');
+    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/15' }, {}, { value: '123456', tag: 'Seeded' }]);
+  });
+
+  it('shows a fight with no total for a run with no end', () => {
+    expect(runCardText(card({ fight: 18, fights: undefined })).facts[1]).toEqual({ label: 'Fight', value: '18' });
+  });
+
+  it('follows the language', async () => {
+    await setLocale('es');
+    expect(runCardText(card({ won: false }))).toMatchObject({ badge: 'Derrota', character: 'Guerrero', pet: 'Sin mascota' });
+  });
+});
+
+describe('fitText', () => {
+  // Each letter is half as wide as the font size.
+  const measure = (text: string, size: number) => (text.length * size) / 2;
+
+  it('keeps the size asked for when the text fits, else steps down to the first that does', () => {
+    expect(fitText('abcd', 64, 32, measure)).toBe(32);
+    expect(fitText('abcde', 64, 32, measure)).toBe(24);
+  });
+
+  it('stops at the smallest size', () => {
+    expect(fitText('a'.repeat(100), 64, 32, measure)).toBe(16);
+  });
+});
+
+describe('runCardLayout', () => {
+  const inside = (inner: Box, outer: Box) =>
+    inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+  const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+  it.each([1, 2, 3, 4, 5, 6])('keeps everything in its panel and apart, on whole pixels, with %i dice', (count) => {
+    const layout = runCardLayout(card({ dice: Array(count).fill(die), pet: { id: 'quill', favoriteColor: null } }));
+    const right = [layout.badge, ...layout.facts, layout.diceTitle, ...layout.dice.flatMap((d) => [d.name, ...d.drops])];
+    expect(layout.dice).toHaveLength(count);
+    for (const box of right) expect(inside(box, layout.panel)).toBe(true);
+    right.forEach((a, i) => right.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+    for (const box of [layout.character, layout.petName]) expect(inside(box, layout.plate)).toBe(true);
+
+    const whole: Box = { x: 0, y: 0, width: CARD_WIDTH, height: CARD_HEIGHT };
+    for (const box of [...right, layout.panel, layout.plate, layout.logo, layout.hero, layout.pet!]) {
+      expect(inside(box, whole)).toBe(true);
+      expect([box.x, box.y, box.width, box.height].every(Number.isInteger)).toBe(true);
+    }
+    expect(apart(layout.logo, layout.hero)).toBe(true);
+    expect(apart(layout.logo, layout.pet!)).toBe(true);
+    expect(apart(layout.hero, layout.plate)).toBe(true);
+  });
+
+  it('puts the dice in two columns, read across', () => {
+    const [first, second, third] = runCardLayout(card({ dice: Array(6).fill(die) })).dice.map((d) => d.name);
+    expect(second!.y).toBe(first!.y);
+    expect(second!.x).toBeGreaterThan(first!.x);
+    expect(third!.x).toBe(first!.x);
+    expect(third!.y).toBeGreaterThan(first!.y);
+  });
+
+  it('leaves the hero in place without a pet', () => {
+    const without = runCardLayout(card());
+    expect(without.pet).toBeNull();
+    expect(without.hero).toEqual(runCardLayout(card({ pet: { id: 'gilt', favoriteColor: null } })).hero);
+  });
+});
+
+describe('petFavoriteHex', () => {
+  it("is the favorite color's paint, or null without one", () => {
+    expect(petFavoriteHex({ id: 'hum', favoriteColor: 'orange' })).toBe('#ff9229');
+    expect(petFavoriteHex({ id: 'gilt', favoriteColor: null })).toBeNull();
+  });
+});
+
+describe('CARD_COLORS', () => {
+  const css = (name: string) => readFileSync(fileURLToPath(new URL(name, import.meta.url)), 'utf8');
+  /** The `--token: #hex` values in a piece of CSS, following one `var()`. */
+  function tokens(text: string): Record<string, string> {
+    const raw = Object.fromEntries([...text.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+    return Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, raw[/^var\((--[\w-]+)\)$/.exec(value)?.[1] ?? ''] ?? value]));
+  }
+  const page = tokens(css('./global.css'));
+  const warm = /^body:has\(\.arena-2:not\(\[hidden\] \*\)\) \{([^}]*)\}/m.exec(css('./theme.css'))![1]!;
+
+  it("match the page's tokens in each Arena", () => {
+    expect(page).toMatchObject(CARD_COLORS[1]);
+    expect({ ...page, ...tokens(warm) }).toMatchObject(CARD_COLORS[2]);
+  });
+});

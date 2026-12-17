@@ -760,6 +760,14 @@ export const zhHans: Catalog = {
   'runEnd.floorBonus': '{floor}加成（{multiplier}）',
   'runEnd.balance': '精华：{amount}',
 
+  // ---------- Run card (the picture of a finished run) ----------
+  'runCard.victory': '胜利',
+  'runCard.defeat': '战败',
+  'runCard.fight': '战斗',
+  'runCard.fightOf': '{fight}/{total}',
+  'runCard.turns': '回合',
+  'runCard.dice': '最终骰子',
+
   // ---------- Run screen ----------
   'run.menu': '菜单',
   'run.stageShop': '{floor} · 商店',

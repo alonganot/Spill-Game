@@ -844,6 +844,14 @@ export const ru: Catalog = {
   'runEnd.floorBonus': 'Бонус: {floor} ({multiplier})',
   'runEnd.balance': 'Эссенция: {amount}',
 
+  // ---------- Run card (the picture of a finished run) ----------
+  'runCard.victory': 'Победа',
+  'runCard.defeat': 'Поражение',
+  'runCard.fight': 'Бой',
+  'runCard.fightOf': '{fight}/{total}',
+  'runCard.turns': 'Ходы',
+  'runCard.dice': 'Итоговые кубики',
+
   // ---------- Run screen ----------
   'run.menu': 'Меню',
   'run.stageShop': '{floor} · Лавка',

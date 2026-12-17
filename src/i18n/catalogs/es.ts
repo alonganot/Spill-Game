@@ -810,6 +810,14 @@ export const es: Catalog = {
   'runEnd.floorBonus': 'Bonificación del {floor} ({multiplier})',
   'runEnd.balance': 'Esencia: {amount}',
 
+  // ---------- Run card (the picture of a finished run) ----------
+  'runCard.victory': 'Victoria',
+  'runCard.defeat': 'Derrota',
+  'runCard.fight': 'Combate',
+  'runCard.fightOf': '{fight}/{total}',
+  'runCard.turns': 'Turnos',
+  'runCard.dice': 'Dados finales',
+
   // ---------- Run screen ----------
   'run.menu': 'Menú',
   'run.stageShop': '{floor} · Tienda',

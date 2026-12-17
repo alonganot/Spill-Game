@@ -4,8 +4,9 @@ export function emptyBattleStats(): BattleStats {
   return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [] };
 }
 
+/** A new run's stats. It's already on turn 1: `createRun` rolls fight 1's dice, which `foldStats` never sees. */
 export function emptyRunStats(): RunStats {
-  return { colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats() };
+  return { turns: 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats() };
 }
 
 /** `pool` minus `rest`, counted by color: what an action took out of the pool. */
@@ -45,7 +46,7 @@ function addColors(spent: RunStats['colorsSpent'], colors: readonly Color[]): Ru
 export function foldStats(before: RunState, after: RunState, action: RunAction, events: readonly BattleEvent[]): RunStats {
   const stats = before.stats;
   let battle = before.battle === null && after.battle !== null ? emptyBattleStats() : stats.battle;
-  let { colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades } = stats;
+  let { turns, colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades } = stats;
 
   if (action.type === 'battle' && action.action.type === 'trigger' && before.battle && after.battle) {
     // Only the spell's cost is spent: paint Reroll throws away or Tidal Recycle adds isn't.
@@ -80,6 +81,7 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
         }
         break;
       case 'rolled':
+        turns += 1;
         battle = { ...battle, burnThisTurn: [] };
         break;
       default:
@@ -92,5 +94,5 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
     if (action.type === 'buyDie') diceBought += 1;
     if (action.type === 'buyCapUpgrade') capUpgrades += 1;
   }
-  return { colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades, battle };
+  return { turns, colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades, battle };
 }

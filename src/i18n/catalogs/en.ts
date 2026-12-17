@@ -781,6 +781,14 @@ export const en = {
   'runEnd.floorBonus': '{floor} bonus ({multiplier})',
   'runEnd.balance': 'Essence: {amount}',
 
+  // ---------- Run card (the picture of a finished run) ----------
+  'runCard.victory': 'Victory',
+  'runCard.defeat': 'Defeat',
+  'runCard.fight': 'Fight',
+  'runCard.fightOf': '{fight}/{total}',
+  'runCard.turns': 'Turns',
+  'runCard.dice': 'Final dice',
+
   // ---------- Run screen ----------
   'run.menu': 'Menu',
   'run.stageShop': '{floor} · Shop',

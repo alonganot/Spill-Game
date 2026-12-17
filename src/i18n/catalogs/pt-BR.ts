@@ -810,6 +810,14 @@ export const ptBR: Catalog = {
   'runEnd.floorBonus': 'Bônus do {floor} ({multiplier})',
   'runEnd.balance': 'Essência: {amount}',
 
+  // ---------- Run card (the picture of a finished run) ----------
+  'runCard.victory': 'Vitória',
+  'runCard.defeat': 'Derrota',
+  'runCard.fight': 'Combate',
+  'runCard.fightOf': '{fight}/{total}',
+  'runCard.turns': 'Turnos',
+  'runCard.dice': 'Dados finais',
+
   // ---------- Run screen ----------
   'run.menu': 'Menu',
   'run.stageShop': '{floor} · Loja',

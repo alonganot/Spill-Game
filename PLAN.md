@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**In progress: Milestone 19** on branch `milestone-19`. Stages 1 (keys in a fight) and 2 (tutorial, Settings, Steam Input) are done. Next: Stage 3 (turn count and drawing the run card).
+**In progress: Milestone 19** on branch `milestone-19`. Stages 1 (keys in a fight), 2 (tutorial, Settings, Steam Input), and 3 (turn count and drawing the run card) are done. Next: Stage 4 (Save, Copy, and wrap-up).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -47,7 +47,7 @@ Branch `milestone-19`. No gameplay change and no save-format change.
   - **Card content:** seed; character (sprite and name); pet (sprite and name, if any); Floor and Arena; highest fight reached; turns; a Victory or Defeat badge; the final dice faces (Dirty ones included).
   - **Turns, not time:** `turns` joins `RunStats` (`src/engine/stats.ts`). Replaying a run rebuilds it, so the save format doesn't change. Play time would need a clock in the run save, so it's left off.
   - **Endless:** the card takes the fight number as data, so 20.2 can pass fight 16 and up with no redesign.
-  - [ ] **Stage 3 — Turn count and drawing the card.** `src/engine/stats.ts`, `types.ts`, new `src/ui/runCard.ts` (data and layout, pure, tested) and `src/ui/runCardCanvas.ts` (Canvas 2D, whole-pixel scaling, waits for the fonts), `src/i18n/`, `DESIGN.md`. **Done when:** win and loss, with and without a pet, 2–6 dice, Dirty faces, both Arenas, and all five languages look right. **Code review:** yes. **Balance check:** none.
+  - [x] **Stage 3 — Turn count and drawing the card.** `src/engine/stats.ts`, `types.ts`, new `src/ui/runCard.ts` (data and layout, pure, tested) and `src/ui/runCardCanvas.ts` (Canvas 2D, whole-pixel scaling, waits for the fonts), `src/i18n/`, `DESIGN.md`. **Done when:** win and loss, with and without a pet, 2–6 dice, Dirty faces, both Arenas, and all five languages look right. **Code review:** yes. **Balance check:** none.
   - [ ] **Stage 4 — Save, Copy, and wrap-up.** New `src/ui/shareImage.ts`, `RunEndScreen.tsx` (**Save Image**, **Copy Image**; a copy that fails points to Save Image), [issue 59](https://github.com/alonganot/Spill-Game/issues/59), a check in the Electron build, and the PR. **Done when:** both actions work in the browser and in the Electron build, for a win and a loss. **Code review:** yes (whole branch). **Balance check:** none.
 
 ### Milestone 20: Endless Mode & Daily Challenge
