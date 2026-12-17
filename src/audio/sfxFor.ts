@@ -1,4 +1,4 @@
-import type { AttackDefinition, BattleEvent, Color, RunAction } from '../engine/types';
+import type { AttackDefinition, BattleEvent, Color, PetId, RunAction } from '../engine/types';
 import { BIG_HIT, type SfxId } from './sfxPresets';
 
 /** A spell sounds like its first cost color (DESIGN.md §11); spells of three colors or more sound arcane. */
@@ -41,6 +41,9 @@ const STATUS_SFX: Partial<Record<Extract<BattleEvent, { type: 'statusApplied' }>
   thorns: 'thorns',
   dragged: 'drag',
 };
+
+/** Pets with a voice of their own (Milestone 21); the rest chirp (`pet`). Suds pops on the Reward screen. */
+export const PET_SFX: Partial<Record<PetId, SfxId>> = { suds: 'suds', tock: 'tock', snare: 'snare' };
 
 /** The sound a spell makes when cast. */
 export function spellSfx(attack: AttackDefinition | undefined): SfxId {
@@ -113,8 +116,9 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'stain';
     case 'stainFizzled':
       return 'resisted';
-    // Pets (DESIGN.md §11): the pet chirps as it acts; its results make their own sounds after it.
+    // Pets (DESIGN.md §11): the pet chirps as it acts (Tock ticks, Snare snaps); its results make their own sounds after it.
     case 'petActed':
+      return PET_SFX[event.pet] ?? 'pet';
     case 'petGuardBack':
       return 'pet';
     case 'petGuarded':

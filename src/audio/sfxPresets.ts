@@ -57,6 +57,10 @@ export type SfxId =
   | 'pet'
   | 'parry'
   | 'feed'
+  // Milestone 21 pets
+  | 'suds'
+  | 'tock'
+  | 'snare'
   // Milestone 18 spells
   | 'slow'
   | 'scare'
@@ -89,6 +93,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
   'spellShadow', 'spellArcane', 'spellGold', 'hit', 'hitBig', 'hurt', 'blockedHit', 'poisonTick',
   'burnTick', 'block', 'status', 'heal', 'gold', 'cleanse', 'resisted', 'enemyAct', 'stain', 'pet', 'parry', 'feed',
+  'suds', 'tock', 'snare',
   'slow', 'scare', 'confuse', 'scapegoat', 'amp', 'spikes', 'echo', 'recycle', 'redirect', 'forge',
   'drag', 'hide', 'scramble', 'thorns', 'prick', 'fizzle', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
@@ -186,6 +191,21 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
     { wave: 'noise', freq: 5000, slideTo: 2500, attack: 0.001, sustain: 0.02, decay: 0.06, volume: 0.15 },
   ],
   feed: [{ wave: 'sine', freq: 440, slideTo: 880, attack: 0.005, sustain: 0.05, decay: 0.1, volume: 0.2, vibrato: { rate: 18, depth: 0.03 } }],
+  // Milestone 21 pets, each its own voice in place of the chirp: Suds pops three soap bubbles, rising; Tock
+  // ticks and tocks like a pocket watch; Snare snaps shut, a dry click over a short hiss.
+  suds: [
+    { wave: 'sine', freq: 700, slideTo: 1500, attack: 0.002, sustain: 0.02, decay: 0.05, volume: 0.18 },
+    { wave: 'sine', freq: 900, slideTo: 1900, attack: 0.002, sustain: 0.02, decay: 0.05, volume: 0.16, delay: 0.08 },
+    { wave: 'sine', freq: 1100, slideTo: 2300, attack: 0.002, sustain: 0.02, decay: 0.06, volume: 0.14, delay: 0.16 },
+  ],
+  tock: [
+    { wave: 'square', freq: 1800, attack: 0.001, sustain: 0.01, decay: 0.03, volume: 0.1, lowpass: 3500 },
+    { wave: 'square', freq: 1200, attack: 0.001, sustain: 0.01, decay: 0.04, volume: 0.1, lowpass: 2500, delay: 0.18 },
+  ],
+  snare: [
+    { wave: 'square', freq: 900, slideTo: 300, attack: 0.001, sustain: 0.015, decay: 0.05, volume: 0.12, lowpass: 2500 },
+    { wave: 'noise', freq: 4000, slideTo: 1500, attack: 0.002, sustain: 0.03, decay: 0.08, volume: 0.12 },
+  ],
   // Milestone 18 statuses and spells. Slow winds down like a clock; Scare is a startled squeak over a
   // gasp; Confuse wobbles through a crooked arpeggio; Scapegoat bleats.
   slow: [

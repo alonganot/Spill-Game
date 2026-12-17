@@ -784,6 +784,8 @@ export const ptBR: Catalog = {
   'reward.paintTubeDetail': 'Pinte com ela uma face dos seus dados.',
   'reward.title': 'Combate vencido! Escolha uma recompensa',
   'reward.petUpgraded': '{pet} aprimorou um feitiço de graça!',
+  'reward.petCleaned': plural({ one: '{pet} limpou uma face Suja dos seus dados!', many: '{pet} limpou {count} faces Sujas dos seus dados!', other: '{pet} limpou {count} faces Sujas dos seus dados!' }),
+  'reward.petCleanedFace': '{die}: {color} de novo, por {amount}{coin}',
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancelar',

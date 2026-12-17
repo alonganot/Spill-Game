@@ -755,6 +755,8 @@ export const en = {
   'reward.paintTubeDetail': 'Paint one face of your dice with it.',
   'reward.title': 'Fight won! Choose a reward',
   'reward.petUpgraded': '{pet} upgraded a spell for free!',
+  'reward.petCleaned': plural({ one: '{pet} cleaned a Dirty face of your dice!', other: '{pet} cleaned {count} Dirty faces of your dice!' }),
+  'reward.petCleanedFace': '{die}: {color} again, for {amount}{coin}',
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancel',

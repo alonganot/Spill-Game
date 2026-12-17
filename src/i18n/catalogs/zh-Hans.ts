@@ -734,6 +734,8 @@ export const zhHans: Catalog = {
   'reward.paintTubeDetail': '用它涂你骰子的一面。',
   'reward.title': '战斗胜利！选择一项奖励',
   'reward.petUpgraded': '{pet}免费升级了一个法术！',
+  'reward.petCleaned': plural({ other: '{pet}清洁了你骰子上的{count}个污面！' }),
+  'reward.petCleanedFace': '{die}：恢复为{color}，花费{amount}{coin}',
 
   // ---------- Dialogs ----------
   'dialog.cancel': '取消',

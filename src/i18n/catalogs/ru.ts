@@ -818,6 +818,13 @@ export const ru: Catalog = {
   'reward.paintTubeDetail': 'Покрасьте ею одну грань кубика.',
   'reward.title': 'Бой выигран! Выберите награду',
   'reward.petUpgraded': '{pet} бесплатно улучшает заклинание!',
+  'reward.petCleaned': plural({
+    one: '{pet} очищает {count} Грязную грань ваших кубиков!',
+    few: '{pet} очищает {count} Грязные грани ваших кубиков!',
+    many: '{pet} очищает {count} Грязных граней ваших кубиков!',
+    other: '{pet} очищает {count} Грязной грани ваших кубиков!',
+  }),
+  'reward.petCleanedFace': '{die}: снова «{color}», за {amount}{coin}',
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Отмена',

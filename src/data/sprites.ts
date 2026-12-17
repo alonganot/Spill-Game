@@ -2735,35 +2735,34 @@ export const SCRAPE_SPRITE: SpriteSheet<ScrapeFrame> = {
   },
 };
 
-// Suds (Milestone 21, a draft for Stage 5): a soap-bubble blob with a foam crown and a bubble floating off it.
+// Suds: a soap-bubble blob with a foam crown, a shine on its side, and a bubble floating off it.
 const SUDS = [
   '...........',
   '...........',
-  '...........',
-  '...........',
-  '.......kk..',
-  '......kffk.',
-  '...kk.kffk.',
-  '..kffk.kkkk',
-  '..kffkkffff',
-  '...kkffffff',
-  '...kfffllll',
+  '.....kk....',
+  '....kllk...',
+  '....kllk...',
+  '.....kk....',
+  '........kkk',
+  '......kkfff',
+  '.....kffffF',
+  '...kkffFfff',
+  '..kfffffFFl',
   '..kfllccccc',
   '.kflcccwwcc',
   '.klccccwpcc',
   '.kccccccccc',
-  '.kcclcccccc',
-  '.kdcccccccc',
-  '.kddccccccc',
-  '..kddcccccc',
-  '...kddddddd',
-  '....kkkkkkk',
+  '.kcllcccccc',
+  '.kclccccccc',
+  '.kdcccccccd',
+  '.kddcccccdd',
+  '..kdddddddd',
+  '...kkkkkkkk',
   '...........',
 ];
 
-// Tock (Milestone 21, a draft): a clock beetle, its shell a clock face with two hands and a tick mark.
+// Tock: a clock beetle, its shell a clock face with a hand at twelve, hour ticks, and a bronze rim.
 const TOCK = [
-  '...........',
   '...........',
   '...........',
   '...........',
@@ -2774,43 +2773,44 @@ const TOCK = [
   '...kywwyyyy',
   '...kywpyyyy',
   '..kkkkkkkkk',
-  '.kgggggggff',
-  '.kgggffffff',
-  'kggffffffff',
-  'kgffffffffh',
-  'kgfhffffffh',
-  'kgffffffffh',
-  'kggffffffff',
-  '.kgggffffff',
-  '.kogggggggg',
-  '..koooooooo',
+  '.kooooooooo',
+  '.kogffffffh',
+  'kogfffffffh',
+  'kogfffffffh',
+  'kogfffffffh',
+  'kohfffffffh',
+  'kogfffffffh',
+  'kogffffffff',
+  '.kogfffffff',
+  '.kooggfffhh',
+  '..kkooooooo',
   '...kk.k..k.',
 ];
 
-// Snare (Milestone 21, a draft): a spider with a red mark on its back and long legs.
+// Snare: a stone-grey spider with a red mark on its back and long jointed legs (no thread: it hunts by ambush).
 const SNARE = [
-  '...........',
   '...........',
   '...........',
   '...........',
   '...........',
   '.......kkkk',
   '......kllll',
-  '.k...klssss',
-  'k.k.klsssss',
+  '.l...klssss',
+  'l.l.klsssss',
   '...kklsswws',
-  '..k.ksswpss',
-  '.k..kssssss',
-  'k..kkkkkkkk',
-  '..k.kssssss',
-  '.k.ksssssrr',
-  'k..kssssrrr',
-  '..kksssssrr',
-  '.k.ksssssss',
-  'k...kssssss',
-  '..k..kkssss',
-  '.k.....kkkk',
-  'k..........',
+  '..l.ksswpss',
+  '.l..kssssss',
+  'l..kkkkkkkk',
+  '..l.kssssss',
+  '.l.ksssssrr',
+  'l..ksssssrr',
+  '..lksssssrr',
+  '.l.ksssssss',
+  'l...kdsssss',
+  '..l..kddddd',
+  '.l.....kkkk',
+  'l..........',
+  '...........',
 ];
 
 /** A sleeping pet's "z" (5×5), floating up off Scrape once it's used for the fight; --frame-light. */
@@ -2848,20 +2848,20 @@ export const PET_SPRITES: Readonly<Record<PetId, SpriteSheet<PetFrame>>> = {
     palette: { k: PET_OUTLINE, m: '#ff6ad5', c: '#6be6ff', y: '#f2c94c', e: '#5ff0a0', h: '#1c2a4a', w: '#ffffff', p: '#14121a' },
     frames: { idle: mirror(PRISM_BEETLE), blink: mirror(petBlink(PRISM_BEETLE, { 7: 'h' })) },
   },
-  // Drafts (Milestone 21 Stage 4; Stage 5 finishes them). Suds: --white foam, --cyan body with a --frost shine.
+  // Suds: --white foam with a --silence shade, a --charged body with a --frame-light shine and an --end-dark shade.
   suds: {
-    palette: { k: PET_OUTLINE, f: '#f4f0e6', l: '#e6f4ff', c: '#6be6ff', d: '#2a8fb0', w: '#ffffff', p: '#14121a' },
+    palette: { k: PET_OUTLINE, f: '#f4f0e6', F: '#c9c3d8', l: '#e6f4ff', c: '#6be6ff', d: '#2eaed0', w: '#ffffff', p: '#14121a' },
     frames: { idle: mirror(SUDS), blink: mirror(petBlink(SUDS, { 12: 'c' })) },
   },
-  // Tock: a --coin shell with the Bounty coin's bronze rim, a paper-white clock face, and dark hands.
+  // Tock: a --paint-gold head, a --white clock face with a --coin rim and --bg hand and ticks, the Bounty coin's bronze edge.
   tock: {
     palette: { k: PET_OUTLINE, y: '#d9a520', g: '#f2c94c', o: '#8c6d46', f: '#f4f0e6', h: '#14121a', w: '#ffffff', p: '#14121a' },
-    frames: { idle: mirror(TOCK), blink: mirror(petBlink(TOCK, { 8: 'y' })) },
+    frames: { idle: mirror(TOCK), blink: mirror(petBlink(TOCK, { 7: 'y' })) },
   },
-  // Snare: a --surface-3 body with a --stone shine and a --red mark.
+  // Snare: a --stone body with a --frame shine and legs, a --surface-3 shade, and a --red mark.
   snare: {
-    palette: { k: PET_OUTLINE, s: '#1c2a4a', l: '#3e4a62', r: '#ef4b4b', w: '#ffffff', p: '#14121a' },
-    frames: { idle: mirror(SNARE), blink: mirror(petBlink(SNARE, { 9: 's' })) },
+    palette: { k: PET_OUTLINE, s: '#3e4a62', l: '#9fb3c8', d: '#1c2a4a', r: '#ef4b4b', w: '#ffffff', p: '#14121a' },
+    frames: { idle: mirror(SNARE), blink: mirror(petBlink(SNARE, { 8: 's' })) },
   },
 };
 

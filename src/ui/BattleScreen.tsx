@@ -60,6 +60,7 @@ import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbe
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import type { ArenaId } from '../data/floors';
+import type { PetId } from '../data/pets';
 import {
   bowlResult,
   carryStaging,
@@ -131,6 +132,14 @@ export interface WorkbenchSnapshot {
   /** The enemy single-target spells are aimed at. */
   target: number;
 }
+
+/** The bolt a pet sends to the enemy it acts on (Smear's Poison, Cinder's Bounty, Tock's Slow, Snare's bite); the rest send none. */
+const PET_BOLT_COLORS: Partial<Record<PetId, string>> = {
+  smear: COLOR_HEX.green,
+  cinder: COLOR_HEX.gold,
+  tock: COLOR_HEX.yellow,
+  snare: COLOR_HEX.red,
+};
 
 export function BattleScreen({
   battle: state,
@@ -226,11 +235,10 @@ export function BattleScreen({
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const petStageRef = useRef<HTMLDivElement>(null);
-  // Smear's Poison and Cinder's Bounty fly from the pet to their enemy as it acts.
+  // Smear's Poison, Cinder's Bounty, Tock's Slow, and Snare's bite fly from the pet to their enemy as it acts.
+  const petBoltColor = beatEvent?.type === 'petActed' ? PET_BOLT_COLORS[beatEvent.pet] : undefined;
   const petBolt =
-    beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && (beatEvent.pet === 'smear' || beatEvent.pet === 'cinder')
-      ? { enemy: beatEvent.enemy, color: beatEvent.pet === 'smear' ? COLOR_HEX.green : COLOR_HEX.gold }
-      : null;
+    beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && petBoltColor ? { enemy: beatEvent.enemy, color: petBoltColor } : null;
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.
   // Spells that only touch the player (Block, Heal, Cleanse, Gold) send none.
   const castAttack =

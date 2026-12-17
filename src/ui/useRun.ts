@@ -12,6 +12,7 @@ import {
   clearRun,
   findRoll,
   loadRun,
+  petCleansIn,
   petUpgradesIn,
   replayRun,
   saveRun,
@@ -19,6 +20,7 @@ import {
   setupConfig,
   type DailyStart,
   type EndlessStart,
+  type PetCleaning,
   type RolledEvent,
   type RunSetup,
 } from './runSave';
@@ -87,6 +89,8 @@ export interface RunView {
    * win is confirmed), for the Reward screen. Rebuilt by the replay after a reload, so the save needn't keep it.
    */
   petUpgrades: string[];
+  /** The faces the pet cleaned with the most recent action (Suds, as a win is confirmed), for the Reward screen; rebuilt like `petUpgrades`. */
+  petCleans: PetCleaning[];
   error: RunError | null;
   /** Increments on every successful action; used to replay feedback animations. */
   actionCount: number;
@@ -132,6 +136,7 @@ export function startView(setup: RunSetup, chosenSeed?: number): RunView {
     lastRoll: findRoll(events),
     prevBattle: null,
     petUpgrades: [],
+    petCleans: [],
     error: null,
     actionCount: 0,
     actions: [],
@@ -167,6 +172,7 @@ export function restoreView(): RunView | null {
     lastRoll: replayed.lastRoll,
     prevBattle: null,
     petUpgrades: replayed.petUpgrades,
+    petCleans: replayed.petCleans,
     error: null,
     actionCount: save.actions.length,
     actions: save.actions,
@@ -358,6 +364,7 @@ export function advanceView(current: RunView, action: RunAction, result: { state
     // Only a battle action continues the same fight; anything else starts a new one.
     prevBattle: action.type === 'battle' ? current.run.battle : null,
     petUpgrades: petUpgradesIn(result.events),
+    petCleans: petCleansIn(result.events),
     error: null,
     actionCount: current.actionCount + 1,
     actions: [...current.actions, action],
@@ -406,8 +413,9 @@ export function useRun(): RunControls {
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
     playSfx(runActionSfx(action, result.ok));
-    // Quill's free upgrade (from the `continue` after an elite win) chirps as its notice appears.
+    // Quill's free upgrade and Suds's cleaning (from the `continue` after a win) sound as their notice appears.
     if (result.ok && petUpgradesIn(result.events).length > 0) playSfx('pet');
+    if (result.ok && petCleansIn(result.events).length > 0) playSfx('suds');
     if (!result.ok) {
       commit({ ...current, error: result.error });
       return;

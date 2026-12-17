@@ -306,6 +306,7 @@ describe('Endless Mode (Milestone 20)', () => {
       lastRoll: null,
       prevBattle: null,
       petUpgrades: [],
+      petCleans: [],
       error: null,
       actionCount: 0,
       actions: [],

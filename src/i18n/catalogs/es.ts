@@ -784,6 +784,8 @@ export const es: Catalog = {
   'reward.paintTubeDetail': 'Pinta con ella una cara de tus dados.',
   'reward.title': '¡Combate ganado! Elige una recompensa',
   'reward.petUpgraded': '¡{pet} ha mejorado un hechizo gratis!',
+  'reward.petCleaned': plural({ one: '¡{pet} ha limpiado una cara Sucia de tus dados!', many: '¡{pet} ha limpiado {count} caras Sucias de tus dados!', other: '¡{pet} ha limpiado {count} caras Sucias de tus dados!' }),
+  'reward.petCleanedFace': '{die}: otra vez {color}, por {amount}{coin}',
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancelar',
