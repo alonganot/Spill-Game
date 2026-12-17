@@ -1323,6 +1323,13 @@ button.face.selected,
   content: none;
 }
 
+/* Phones: the floor runs past both edges of the window, where it must not widen the page. */
+@media (max-width: 599px) {
+  .main-menu {
+    overflow-x: clip;
+  }
+}
+
 @media (min-width: 900px) {
   .title-scene::after {
     content: none;

@@ -210,12 +210,18 @@ export function essenceGrantKey(view: Pick<RunView, 'seed' | 'startedAt' | 'acti
  * yet. Null when leaving it just abandons it, and once it's already over.
  */
 export function endIfLeft(run: RunState, config: RunConfig): RunState | null {
+  return leavingEnd(run, config)?.result.state ?? null;
+}
+
+/** The action that ends a run being left (see `endIfLeft`) and its result; null when leaving it just abandons it. */
+function leavingEnd(run: RunState, config: RunConfig) {
   if (isOver(run)) return null;
   const ended = run.endless !== null || run.battle?.phase === 'defeat' || unconfirmedVictory(run);
   if (!ended) return null;
+  const action: RunAction = { type: run.endless ? 'endRun' : 'continue' };
   // Neither action draws from the rng here, so a dummy one leaves nothing out.
-  const result = applyRunAction(run, { type: run.endless ? 'endRun' : 'continue' }, config, () => 0);
-  return result.ok ? result.state : null;
+  const result = applyRunAction(run, action, config, () => 0);
+  return result.ok ? { action, result } : null;
 }
 
 /**
@@ -312,9 +318,11 @@ export function grantRunAchievements(
 
 /** Settles a run that is being left (abandoned, restarted, replaced) if leaving it ends it: see `endIfLeft`. */
 export function payUnconfirmedEnd(view: RunView | null): void {
-  const run = view && endIfLeft(view.run, view.config);
+  const end = view && leavingEnd(view.run, view.config);
+  if (!end) return;
+  grantRunAchievements(view, view.run, end.action, end.result);
   // Same grant key the ending action itself would use, so the run can never pay twice.
-  if (run) settleFinishedRun({ ...view, run, actionCount: view.actionCount + 1 });
+  settleFinishedRun({ ...view, run: end.result.state, actionCount: view.actionCount + 1 });
 }
 
 /** The view after `action` went through, with everything it earned (achievements, Essence, Floor clear, Endless best) saved. */

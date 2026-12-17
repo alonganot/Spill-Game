@@ -169,6 +169,14 @@ describe('Floor clears', () => {
       expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
     });
 
+    it('leaving a won final fight before Finish run still earns the win achievements, except on a seeded run', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView(true));
+      expect(getMeta().achievements).not.toHaveProperty('minimalist');
+      payUnconfirmedEnd(wonView());
+      expect(getMeta().achievements).toHaveProperty('minimalist');
+    });
+
     it('the action that ends the run gives the medal and reports the clear', () => {
       stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
       const view = wonView();
