@@ -5,7 +5,7 @@ import type { FloorId } from './floors';
 /** Act 3 enemies: the same faces, tougher. */
 const ACT3_HP = 1.35;
 const ACT3_POWER = 1.25;
-const late = (enemy: EnemyDefinition) => toughened(enemy, ACT3_HP, ACT3_POWER);
+export const late = (enemy: EnemyDefinition) => toughened(enemy, ACT3_HP, ACT3_POWER);
 
 /**
  * Floor 1's fights (RULES.md §4): 15 slots in 3 acts of 5, each with the enemy

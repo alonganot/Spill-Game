@@ -1,10 +1,11 @@
 import { arenaFor, type ArenaId, type FloorId } from '../data/floors';
 import type { CharacterId } from '../data/characters';
+import type { DailyModifierId } from '../data/daily';
 import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
-import type { DieDefinition, RunPet, RunState } from '../engine';
+import { runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { COLOR_HEX } from './fx';
-import { characterName, dieName, floorName, petName } from './names';
+import { characterName, dieName, floorName, modifierName, petName } from './names';
 
 // The run card (DESIGN.md §7): a finished run as a 1200×675 picture. This file is the pure half,
 // what the card says and where everything goes; `runCardCanvas.ts` draws it.
@@ -18,6 +19,8 @@ export interface RunCardData {
   seed: number;
   /** The player typed the seed. */
   seeded: boolean;
+  /** The Daily Challenge's modifier; null for any other run. */
+  daily: DailyModifierId | null;
   characterId: CharacterId;
   pet: RunPet | null;
   floor: FloorId;
@@ -31,18 +34,19 @@ export interface RunCardData {
 
 /** The card's data for a finished run. */
 export function runCardData(
-  run: Pick<RunState, 'phase' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet'>,
-  { seed, seeded, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'characterId' | 'floor'>,
+  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet'>,
+  { seed, seeded, daily, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor'>,
 ): RunCardData {
   return {
-    won: run.phase === 'victory',
+    won: runWon(run),
     seed,
     seeded,
+    daily,
     characterId,
     pet: run.pet,
     floor,
     fight: run.stageIndex + 1,
-    fights: run.stages.length,
+    ...(run.endless === null && { fights: run.stages.length }),
     turns: run.stats.turns,
     dice: run.dice,
   };
@@ -53,13 +57,14 @@ export function runCardData(
 export interface CardFact {
   label: string;
   value: string;
-  /** A small tag after the value (Seeded). */
+  /** A small tag after the value (Seeded, Daily). */
   tag?: string;
 }
 
 export interface RunCardText {
   badge: string;
   character: string;
+  /** The line under the character: the pet, or a daily's modifier (its pet is still drawn). */
   pet: string;
   /** Read in rows of two. */
   facts: CardFact[];
@@ -71,10 +76,11 @@ export interface RunCardText {
 /** The card's words, in the current language. */
 export function runCardText(data: RunCardData): RunCardText {
   const fight = formatNumber(data.fight);
+  const seedTag = data.seeded ? t('seed.seeded') : data.daily ? t('seed.daily') : null;
   return {
     badge: t(data.won ? 'runCard.victory' : 'runCard.defeat'),
     character: characterName(data.characterId),
-    pet: data.pet ? petName(data.pet.id) : t('newRun.noPet'),
+    pet: data.daily ? t('daily.label', { modifier: modifierName(data.daily) }) : data.pet ? petName(data.pet.id) : t('newRun.noPet'),
     facts: [
       { label: t('floorPick.arena', { arena: arenaFor(data.floor) }), value: floorName(data.floor) },
       {
@@ -83,7 +89,7 @@ export function runCardText(data: RunCardData): RunCardText {
       },
       { label: t('runCard.turns'), value: formatNumber(data.turns) },
       // The seed is written as it is typed, with no thousands separators.
-      { label: t('seed.label'), value: String(data.seed), ...(data.seeded ? { tag: t('seed.seeded') } : {}) },
+      { label: t('seed.label'), value: String(data.seed), ...(seedTag && { tag: seedTag }) },
     ],
     diceTitle: t('runCard.dice'),
     dice: data.dice.map(dieName),

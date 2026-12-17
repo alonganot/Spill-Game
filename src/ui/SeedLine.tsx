@@ -4,8 +4,8 @@ import { copySeed } from './seed';
 
 const COPIED_MS = 1500;
 
-/** "Seed 12345" with a Seeded/Random tag and a Copy button. */
-export function SeedLine({ seed, seeded }: { seed: number; seeded: boolean }) {
+/** "Seed 12345" with a Seeded/Random/Daily tag and a Copy button. */
+export function SeedLine({ seed, seeded, daily = false }: { seed: number; seeded: boolean; daily?: boolean }) {
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
   const valueRef = useRef<HTMLElement>(null);
 
@@ -38,7 +38,7 @@ export function SeedLine({ seed, seeded }: { seed: number; seeded: boolean }) {
       <code className="seed-value" ref={valueRef}>
         {seed}
       </code>
-      <span className={`seed-tag${seeded ? ' seed-tag-seeded' : ''}`}>{seeded ? t('seed.seeded') : t('seed.random')}</span>
+      <span className={`seed-tag${seeded ? ' seed-tag-seeded' : ''}`}>{seeded ? t('seed.seeded') : daily ? t('seed.daily') : t('seed.random')}</span>
       <button type="button" className="seed-copy" onClick={copy} aria-label={t('seed.copyLabel', { seed })}>
         {copied === 'yes' ? t('seed.copied') : copied === 'failed' ? t('seed.selected') : t('seed.copy')}
       </button>

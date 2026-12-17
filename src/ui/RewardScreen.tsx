@@ -6,7 +6,9 @@ import { colorName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
+import { FloorClearBanner } from './FloorClearBanner';
 import { FrameGems } from './components';
+import type { FloorClear } from './metaSave';
 import { UpgradePreview } from './SpellUpgrade';
 import { CoinIcon } from './CoinIcon';
 import type { PetId } from '../data/pets';
@@ -20,6 +22,8 @@ interface RewardScreenProps {
   /** The run's pet, and the spells it just upgraded for free (Quill, after an elite win). */
   pet?: PetId | null;
   petUpgrades?: readonly string[];
+  /** What the win just opened, the first time its Floor was cleared, on the way to Endless. */
+  floorClear?: FloorClear | null;
   onChoose: (index: number, repaint?: FaceTarget) => void;
 }
 
@@ -60,7 +64,7 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
   }
 }
 
-export function RewardScreen({ run, config, pet = null, petUpgrades = [], onChoose }: RewardScreenProps) {
+export function RewardScreen({ run, config, pet = null, petUpgrades = [], floorClear = null, onChoose }: RewardScreenProps) {
   const [repainting, setRepainting] = useState<number | null>(null);
   const tube = repainting === null ? undefined : run.rewardOffers[repainting];
   const upgraded = petUpgrades.flatMap((id) => config.battle.attacks.find((a) => a.id === id) ?? []);
@@ -68,6 +72,7 @@ export function RewardScreen({ run, config, pet = null, petUpgrades = [], onChoo
   return (
     <section className="panel">
       <h2>{t('reward.title')}</h2>
+      {floorClear && <FloorClearBanner clear={floorClear} />}
       {pet && upgraded.length > 0 && <PetUpgradeNotice pet={pet} attacks={upgraded} />}
       <div className="choices">
         {run.rewardOffers.map((option, index) => {

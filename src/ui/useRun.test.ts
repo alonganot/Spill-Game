@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ESSENCE } from '../data/economy';
 import { runConfigFor } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, type RunConfig, type RunState } from '../engine';
+import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, type RunAction, type RunConfig, type RunState } from '../engine';
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
-import { getMeta, resetMetaStore } from './useMeta';
+import { changeMeta, getMeta, resetMetaStore } from './useMeta';
+import { dailySetup, setupConfig } from './runSave';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { grantRunAchievements, payUnconfirmedEnd, pendingMedal, recordFloorClear, settleFinishedRun, unconfirmedEssence, unconfirmedVictory, type RunView } from './useRun';
+import { advanceView, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -19,7 +21,13 @@ function playUntil(seed: number, cfg: RunConfig, stop: (run: RunState) => boolea
   return run;
 }
 
-describe('unconfirmedEssence', () => {
+/** The Essence leaving `run` now would pay. */
+function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
+  const ended = endIfLeft(run, cfg);
+  return ended && runEssence(ended.result.state, cfg, ESSENCE, seeded);
+}
+
+describe('leaving a finished fight unconfirmed', () => {
   it("pays a lost fight left at the defeat popup what See results would pay", () => {
     const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
     expect(lost.battle?.phase).toBe('defeat');
@@ -161,6 +169,14 @@ describe('Floor clears', () => {
       expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
     });
 
+    it('leaving a won final fight before Finish run still earns the win achievements, except on a seeded run', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView(true));
+      expect(getMeta().achievements).not.toHaveProperty('minimalist');
+      payUnconfirmedEnd(wonView());
+      expect(getMeta().achievements).toHaveProperty('minimalist');
+    });
+
     it('the action that ends the run gives the medal and reports the clear', () => {
       stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
       const view = wonView();
@@ -241,5 +257,351 @@ describe('run achievements (Milestone 16)', () => {
     grantRunAchievements({ seeded: true, config }, full, action, result);
     expect(getMeta().achievements).toEqual({});
     expect(currentAchievementToast()).toBeNull();
+  });
+});
+
+describe('Endless Mode (Milestone 20)', () => {
+  const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
+  const floor2 = runConfigFor('tank', 2);
+  // 15 fights of one weak enemy, and the same in Endless, so the bot always gets there.
+  const easy: RunConfig = {
+    ...floor2,
+    encounters: floor2.encounters.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })),
+    endless: { ...floor2.endless!, slots: floor2.endless!.slots.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })) },
+  };
+
+  beforeEach(() => {
+    const items = new Map<string, string>([[META_KEY, JSON.stringify({ ...DEFAULT_META, highestFloorCleared: 1, selectedFloor: 2 })]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    resetMetaStore();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function firstView(cfg: RunConfig, patch: Partial<RunView> = {}): RunView {
+    const rng = createSeededRng(3);
+    const { state, events } = createRun(cfg, rng);
+    return {
+      runId: 1,
+      seed: 3,
+      seeded: false,
+      characterId: 'tank',
+      floor: 2,
+      unlockedColors: ['red', 'blue', 'green'],
+      unlockedDice: [],
+      pet: null,
+      unlockedTertiaries: [],
+      config: cfg,
+      startedAt: 1,
+      rng,
+      run: state,
+      events,
+      lastRoll: null,
+      prevBattle: null,
+      petUpgrades: [],
+      error: null,
+      actionCount: 0,
+      actions: [],
+      essence: null,
+      endlessEssence: null,
+      floorClear: null,
+      endlessStart: null,
+      ...patch,
+    };
+  }
+
+  /** What `useRun`'s dispatch does with an action that goes through. */
+  function dispatch(view: RunView, action: RunAction): RunView {
+    const result = applyRunAction(view.run, action, view.config, view.rng);
+    if (!result.ok) throw new Error(`${action.type}: ${result.error}`);
+    return advanceView(view, action, result);
+  }
+
+  function playView(view: RunView, stop: (run: RunState) => boolean): RunView {
+    let next = view;
+    for (let i = 0; i < 20000 && !stop(next.run); i++) next = dispatch(next, botAction(next.run, next.config, { endless: true }));
+    expect(stop(next.run)).toBe(true);
+    return next;
+  }
+
+  const wonFight = (n: number) => (run: RunState) => run.stageIndex === n - 1 && run.battle?.phase === 'victory';
+  /** Two Endless fights won, the second not confirmed yet. */
+  const twoWon = () => playView(firstView(easy), wonFight(17));
+  // Floor 2 pays x1.25: 2 fights x 3 = 6, so 7.
+  const TWO_WON = 7;
+
+  it('continuing pays the win right then, exactly as finishing would', () => {
+    const won = playView(firstView(easy), wonFight(15));
+    expect(getMeta().essence).toBe(0);
+    const on = dispatch(won, { type: 'enterEndless' });
+    const meta = getMeta();
+    expect(on.essence).toMatchObject({ fightsWon: 15, victory: 30 });
+    expect(meta.essence).toBe(on.essence!.total);
+    expect(meta).toMatchObject({ highestFloorCleared: 2, characterFloorClears: { tank: [2] }, bestEndless: {} });
+    expect(on.floorClear).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
+    expect(on.endlessEssence).toBeNull();
+    const finished = applyRunAction(won.run, { type: 'continue' }, easy, () => 0);
+    expect(finished.ok && runEssence(finished.state, easy, ESSENCE, false)).toEqual(on.essence);
+  });
+
+  it.each([
+    ['End run', (v: RunView) => void dispatch(v, { type: 'endRun' })],
+    ['a restart, a new run, or Abandon run', (v: RunView) => payUnconfirmedEnd(v)],
+  ])('%s pays the Endless fights once, on top of the win', (_, leave) => {
+    const view = twoWon();
+    const win = view.essence!.total;
+    expect(getMeta().essence).toBe(win);
+    leave(view);
+    expect(getMeta().essence).toBe(win + TWO_WON);
+    expect(getMeta().lastFoe).toBe('puddleSlime');
+    leave(view);
+    expect(getMeta().essence).toBe(win + TWO_WON);
+    expect(getMeta().highestFloorCleared).toBe(2);
+  });
+
+  it('a run that ended pays nothing more when it is left', () => {
+    const over = dispatch(twoWon(), { type: 'endRun' });
+    expect(over.endlessEssence).toMatchObject({ fightsWon: 2, total: TWO_WON });
+    expect(over.essence).toMatchObject({ fightsWon: 15 });
+    const { essence } = getMeta();
+    payUnconfirmedEnd(over);
+    expect(getMeta().essence).toBe(essence);
+  });
+
+  it('a loss pays the same whether or not See results is pressed, and keeps the win', () => {
+    const view = playView(firstView(easy), (r) => r.stageIndex === 17 && r.battle?.phase === 'player');
+    const lost: RunView = { ...view, run: { ...view.run, battle: { ...view.run.battle!, phase: 'defeat' } } };
+    const win = view.essence!.total;
+    const over = dispatch(lost, { type: 'continue' });
+    expect(over.run.phase).toBe('defeat');
+    expect(over.endlessEssence?.total).toBe(TWO_WON);
+    expect(over.floorClear).toEqual(view.floorClear);
+    payUnconfirmedEnd(lost);
+    expect(getMeta().essence).toBe(win + TWO_WON);
+    expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
+  });
+
+  it('saves the best as each Endless fight starts, and shows no Finish run or medal there', () => {
+    const shop = playView(firstView(easy), (r) => r.endless !== null && r.phase === 'shop');
+    expect(getMeta().bestEndless).toEqual({});
+    const fight16 = dispatch(shop, { type: 'leaveShop' });
+    expect(getMeta().bestEndless).toEqual({ tank: { fight: 16, floor: 2 } });
+    const won = playView(fight16, wonFight(16));
+    expect(onFinalFight(won.run)).toBe(false);
+    expect(unconfirmedVictory(won.run)).toBe(false);
+    expect(pendingMedal(won, {})).toBeNull();
+    playView(won, (r) => r.stageIndex === 16 && r.battle !== null);
+    resetMetaStore();
+    expect(getMeta().bestEndless).toEqual({ tank: { fight: 17, floor: 2 } });
+  });
+
+  it.each([
+    ['none', undefined, true],
+    ['a lower one', 16, true],
+    ['a tie', 17, false],
+    ['a higher one', 20, false],
+  ])('New best against %s from before the run', (_, fight, expected) => {
+    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { fight, floor: 1 }, warrior: { fight: 30, floor: 1 } } }));
+    const over = dispatch(twoWon(), { type: 'endRun' });
+    expect(isNewEndlessBest(over)).toBe(expected);
+    // The saved best agrees: this run's fight and Floor only when it beat the old one.
+    expect(getMeta().bestEndless.tank).toEqual(expected ? { fight: 17, floor: 2 } : { fight, floor: 1 });
+  });
+
+  it('has no New best before the first Endless fight, or for a seeded run', () => {
+    const shop = playView(firstView(easy), (r) => r.endless !== null && r.phase === 'shop');
+    expect(isNewEndlessBest(dispatch(shop, { type: 'endRun' }))).toBe(false);
+    const seeded = dispatch(playView(firstView(easy, { seeded: true }), wonFight(17)), { type: 'endRun' });
+    expect(isNewEndlessBest(seeded)).toBe(false);
+  });
+
+  it('a seeded run can go Endless, but pays nothing and sets no best', () => {
+    const over = dispatch(playView(firstView(easy, { seeded: true }), wonFight(17)), { type: 'endRun' });
+    expect(over.essence).toBeNull();
+    expect(over.endlessEssence).toBeNull();
+    expect(getMeta()).toMatchObject({ essence: 0, bestEndless: {}, highestFloorCleared: 1, characterFloorClears: {} });
+  });
+
+  it('a reload repays nothing, and the run still pays its Endless fights once', () => {
+    // A real run, since a reload rebuilds its config from the setup.
+    const cfg = runConfigFor('support', 1, ['red', 'blue', 'green'], [], null, []);
+    let live = firstView(cfg);
+    const inEndless = (r: RunState) => (r.endless?.won ?? 0) >= 1 && r.phase === 'shop';
+    // The bot wins most of these runs, but not every seed.
+    for (let seed = 1; seed <= 10 && !inEndless(live.run); seed++) {
+      // A new player each time, so the win is always Floor 1's first clear.
+      changeMeta(() => DEFAULT_META);
+      const rng = createSeededRng(seed);
+      const { state: run } = createRun(cfg, rng);
+      live = firstView(cfg, { characterId: 'support', floor: 1, seed, rng, run });
+      while (!inEndless(live.run) && live.run.phase !== 'defeat') live = dispatch(live, botAction(live.run, cfg, { endless: true }));
+    }
+    expect(inEndless(live.run)).toBe(true);
+    persist(live);
+    const before = getMeta();
+    resetMetaStore();
+    const restored = restoreView()!;
+    expect(restored.run).toEqual(live.run);
+    expect(restored.essence).toEqual(live.essence);
+    // The New best and what the win opened can't be replayed, so the save keeps them.
+    expect(restored.endlessStart).toEqual({ bestBefore: 0, firstClear: true });
+    expect(restored.floorClear).toEqual(live.floorClear);
+    expect(restored.floorClear).toEqual({ floor: 1, openedFloor: 2 });
+    expect(getMeta()).toEqual(before);
+    const over = dispatch(restored, { type: 'endRun' });
+    expect(over.endlessEssence).toMatchObject({ fightsWon: live.run.endless!.won });
+    expect(isNewEndlessBest(over)).toBe(true);
+    expect(getMeta().essence).toBe(before.essence + over.endlessEssence!.total);
+    expect(getMeta().bestEndless).toEqual(before.bestEndless);
+    // A finished run isn't kept, so it can't be reloaded and paid again.
+    persist(over);
+    expect(restoreView()).toBeNull();
+  });
+});
+
+describe('Daily Challenge (Milestone 20)', () => {
+  const DAY = 20261217;
+  const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
+
+  /** Sets the player's clock to noon on a day of December 2026. */
+  const clockAt = (date: number) => vi.setSystemTime(new Date(2026, 11, date, 12));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    clockAt(17);
+    const items = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    resetMetaStore();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function dispatch(view: RunView, action: RunAction): RunView {
+    const result = applyRunAction(view.run, action, view.config, view.rng);
+    if (!result.ok) throw new Error(`${action.type}: ${result.error}`);
+    return advanceView(view, action, result);
+  }
+
+  /** `day`'s run with a single weak fight, so the bot wins it at once. */
+  function shortDaily(day: number): RunView {
+    const view = startView(dailySetup(day), day);
+    const cfg: RunConfig = { ...view.config, encounters: [{ kind: 'boss', act: 3, groups: [[foe]] }] };
+    return { ...view, config: cfg, run: createRun(cfg, view.rng).state };
+  }
+
+  function playFight(view: RunView): RunView {
+    let next = view;
+    for (let i = 0; i < 2000 && next.run.battle?.phase === 'player'; i++) next = dispatch(next, botAction(next.run, next.config));
+    expect(next.run.battle?.phase).toBe('victory');
+    return next;
+  }
+
+  const lose = (view: RunView): RunView => ({ ...view, run: { ...view.run, battle: { ...view.run.battle!, phase: 'defeat' } } });
+  const win = (day: number) => dispatch(playFight(shortDaily(day)), { type: 'continue' });
+
+  it("starts on its day's seed, not marked as a seeded run, and restarts as the same daily", () => {
+    const view = startView(dailySetup(DAY), DAY);
+    expect(view).toMatchObject({ seed: DAY, seeded: false, daily: { day: DAY, modifier: 'boomTown' } });
+    expect(viewSetup(view)).toEqual(dailySetup(DAY));
+    expect(startView(viewSetup(view), view.seed).run).toEqual(view.run);
+  });
+
+  it('a win pays, counts as a daily won, and clears no Floor, medal, or Endless', () => {
+    const won = playFight(shortDaily(DAY));
+    expect(unconfirmedVictory(won.run)).toBe(true);
+    expect(pendingMedal(won, {})).toBeNull();
+    expect(applyRunAction(won.run, { type: 'enterEndless' }, won.config, won.rng).ok).toBe(false);
+    const over = dispatch(won, { type: 'continue' });
+    expect(over.essence).toMatchObject({ victory: 30 });
+    expect(over.floorClear).toBeNull();
+    expect(isNewEndlessBest(over)).toBe(false);
+    expect(getMeta()).toMatchObject({
+      essence: over.essence!.total,
+      highestFloorCleared: 0,
+      characterFloorClears: {},
+      bestEndless: {},
+      lastFoe: 'puddleSlime',
+      daily: { lastPaid: DAY, lastWon: DAY, daysWon: 1 },
+    });
+  });
+
+  it('only the first finished attempt pays; a later win still clears the day, once', () => {
+    const lost = dispatch(lose(shortDaily(DAY)), { type: 'continue' });
+    const { essence } = getMeta();
+    expect(lost.essence).not.toBeNull();
+    expect(essence).toBe(lost.essence!.total);
+    expect(getMeta().daily).toMatchObject({ lastPaid: DAY, lastWon: null, daysWon: 0 });
+    expect(win(DAY).essence).toBeNull();
+    expect(win(DAY).essence).toBeNull();
+    expect(getMeta()).toMatchObject({ essence, daily: { lastWon: DAY, daysWon: 1 } });
+  });
+
+  it('leaving a fight in progress is not finishing; leaving a finished one unconfirmed is', () => {
+    payUnconfirmedEnd(shortDaily(DAY));
+    expect(getMeta().daily).toEqual(DEFAULT_META.daily);
+    const won = playFight(shortDaily(DAY));
+    payUnconfirmedEnd(won);
+    const meta = getMeta();
+    expect(meta.daily).toMatchObject({ lastPaid: DAY, lastWon: DAY, daysWon: 1 });
+    payUnconfirmedEnd(won);
+    expect(getMeta()).toEqual(meta);
+  });
+
+  it('each day won counts, missed days or not, and a clock set back a day pays and adds nothing', () => {
+    win(DAY);
+    clockAt(20);
+    win(DAY + 3);
+    const meta = getMeta();
+    expect(meta.daily).toEqual({ lastPaid: DAY + 3, lastWon: DAY + 3, daysWon: 2 });
+    clockAt(19);
+    expect(win(DAY + 2).essence).toBeNull();
+    expect(getMeta().daily).toEqual(meta.daily);
+    expect(getMeta().essence).toBe(meta.essence);
+  });
+
+  it('a daily won while the clock ran ahead never blocks the real days after it', () => {
+    vi.setSystemTime(new Date(2027, 11, 17, 12));
+    win(DAY + 10_000);
+    expect(getMeta().daily).toEqual({ lastPaid: DAY + 10_000, lastWon: DAY + 10_000, daysWon: 1 });
+    clockAt(18);
+    expect(win(DAY + 1).essence).not.toBeNull();
+    expect(getMeta().daily).toEqual({ lastPaid: DAY + 1, lastWon: DAY + 1, daysWon: 2 });
+    expect(win(DAY + 1).essence).toBeNull();
+    expect(getMeta().daily.daysWon).toBe(2);
+  });
+
+  it('comes back after a reload past midnight as the day it started, and counts for it', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 17, 23, 59) });
+    let live = startView(dailySetup(DAY), DAY);
+    for (let i = 0; i < 10; i++) live = dispatch(live, botAction(live.run, live.config));
+    persist(live);
+    vi.setSystemTime(new Date(2026, 11, 18, 0, 5));
+    const back = restoreView()!;
+    expect(back.run).toEqual(live.run);
+    expect(back.config).toEqual(setupConfig(dailySetup(DAY)));
+    expect(back).toMatchObject({ daily: live.daily, seeded: false });
+    dispatch(lose(back), { type: 'continue' });
+    expect(getMeta().daily.lastPaid).toBe(DAY);
+  });
+
+  it('earns achievements like any random run', () => {
+    const won = dispatch(playFight(shortDaily(DAY)), { type: 'continue' });
+    expect(won.seeded).toBe(false);
+    expect(Object.keys(getMeta().achievements).length).toBeGreaterThan(0);
   });
 });

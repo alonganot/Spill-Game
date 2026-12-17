@@ -7,6 +7,7 @@ import type { AchievementId } from '../engine';
 import { langTag, t, tId } from '../i18n';
 import { AchievementIcon } from './AchievementIcon';
 import { coinText } from './CoinIcon';
+import { EndlessBests } from './EndlessBests';
 import { earnedAchievements, type MetaSave } from './metaSave';
 import { achievementDescription, achievementName, petName } from './names';
 import { PaintCollection } from './PaintCollection';
@@ -29,7 +30,7 @@ function unlockDate(at: number): string {
 /**
  * The Trophy Room (RULES.md §4, Achievements; DESIGN.md §7): every achievement, locked or not,
  * with its goal always shown, filtered by category. Extreme feats carry their own accent. Above
- * them, the paint collection: every paint and the Floor that unlocks it.
+ * them, the paint collection (every paint and the Floor that unlocks it) and the Endless bests.
  */
 export function AchievementsScreen({ meta, arena = 1, onBack }: AchievementsScreenProps) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -51,6 +52,7 @@ export function AchievementsScreen({ meta, arena = 1, onBack }: AchievementsScre
       </header>
 
       <PaintCollection highestFloorCleared={meta.highestFloorCleared} />
+      <EndlessBests bestEndless={meta.bestEndless} />
 
       <div className="achievements-filters" role="group" aria-label={t('achievements.filters')}>
         {filters.map((f) => (

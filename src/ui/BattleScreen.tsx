@@ -114,6 +114,8 @@ interface BattleScreenProps {
   onWorkbench?: (bench: WorkbenchSnapshot) => void;
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
+  /** Goes on to Endless from the won final fight; left out when the run can only finish there. */
+  onEndless?: () => void;
 }
 
 /** What the player has on the workbench right now. */
@@ -150,6 +152,7 @@ export function BattleScreen({
   onWorkbench,
   onAction,
   onContinue,
+  onEndless,
 }: BattleScreenProps) {
   const before = useMemo(() => prevBattle ?? beforeOpeningRoll(state, events), [prevBattle, state, events]);
   const steps = useMemo(() => buildTimeline(before, events, state, config.status), [before, events, state, config.status]);
@@ -575,6 +578,7 @@ export function BattleScreen({
     return { shortcut, spell: spell?.attack.id ?? null, action };
   }
   const resultOpen = isOver && !playing;
+  const offerEndless = state.phase === 'victory' && isFinalFight && onEndless !== undefined;
   useShortcuts({
     paused,
     dialogOpen: bookOpen || resultOpen,
@@ -994,9 +998,22 @@ export function BattleScreen({
             </p>
             {state.phase === 'victory' && medal && <MedalAward {...medal} />}
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
+            {offerEndless && <p className="muted">{t('battle.winIsSafe')}</p>}
             <button type="button" className="btn btn-primary" ref={resultButton} onClick={onContinue}>
-              {continueLabel ?? (state.phase === 'defeat' ? t('battle.seeResults') : isFinalFight ? t('battle.finishRun') : t('battle.continue'))}
+              {continueLabel ??
+                (state.phase === 'defeat'
+                  ? t('battle.seeResults')
+                  : offerEndless
+                    ? t('battle.claimFinish')
+                    : isFinalFight
+                      ? t('battle.finishRun')
+                      : t('battle.continue'))}
             </button>
+            {offerEndless && (
+              <button type="button" className="btn btn-menu" onClick={onEndless}>
+                {t('battle.continueEndless')}
+              </button>
+            )}
           </div>
         </div>
       )}

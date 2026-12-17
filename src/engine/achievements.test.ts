@@ -26,6 +26,7 @@ const config: RunConfig = {
     { kind: 'normal', act: 1, groups: [[enemy('a'), enemy('b'), enemy('c')]] },
     { kind: 'boss', act: 1, groups: [[enemy('boss')]] },
   ],
+  endless: { slots: [{ kind: 'boss', act: 1, groups: [[enemy('endless')]] }], hpPerFight: 0, powerPerFight: 0 },
   startingDice: [fixedDie('red'), fixedDie('blue')],
   startingGold: 0,
   startingDiceCap: 3,
@@ -387,5 +388,23 @@ describe('metaAchievements', () => {
       'essence_millionaire',
     ]);
     expect(metaAchievements({ ...none, floorClears: { a: [1, 3], b: [2] } }, GOALS)).not.toContain('chroma_champion');
+  });
+});
+
+describe('Endless Mode (Milestone 20)', () => {
+  it('checks the run-win achievements once: on the win, not when Endless ends', () => {
+    const run = createRun(config, noopRng).state;
+    const boss: RunState = { ...run, stageIndex: 1, gold: GOALS.goldAtVictory, battle: { ...run.battle!, phase: 'victory' } };
+    const finished = step(boss, { type: 'continue' });
+    const on = step(boss, { type: 'enterEndless' });
+    expect(finished.run.phase).toBe('victory');
+    expect(on.run.phase).toBe('reward');
+    expect(finished.earned).toContain('penny_pincher');
+    expect(on.earned).toEqual(finished.earned);
+    expect(step(on.run, { type: 'endRun' }).earned).toEqual([]);
+    const fight = step(step(on.run, { type: 'chooseReward', index: 0 }).run, { type: 'leaveShop' }).run;
+    const lost = step({ ...fight, battle: { ...fight.battle!, phase: 'defeat' } }, { type: 'continue' });
+    expect(lost.run.phase).toBe('defeat');
+    expect(lost.earned).toEqual([]);
   });
 });

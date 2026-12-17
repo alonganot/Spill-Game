@@ -16,7 +16,9 @@ import { botAction } from '../engine/testBot';
 import { BASE_PALETTE } from '../data/floors';
 import { rollSlots } from './rollSlots';
 import {
+  canRestart,
   clearRun,
+  dailySetup,
   findRoll,
   loadRun,
   OLD_SAVE_KEYS,
@@ -484,5 +486,137 @@ describe('save storage', () => {
     expect(() => saveRun({ version: 13, ...SETUP, seed: 1, seeded: false, actions: [] })).not.toThrow();
     expect(loadRun()).toBeNull();
     expect(() => clearRun()).not.toThrow();
+  });
+});
+
+describe('v13 saves from before Endless Mode (Milestone 20)', () => {
+  const files = import.meta.glob<string>('../../docs/steam/saves/*.json', { eager: true, query: '?raw', import: 'default' });
+  // Where the engine left each run, and its next draw, before Endless Mode was added. If one of these changes,
+  // players' saved runs change or break too: the run save then needs a new key (`SAVE_KEY`), and these new values.
+  const BEFORE = {
+    boss: { phase: 'battle', stageIndex: 9, hp: 40, gold: 63, turns: 33, enemies: [2, 41], next: 0.5839200189802796 },
+    mixing: { phase: 'battle', stageIndex: 6, hp: 34, gold: 11, turns: 27, enemies: [0, 24], next: 0.11752667021937668 },
+    shop: { phase: 'shop', stageIndex: 6, hp: 31, gold: 20, turns: 33, enemies: undefined, next: 0.42732293833978474 },
+    statuses: { phase: 'battle', stageIndex: 8, hp: 33, gold: 12, turns: 40, enemies: [14, 16, 9], next: 0.8769855566788465 },
+  };
+
+  it.each(Object.entries(BEFORE))('%s.json still replays to the same run', (name, before) => {
+    expect(SAVE_KEY).toBe('spill.run.v13');
+    const save = parseSave(files[`../../docs/steam/saves/${name}.json`]!)!;
+    const { run, rng } = replayRun(save, setupConfig(saveSetup(save)))!;
+    expect({
+      phase: run.phase,
+      stageIndex: run.stageIndex,
+      hp: run.hp,
+      gold: run.gold,
+      turns: run.stats.turns,
+      enemies: run.battle?.enemies.map((e) => e.hp),
+      next: rng(),
+    }).toEqual(before);
+    expect(run.endless).toBeNull();
+  });
+});
+
+describe('Endless Mode in the run save', () => {
+  it('a saved Endless run replays exactly, its drawn fights and next draws included', () => {
+    const setup: RunSetup = { ...SETUP, characterId: 'support' };
+    const cfg = setupConfig(setup);
+    const seed = 2;
+    const rng = createSeededRng(seed);
+    let run = createRun(cfg, rng).state;
+    const actions: RunAction[] = [];
+    let win: RunState | null = null;
+    // One check in each phase of an Endless fight, since every replay starts from fight 1.
+    const phases = new Set<string>();
+    while (run.phase !== 'victory' && run.phase !== 'defeat') {
+      const action = botAction(run, cfg, { endless: true });
+      const result = applyRunAction(run, action, cfg, rng);
+      if (!result.ok) throw new Error(result.error);
+      run = result.state;
+      actions.push(action);
+      if (action.type === 'enterEndless') win = run;
+      if (run.endless?.won !== 1 || phases.has(run.phase)) continue;
+      phases.add(run.phase);
+      const loaded = parseSave(JSON.stringify({ version: 13, ...setup, seed, seeded: false, actions }))!;
+      const replayed = replayRun(loaded, setupConfig(saveSetup(loaded)))!;
+      expect(replayed.run).toEqual(run);
+      expect(replayed.winState).toEqual(win);
+    }
+    expect(run.endless).not.toBeNull();
+    expect([...phases].sort()).toEqual(['battle', 'reward', 'shop']);
+    // The replayed rng carries on exactly where the live one is.
+    const final = replayRun({ version: 13, ...setup, seed, seeded: false, actions }, cfg)!;
+    expect(final.run).toEqual(run);
+    expect(final.rng()).toBe(rng());
+  });
+
+  it('reads back what the run knew as it went on, and drops only that when it is malformed', () => {
+    const save = { version: 13, ...SETUP, seed: 2, seeded: false, actions: [] };
+    const read = (endless?: unknown) => parseSave(JSON.stringify({ ...save, endless }));
+    expect(read({ bestBefore: 17, firstClear: true })).toEqual({ ...save, endless: { bestBefore: 17, firstClear: true } });
+    for (const bad of [undefined, null, 'x', {}, { bestBefore: -1, firstClear: true }, { bestBefore: 17, firstClear: 1 }]) {
+      expect(read(bad)).toEqual(save);
+    }
+  });
+});
+
+describe('the Daily Challenge in the run save', () => {
+  const DAY = 20261217; // A Thursday: Floor 4.
+
+  it("a day's setup is fixed: its Floor's paints, its pet, and no vault dice", () => {
+    expect(dailySetup(DAY)).toEqual({
+      characterId: 'warrior',
+      floor: 4,
+      unlockedColors: ['red', 'blue', 'green', 'white', 'black'],
+      unlockedDice: [],
+      pet: 'quill',
+      unlockedTertiaries: [],
+      daily: { day: DAY, modifier: 'boomTown' },
+    });
+    // Sunday, Floor 7: Floors 5 and 6 opened their Tertiary colors.
+    expect(dailySetup(20261220)).toMatchObject({ floor: 7, unlockedTertiaries: ['yellow', 'teal'] });
+  });
+
+  it('plays with its modifier, and has no Endless Mode', () => {
+    const cfg = setupConfig(dailySetup(DAY));
+    expect(cfg.economy.goldPerWin.normal).toBe(20);
+    expect(cfg.endless).toBeNull();
+  });
+
+  it('replays exactly after a reload, with the modifier it was saved with', () => {
+    // Not this day's modifier: as if the rotation had changed since the run started.
+    const setup: RunSetup = { ...dailySetup(DAY), daily: { day: DAY, modifier: 'inkStorm' } };
+    const cfg = setupConfig(setup);
+    const rng = createSeededRng(DAY);
+    let run = createRun(cfg, rng).state;
+    const actions: RunAction[] = [];
+    while (run.phase !== 'victory' && run.phase !== 'defeat' && run.stageIndex < 2) {
+      const action = botAction(run, cfg);
+      const result = applyRunAction(run, action, cfg, rng);
+      if (!result.ok) throw new Error(result.error);
+      run = result.state;
+      actions.push(action);
+    }
+    const loaded = parseSave(JSON.stringify({ version: 13, ...setup, seed: DAY, seeded: false, actions }))!;
+    expect(saveSetup(loaded)).toEqual(setup);
+    const replayed = replayRun(loaded, setupConfig(saveSetup(loaded)))!;
+    expect(replayed.run).toEqual(run);
+    expect(replayed.rng()).toBe(rng());
+  });
+
+  it('drops a save whose daily it does not know, rather than replaying it without its modifier', () => {
+    const save = { version: 13, ...dailySetup(DAY), seed: DAY, seeded: false, actions: [] };
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+    for (const daily of [null, 'x', {}, { day: DAY }, { day: DAY, modifier: 'fromTheFuture' }, { day: DAY, modifier: 'toString' }, { day: 20260230, modifier: 'brittle' }]) {
+      expect(parseSave(JSON.stringify({ ...save, daily })), JSON.stringify(daily)).toBeNull();
+    }
+    // A run that isn't a daily has no such field, then and now.
+    expect(parseSave(JSON.stringify({ ...save, daily: undefined }))).not.toHaveProperty('daily');
+  });
+
+  it("a past day's run can't be restarted; today's and any other run can", () => {
+    expect(canRestart(dailySetup(DAY), DAY)).toBe(true);
+    expect(canRestart(dailySetup(DAY), 20261218)).toBe(false);
+    expect(canRestart(SETUP, DAY)).toBe(true);
   });
 });

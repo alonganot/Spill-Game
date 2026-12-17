@@ -1,7 +1,8 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
 import { mirrorSave } from '../desktop/saves';
 import { BASE_COLORS, TERTIARY_COLORS } from '../data/colors';
-import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, type FloorId } from '../data/floors';
+import { dailyConfig, dailyFor, isDailyModifierId, type DailyModifierId } from '../data/daily';
+import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { isPetId, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { isVaultDieId, type VaultDieId } from '../data/vault';
@@ -11,6 +12,8 @@ import {
   type BattleEvent,
   createRun,
   createSeededRng,
+  isDayKey,
+  type DayKey,
   type Rng,
   type RunAction,
   type RunConfig,
@@ -33,6 +36,36 @@ export interface RunSetup {
   pet: PetId | null;
   /** The Tertiary colors open when the run started (Milestone 18): the run may mix them. */
   unlockedTertiaries: readonly TertiaryColor[];
+  /** Set for a Daily Challenge run. Optional, so the run save needs no new `SAVE_KEY`. */
+  daily?: DailyStart;
+}
+
+/**
+ * The Daily Challenge a run is (RULES.md §4): the day it started for, which it counts for even past midnight,
+ * and its modifier, kept rather than drawn again so a later change to the rotation can't change a saved run.
+ */
+export interface DailyStart {
+  day: DayKey;
+  modifier: DailyModifierId;
+}
+
+/** The setup of `day`'s run: its character and pet, no vault dice, and the paints reaching its Floor opens, whatever the player has unlocked. */
+export function dailySetup(day: DayKey): RunSetup {
+  const { characterId, floor, modifier, pet } = dailyFor(day);
+  return {
+    characterId,
+    floor,
+    unlockedColors: unlockedColorsFor(floor - 1),
+    unlockedDice: [],
+    pet,
+    unlockedTertiaries: unlockedTertiariesFor(floor - 1),
+    daily: { day, modifier },
+  };
+}
+
+/** Whether a run can be started again `today`: not a past day's daily, which can only be finished. */
+export function canRestart({ daily }: Pick<RunSetup, 'daily'>, today: DayKey): boolean {
+  return daily === undefined || daily.day === today;
 }
 
 /**
@@ -44,9 +77,9 @@ export function seededSetup(characterId: CharacterId, pet: PetId | null): RunSet
   return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet, unlockedTertiaries: [] };
 }
 
-/** The config a run plays with: its character, its Floor, its pet, and only the paints and vault dice it had unlocked. */
+/** The config a run plays with: its character, its Floor, its pet, only the paints and vault dice it had unlocked, and a daily's modifier. */
 export function setupConfig(setup: RunSetup): RunConfig {
-  return runConfigFor(
+  const config = runConfigFor(
     setup.characterId,
     setup.floor,
     setup.unlockedColors,
@@ -54,6 +87,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
     setup.pet,
     setup.unlockedTertiaries,
   );
+  return setup.daily ? dailyConfig(config, setup.daily.modifier) : config;
 }
 
 /**
@@ -66,11 +100,24 @@ export interface RunSave extends RunSetup {
   seed: number;
   seeded: boolean;
   actions: RunAction[];
+  /** Set once the run went on to Endless Mode. Optional, so it needs no new `SAVE_KEY`. */
+  endless?: EndlessStart;
 }
 
-/** The setup a saved run replays with. */
-export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries }: RunSave): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries };
+/**
+ * What a run can't replay about going on to Endless, since it depends on the player's progress
+ * back then: Run End's New best and the Reward screen's new Floor banner need it after a reload.
+ */
+export interface EndlessStart {
+  /** The character's best Endless fight before this run; 0 for none. */
+  bestBefore: number;
+  /** The win was the Floor's first clear. */
+  firstClear: boolean;
+}
+
+/** Only the setup of a run, on screen or saved: what it replays or restarts with. */
+export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, daily }: RunSetup): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, ...(daily && { daily }) };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
@@ -88,6 +135,8 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // Floors 3+ stains several faces (more run-RNG draws), so fights replay differently.
 // v13 (Milestone 18): the tower has 10 Floors, and the new paints, spells, and enemy intents change
 // the run's draws and fights. Nothing ships between 18's stages, so the key moves once, here.
+// Endless Mode and the Daily Challenge (Milestone 20) stay on v13: they add run actions and an optional `daily`,
+// and a run without them draws as before.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
 export const SAVE_KEY = 'spill.run.v13';
 /** Saves from earlier versions, which can't be replayed by this engine. */
@@ -133,6 +182,8 @@ function isDieList(value: unknown): value is VaultDieId[] {
 const ACTION_TYPES = new Set<RunAction['type']>([
   'battle',
   'continue',
+  'enterEndless',
+  'endRun',
   'chooseReward',
   'buyDie',
   'buySpotlightRepaint',
@@ -154,6 +205,21 @@ function isAction(value: unknown): value is RunAction {
     value !== null &&
     ACTION_TYPES.has((value as { type?: unknown }).type as RunAction['type'])
   );
+}
+
+/** A saved Endless start, or undefined if there is none or it's malformed: the run itself still replays. */
+function parseEndlessStart(value: unknown): EndlessStart | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { bestBefore, firstClear } = value as Record<string, unknown>;
+  if (typeof bestBefore !== 'number' || !Number.isSafeInteger(bestBefore) || bestBefore < 0) return undefined;
+  return typeof firstClear === 'boolean' ? { bestBefore, firstClear } : undefined;
+}
+
+/** A saved daily, or null if it isn't one this version knows: without its modifier the run can't replay. */
+function parseDailyStart(value: unknown): DailyStart | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { day, modifier } = value as Record<string, unknown>;
+  return isDayKey(day) && isDailyModifierId(modifier) ? { day, modifier } : null;
 }
 
 /** A save read back from storage, or null if it isn't one this version understands. */
@@ -180,7 +246,24 @@ export function parseSave(text: string | null): RunSave | null {
   // No pet is saved as null; a pet this version doesn't know would replay without its effect.
   if (pet !== null && !isPetId(pet)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, actions };
+  const savedDaily = (data as Record<string, unknown>).daily;
+  const daily = savedDaily === undefined ? undefined : parseDailyStart(savedDaily);
+  if (daily === null) return null;
+  const endless = parseEndlessStart((data as Record<string, unknown>).endless);
+  return {
+    version,
+    seed,
+    seeded,
+    characterId,
+    floor,
+    unlockedColors,
+    unlockedDice,
+    pet,
+    unlockedTertiaries,
+    actions,
+    ...(daily && { daily }),
+    ...(endless && { endless }),
+  };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;
@@ -192,6 +275,8 @@ export interface ReplayedRun {
   lastRoll: RolledEvent | null;
   /** The spells the pet upgraded with the last action (Quill, after an elite win), so a restored Reward still shows them. */
   petUpgrades: string[];
+  /** The run right after it went on to Endless, so a restored run still knows what its win paid; null otherwise. */
+  winState: RunState | null;
 }
 
 /** The spells a pet upgraded among `events` (Quill's free upgrades), in order. */
@@ -221,14 +306,16 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
     let run = started.state;
     let lastRoll = findRoll(started.events);
     let petUpgrades: string[] = [];
+    let winState: RunState | null = null;
     for (const action of save.actions) {
       const result = applyRunAction(run, action, config, rng);
       if (!result.ok) return null;
       run = result.state;
       lastRoll = run.battle ? (findRoll(result.events) ?? lastRoll) : null;
       petUpgrades = petUpgradesIn(result.events);
+      if (action.type === 'enterEndless') winState = run;
     }
-    return { rng, run, lastRoll, petUpgrades };
+    return { rng, run, lastRoll, petUpgrades, winState };
   } catch {
     // A malformed action can throw deep in the engine; treat it like a failed replay.
     return null;

@@ -4,6 +4,7 @@ import type {
   Color,
   DieDefinition,
   EncounterSlot,
+  EndlessConfig,
   EnemyDefinition,
   EnemyIntent,
   MixRecipe,
@@ -17,6 +18,7 @@ import { BASE_COLORS, isTertiaryColor, MIX_RECIPES, paintTiersFor, SECONDARY_COL
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
+import { ENDLESS_SCALING, endlessSlots } from './endless';
 import { toughened } from './enemies';
 import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
@@ -36,6 +38,7 @@ export function defaultRunConfig(): RunConfig {
       status: STATUS_CONFIG,
     },
     encounters: FLOOR_ENCOUNTERS[DEFAULT_FLOOR],
+    endless: endlessConfig(DEFAULT_FLOOR),
     startingDice: STARTING_DICE,
     startingGold: STARTING_GOLD,
     startingDiceCap: STARTING_DICE_CAP,
@@ -56,7 +59,15 @@ export function defaultRunConfig(): RunConfig {
  * on every Stain intent (Floor 1 is unchanged).
  */
 export function floorEncounters(floor: FloorId): readonly EncounterSlot[] {
-  const table = FLOOR_ENCOUNTERS[floor];
+  return scaledForFloor(FLOOR_ENCOUNTERS[floor], floor);
+}
+
+/** A Floor's Endless fights (RULES.md §4, Endless Mode), with the Floor's enemy scaling and Stain count under Endless's own climb. */
+export function endlessConfig(floor: FloorId): EndlessConfig {
+  return { slots: scaledForFloor(endlessSlots(floor), floor), ...ENDLESS_SCALING };
+}
+
+function scaledForFloor(table: readonly EncounterSlot[], floor: FloorId): readonly EncounterSlot[] {
   const { enemyHpScale: hp, enemyPowerScale: power, stainFaces } = FLOORS[floor];
   if (hp === 1 && power === 1 && stainFaces === 1) return table;
   return table.map((slot) => ({
@@ -140,6 +151,7 @@ export function runConfigFor(
     },
     startingDice: character.dice,
     encounters: floorEncounters(floor),
+    endless: endlessConfig(floor),
     shopDice: [
       ...config.shopDice,
       ...VAULT_DIE_ORDER.filter((id) => unlockedDice.includes(id)).map((id) => ({

@@ -10,6 +10,14 @@
   color: var(--muted);
 }
 
+/* A daily's modifier, on its own line over the fight. */
+.stage-daily {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+  color: var(--accent);
+}
+
 .stats {
   display: flex;
   gap: 10px;

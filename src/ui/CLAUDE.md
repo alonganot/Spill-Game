@@ -8,3 +8,4 @@ React views, touch controls, visual feedback, and screen flow. Consumes engine s
 - `useLocale.ts` wires `src/i18n/` to the page and the language setting; `useAudio.ts` wires `src/audio/` to the page (`DESIGN.md` §11).
 - `runSave.ts`: changing the run save format (`SAVE_KEY`) drops old saves and makes the next release **major** (`.github/CLAUDE.md`).
 - `UpdateNotice.tsx` shows the update notice on the main menu; the menu also shows the running version (`APP_VERSION`, injected from `package.json` by `vite.config.ts`).
+- The day comes from `useToday()` (`useToday.ts`, which turns over at local midnight): pass it down rather than reading the clock in a component.

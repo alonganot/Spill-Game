@@ -1,20 +1,27 @@
 import { useMemo, useState } from 'react';
-import type { EssenceReward, RunState } from '../engine';
-import { MIX_RECIPES } from '../data/colors';
+import { runWon, type EssenceReward, type RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
+import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
 import { formatEssence, formatMultiplier } from './format';
-import { colorName, dieName, enemyName, floorName } from './names';
+import { dieName, enemyName, floorName, modifierDescription, modifierName } from './names';
 import { tRich } from './rich';
-import type { FloorClear } from './metaSave';
-import { PaintDrop } from './PaintDrop';
+import { FloorClearBanner } from './FloorClearBanner';
+import type { EndlessBest, FloorClear } from './metaSave';
 import { FrameGems } from './components';
 import { SeedLine } from './SeedLine';
 import { ShareDialog } from './ShareDialog';
 import { runCardData } from './runCard';
 import type { CharacterId } from '../data/characters';
+import type { DailyModifierId } from '../data/daily';
+
+/** The Daily Challenge a finished run was, and how many the player has won. */
+interface DailyResult {
+  modifier: DailyModifierId;
+  wins: number;
+}
 
 interface RunEndScreenProps {
   run: RunState;
@@ -23,10 +30,22 @@ interface RunEndScreenProps {
   characterId: CharacterId;
   characterName: string;
   floor: FloorId;
+  /** The Floor's own fights, won before any Endless one. */
+  fights: number;
   /** What this win opened, the first time its Floor was cleared. */
   floorClear: FloorClear | null;
-  /** What the run paid; null for a seeded run (or a run that ended before this version paid Essence). */
+  /** The Daily Challenge this run was; null for any other run. */
+  daily: DailyResult | null;
+  /** The run can be started again (a past day's daily can't). */
+  canReplay: boolean;
+  /** What the run paid; null for a seeded run, and for a daily whose day already paid (or a run that ended before this version paid Essence). */
   essence: EssenceReward | null;
+  /** What Endless paid on top; null without it, and for a seeded run. */
+  endlessEssence: EssenceReward | null;
+  /** This run set the character's best Endless fight. */
+  newBest: boolean;
+  /** The character's best Endless fight; null before any. */
+  best: EndlessBest | null;
   /** The Essence balance after this run's payout. */
   essenceTotal: number;
   onNewRun: () => void;
@@ -41,32 +60,61 @@ export function RunEndScreen({
   characterId,
   characterName,
   floor,
+  fights,
   floorClear,
   essence,
+  endlessEssence,
+  newBest,
+  best,
   essenceTotal,
+  daily,
+  canReplay,
   onNewRun,
   onReplaySeed,
   onMainMenu,
 }: RunEndScreenProps) {
   const [sharing, setSharing] = useState(false);
-  const card = useMemo(() => runCardData(run, { seed, seeded, characterId, floor }), [run, seed, seeded, characterId, floor]);
-  const won = run.phase === 'victory';
+  const modifier = daily?.modifier ?? null;
+  const card = useMemo(
+    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor }),
+    [run, seed, seeded, modifier, characterId, floor],
+  );
+  // Losing in Endless never takes the win back.
+  const won = runWon(run);
+  const fight = run.stageIndex + 1;
+  // Ended before its first Endless fight, it reads as a plain win.
+  const endless = run.endless !== null && fight > fights;
   const names = [...new Set(run.stages[run.stageIndex]?.enemies.map(enemyName) ?? [])];
   const foes = names.length === 0 ? t('runEnd.anEnemy') : joinAnd(names);
   const where = floorName(floor);
   return (
     <section className="panel run-end ornate-frame">
       <FrameGems />
-      {/* A seeded run never counts as a Floor clear, so it doesn't say so. */}
-      <h2 className={won ? 'victory' : 'defeat'}>{won ? (seeded ? t('runEnd.complete') : t('runEnd.floorCleared', { floor: where })) : t('runEnd.over')}</h2>
+      {/* A seeded run or a daily never counts as a Floor clear, so it doesn't say so. */}
+      <h2 className={won ? 'victory' : 'defeat'}>
+        {!won ? t('runEnd.over') : daily ? t('runEnd.dailyCleared') : seeded ? t('runEnd.complete') : t('runEnd.floorCleared', { floor: where })}
+      </h2>
       <p className="muted">
-        {won
-          ? t('runEnd.won', { character: characterName, fights: run.stages.length, floor: where, hp: run.hp })
-          : t('runEnd.lost', { character: characterName, foes, fight: run.stageIndex + 1, fights: run.stages.length, floor: where })}
+        {endless
+          ? run.phase === 'defeat'
+            ? t('runEnd.endlessLost', { character: characterName, fights, floor: where, foes, fight })
+            : t('runEnd.endlessLeft', { character: characterName, fights, floor: where, fight })
+          : won
+            ? t('runEnd.won', { character: characterName, fights, floor: where, hp: run.hp })
+            : t('runEnd.lost', { character: characterName, foes, fight, fights, floor: where })}
       </p>
+      {daily && <DailyLines {...daily} />}
+      {endless && <EndlessResult fight={fight} newBest={newBest} best={seeded ? null : best} characterName={characterName} />}
       {floorClear && <FloorClearBanner clear={floorClear} />}
       {won && seeded && <p className="muted small">{t('runEnd.seededNoProgress')}</p>}
-      <EssenceEarned essence={essence} seeded={seeded} gold={run.gold} total={essenceTotal} floor={floor} />
+      {won && daily && <p className="muted small">{t('runEnd.dailyNoProgress')}</p>}
+      <EssenceEarned
+        essence={essence}
+        endlessEssence={endless ? endlessEssence : null}
+        none={seeded ? t('runEnd.seededNoEssence') : daily ? t('runEnd.dailyNoEssence') : t('runEnd.noEssence')}
+        total={essenceTotal}
+        floor={floor}
+      />
       <div>
         <h3 className="subhead">{t('ui.yourDice')}</h3>
         <ul className="dice-list">
@@ -82,15 +130,17 @@ export function RunEndScreen({
         {t('runEnd.share')}
       </button>
       {sharing && <ShareDialog card={card} onClose={() => setSharing(false)} />}
-      <SeedLine seed={seed} seeded={seeded} />
+      <SeedLine seed={seed} seeded={seeded} daily={daily !== null} />
       <div className="run-end-actions">
         <button type="button" className="btn btn-primary" onClick={onNewRun}>
           {t('runEnd.newRun')}
         </button>
         <div className="settings-row">
-          <button type="button" className="btn btn-menu" onClick={onReplaySeed}>
-            {t('runEnd.replaySeed')}
-          </button>
+          {canReplay && (
+            <button type="button" className="btn btn-menu" onClick={onReplaySeed}>
+              {daily ? t('runEnd.retryDaily') : t('runEnd.replaySeed')}
+            </button>
+          )}
           <button type="button" className="btn btn-menu" onClick={onMainMenu}>
             {t('runEnd.mainMenu')}
           </button>
@@ -100,73 +150,116 @@ export function RunEndScreen({
   );
 }
 
-/**
- * The first clear of a Floor: the next Floor opens, Floors 2-4 unlock a paint, and Floors 5-9 a
- * Tertiary color to mix, shown with its recipe (RULES.md §4, Floors).
- */
-function FloorClearBanner({ clear }: { clear: FloorClear }) {
-  const recipe = clear.tertiary && MIX_RECIPES.find((r) => r.output === clear.tertiary);
+/** The day's modifier and what it did, then the dailies won, once there are any. */
+function DailyLines({ modifier, wins }: DailyResult) {
   return (
-    <div className="floor-clear-banner" role="status">
-      <p className="floor-clear-title">{clear.openedFloor ? t('runEnd.newFloor') : t('runEnd.towerDone')}</p>
-      <ul className="floor-clear-list">
-        {clear.openedFloor && <li>{t('runEnd.floorOpen', { floor: floorName(clear.openedFloor) })}</li>}
-        {clear.color && (
-          <li>
-            <PaintDrop color={clear.color} size={20} />
-            {t('runEnd.paintUnlocked', { color: colorName(clear.color) })}
-          </li>
-        )}
-        {clear.tertiary && recipe && (
-          <li>
-            <PaintDrop color={clear.tertiary} size={20} />
-            {t('runEnd.mixUnlocked', { color: colorName(clear.tertiary), a: colorName(recipe.inputs[0]), b: colorName(recipe.inputs[1]) })}
-          </li>
-        )}
-      </ul>
+    <div className="daily-result">
+      <p className="daily-result-title">{t('daily.label', { modifier: modifierName(modifier) })}</p>
+      <p className="muted small">{coinText(modifierDescription(modifier))}</p>
+      {wins > 0 && <p>{t('daily.wins', { count: formatNumber(wins) })}</p>}
     </div>
   );
 }
 
-/** The run's Essence by source (like the Victory popup's gold list), then the new balance. */
+/** How far Endless went: the fight reached, with a New best badge, or else the character's best to beat. */
+function EndlessResult({
+  fight,
+  newBest,
+  best,
+  characterName,
+}: {
+  fight: number;
+  newBest: boolean;
+  best: EndlessBest | null;
+  characterName: string;
+}) {
+  return (
+    <div className="endless-result">
+      <p className="endless-fight">
+        {t('runEnd.endlessFight', { fight })}
+        {newBest && <span className="medal-award-new">{t('runEnd.newBest')}</span>}
+      </p>
+      {!newBest && best && (
+        <p className="muted small">
+          {t('runEnd.endlessBest', { character: characterName, fight: best.fight, floor: floorName(best.floor) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The run's Essence (the win's and Endless's apart, when there are both), then the new balance. */
 function EssenceEarned({
   essence,
-  seeded,
-  gold,
+  endlessEssence,
+  none,
   total,
   floor,
 }: {
   essence: EssenceReward | null;
-  seeded: boolean;
-  gold: number;
+  endlessEssence: EssenceReward | null;
+  /** Said instead when the run paid nothing. */
+  none: string;
   total: number;
   floor: FloorId;
 }) {
   if (essence === null) {
-    return <p className="muted essence-earned">{seeded ? t('runEnd.seededNoEssence') : t('runEnd.noEssence')}</p>;
+    return <p className="muted essence-earned">{none}</p>;
   }
   return (
-    <div className="essence-earned">
-      <h3 className="subhead">{t('runEnd.essenceEarned')}</h3>
-      <dl className="gold-breakdown" aria-label={t('runEnd.essenceEarned')}>
-        <div className="gold-line">
-          <dt>{t('runEnd.goldLeft', { gold, divisor: ESSENCE.goldDivisor })}</dt>
-          <dd>+{formatNumber(essence.gold)}</dd>
-        </div>
-        <div className="gold-line">
-          <dt>{t('runEnd.fightsWon', { count: essence.fightsWon, per: ESSENCE.perFightWon })}</dt>
-          <dd>+{formatNumber(essence.fights)}</dd>
-        </div>
-        {essence.victory > 0 && (
-          <div className="gold-line">
-            <dt>{t('runEnd.runWon')}</dt>
-            <dd>+{formatNumber(essence.victory)}</dd>
+    <div className={`essence-earned${endlessEssence ? ' essence-two' : ''}`}>
+      <EssenceBreakdown
+        title={endlessEssence ? t('runEnd.essenceWin') : t('runEnd.essenceEarned')}
+        essence={essence}
+        floor={floor}
+        lines={[
+          [t('runEnd.goldLeft', { gold: essence.goldHeld, divisor: ESSENCE.goldDivisor }), essence.gold],
+          [t('runEnd.fightsWon', { count: essence.fightsWon, per: ESSENCE.perFightWon }), essence.fights],
+          ...(essence.victory > 0 ? [[t('runEnd.runWon'), essence.victory] as const] : []),
+        ]}
+      />
+      {endlessEssence && (
+        <EssenceBreakdown
+          title={t('runEnd.essenceEndless')}
+          essence={endlessEssence}
+          floor={floor}
+          lines={[[t('runEnd.fightsWon', { count: endlessEssence.fightsWon, per: ESSENCE.perFightWon }), endlessEssence.fights]]}
+        />
+      )}
+      <p className="muted small essence-balance">
+        {tRich('runEnd.balance', { amount: <strong>{formatEssence(total)}</strong> })}
+      </p>
+    </div>
+  );
+}
+
+/** One payout by source (like the Victory popup's gold list): its lines, the Floor's bonus, and the total. */
+function EssenceBreakdown({
+  title,
+  essence,
+  floor,
+  lines,
+}: {
+  title: string;
+  essence: EssenceReward;
+  floor: FloorId;
+  lines: readonly (readonly [label: string, amount: number])[];
+}) {
+  const bonus = essence.total - (essence.gold + essence.fights + essence.victory);
+  return (
+    <div className="essence-payout">
+      <h3 className="subhead">{title}</h3>
+      <dl className="gold-breakdown" aria-label={title}>
+        {lines.map(([label, amount]) => (
+          <div key={label} className="gold-line">
+            <dt>{label}</dt>
+            <dd>+{formatNumber(amount)}</dd>
           </div>
-        )}
+        ))}
         {essence.multiplier !== 1 && (
           <div className="gold-line">
             <dt>{t('runEnd.floorBonus', { floor: floorName(floor), multiplier: formatMultiplier(essence.multiplier) })}</dt>
-            <dd>+{formatNumber(essence.total - (essence.gold + essence.fights + essence.victory))}</dd>
+            <dd>+{formatNumber(bonus)}</dd>
           </div>
         )}
         <div className="gold-line gold-total">
@@ -174,9 +267,6 @@ function EssenceEarned({
           <dd>+{formatEssence(essence.total)}</dd>
         </div>
       </dl>
-      <p className="muted small">
-        {tRich('runEnd.balance', { amount: <strong>{formatEssence(total)}</strong> })}
-      </p>
     </div>
   );
 }

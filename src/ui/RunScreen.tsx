@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, onFinalFight, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
-import { characterName, floorName } from './names';
+import { characterName, floorName, modifierDescription, modifierName } from './names';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
@@ -12,7 +12,8 @@ import { interestTip } from './format';
 import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
-import { pendingMedal, type RunView } from './useRun';
+import { canRestart } from './runSave';
+import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
 import { CoinIcon } from './CoinIcon';
@@ -48,11 +49,18 @@ export function errorMessage(error: RunError | null): string | null {
 
 function stageLabel(run: RunState, floor: FloorId): string {
   const total = run.stages.length;
-  const where = floorName(floor);
+  // Run End is about the whole run; until then, Endless takes the Floor's place.
+  const over = run.phase === 'victory' || run.phase === 'defeat';
+  const where = run.endless && !over ? t('run.endless') : floorName(floor);
   if (run.phase === 'shop') return t('run.stageShop', { floor: where });
   if (run.phase === 'reward') return t('run.stageReward', { floor: where });
-  if (run.phase === 'victory' || run.phase === 'defeat') return t('run.stageEnd', { floor: where });
+  if (over) return t('run.stageEnd', { floor: where });
   const stage = currentStage(run);
+  if (run.endless) {
+    // No total and no act: it goes on until a fight is lost.
+    const fight = { fight: run.stageIndex + 1 };
+    return t(stage?.kind === 'boss' ? 'run.stageEndlessBoss' : stage?.kind === 'elite' ? 'run.stageEndlessElite' : 'run.stageEndless', fight);
+  }
   const params = { floor: where, fight: run.stageIndex + 1, total, act: stage?.act ?? 0 };
   if (!stage) return t('run.stageFight', params);
   return t(stage.kind === 'boss' ? 'run.stageFightBoss' : stage.kind === 'elite' ? 'run.stageFightElite' : 'run.stageFightAct', params);
@@ -60,12 +68,14 @@ function stageLabel(run: RunState, floor: FloorId): string {
 
 interface RunScreenProps {
   view: RunView;
+  /** The player's local day: a past day's daily can't be tried again. */
+  today: DayKey;
   /** The Essence balance now, shown on the Run End screen. */
   essenceTotal: number;
   dispatch: (action: RunAction) => void;
   clearError: () => void;
   onNewRun: () => void;
-  /** Starts the finished run's seed again. */
+  /** Starts the finished run's seed (or today's daily) again. */
   onReplaySeed: () => void;
   onMainMenu: () => void;
   /** Opens the in-run menu (Settings). */
@@ -82,6 +92,7 @@ interface RunScreenProps {
  */
 export function RunScreen({
   view,
+  today,
   essenceTotal,
   dispatch,
   clearError,
@@ -95,8 +106,9 @@ export function RunScreen({
   const { run, config } = view;
   const outsideBattle = run.phase !== 'battle';
   const error = errorMessage(view.error);
+  const meta = useMeta();
   // The Floor medal the won final fight earns, for its Victory popup.
-  const medal = pendingMedal(view, useMeta().characterFloorClears);
+  const medal = pendingMedal(view, meta.characterFloorClears);
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -114,7 +126,14 @@ export function RunScreen({
           </button>
           <BrandLogo />
         </span>
-        <span className="stage">{stageLabel(run, view.floor)}</span>
+        <span className="stage">
+          {view.daily && (
+            <Tip text={modifierDescription(view.daily.modifier)} className="stage-daily" focusable>
+              {t('daily.label', { modifier: modifierName(view.daily.modifier) })}
+            </Tip>
+          )}
+          {stageLabel(run, view.floor)}
+        </span>
         <span className="stats">
           {outsideBattle && run.phase !== 'defeat' && (
             <span aria-label={t('ui.hp')}>
@@ -145,7 +164,7 @@ export function RunScreen({
           events={view.events}
           lastRoll={view.lastRoll}
           actionCount={view.actionCount}
-          isFinalFight={run.stageIndex === run.stages.length - 1}
+          isFinalFight={onFinalFight(run)}
           gold={run.gold}
           interest={config.economy.interest}
           paused={paused}
@@ -155,6 +174,7 @@ export function RunScreen({
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
+          onEndless={config.endless ? () => dispatch({ type: 'enterEndless' }) : undefined}
         />
       )}
       {run.phase === 'reward' && (
@@ -163,6 +183,8 @@ export function RunScreen({
           config={config}
           pet={view.pet}
           petUpgrades={view.petUpgrades}
+          // Going on to Endless: this first Reward says what the win opened, since Run End may be far away.
+          floorClear={run.endless?.won === 0 ? view.floorClear : null}
           onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })}
         />
       )}
@@ -175,9 +197,16 @@ export function RunScreen({
           characterId={view.characterId}
           characterName={characterName(view.characterId)}
           floor={view.floor}
-          floorClear={view.floorClear}
+          fights={config.encounters.length}
+          // After Endless, the Reward screen has already shown it.
+          floorClear={run.endless ? null : view.floorClear}
           essence={view.essence}
+          endlessEssence={view.endlessEssence}
+          newBest={isNewEndlessBest(view)}
+          best={meta.bestEndless[view.characterId] ?? null}
           essenceTotal={essenceTotal}
+          daily={view.daily ? { modifier: view.daily.modifier, wins: meta.daily.daysWon } : null}
+          canReplay={canRestart(view, today)}
           onNewRun={onNewRun}
           onReplaySeed={onReplaySeed}
           onMainMenu={onMainMenu}

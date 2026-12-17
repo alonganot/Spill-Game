@@ -269,6 +269,11 @@
   font-size: 0.95rem;
 }
 
+/* A past day's daily has no Restart or Try again: the button left takes the row. */
+.settings-row > .btn:only-child {
+  grid-column: 1 / -1;
+}
+
 .btn-menu-danger {
   color: #ff8a8d;
   border-color: color-mix(in srgb, var(--red) 55%, var(--border));
@@ -469,6 +474,107 @@
   width: 100%;
   height: auto;
   image-rendering: pixelated;
+}
+
+/* New run: Campaign and the Daily Challenge, stacked, so each is only as tall as what it says. */
+.confirm:has(.new-run-options) {
+  max-width: 460px;
+}
+
+.new-run-options {
+  display: grid;
+  gap: 12px;
+}
+
+.new-run-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.new-run-option:hover,
+.new-run-option:focus-visible {
+  border-color: var(--charged);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 45%, transparent);
+  outline: none;
+}
+
+.new-run-option-title {
+  font-family: var(--font-pixel);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.daily-setup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+/* The pet is placed, so the hero needs a position too to stay in front of it. */
+.daily-setup .picker-pet + * {
+  position: relative;
+}
+
+.daily-names {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+.daily-pet {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.daily-modifier {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--recess);
+}
+
+.daily-modifier strong {
+  color: var(--accent);
+}
+
+.daily-status {
+  font-weight: 700;
+}
+
+.daily-status.cleared {
+  color: var(--hp);
+}
+
+/* Run End: the day's modifier and the dailies won. */
+.daily-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daily-result-title {
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  text-wrap: balance;
 }
 
 .run-end-actions {
@@ -1241,7 +1347,9 @@
 .menu-progress {
   order: -1;
   align-self: flex-end;
-  width: 168px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 @media (min-width: 600px), (min-height: 700px) {
@@ -1253,7 +1361,18 @@
 }
 
 .progress-track-tip {
-  width: 100%;
+  width: 168px;
+}
+
+/* The Daily Challenges won, left of the Completion bar: a flame and the count. */
+.menu-daily {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--coin);
 }
 
 .progress-track {
@@ -1439,8 +1558,63 @@
   gap: 6px;
 }
 
+.essence-payout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .essence-earned .gold-total dd {
   color: var(--accent);
+}
+
+/* After Endless: the win's payout and Endless's, side by side where they fit, over one balance. */
+.essence-two {
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .essence-two {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+
+  /* Both totals on one line, however many lines are above them. */
+  .essence-two .gold-breakdown {
+    flex: 1;
+  }
+
+  .essence-two .gold-total {
+    margin-top: auto;
+  }
+
+  .essence-two .essence-balance {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Run End: the Endless fight reached, and its New best badge. */
+.endless-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.endless-fight {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+/* The badge stays in one piece, in the body font like the medal's. */
+.endless-fight .medal-award-new {
+  display: inline-block;
+  font-family: var(--font-body);
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {

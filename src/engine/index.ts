@@ -1,5 +1,18 @@
 export * from './types';
 export { createSeededRng } from './rng';
+export {
+  dailyPays,
+  dayKey,
+  dayNumber,
+  isDayKey,
+  NO_DAILY_PROGRESS,
+  recordDailyPaid,
+  recordDailyWin,
+  trustedDaily,
+  type DailyDraw,
+  type DailyProgress,
+  type DayKey,
+} from './daily';
 export { rollDie, rollDice, rollFace, rollFaces } from './dice';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
@@ -7,8 +20,8 @@ export { applyAction, armPetError, attackHitDamage, castError, createBattle, ech
 export { isDefeated } from './combat';
 export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, type SilenceResistance } from './attacks';
 export { isUntouchable } from './statuses';
-export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';
-export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, paintTier, runPoolSize, victoryGold } from './run';
+export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEndlessEssence, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';
+export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawEndlessStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, onFinalFight, paintTier, runPoolSize, runWon, victoryGold } from './run';
 export {
   canUpgrade,
   runAttacks,

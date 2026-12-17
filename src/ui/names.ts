@@ -5,6 +5,7 @@ import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefini
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP } from '../data/balance';
+import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
 
@@ -43,6 +44,40 @@ export function characterName(id: CharacterId): string {
 export function characterDescription(id: CharacterId): string {
   const { maxHp } = CHARACTERS[id];
   return tId(`character.${id}.description`, { maxHp, extraHp: maxHp - PLAYER_MAX_HP });
+}
+
+export function modifierName(id: DailyModifierId): string {
+  return tId(`modifier.${id}.name`);
+}
+
+/** What a Daily Challenge modifier does, with its numbers from the data. Gold is a `{coin}` mark (`coinText`). */
+export function modifierDescription(id: DailyModifierId): string {
+  return tId(`modifier.${id}.description`, modifierParams(id));
+}
+
+function modifierParams(id: DailyModifierId): Record<string, string | number> {
+  const N = DAILY_NUMBERS;
+  /** How far a scale is from ×1, as a percent. */
+  const change = (scale: number) => Math.round(Math.abs(scale - 1) * 100);
+  const times = (scale: number) => `×${formatNumber(scale)}`;
+  switch (id) {
+    case 'thinCanvas':
+      return { hp: change(N.thinCanvas.hpScale), dice: N.thinCanvas.extraDice, slots: N.thinCanvas.extraDiceCap };
+    case 'inkStorm':
+      return { dice: N.inkStorm.extraDice };
+    case 'boomTown':
+      return { gold: times(N.boomTown.goldScale), price: times(N.boomTown.priceScale) };
+    case 'headStart':
+      return { gold: N.headStart.startingGold, cut: change(N.headStart.fightGoldScale) };
+    case 'brittle':
+      return { hp: change(N.brittle.enemyHpScale), hit: change(N.brittle.enemyHitScale) };
+    case 'thickPaint':
+      return { hp: change(N.thickPaint.enemyHpScale), hit: change(N.thickPaint.enemyHitScale) };
+    case 'wildfire':
+      return { burn: times(N.wildfire.burnScale) };
+    case 'smallPalette':
+      return { pool: N.smallPalette.poolSizeLoss, dice: N.smallPalette.extraDice };
+  }
 }
 
 export function floorName(id: FloorId): string {

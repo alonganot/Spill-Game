@@ -323,3 +323,25 @@
 .paint-item.locked .paint-item-when {
   color: var(--muted);
 }
+
+/* The Endless bests (Milestone 20): the paint collection's panel, one small hero per character with a best. */
+.endless-row {
+  margin-top: 10px;
+}
+
+.endless-item {
+  width: 100px;
+}
+
+.endless-item-fight {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.endless-item.top .endless-item-fight {
+  color: var(--coin);
+}
+
+.endless-none {
+  margin: 6px 0 0;
+}

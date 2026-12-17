@@ -2354,6 +2354,26 @@ export const COIN_ICON: SpriteSheet<'coin'> = {
   },
 };
 
+/** The flame beside the count of Daily Challenges won on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
+export const DAILY_ICON: SpriteSheet<'flame'> = {
+  palette: FLAME_PALETTE,
+  frames: {
+    flame: [
+      '....R....',
+      '....RR...',
+      '...ROR...',
+      '..RROOR..',
+      '.RROOOR.R',
+      '.ROOYORRR',
+      'RROYYOOOR',
+      'ROOYYYOOR',
+      'ROYYYYYOR',
+      '.ROYYYOR.',
+      '..RRRRR..',
+    ],
+  },
+};
+
 /**
  * The "without" mark on achievement icons (DESIGN.md §8, Achievement icons): a 9×9 ring with a
  * slash from top left to bottom right, in --danger.

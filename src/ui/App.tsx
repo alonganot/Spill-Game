@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
-import { currentStage, runFoe } from '../engine';
+import { currentStage, runFoe, trustedDaily } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
 import { arenaFor } from '../data/floors';
@@ -9,6 +9,7 @@ import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
+import { NewRunDialog } from './NewRunDialog';
 import {
   completeTutorial,
   earnedAchievements,
@@ -29,8 +30,9 @@ import { useLocaleSync } from './useLocale';
 import { SettingsScreen } from './SettingsScreen';
 import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
-import { seededSetup, type RunSetup } from './runSave';
+import { canRestart, dailySetup, seededSetup, type RunSetup } from './runSave';
 import { useRun, viewSetup } from './useRun';
+import { useToday } from './useToday';
 import { VaultScreen } from './VaultScreen';
 import { AchievementsScreen } from './AchievementsScreen';
 import { AchievementToast } from './AchievementToast';
@@ -52,6 +54,7 @@ export function App() {
   useLocaleSync();
   const flow = useScreenFlow();
   const meta = useMeta();
+  const today = useToday();
   const { view, dispatch, start, abandon, clearError } = useRun();
   const runOver = view !== null && (view.run.phase === 'victory' || view.run.phase === 'defeat');
   // The run shows when it's on top, or under an overlay such as Settings.
@@ -76,19 +79,22 @@ export function App() {
   // A new player is offered the tutorial wherever they start a new run (the main menu, Run End's
   // New run, a typed seed in Settings); afterwards, they carry on to what they were starting.
   const [offer, setOffer] = useState<NewRunIntent | null>(null);
+  // New run asks Campaign or Daily Challenge, over the screen it was pressed on.
+  const [choosingRun, setChoosingRun] = useState(false);
   const [newRunStep, setNewRunStep] = useState<NewRunStep>('character');
   // What the tutorial was offered for, while it plays from the offer; null for a replay from Settings.
   const [afterTutorial, setAfterTutorial] = useState<NewRunIntent | null>(null);
   const finishTutorial = () => changeMeta(completeTutorial);
   // The pet picked on the New run screen (or none); seeded runs use it too, like the character.
   const selectedPet = meta.selectedPet;
-  /** Goes on to what the player was starting: New run (pushed, or as a fresh stack after the tutorial), or their seeded run. */
+  /** Goes on to what the player was starting: the New run dialog (over the menu, after the tutorial), or their seeded run. */
   const goNewRun = (intent: NewRunIntent, afterTutorialPlayed = false) => {
-    // Every visit starts at the character step; a trip to the Vault and back keeps the step.
-    setNewRunStep('character');
-    if (intent.kind === 'seeded') newRun(seededSetup(meta.selected, selectedPet), intent.seed);
-    else if (afterTutorialPlayed) flow.reset(['menu', 'characters']);
-    else flow.push('characters');
+    if (intent.kind === 'seeded') {
+      newRun(seededSetup(meta.selected, selectedPet), intent.seed);
+      return;
+    }
+    if (afterTutorialPlayed) flow.reset(['menu']);
+    setChoosingRun(true);
   };
   /** Starts a new run, offering the tutorial first to a player who hasn't played or skipped it. */
   const requestNewRun = (intent: NewRunIntent) => (meta.tutorialCompleted ? goNewRun(intent) : setOffer(intent));
@@ -122,6 +128,7 @@ export function App() {
           arena={runArena}
           essence={meta.essence}
           progress={progressionSummary(meta)}
+          daily={meta.daily.daysWon > 0 ? { wins: meta.daily.daysWon, clearedToday: meta.daily.lastWon === today } : null}
           heroSprite={HERO_SPRITES[meta.selected]}
           foeSprite={enemySprite(menuFoe) ?? enemySprite('puddleSlime')}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
@@ -136,6 +143,7 @@ export function App() {
         <RunScreen
           key={view.runId}
           view={view}
+          today={today}
           essenceTotal={meta.essence}
           dispatch={dispatch}
           clearError={clearError}
@@ -185,11 +193,27 @@ export function App() {
       {flow.top === 'settings' && (
         <SettingsScreen
           inRun={flow.below === 'run'}
-          run={view !== null && !runOver ? { seed: view.seed, seeded: view.seeded } : null}
+          run={
+            view !== null && !runOver
+              ? {
+                  seed: view.seed,
+                  seeded: view.seeded,
+                  endless: view.run.endless !== null,
+                  daily: view.daily !== undefined,
+                  canRestart: canRestart(view, today),
+                }
+              : null
+          }
           onBack={flow.back}
           onMainMenu={() => flow.reset(['menu'])}
           onRestart={() => view && newRun(viewSetup(view), view.seed, view.seeded)}
           onAbandon={() => {
+            // Endless has results to show, so it ends at Run End instead.
+            if (view?.run.endless) {
+              dispatch({ type: 'endRun' });
+              flow.reset(['menu', 'run']);
+              return;
+            }
             abandon();
             flow.reset(['menu']);
           }}
@@ -210,6 +234,24 @@ export function App() {
           onSkip={() => leaveTutorial(true)}
           onStartRun={() => leaveTutorial(true)}
           onDone={() => leaveTutorial(false)}
+        />
+      )}
+      {choosingRun && (
+        <NewRunDialog
+          today={today}
+          progress={trustedDaily(meta.daily, today)}
+          run={view !== null && !runOver ? { endless: view.run.endless !== null, daily: view.daily?.day ?? null } : null}
+          onCampaign={() => {
+            setChoosingRun(false);
+            // Every visit starts at the character step; a trip to the Vault and back keeps the step.
+            setNewRunStep('character');
+            flow.push('characters');
+          }}
+          onDaily={(day) => {
+            setChoosingRun(false);
+            newRun(dailySetup(day), day);
+          }}
+          onClose={() => setChoosingRun(false)}
         />
       )}
       {offer && (

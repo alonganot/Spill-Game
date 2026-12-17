@@ -446,6 +446,17 @@ export interface EncounterSlot {
   groups: readonly (readonly EnemyDefinition[])[];
 }
 
+/**
+ * Endless Mode (RULES.md §4): the fights after the final one, repeating `slots` in order. The Nth
+ * Endless fight multiplies its enemies' max HP by 1 + N × `hpPerFight` and their power by 1 + N × `powerPerFight`.
+ */
+export interface EndlessConfig {
+  slots: readonly EncounterSlot[];
+  hpPerFight: number;
+  /** Attack, Block, Poison, and Heal. */
+  powerPerFight: number;
+}
+
 export interface DieForSale {
   die: DieDefinition;
   price: number;
@@ -508,6 +519,8 @@ export interface EssenceConfig {
 /** A finished run's Essence, by source. */
 export interface EssenceReward {
   fightsWon: number;
+  /** The gold held when it was paid (0 for Endless, which pays nothing for gold). */
+  goldHeld: number;
   /** From remaining gold. */
   gold: number;
   /** From fights won. */
@@ -550,6 +563,8 @@ export interface RunConfig {
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp' | 'pet'>;
   /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
   encounters: readonly EncounterSlot[];
+  /** The fights a won run can go on to (RULES.md §4, Endless Mode); null for a run that can't, such as a daily. */
+  endless: EndlessConfig | null;
   startingDice: readonly DieDefinition[];
   startingGold: number;
   startingDiceCap: number;
@@ -664,10 +679,13 @@ export interface VictoryGold {
 }
 
 export interface RunState {
-  /** This run's fights, drawn from `RunConfig.encounters` when it started. */
+  /** This run's fights, drawn from `RunConfig.encounters` when it started. In Endless each won fight adds the next one. */
   stages: readonly StageDefinition[];
   stageIndex: number;
+  /** In Endless the run stays won however it ends: `runWon` says whether it was, not this. */
   phase: RunPhase;
+  /** Set once the won run went on to Endless Mode (RULES.md §4), with the Endless fights won so far; null before. */
+  endless: { won: number } | null;
   hp: number;
   maxHp: number;
   gold: number;
@@ -787,6 +805,10 @@ export type RunAction =
   | { type: 'battle'; action: BattleAction }
   /** Leaves a finished fight: collects gold and moves to the reward pick (or ends the run). */
   | { type: 'continue' }
+  /** On the won final fight, instead of `continue`: the run is won, and goes on to its Reward and Endless Mode. */
+  | { type: 'enterEndless' }
+  /** Ends an Endless run, whatever it's in the middle of. */
+  | { type: 'endRun' }
   /** `repaint`: the face a paint tube reward paints (its color comes from the offer). */
   | { type: 'chooseReward'; index: number; repaint?: FaceTarget }
   /** With `replaceIndex`, the bought die takes the place of that die; without it, it needs a free slot. */

@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is built** on branch `milestone-19`, in review as a PR into `main`: keyboard play (19.1) and the shareable run card with Save image and Copy image (19.2). Next: Milestone 20.1 (Endless Mode, engine and meta save).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** on branch `milestone-20`, waiting for its PR to merge: Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). Next: Milestone 21 (the Codex and new pets).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -51,56 +51,95 @@ Branch `milestone-19`. No gameplay change and no save-format change.
   - [x] **Stage 4 — Save, Copy, and wrap-up.** New `src/ui/shareImage.ts`, `RunEndScreen.tsx` (one **Share run** button opening `ShareDialog.tsx`: a preview of the card with **Save Image** and **Copy Image**; a copy that fails points to Save Image), [issue 59](https://github.com/alonganot/Spill-Game/issues/59), a check in the Electron build, and the PR. **Done when:** both actions work in the browser and in the Electron build, for a win and a loss. **Code review:** yes (whole branch). **Balance check:** none.
 
 ### Milestone 20: Endless Mode & Daily Challenge
-Branch `milestone-20`. Everything is offline. Both modes add optional fields to the run save and leave normal runs' draws alone, so the aim is to stay on `spill.run.v13`. Confirm it with a test that replays v13 saves; if it can't hold, bump `SAVE_KEY` (a **major** release).
+Branch `milestone-20`. Everything is offline. Both modes add only optional fields and new actions to the run save, and normal runs draw exactly as before, so it stays on `spill.run.v13`. Stage 1 proves it with a test that replays the v13 saves in `docs/steam/saves/`; if that can't hold, stop and ask before bumping `SAVE_KEY` (a **major** release).
 
-**Decide first (before 20.1):**
-- **Essence:** pay the fight-15 win exactly as today (Floor clear, medal, and achievements too), then pay `perFightWon` × the Floor's multiplier for each Endless fight won, once, when Endless ends. The run key in `grantedRuns` pays only once, so Endless needs its own key.
-- **Losing in Endless** never takes back the Floor win: the run still counts as a Victory, with an Endless result.
-- **Seeded runs** may continue to Endless, but set no personal best, as they earn nothing else.
+**Decided (2026-12-17):**
+- **Essence in Endless:** continuing pays the fight-15 win exactly as today (Essence, Floor clear, medal, achievements), right then. When Endless ends, it pays `perFightWon` × the Floor's multiplier for each Endless fight won, and nothing more for gold.
+- **Leaving Endless pays out.** In Endless, Settings' **Abandon run** becomes **End run** and goes to Run End. Restarting, or starting another run, pays the same.
+- **Losing in Endless** never takes back the win: Run End and the run card still say Victory, with the Endless fight reached.
+- **Personal best** is the highest fight *reached* (the number on the card), saved as each Endless fight starts, so quitting or a crash never loses it. It's kept per character with the Floor it was set on; the overall best is the highest of them.
+- **Seeded runs** may go Endless, but pay nothing and set no best.
+- **Daily Floor:** it climbs over the week, Monday Floor 1 to Sunday Floor 7.
+- **Daily Essence:** only the first *finished* attempt of the day (won or lost) pays. Abandoning a fight in progress isn't finishing.
+- **Daily setup:** the date picks the character, modifier, and pet, and the paints are the ones reaching that Floor opens, whatever the player has unlocked. No vault dice. No Floor clears or medals; achievements count, as in any random run.
+- **Daily attempts:** retries are free, and the day is cleared on its first win. Days cleared add up in a count that never resets (a streak was planned and built first, then dropped: losing one is frustrating). A past day's run can be finished, and counts for the day it started, but can't be restarted.
+- **Where the daily starts:** no new main menu button. **New run** opens a choice, **Campaign** or **Daily Challenge**.
+- **No Endless in a daily:** it ends at fight 15 for everyone.
+- **The clock** is the PC's local date, so changing it can cheat. Fine with no leaderboard.
 
-- [ ] **20.1 — Endless Mode (Engine & Meta Save)**
-  - **Goal:** after winning fight 15, a run can go on until you lose.
+- [x] **20.1 — Stage 1: Endless Mode (Engine & Meta Save)**
+  - **Goal:** after winning fight 15, a run can go on until it's lost or ended.
   - **What:**
-    - Winning fight 15 offers **Claim & Finish** or **Continue to Endless** (a new run action).
-    - Fights 16, 17, 18… draw random enemy groups from the run's own Floor, at most from its Arena. HP, Attack, and Poison multipliers climb each fight. Every 5th fight (20, 25, 30…) is a boosted boss.
-    - Reward and Shop stops go on between fights, and shop prices keep climbing.
-    - Personal best Endless fight, overall and per character, in `spill.meta.v1` (old saves: none).
-  - **Files:** `src/engine/run.ts`, `types.ts`, `meta.ts`, `testBot.ts`, `balance.sim.test.ts`; new `src/data/endless.ts` (multipliers, boss step); `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts` (payout); `RULES.md` §4; tests.
-  - **Done when:** the bot plays past fight 15 in tests, a reloaded Endless run replays exactly, the fight-15 win pays once, personal bests survive a reload, and every fight in a long test run has a valid enemy group.
-  - **Code review:** yes. **Balance check:** quick, plus a report of how deep the bot gets.
+    - New run actions: `enterEndless` (only on the won fight 15; `continue` there still finishes the run) and `endRun` (only in Endless). `RunState` gets an `endless` marker, so nothing guesses from `stages.length`, which now grows.
+    - `enterEndless` leads to fight 15's normal boss Reward and Shop, then fight 16. Each next fight is drawn from the run RNG when the one before it is won, so the menu can show the next enemy.
+    - **Enemies:** fights repeat Act 3's pattern (normal, normal, elite, normal, boss), so every 5th fight (20, 25, 30…) is a boosted boss. Groups come from Act 3 of this Floor and the earlier Floors of its Arena, never a later one, so nothing is spoiled. Floors 1 and 6 have only one Act 3 boss, so a toughened Act 2 boss joins the pool.
+    - **Scaling:** HP and power (Attack, Block, Poison, Heal) climb each fight with no cap, on top of the Floor's own scaling. The player's dice and upgrades do have a cap, so every run ends. Stain count and Burn don't climb. Gold and shop prices keep today's rules.
+    - A `runWon` helper (won, or in Endless) replaces the `phase === 'victory'` checks for the Floor clear, the card, and Essence. Achievements for winning a run are checked once, on `enterEndless` or `continue`, never again when Endless ends.
+    - `bestEndless` in `spill.meta.v1`, read field by field (old saves: none), and a last tie-break in `hasMoreProgress`.
+  - **Files:** new `src/data/endless.ts`; `src/data/run.ts`; `src/engine/run.ts`, `types.ts`, `meta.ts`, `achievements.ts`, `stats.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
+  - **Done when:** the bot plays past fight 20 in a test; a reloaded Endless run replays exactly; the v13 saves still replay; the fight-15 win and the Endless payout each pay once, on every way out (lose, End run, restart, new run, reload first); bests survive a reload; and 100 generated Endless fights on every Floor are all valid groups.
+  - **Code review:** yes. **Balance check:** quick (50 seeds), reporting how deep the bot gets per Floor. Target: a typical winning run ends around fights 18–25.
+  - **Balance result (50 seeds, +10% HP and +8% power per Endless fight):** median last fight of a winning run on Floors 1–4: 21 / 20 / 20 / 19. The bot hardly wins Floors 5–10 (6 wins in all), so each Floor was also read with fights 1–15 eased: 20 / 21 / 20 / 19, then 16–17 on Floors 5–10. Half the climb left Floors 5–10 unchanged (and took Floors 1–3 to 25–28), so there the bot is the limit, not the scaling: playtest them.
+  - **For Stage 2:** `RunView` already has both payouts (`essence`, `endlessEssence`), rebuilt after a reload. `floorClear` is lost on a reload. Nothing records yet whether this run set the **New best**: a tie keeps the older best, so it can't be read from `bestEndless` alone. The run card already drops its "/15" in Endless.
 
-- [ ] **20.2 — Endless Mode (UI & Verification)**
+- [x] **20.2 — Stage 2: Endless Mode (UI)**
   - **Goal:** players can choose Endless, see where they are, and see their best.
-  - **What:** the two-button choice on the fight-15 Victory popup; an Endless fight counter in the top bar (no "/15"); a "New best" badge on Run End; the best shown on the Achievements screen until the Codex takes it over (21.2); the Endless fight number on the run card.
-  - **Files:** `BattleScreen.tsx`, `RunScreen.tsx`, `RunEndScreen.tsx`, `AchievementsScreen.tsx`, `runCard.ts`, `src/audio/` (`musicFor`), `src/i18n/`, `DESIGN.md`.
-  - **Done when:** a run goes from fight 15 through fight 20's boss to a loss in the browser, reload included, and Run End, the card, and the saved best agree.
+  - **What:**
+    - Fight 15's Victory popup gets two buttons, **Claim & Finish** and **Continue to Endless**, with a line saying the win is already safe. Both work by keyboard. The tutorial's popup doesn't change.
+    - A first Floor clear's "new Floor / new paint" banner shows on the Reward screen after continuing, since Run End may be far away (or after a reload).
+    - The top bar reads "Endless · Fight 17" (no "/15" and no Act).
+    - Run End: the Endless result, the two payouts, and a **New best** badge. The run card shows the fight number alone (`fights` is already optional).
+    - The best shows on the Achievements screen until the Codex takes it over (21.2).
+    - **End run** in Settings, with its own confirmation text.
+  - **Files:** `BattleScreen.tsx`, `RunScreen.tsx`, `RewardScreen.tsx`, `RunEndScreen.tsx`, `AchievementsScreen.tsx`, `SettingsScreen.tsx`, `App.tsx`, `runCard.ts`, `battle.css`, `src/i18n/`, `DESIGN.md`. Music needs no change: `musicFor` already follows the fight's kind.
+  - **Done when:** in the browser, a run goes from fight 15 through fight 20's boss to a loss, with a reload on the way, and Run End, the card, and the saved best agree; End run works too; and Claim & Finish is the same as before.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:** `enterEndless` adds an optional `endless` (`bestBefore`, `firstClear`) to the v13 run save. **New best** compares the fight reached with `bestBefore` (`isNewEndlessBest`), so a tie never earns it, and the new Floor banner comes back after a reload.
+  - **For Stage 4:** `BattleScreen` shows the two buttons only when it gets `onEndless`. Leave it out for a daily, and fight 15 offers only Finish run.
 
-**Decide first (before 20.3):**
-- **The day's setup:** everyone gets the same run. The date picks the character, the Floor, and the modifier, and the paints are that Floor's, whatever the player has unlocked. No pet and no vault dice.
-- **Rewards:** normal Essence for the first finished attempt of the day. No Floor clears or medals, since the setup may use things the player hasn't unlocked.
-- **Attempts:** retries are free, and the day counts as cleared on its first win. The streak counts days won in a row.
-- **The clock:** the date is the PC's local date, so changing the clock can cheat it. That's fine with no leaderboard.
-
-- [ ] **20.3 — Daily Challenge (Engine & Offline Seed)**
+- [x] **20.3 — Stage 3: Daily Challenge (Engine & Offline Seed)**
   - **Goal:** one fixed run per day, worked out on the player's machine.
   - **What:**
-    - Seed `YYYYMMDD` from the local date. The UI passes the date in; the engine never reads the clock.
-    - A rotating daily modifier, such as half HP with an extra die, Stain-only enemies, or double gold with double shop prices. Aim for 6–8.
-    - **Stain-only enemies** needs defining: an enemy that only Stains never hurts you. Suggested: every enemy also Stains, on top of its own actions.
-    - The run save holds the date and modifier, so a daily run replays and can be finished after midnight. It counts for the day it started.
-    - Completed days and the **daily win streak** (current and best) in `spill.meta.v1`.
-  - **Files:** new `src/data/daily.ts` (modifiers, rotation) and `src/engine/daily.ts` (date → setup, streak rules); `src/data/run.ts`, `src/engine/run.ts`, `types.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
-  - **Done when:** a date always gives the same run, each modifier has a test, the bot can finish every modifier without a refused action, and streak tests cover a missed day, a month end, a year end, and a clock set backwards.
-  - **Code review:** yes. **Balance check:** quick, per modifier (none near 0% or 100%).
+    - Seed `YYYYMMDD` from the local date. The UI passes the date in; the engine never reads the clock. The character and modifier are drawn from their own RNG stream, so they don't disturb the run's draws.
+    - A modifier is a pure change to `RunConfig`, so the engine needs no special cases. Eight to start (the drafts; the agreed numbers are in `RULES.md` §4):
 
-- [ ] **20.4 — Daily Challenge (UI)**
-  - **Goal:** today's challenge is one click from the main menu.
-  - **What:** a Main Menu entry with today's date (in the player's language), the modifier, the streak, and whether today is cleared; a confirmation when a run is already in progress; a Daily label in the top bar, on Run End, and on the run card.
-  - **Watch out:** the menu must not scroll or cut off a button at 960×640 in any language (`DESIGN.md` §7), and this is one more button. 21.2 doesn't free a slot: the Codex replaces Achievements.
-  - **Files:** `MainMenu.tsx`, `menu.css`, `App.tsx`, `screenFlow.ts`, `RunScreen.tsx`, `RunEndScreen.tsx`, `runCard.ts`, `src/i18n/`, `DESIGN.md`, `docs/steam/store-page.md` (Endless and Daily).
-  - **Done when:** starting, winning, and reloading a daily run all show the right state, the entry turns over at local midnight, and the menu fits at every checked size.
+      | Modifier | Change |
+      |---|---|
+      | Thin Canvas | Half max HP, one more starting die, dice cap +1 |
+      | Ink Storm | Every enemy also Stains, on top of its own actions, never as its first |
+      | Boom Town | Gold from fights and rewards ×2, shop prices ×1.5 (doubling both would change almost nothing) |
+      | Head Start | Start with 80 gold; fights pay half |
+      | Brittle | Enemies have 35% less HP and hit 35% harder |
+      | Thick Paint | Enemies have 30% more HP and hit 20% softer |
+      | Wildfire | Burn ticks deal double, on enemies and on you |
+      | Small Palette | Max pool size −3, one more starting die |
+
+    - The run save gets an optional `daily` (date and modifier). The modifier is saved, not worked out again, so changing the rotation later can't break a saved run. An unknown modifier drops the save.
+    - `daily` in `spill.meta.v1`: the last day paid, the last day won, and days won. A day before the last one recorded never adds a win or pays; a recorded day later than tomorrow came from a clock that ran ahead, and is ignored (`trustedDaily`).
+    - Every place that treats a run as random (Floor clear, medal, Endless, Essence) checks for a daily.
+  - **Files:** new `src/data/daily.ts` (weekday Floors, modifiers, rotation) and `src/engine/daily.ts` (date → draw, record rules); `src/engine/types.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
+  - **Done when:** a date always gives the same run, whatever is unlocked; each modifier has a test; the bot finishes every modifier with no refused action; a daily replays after a reload and past midnight; and tests cover a missed day, a month end, a leap day, a year end, and a clock set backwards.
+  - **Code review:** yes. **Balance check:** quick (50 seeds), each modifier against the same runs without one, on Floor 1 (none near 0% or 100%).
+  - **Balance result (50 seeds, average without Support and Plaguemancer):** no modifier 5.7%; Thin Canvas 22.6%, Ink Storm 18.0%, Boom Town 62.6%, Head Start 13.1%, Brittle 10.9%, Thick Paint 24.6%, Wildfire 19.1%, Small Palette 33.4%. Ink Storm was retuned: with the Stain as each enemy's second action it won 0% for every character, so the Stain is now the last action, always 1 face, and comes with an extra Standard die.
+  - **For Stage 4:** `dailySetup(day)` (`runSave.ts`) with `start(setup, day)` starts a daily; `dayKey` turns the local date into `day`. `view.daily` marks one, `canRestart(view, today)` says whether Restart and Replay show (nothing else stops a past day's restart), and `meta.daily.daysWon` is the count to show. `view.essence` is null when the day had already paid, which Run End now words as `runEnd.noEssence`. Run End also still says the Floor was cleared, which a daily never does. The modifiers' numbers for the text are `DAILY_NUMBERS`. `RunScreen` already leaves Continue to Endless out when `config.endless` is null.
+
+- [x] **20.4 — Stage 4: Daily Challenge (UI) & Wrap-up**
+  - **Goal:** New run lets the player pick Campaign or today's challenge.
+  - **What:**
+    - **New run** (main menu and Run End) opens a dialog with two options:
+      - **Campaign:** goes on to the New run screen (Floor, character, pet), as today.
+      - **Daily Challenge:** shows the date (in the player's language), character, Floor, pet, modifier and what it does, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
+    - With a run in progress, the abandon warning comes after the choice, so it's asked once. Escape closes the dialog and changes nothing.
+    - **Dailies cleared on the main menu,** next to the Completion bar (top right): an icon and the count. Its tooltip adds whether today is cleared. It's hidden until the first daily win.
+    - The daily option and "Cleared today" turn over at local midnight while the menu or dialog is open.
+    - A typed seed in Settings skips the dialog: it's always a Campaign run.
+    - A Daily label and the modifier in the top bar, on Run End (with the dailies cleared), and on the run card. Fight 15 offers only Finish run. Restart and Replay are hidden for a past day's run.
+    - A new player is offered the tutorial first, then the dialog.
+  - **Watch out:** the dialog must fit at 960×640 and 375×812 in every language, and work by keyboard. The main menu's buttons don't change, but the count shares the top right corner with the Completion bar: check it doesn't overlap the logo at those sizes.
+  - **Files:** new `src/ui/NewRunDialog.tsx`; `MainMenu.tsx` (the abandon warning moves after the choice), `menu.css`, `App.tsx`, `RunScreen.tsx`, `RunEndScreen.tsx`, `SettingsScreen.tsx`, `runCard.ts`, `src/i18n/`, `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md` (Endless and Daily, five languages). Then the PR.
+  - **Done when:** starting, winning, losing, retrying, and reloading a daily all show the right state; Campaign works as New run did before; the daily turns over at midnight; and the dialog and the count fit at every checked size and language.
   - **Code review:** yes (whole branch). **Balance check:** none.
+  - **How it was built:** `App` owns the dialog, since New run is on two screens, and passes `useToday()` down. Choosing the daily while already playing today's asks to restart it. The translations, modifier names included, are drafts for a native-speaker pass, like the rest.
 
 ### Milestone 21: Alchemist's Codex (Unified Hub) & New Pets
 Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent. The Trophy Room, a journal, and career stats become one tabbed screen, so the main menu stays short and doesn't scroll.
@@ -111,7 +150,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
 
 - [ ] **21.1 — Meta Tracking & Persistence**
   - **Goal:** record what the Codex will show.
-  - **What:** in `spill.meta.v1`, with old saves read safely field by field: encounters and defeats per enemy; `timesCast` per spell (a `+` cast counts for its base spell); mixes made per recipe; wins and runs per character; total gold earned, damage dealt, and Poison applied. Best Endless fight and the daily streak already exist (20.1, 20.3).
+  - **What:** in `spill.meta.v1`, with old saves read safely field by field: encounters and defeats per enemy; `timesCast` per spell (a `+` cast counts for its base spell); mixes made per recipe; wins and runs per character; total gold earned, damage dealt, and Poison applied. Best Endless fight and the dailies cleared already exist (20.1, 20.3).
   - **Old saves** start these counts at zero. Wins from before can't be rebuilt: medals show which Floors were won, not how often.
   - **Files:** `src/engine/stats.ts`, `types.ts`, `meta.ts`; `src/ui/metaSave.ts`, `useRun.ts`; `src/desktop/saves.ts` if its checks need it; tests.
   - **Done when:** a finished bot run adds the right totals exactly once, a reload mid-run changes nothing, and an old or damaged save loads with everything else intact.
@@ -123,7 +162,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
     1. **Achievements:** today's Trophy Room (category filters, progress, pet unlock badges).
     2. **Bestiary:** every enemy and boss met or defeated, with encounters, defeats, and intents. Ones never met are silhouettes.
     3. **Spellbook / Recipes:** every spell and recipe discovered, with total `timesCast`. The paint collection moves here from the Trophy Room.
-    4. **Career Stats:** win rate per character, total gold, damage, and Poison, best Endless fight, and daily streak.
+    4. **Career Stats:** win rate per character, total gold, damage, and Poison, best Endless fight, and dailies cleared.
   - **Files:** new `src/ui/CodexScreen.tsx` and one component per tab; `AchievementsScreen.tsx` (becomes tab 1), `PaintCollection.tsx`, `MainMenu.tsx`, `App.tsx`, `screenFlow.ts`; `src/i18n/`; `DESIGN.md` §7.
   - **Done when:** the Codex button replaces Achievements on the main menu, the menu still doesn't scroll at desktop size, tabs work by keyboard and screen reader, and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.
@@ -215,7 +254,7 @@ Not scheduled. Move one into a milestone to bring it into scope.
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.
 - Mobile app store builds (Capacitor, `src/mobile/`).
-- Online leaderboards, accounts, or any server of our own. Endless bests and daily streaks stay on the player's PC (and Steam Cloud).
+- Online leaderboards, accounts, or any server of our own. Endless bests and the daily count stay on the player's PC (and Steam Cloud).
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: 19.1 only prepares keys for Steam Input.
 - Rebindable keys.

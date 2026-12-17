@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEssence } from './meta';
+import { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEndlessEssence, runEssence } from './meta';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
 import { botAction } from './testBot';
@@ -9,11 +9,8 @@ import type { RunConfig, RunPhase, RunState } from './types';
 
 const config = defaultRunConfig();
 
-/** A 15-fight run's stages (only their count matters here). */
-const STAGES = Array.from({ length: 15 }, () => ({ enemies: [], kind: 'normal' as const, act: 1 }));
-
 function ended(phase: RunPhase, stageIndex: number, gold: number) {
-  return { phase, stageIndex, gold, stages: STAGES };
+  return { phase, stageIndex, gold, endless: null };
 }
 
 /** Plays a whole run with the test bot. */
@@ -28,10 +25,39 @@ function playOut(seed: number, cfg: RunConfig): RunState {
   return run;
 }
 
+describe('runEndlessEssence', () => {
+  const floor3 = runConfigFor('apprentice', 3);
+  const over = (phase: RunPhase, won: number) => ({ phase, endless: { won } });
+
+  it('pays the RULES.md example: fights 16-18 won on Floor 3, lost or ended', () => {
+    const reward = { fightsWon: 3, goldHeld: 0, gold: 0, fights: 9, victory: 0, multiplier: 1.5, total: 13 };
+    expect(runEndlessEssence(over('defeat', 3), floor3, ESSENCE, false)).toEqual(reward);
+    expect(runEndlessEssence(over('victory', 3), floor3, ESSENCE, false)).toEqual(reward);
+  });
+
+  it('pays nothing while Endless goes on, for a run that never entered it, or for a seeded run', () => {
+    for (const phase of ['battle', 'reward', 'shop'] as const) expect(runEndlessEssence(over(phase, 3), floor3, ESSENCE, false)).toBeNull();
+    expect(runEndlessEssence({ phase: 'victory', endless: null }, floor3, ESSENCE, false)).toBeNull();
+    expect(runEndlessEssence(over('defeat', 3), floor3, ESSENCE, true)).toBeNull();
+  });
+});
+
 describe('runEssence', () => {
+  it('pays a run going on to Endless exactly what finishing it would', () => {
+    const on = { ...ended('reward', 14, 60), endless: { won: 0 } };
+    expect(runEssence(on, config, ESSENCE, false)).toEqual(runEssence(ended('victory', 14, 60), config, ESSENCE, false));
+  });
+
+  it('never pays the win again when Endless ends', () => {
+    for (const phase of ['victory', 'defeat'] as const) {
+      expect(runEssence({ ...ended(phase, 18, 60), endless: { won: 3 } }, config, ESSENCE, false)).toBeNull();
+    }
+  });
+
   it('pays the RULES.md example for a win: 60 gold left', () => {
     expect(runEssence(ended('victory', 14, 60), config, ESSENCE, false)).toEqual({
       fightsWon: 15,
+      goldHeld: 60,
       gold: 12,
       fights: 45,
       victory: 30,
@@ -43,6 +69,7 @@ describe('runEssence', () => {
   it('pays the RULES.md example for a loss in fight 8 with 20 gold left', () => {
     expect(runEssence(ended('defeat', 7, 20), config, ESSENCE, false)).toEqual({
       fightsWon: 7,
+      goldHeld: 20,
       gold: 4,
       fights: 21,
       victory: 0,

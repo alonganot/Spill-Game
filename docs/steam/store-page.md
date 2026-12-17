@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 15 fights a run in 3 acts, 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 7 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 15 fights a run in 3 acts, 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 7 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -91,6 +91,8 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [*][b]10 Floors in two Arenas,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint, and five two-step mixes. In the second Arena, enemies hide, scramble your paint, and turn your spells back on you.
 [*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor of the first Arena, Flame-forged in the second.
 [*][b]7 pets[/b] to earn through achievements, each a small paint creature with its own help in a fight, and its own price.
+[*][b]Endless Mode:[/b] win a run, then keep climbing to see how deep your build can go.
+[*][b]A Daily Challenge:[/b] one set character, Floor, and twist each day, and a count of every one you clear.
 [*][b]Seeded runs[/b] to share with friends.
 [*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [/list]
@@ -138,6 +140,8 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [*][b]10 pisos en dos Arenas,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado, y cinco mezclas de dos pasos. En la segunda Arena, los enemigos se esconden, revuelven tu pintura y te devuelven tus hechizos.
 [*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso de la primera Arena, Forjada en llamas en la segunda.
 [*][b]7 mascotas[/b] que se ganan con logros: pequeñas criaturas de pintura, cada una con su propia ayuda en combate y su propio precio.
+[*][b]Modo Infinito:[/b] gana una partida y sigue subiendo para ver hasta dónde llega tu equipo.
+[*][b]Desafío diario:[/b] cada día, un personaje, un piso y un giro fijos, y un contador de todos los que superes.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
 [*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [/list]
@@ -185,6 +189,8 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [*][b]10 andares em duas Arenas,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado, e cinco misturas de dois passos. Na segunda Arena, os inimigos se escondem, embaralham sua tinta e devolvem seus feitiços contra você.
 [*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar da primeira Arena, Forjada no fogo na segunda.
 [*][b]7 mascotes[/b] liberados por conquistas: pequenas criaturas de tinta, cada uma com sua própria ajuda em combate e seu próprio preço.
+[*][b]Modo Infinito:[/b] vença uma partida e continue subindo para ver até onde você chega.
+[*][b]Desafio diário:[/b] a cada dia, um personagem, um andar e uma reviravolta definidos, e um contador de todos os que você vencer.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
 [*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [/list]
@@ -232,6 +238,8 @@ Spill — пошаговый рогалик за верстаком художн
 [*][b]10 этажей на двух Аренах,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски и пять двухшаговых смесей. На второй Арене враги прячутся, перемешивают ваши краски и обращают ваши заклинания против вас.
 [*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже первой Арены — на второй она становится Закалённой в пламени.
 [*][b]7 питомцев[/b] за достижения — маленькие существа из краски, у каждого своя помощь в бою и своя цена.
+[*][b]Бесконечный режим:[/b] выиграйте забег и продолжайте, чтобы узнать, как далеко вы зайдёте.
+[*][b]Испытание дня:[/b] каждый день — заданные персонаж, этаж и особое условие, а ещё счётчик всех пройденных испытаний.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
 [*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [/list]
@@ -279,6 +287,8 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*][b]两座竞技场共 10 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料，以及五种两步调配色。在第二座竞技场，敌人会隐匿、搅乱你的颜料，还会把你的法术反弹回来。
 [*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在第一座竞技场的每一层都能赢得一枚奖章，并在第二座竞技场将其升为炎铸。
 [*][b]7 只宠物，[/b]通过成就获得：每只都是颜料小生物，在战斗中各有帮助，也各有代价。
+[*][b]无尽模式：[/b]赢下一次冒险后继续前进，看看你能走多远。
+[*][b]每日挑战：[/b]每天一个固定的角色、楼层和特殊规则，还会记录你通关的总次数。
 [*][b]种子冒险，[/b]可以分享给朋友。
 [*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [/list]

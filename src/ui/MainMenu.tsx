@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { desktopBridge } from '../desktop/bridge';
-import { TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { DAILY_ICON, TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import type { ArenaId } from '../data/floors';
 import type { ProgressionSummary } from '../engine';
-import { ConfirmDialog } from './ConfirmDialog';
 import { PixelSprite } from './PixelSprite';
 import { Tip } from './Tooltip';
 import { formatNumber, t } from '../i18n';
@@ -12,6 +11,13 @@ import { tRich } from './rich';
 import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
 import { useDesktop, useWindowSize } from './useMediaQuery';
+
+/** The Daily Challenges won, shown beside the Completion bar. */
+export interface DailyWins {
+  /** Every daily won so far; it never goes down. */
+  wins: number;
+  clearedToday: boolean;
+}
 
 interface MainMenuProps {
   /** A run is in progress and hasn't ended, so it can be continued. */
@@ -22,11 +28,13 @@ interface MainMenuProps {
   essence: number;
   /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
   progress: ProgressionSummary;
+  /** The Daily Challenges won; null until the first. */
+  daily: DailyWins | null;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
   /** The enemy it faces: the run's current fight, or the one the last run ended on (`menuFoe`). */
   foeSprite: SpriteSheet<EnemyFrame> | undefined;
-  /** Opens New run (a new player is first offered the tutorial, by the app). */
+  /** Opens the New run dialog (a new player is first offered the tutorial, by the app). */
   onNewRun: () => void;
   onContinue: () => void;
   /** Opens the Vault: characters and dice to unlock with Essence. */
@@ -42,6 +50,9 @@ interface MainMenuProps {
 export function titleLogoPixel(height: number): number {
   return Math.max(8, Math.min(20, Math.floor((height * 0.25) / 12)));
 }
+
+/** The flame's height: 2px per sprite pixel. */
+const DAILY_ICON_SIZE = 22;
 
 /** The smallest the desktop logo shrinks to (pixels per sprite pixel) when the menu wouldn't fit otherwise. */
 const MIN_LOGO_PIXEL = 4;
@@ -105,6 +116,7 @@ export function MainMenu({
   arena = 1,
   essence,
   progress,
+  daily,
   heroSprite,
   foeSprite,
   onNewRun,
@@ -114,7 +126,6 @@ export function MainMenu({
   onAchievements,
   onSettings,
 }: MainMenuProps) {
-  const [confirmingNewRun, setConfirmingNewRun] = useState(false);
   // The balance for the Vault button's spoken name and tooltip: the number without the ✦
   // glyph, which some screen readers read as "four pointed star".
   const essenceLabel = formatNumber(essence);
@@ -164,7 +175,7 @@ export function MainMenu({
         <button
           type="button"
           className={`btn ${canContinue ? 'btn-menu' : 'btn-primary'}`}
-          onClick={() => (canContinue ? setConfirmingNewRun(true) : onNewRun())}
+          onClick={onNewRun}
         >
           {t('menu.newRun')}
         </button>
@@ -197,25 +208,28 @@ export function MainMenu({
 
       {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
       <div className="menu-progress">
+        {daily && <DailyBadge {...daily} />}
         <ProgressTrack progress={progress} />
       </div>
 
       <p className="app-version muted">v{APP_VERSION}</p>
-
-      {confirmingNewRun && (
-        <ConfirmDialog
-          title={t('menu.abandonTitle')}
-          body={t('menu.abandonBody')}
-          confirmLabel={t('menu.newRun')}
-          danger
-          onConfirm={() => {
-            setConfirmingNewRun(false);
-            onNewRun();
-          }}
-          onCancel={() => setConfirmingNewRun(false)}
-        />
-      )}
     </main>
+  );
+}
+
+/** The Daily Challenges won (RULES.md §4): a flame and the count. */
+function DailyBadge({ wins, clearedToday }: DailyWins) {
+  const lines = [
+    t('daily.wins', { count: formatNumber(wins) }),
+    clearedToday ? t('daily.cleared') : t('daily.notCleared'),
+  ];
+  return (
+    <Tip text={lines} className="menu-daily-tip" focusable>
+      <span className="menu-daily" aria-hidden="true">
+        <PixelSprite sprite={DAILY_ICON} frame="flame" size={DAILY_ICON_SIZE} label="" />
+        {formatNumber(wins)}
+      </span>
+    </Tip>
   );
 }
 

@@ -57,7 +57,7 @@ const SHOTS = [
   { name: '02-statuses', run: 'statuses', steps: [clickText('Continue'), '@wait 4000'] },
   { name: '03-boss', run: 'boss', steps: [clickText('Continue'), '@wait 4000'] },
   { name: '04-shop', run: 'shop', steps: [clickText('Continue'), '@wait 2500'] },
-  { name: '05-new-run', run: null, steps: [clickText('New run'), '@wait 1500'] },
+  { name: '05-new-run', run: null, steps: [clickText('New run'), '@wait 500', clickText('Campaign'), '@wait 1500'] },
   { name: '06-vault', run: null, steps: [clickText('Vault'), '@wait 1500'] },
 ];
 
