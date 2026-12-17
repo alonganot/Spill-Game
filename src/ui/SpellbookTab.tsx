@@ -17,23 +17,14 @@ interface SpellbookTabProps extends Pick<RunTally, 'casts' | 'mixes'> {
 }
 
 /**
- * The Codex's Spellbook tab (RULES.md §4, Codex; DESIGN.md §7): every spell and mix, readable from
- * the start, with the Floor it needs and how often it was used, then the paint collection.
+ * The Codex's Spellbook tab (RULES.md §4, Codex; DESIGN.md §7): the paint collection, then every mix
+ * and spell, readable from the start, with the Floor it needs and how often it was used.
  */
 export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTabProps) {
   return (
     <>
       <p className="muted codex-intro">{t('spells.since')}</p>
-      <section className="codex-panel" aria-labelledby="codex-spells-title">
-        <h3 id="codex-spells-title">{t('spells.title')}</h3>
-        <ul className="codex-grid">
-          {SPELLS.map((attack) => (
-            <li key={attack.id}>
-              <SpellEntry attack={attack} casts={casts[attack.id] ?? 0} highestFloorCleared={highestFloorCleared} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <PaintCollection highestFloorCleared={highestFloorCleared} />
 
       <section className="codex-panel" aria-labelledby="codex-mixes-title">
         <h3 id="codex-mixes-title">{t('book.mixes')}</h3>
@@ -48,7 +39,16 @@ export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTab
         ))}
       </section>
 
-      <PaintCollection highestFloorCleared={highestFloorCleared} />
+      <section className="codex-panel" aria-labelledby="codex-spells-title">
+        <h3 id="codex-spells-title">{t('spells.title')}</h3>
+        <ul className="codex-grid">
+          {SPELLS.map((attack) => (
+            <li key={attack.id}>
+              <SpellEntry attack={attack} casts={casts[attack.id] ?? 0} highestFloorCleared={highestFloorCleared} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

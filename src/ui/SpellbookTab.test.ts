@@ -12,6 +12,14 @@ describe('SpellbookTab', () => {
     renderToStaticMarkup(createElement(SpellbookTab, { casts, mixes, highestFloorCleared }));
   const card = (html: string, text: string) => html.match(/<li>.*?<\/li>/gs)!.find((li) => li.includes(text))!;
 
+  it('shows the paints, then the mixes, then the spells', () => {
+    const html = render();
+    const at = (id: string) => html.indexOf(`id="${id}"`);
+    expect(at('paint-collection-title')).toBeGreaterThan(-1);
+    expect(at('paint-collection-title')).toBeLessThan(at('codex-mixes-title'));
+    expect(at('codex-mixes-title')).toBeLessThan(at('codex-spells-title'));
+  });
+
   it('lists every spell and mix from the start', () => {
     const html = render();
     expect(html.match(/<article/g)).toHaveLength(STARTING_ATTACKS.length);
