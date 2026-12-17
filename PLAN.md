@@ -128,7 +128,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **What:**
     - **New run** (main menu and Run End) opens a dialog with two options:
       - **Campaign:** goes on to the New run screen (Floor, character, pet), as today.
-      - **Daily Challenge:** shows the date (in the player's language), character, Floor, modifier and pet with what they do, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
+      - **Daily Challenge:** shows the date (in the player's language), character, Floor, pet, modifier and what it does, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
     - With a run in progress, the abandon warning comes after the choice, so it's asked once. Escape closes the dialog and changes nothing.
     - **Dailies cleared on the main menu,** next to the Completion bar (top right): an icon and the count. Its tooltip adds whether today is cleared. It's hidden until the first daily win.
     - The daily option and "Cleared today" turn over at local midnight while the menu or dialog is open.

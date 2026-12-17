@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { dailyFor } from '../data/daily';
 import { HERO_SPRITES, petSprite } from '../data/sprites';
 import { dailyPays, type DailyProgress, type DayKey } from '../engine';
@@ -6,7 +6,7 @@ import { t } from '../i18n';
 import { coinText } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { formatDay } from './format';
-import { characterName, floorName, modifierDescription, modifierName, petCost, petDescription, petName } from './names';
+import { characterName, floorName, modifierDescription, modifierName, petName } from './names';
 import { PixelSprite } from './PixelSprite';
 
 /** The daily's hero: 2px per sprite pixel. */
@@ -90,7 +90,7 @@ function AbandonWarning({
   return <ConfirmDialog title={title} body={body} confirmLabel={confirm} danger onConfirm={onConfirm} onCancel={onCancel} />;
 }
 
-/** Today's challenge: its date, character, Floor, modifier, and pet, and whether it's cleared or already paid. */
+/** Today's challenge: its date, character, pet, Floor, and modifier, and whether it's cleared or already paid. */
 function DailyOption({ today, progress, onPick }: { today: DayKey; progress: DailyProgress; onPick: () => void }) {
   const { characterId, floor, modifier, pet } = dailyFor(today);
   const cleared = progress.lastWon === today;
@@ -99,20 +99,20 @@ function DailyOption({ today, progress, onPick }: { today: DayKey; progress: Dai
       <span className="new-run-option-title">{t('daily.title')}</span>
       <span className="muted">{formatDay(today)}</span>
       <span className="daily-setup">
-        <PixelSprite sprite={HERO_SPRITES[characterId]} frame="idle" size={HERO_SIZE} label="" />
-        <span>{t('daily.setup', { character: characterName(characterId), floor: floorName(floor) })}</span>
+        <span className="picker-party" style={{ '--pet-size': `${PET_SIZE}px` } as CSSProperties} aria-hidden="true">
+          <span className="picker-pet">
+            <PixelSprite sprite={petSprite(pet)} frame="idle" size={PET_SIZE} label="" />
+          </span>
+          <PixelSprite sprite={HERO_SPRITES[characterId]} frame="idle" size={HERO_SIZE} label="" />
+        </span>
+        <span className="daily-names">
+          <span>{t('daily.setup', { character: characterName(characterId), floor: floorName(floor) })}</span>
+          <span className="daily-pet">{petName(pet)}</span>
+        </span>
       </span>
-      <span className="daily-detail">
+      <span className="daily-modifier">
         <strong>{modifierName(modifier)}</strong>
         <span>{coinText(modifierDescription(modifier))}</span>
-      </span>
-      <span className="daily-detail">
-        <strong className="daily-pet">
-          <PixelSprite sprite={petSprite(pet)} frame="idle" size={PET_SIZE} label="" />
-          {petName(pet)}
-        </strong>
-        <span>{coinText(petDescription(pet))}</span>
-        <span className="muted">{petCost(pet)}</span>
       </span>
       <span className={`daily-status${cleared ? ' cleared' : ''}`}>
         {cleared && <span aria-hidden="true">✓ </span>}

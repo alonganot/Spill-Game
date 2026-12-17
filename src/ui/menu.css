@@ -476,7 +476,7 @@
   image-rendering: pixelated;
 }
 
-/* New run: Campaign and the Daily Challenge, side by side where they fit (the daily has more to say, so it gets more room). */
+/* New run: Campaign and the Daily Challenge, side by side where they fit. */
 .confirm:has(.new-run-options) {
   max-width: 640px;
 }
@@ -526,7 +526,23 @@
   font-weight: 700;
 }
 
-.daily-detail {
+/* The pet is placed, so the hero needs a position too to stay in front of it. */
+.daily-setup .picker-pet + * {
+  position: relative;
+}
+
+.daily-names {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+.daily-pet {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.daily-modifier {
   align-self: stretch;
   display: flex;
   flex-direction: column;
@@ -536,15 +552,8 @@
   background: var(--recess);
 }
 
-.daily-detail strong {
+.daily-modifier strong {
   color: var(--accent);
-}
-
-.daily-pet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 
 .daily-status {
@@ -557,7 +566,7 @@
 
 @media (min-width: 600px) {
   .new-run-options {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
