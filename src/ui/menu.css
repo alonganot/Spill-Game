@@ -433,6 +433,17 @@
   color: #ff8a8d;
 }
 
+.share-image {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-image .btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .run-end-actions {
   display: flex;
   flex-direction: column;

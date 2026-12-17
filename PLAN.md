@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**In progress: Milestone 19** on branch `milestone-19`. Stages 1 (keys in a fight), 2 (tutorial, Settings, Steam Input), and 3 (turn count and drawing the run card) are done. Next: Stage 4 (Save, Copy, and wrap-up).
+**Milestone 19 is built** on branch `milestone-19`, in review as a PR into `main`: keyboard play (19.1) and the shareable run card with Save image and Copy image (19.2). Next: Milestone 20.1 (Endless Mode, engine and meta save).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -42,13 +42,13 @@ Branch `milestone-19`. No gameplay change and no save-format change.
   - [x] **Stage 1 — Keys in a fight.** `src/ui/shortcuts.ts` (pure, tested), `src/ui/useShortcuts.ts`, `BattleScreen.tsx`, `Spellbook.tsx`, key hints, `src/i18n/`, `DESIGN.md`. **Done when:** a fight with several enemies and a two-step mix is won without the mouse, Auto-cast on and off, and each rule has a test. **Code review:** yes. **Balance check:** none.
   - [x] **Stage 2 — Tutorial, Settings, Steam Input.** `TutorialScreen.tsx`, `tutorial.ts` (which keys a step takes, checked before anything is staged; `Enter` / `Space` press Next), `SettingsScreen.tsx` (a key list dialog), new `docs/steam/steam-input.md`. **Done when:** the tutorial can be finished by keyboard, a wrong key never stages paint, and Settings lists the keys. **Code review:** yes. **Balance check:** none.
 
-- [ ] **19.2 — Shareable Run Summary Image Card (Victory & Defeat)**
+- [x] **19.2 — Shareable Run Summary Image Card (Victory & Defeat)**
   - **Goal:** save or copy a **PNG picture** (1200×675) of a finished run. It's an image, never plain text, and it's drawn on the player's machine with no server or API call.
   - **Card content:** seed; character (sprite and name); pet (sprite and name, if any); Floor and Arena; highest fight reached; turns; a Victory or Defeat badge; the final dice faces (Dirty ones included).
   - **Turns, not time:** `turns` joins `RunStats` (`src/engine/stats.ts`). Replaying a run rebuilds it, so the save format doesn't change. Play time would need a clock in the run save, so it's left off.
   - **Endless:** the card takes the fight number as data, so 20.2 can pass fight 16 and up with no redesign.
   - [x] **Stage 3 — Turn count and drawing the card.** `src/engine/stats.ts`, `types.ts`, new `src/ui/runCard.ts` (data and layout, pure, tested) and `src/ui/runCardCanvas.ts` (Canvas 2D, whole-pixel scaling, waits for the fonts), `src/i18n/`, `DESIGN.md`. **Done when:** win and loss, with and without a pet, 2–6 dice, Dirty faces, both Arenas, and all five languages look right. **Code review:** yes. **Balance check:** none.
-  - [ ] **Stage 4 — Save, Copy, and wrap-up.** New `src/ui/shareImage.ts`, `RunEndScreen.tsx` (**Save Image**, **Copy Image**; a copy that fails points to Save Image), [issue 59](https://github.com/alonganot/Spill-Game/issues/59), a check in the Electron build, and the PR. **Done when:** both actions work in the browser and in the Electron build, for a win and a loss. **Code review:** yes (whole branch). **Balance check:** none.
+  - [x] **Stage 4 — Save, Copy, and wrap-up.** New `src/ui/shareImage.ts`, `RunEndScreen.tsx` (**Save Image**, **Copy Image**; a copy that fails points to Save Image), [issue 59](https://github.com/alonganot/Spill-Game/issues/59), a check in the Electron build, and the PR. **Done when:** both actions work in the browser and in the Electron build, for a win and a loss. **Code review:** yes (whole branch). **Balance check:** none.
 
 ### Milestone 20: Endless Mode & Daily Challenge
 Branch `milestone-20`. Everything is offline. Both modes add optional fields to the run save and leave normal runs' draws alone, so the aim is to stay on `spill.run.v13`. Confirm it with a test that replays v13 saves; if it can't hold, bump `SAVE_KEY` (a **major** release).
@@ -210,7 +210,7 @@ Not scheduled. Move one into a milestone to bring it into scope.
 - [Issue 64](https://github.com/alonganot/Spill-Game/issues/64): dice skins and Workshop themes, an Essence sink.
 - [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3 needs it, or a stand-in).
 - [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character.
-- [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Scheduled in Milestone 19, Stage 4.
+- [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Fixed in Milestone 19, Stage 4 (the Dirty face's tile is gone on Run End only).
 
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.

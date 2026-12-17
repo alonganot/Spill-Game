@@ -11,11 +11,15 @@ import type { FloorClear } from './metaSave';
 import { PaintDrop } from './PaintDrop';
 import { FrameGems } from './components';
 import { SeedLine } from './SeedLine';
+import { ShareImageButtons } from './ShareImageButtons';
+import { runCardData } from './runCard';
+import type { CharacterId } from '../data/characters';
 
 interface RunEndScreenProps {
   run: RunState;
   seed: number;
   seeded: boolean;
+  characterId: CharacterId;
   characterName: string;
   floor: FloorId;
   /** What this win opened, the first time its Floor was cleared. */
@@ -33,6 +37,7 @@ export function RunEndScreen({
   run,
   seed,
   seeded,
+  characterId,
   characterName,
   floor,
   floorClear,
@@ -70,6 +75,7 @@ export function RunEndScreen({
           ))}
         </ul>
       </div>
+      <ShareImageButtons card={runCardData(run, { seed, seeded, characterId, floor })} />
       <SeedLine seed={seed} seeded={seeded} />
       <div className="run-end-actions">
         <button type="button" className="btn btn-primary" onClick={onNewRun}>

@@ -91,6 +91,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | pet kinds: Passive / Every turn / Fed / Tap | Pasiva / Cada turno / Se alimenta / Activa | Passivo / Todo turno / Alimentado / Ativo | Пассивный / Каждый ход / Кормление / Активный | 被动 / 每回合 / 喂养 / 主动 |
 | Victory / Defeat (run card badge, Milestone 19) | Victoria / Derrota | Vitória / Derrota | Победа / Поражение | 胜利 / 战败 |
 | Final dice (run card) | Dados finales | Dados finais | Итоговые кубики | 最终骰子 |
+| Save image / Copy image (Run End; "image" is the picture of the run card) | Guardar imagen / Copiar imagen | Salvar imagem / Copiar imagem | Сохранить изображение / Копировать изображение | 保存图片 / 复制图片 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 | Tertiary (color, Milestone 18; feminine to match "paint") | Terciaria | Terciária | Третичная | 三次色 |
 | Base paints (the Achievements paint group, Milestone 18; Secondary paints use the rarity badge's word) | Pinturas base | Tintas base | Базовые краски | 基础颜料 |

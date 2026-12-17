@@ -1249,6 +1249,12 @@ button.face.face-drop:hover {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dirty-rim) 45%, transparent);
 }
 
+/* ...but not on Run End (Issue #59): the run is over, nothing is left to clean, and the card shows the speckled drop alone. */
+.run-end .face.face-static.face-dirty {
+  background: none;
+  box-shadow: none;
+}
+
 button.face.face-drop.face-dirty:not(.selected) {
   border: 1px dashed var(--dirty-rim);
   background: color-mix(in srgb, var(--dirty-rim) 18%, transparent);
