@@ -14,6 +14,7 @@ import {
   isDieUnlocked,
   unlockDie,
   clearFloor,
+  unlockEverything,
   completeTutorial,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
@@ -342,6 +343,11 @@ describe('pets in the meta save (Milestone 17)', () => {
     expect(canBuyPet(earned('tower_climber'), 'hum')).toBe(false);
     expect(canBuyPet(earned('trial_by_fire'), 'cinder')).toBe(false);
     expect(canBuyPet({ ...earned('trial_by_fire'), highestFloorCleared: 4 }, 'cinder')).toBe(true);
+    // Snare needs Yellow, a Tertiary color: Floor 5 cleared.
+    expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 4 }, 'snare')).toBe(false);
+    expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 5 }, 'snare')).toBe(true);
+    expect(canBuyPet(earned('clean_slate'), 'suds')).toBe(true);
+    expect(canBuyPet(earned('fortress'), 'tock')).toBe(true);
     expect(unlockPet(rich, 'quill')).toBeNull();
   });
 
@@ -419,8 +425,8 @@ describe('Floor medals and progression (Issue #26)', () => {
 
   it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
     // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
-    // + 28 achievements (not Workshop Completionist) + 7 pets = 149.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 149, percentage: 0 });
+    // + 28 achievements (not Workshop Completionist) + 10 pets = 152.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 152, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
@@ -429,7 +435,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 10 of 149 is 6.7%; Workshop Completionist itself isn't counted.
+    // 10 of 152 is 6.6%; Workshop Completionist itself isn't counted.
     expect(some).toMatchObject({ completedCount: 10, percentage: 6 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 10 },
@@ -438,7 +444,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       medals: { done: 3, total: 45 },
       flameForged: { done: 1, total: 45 },
       achievements: { done: 2, total: 28 },
-      pets: { done: 1, total: 7 },
+      pets: { done: 1, total: 10 },
     });
   });
 });
@@ -798,5 +804,22 @@ describe('the Daily Challenge in the meta save (Milestone 20)', () => {
     expect(grantDailyEssence(paid, 20261217, 'b', 90)).toBe(paid);
     expect(grantDailyEssence(paid, 20261216, 'c', 90)).toBe(paid);
     expect(grantDailyEssence(paid, 20261218, 'd', 10).essence).toBe(40);
+  });
+});
+
+describe('unlockEverything (developer shortcut)', () => {
+  it('clears every Floor and unlocks every character, vault die, and pet, keeping the rest', () => {
+    const start: MetaSave = { ...DEFAULT_META, essence: 42, unlockedPets: ['gilt'], achievements: { fortress: 1 } };
+    const all = unlockEverything(start);
+    expect(all.highestFloorCleared).toBe(10);
+    expect([...all.unlocked].sort()).toEqual([...CHARACTER_ORDER].sort());
+    expect(all.unlockedDice).toHaveLength(VAULT_DIE_ORDER.length);
+    expect(all.unlockedPets[0]).toBe('gilt');
+    expect([...all.unlockedPets].sort()).toEqual([...PET_ORDER].sort());
+    expect(all).toMatchObject({ essence: 42, achievements: { fortress: 1 } });
+    // Read back from storage, it stays unlocked.
+    expect(parseMeta(JSON.stringify(all))).toMatchObject({ highestFloorCleared: 10, unlockedPets: all.unlockedPets });
+    // Nothing left: the same save comes back, so the button can grey out.
+    expect(unlockEverything(all)).toBe(all);
   });
 });

@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is under way on branch `milestone-21`: Stage 1 (Codex tracking and saving), Stage 2 (Codex shell, Achievements and Career tabs), and Stage 3 (Bestiary and Spellbook tabs) are done. Next: its Stage 4 (the new pets' rules, engine, and balance).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is under way on branch `milestone-21`: Stage 1 (Codex tracking and saving), Stage 2 (Codex shell, Achievements and Career tabs), Stage 3 (Bestiary and Spellbook tabs), and Stage 4 (the new pets' rules, engine, and balance) are done. Next: its Stage 5 (the new pets' UI, and the PR).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -147,7 +147,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
 **Decided (2026-12-17), Codex:**
 - **Which runs count:** random and daily runs, every daily retry included. Typed seeds and the tutorial don't, as with achievements.
 - **Abandoned or restarted runs** add their totals (enemies, casts, mixes, gold, damage, Poison) but aren't counted as played, so they never change the win rate.
-- **Undiscovered:** unmet enemies are silhouettes named `???`. Every spell and recipe is readable, with its cast or mix count and the Floor it needs.
+- **Undiscovered:** unmet enemies are silhouettes named `???`. Every spell and recipe is readable, with its cast or mix count and the Floor it needs. **Changed (2026-12-18):** a spell or mix whose Floor isn't cleared (and never used) is a blank card with a lock, and a locked character never played is a `???` silhouette in Career; paints stay visible. Career's Dailies cleared tile became Enemies defeated (the main menu shows dailies).
 - **The run in progress shows at once:** the Codex displays the saved totals plus the current run's.
 - **Old saves** start these counts at zero. Wins from before can't be rebuilt: medals show which Floors were won, not how often.
 
@@ -197,7 +197,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
   - **Done when:** every enemy in the encounter tables appears once; silhouettes give nothing away, to screen readers either; and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.
 
-- [ ] **21.3 — Stage 4: New Pets (Rules, Engine, Balance)**
+- [x] **21.3 — Stage 4: New Pets (Rules, Engine, Balance)**
   - **Goal:** Suds, Tock, and Snare work and are balanced.
   - **What:**
     - **Suds** runs beside `quillUpgrades` in the `continue` / `enterEndless` case, reusing `cleanableFaces` and the `cleaned` event, plus a new event for its fee.
@@ -209,10 +209,11 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
   - **Files:** `RULES.md` §4 first; `src/data/pets.ts`, `daily.ts`; `src/engine/types.ts`, `pets.ts`, `battle.ts`, `run.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/metaSave.ts`, `names.ts`, `VaultScreen.tsx`; the text and draft sprites the types require; tests.
   - **Done when:** each pet has unit tests, the edge cases above included; runs without a new pet replay as before; and each pet is inside the pet balance band (`src/engine/CLAUDE.md`).
   - **Code review:** yes. **Balance check:** full, pets check (`-t "pets"`). Floor 1 has few Stains, so Suds may sit near 0 there: if so, also compare it on Floor 3 by fights won, and bring the numbers to the user before changing the band.
+  - **How it was built:** the pets check at 200 seeds (win-rate change vs no pet, averaged without Support and Plaguemancer): Suds +8.4 (so no Floor 3 check was needed), Tock +29.6, Snare −4.0 at 5 damage. Snare went to **6 damage**, and the pets check holds it only to the cap (`PETS_FOR_LATER_FLOORS`): its skips pay off on later Floors, where many more skip spells come up. Snare's kills count as the pet's (`EnemyDefeat.by` `pet`); Suds's fee is a `petFee` event, and the Codex counts the win's gold before it. Draft sprites and a "bites" log line for Snare; Stage 5 finishes them. Along the way (asked for): the Codex's Career tab hides locked, never-played characters as `???` silhouettes, the Spellbook shows locked, never-used spells and mixes as blank cards with a lock, Career's Dailies cleared tile became Enemies defeated, and Settings → Developer's Unlock all dice became **Unlock everything**.
 
 - [ ] **21.3 — Stage 5: New Pets (UI) & Wrap-up**
   - **Goal:** the pets look and sound finished, and the milestone ships.
-  - **What:** final sprites, sounds, log lines, and effects; a "Suds cleaned a face" notice on the Reward screen like Quill's, rebuilt after a reload. Completion goes from 149 to 152 items. Then the PR.
+  - **What:** final sprites, sounds, log lines, and effects; a "Suds cleaned a face" notice on the Reward screen like Quill's, rebuilt after a reload. Completion already counts 152 items (Stage 4). Then the PR.
   - **Files:** `src/data/sprites.ts`, `src/audio/sfxFor.ts`; `src/ui/format.ts`, `fx.ts`, `BattleScreen.tsx`, `RewardScreen.tsx`, `useRun.ts`, `runSave.ts`; `src/i18n/`; `RULES.md`, `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md` (10 pets, the Codex), folder `CLAUDE.md` files.
   - **Done when:** each pet can be unlocked, picked, and played in the browser with its sprite, sound, log lines, Vault card, and run card; the achievements show the pet they unlock; and one daily and one Endless run update the Codex correctly.
   - **Code review:** yes (whole branch). **Balance check:** none, unless numbers change after Stage 4.

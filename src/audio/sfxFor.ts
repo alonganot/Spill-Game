@@ -121,10 +121,11 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'parry';
     case 'petFed':
       return 'feed';
-    // The chirp before them already says the pet acted; Quill's upgrade plays outside the fight.
+    // The chirp before them already says the pet acted; Quill's upgrade and Suds's fee play outside the fight.
     case 'petDrops':
     case 'petArmed':
     case 'petUpgraded':
+    case 'petFee':
       return null;
     case 'victory':
       return 'victory';

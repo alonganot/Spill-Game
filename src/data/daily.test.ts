@@ -33,14 +33,14 @@ describe('dailyFor', () => {
           "day": 20261217,
           "floor": 4,
           "modifier": "boomTown",
-          "pet": "quill",
+          "pet": "hum",
         },
         {
           "characterId": "apprentice",
           "day": 20261220,
           "floor": 7,
           "modifier": "inkStorm",
-          "pet": "hum",
+          "pet": "smear",
         },
       ]
     `);
@@ -64,10 +64,11 @@ describe('dailyFor', () => {
     for (const { modifier, floor, pet } of draws) expect(dailyPets(modifier, floor)).toContain(pet);
   });
 
-  it('brings Cinder only once the Floor has Gold, and never Prism Beetle with Small Palette', () => {
-    expect(dailyPets('boomTown', 4)).toEqual(PET_ORDER.filter((id) => id !== 'cinder'));
-    expect(dailyPets('boomTown', 5)).toEqual(PET_ORDER);
-    expect(dailyPets('smallPalette', 5)).toEqual(PET_ORDER.filter((id) => id !== 'prism_beetle'));
+  it('brings Cinder only once the Floor has Gold, Snare once it has Yellow, and never Prism Beetle with Small Palette', () => {
+    expect(dailyPets('boomTown', 4)).toEqual(PET_ORDER.filter((id) => id !== 'cinder' && id !== 'snare'));
+    expect(dailyPets('boomTown', 5)).toEqual(PET_ORDER.filter((id) => id !== 'snare'));
+    expect(dailyPets('boomTown', 6)).toEqual(PET_ORDER);
+    expect(dailyPets('smallPalette', 6)).toEqual(PET_ORDER.filter((id) => id !== 'prism_beetle'));
   });
 });
 

@@ -18,7 +18,8 @@ interface SpellbookTabProps extends Pick<RunTally, 'casts' | 'mixes'> {
 
 /**
  * The Codex's Spellbook tab (RULES.md §4, Codex; DESIGN.md §7): the paint collection, then every mix
- * and spell, readable from the start, with the Floor it needs and how often it was used.
+ * and spell with the Floor it needs and how often it was used. One whose Floor isn't cleared yet, and
+ * never used (a character's own dice can bring one early), is a blank card with a lock.
  */
 export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTabProps) {
   return (
@@ -32,7 +33,11 @@ export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTab
           <ul key={group[0]!.output} className="codex-grid codex-recipes" aria-labelledby="codex-mixes-title">
             {group.map((recipe) => (
               <li key={recipe.output}>
-                <RecipeEntry recipe={recipe} mixed={mixes[recipe.output] ?? 0} highestFloorCleared={highestFloorCleared} />
+                {hidden(paintUnlockFloor(recipe.output as CollectablePaint), mixes[recipe.output] ?? 0, highestFloorCleared) ? (
+                  <LockedEntry floor={paintUnlockFloor(recipe.output as CollectablePaint)} />
+                ) : (
+                  <RecipeEntry recipe={recipe} mixed={mixes[recipe.output] ?? 0} highestFloorCleared={highestFloorCleared} />
+                )}
               </li>
             ))}
           </ul>
@@ -44,12 +49,32 @@ export function SpellbookTab({ casts, mixes, highestFloorCleared }: SpellbookTab
         <ul className="codex-grid">
           {SPELLS.map((attack) => (
             <li key={attack.id}>
-              <SpellEntry attack={attack} casts={casts[attack.id] ?? 0} highestFloorCleared={highestFloorCleared} />
+              {hidden(spellUnlockFloor(attack), casts[attack.id] ?? 0, highestFloorCleared) ? (
+                <LockedEntry floor={spellUnlockFloor(attack)} />
+              ) : (
+                <SpellEntry attack={attack} casts={casts[attack.id] ?? 0} highestFloorCleared={highestFloorCleared} />
+              )}
             </li>
           ))}
         </ul>
       </section>
     </>
+  );
+}
+
+/** Whether a spell or mix stays hidden: its Floor isn't cleared yet, and it was never cast or mixed. */
+function hidden(floor: number, used: number, highestFloorCleared: number): boolean {
+  return floor > highestFloorCleared && used === 0;
+}
+
+/** A spell or mix still locked: a blank card with a lock in the middle. Screen readers hear the Floor that opens it. */
+function LockedEntry({ floor }: { floor: number }) {
+  return (
+    <article className="codex-card codex-locked" aria-label={t('spells.lockedCard', { floor })}>
+      <span className="codex-lock" aria-hidden="true">
+        🔒
+      </span>
+    </article>
   );
 }
 

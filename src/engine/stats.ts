@@ -92,8 +92,10 @@ export function tallyStep(tally: RunTally, before: RunState | null, after: RunSt
     else if (event.type === 'damaged' && event.target === 'enemy') damage += event.amount;
     else if (event.type === 'statusApplied' && event.target === 'enemy' && event.status === 'poison') poison += event.stacks;
   }
-  // Gold spent in a shop only goes down, so every rise is gold gained.
-  const gold = before ? Math.max(0, after.gold - before.gold) : 0;
+  // Gold spent in a shop only goes down, so every rise is gold gained. Suds's fee comes out of a win's
+  // gold, so it's added back: the win's gold counts in full (RULES.md §4, Pets).
+  const fees = events.reduce((sum, e) => (e.type === 'petFee' ? sum + e.amount : sum), 0);
+  const gold = before ? Math.max(0, after.gold - before.gold + fees) : 0;
   return addTallies(tally, { met, defeated, casts, mixes, gold, damage, poison });
 }
 

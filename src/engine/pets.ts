@@ -8,10 +8,15 @@ export function petNumbers<K extends PetId>(pet: RunPetConfig | null | undefined
   return pet?.id === id ? (pet.numbers as PetNumbers[K]) : null;
 }
 
-/** The pool's size with this pet (Prism Beetle holds fewer drops); never below 1. */
+/** The pool's size with this pet (Prism Beetle and Tock hold fewer drops); never below 1. */
 export function petPoolSize(maxPoolSize: number, pet: RunPetConfig | null | undefined): number {
-  const change = petNumbers(pet, 'prism_beetle')?.poolSizeChange ?? 0;
+  const change = petNumbers(pet, 'prism_beetle')?.poolSizeChange ?? petNumbers(pet, 'tock')?.poolSizeChange ?? 0;
   return Math.max(1, maxPoolSize + change);
+}
+
+/** The Poison you start each fight with (Smear's and Snare's drawback), or 0 with any other pet. */
+export function startingSelfPoison(pet: RunPetConfig | null | undefined): number {
+  return petNumbers(pet, 'smear')?.startingSelfPoison ?? petNumbers(pet, 'snare')?.startingSelfPoison ?? 0;
 }
 
 /** The status rules for enemies' ticks: Cinder makes each enemy Burn stack deal less (never below 0). */

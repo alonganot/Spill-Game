@@ -20,21 +20,33 @@ describe('SpellbookTab', () => {
     expect(at('codex-mixes-title')).toBeLessThan(at('codex-spells-title'));
   });
 
-  it('lists every spell and mix from the start', () => {
-    const html = render();
+  it('lists every spell and mix once Floor 10 is cleared', () => {
+    const html = render(10);
     expect(html.match(/<article/g)).toHaveLength(STARTING_ATTACKS.length);
     for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="codex-card" aria-label="${spellName(attack)}"`);
     for (const recipe of MIX_RECIPES) expect(html).toContain(recipeText(recipe));
+    expect(html).not.toContain('codex-locked');
+  });
+
+  it('shows a spell or mix still locked as a blank card with a lock, naming its Floor only to screen readers', () => {
+    const html = render(0);
+    const locked = html.match(/<article class="codex-card codex-locked"[^>]*>.*?<\/article>/gs)!;
+    expect(locked.length).toBeGreaterThan(0);
+    expect(html).toContain('<article class="codex-card codex-locked" aria-label="Locked: clear Floor 8 to unlock"><span class="codex-lock" aria-hidden="true">🔒</span></article>');
+    expect(html).not.toContain('aria-label="Echo Cast"');
+    expect(html).not.toContain('White + Black → Grey');
+    // Every card is there, locked or not.
+    expect(html.match(/<li>/g)).toHaveLength(STARTING_ATTACKS.length + MIX_RECIPES.length);
   });
 
   it('says which Floor a spell and a mix need, and whether it is cleared', () => {
     const echo = 'aria-label="Echo Cast"';
-    expect(card(render(0), echo)).toContain('Clear Floor 8');
-    expect(card(render(7), echo)).toContain('Clear Floor 8');
     expect(card(render(8), echo)).toContain('Opened by Floor 8');
     expect(card(render(0), 'aria-label="Ember"')).toContain('Open from the start');
     expect(card(render(2), 'Red + White → Pink')).toContain('Opened by Floor 2');
-    expect(card(render(2), 'White + Black → Grey')).toContain('Clear Floor 3');
+    // Cast before its Floor was cleared (a character's own dice can bring it): shown in full, its Floor still to clear.
+    expect(card(render(7, { echoCast: 2 }), echo)).toContain('Clear Floor 8');
+    expect(card(render(2, {}, { grey: 1 }), 'White + Black → Grey')).toContain('Clear Floor 3');
   });
 
   it('counts casts and mixes', () => {

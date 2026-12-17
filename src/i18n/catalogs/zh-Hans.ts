@@ -409,6 +409,7 @@ export const zhHans: Catalog = {
   'log.petGuardBack': '{name}没有行动，{pet}可以再次防备',
   'log.petGold': '{pet}在{name}身上找到了+{amount}{coin}',
   'log.petSting': '{pet}蛰了你，造成{amount}点伤害',
+  'log.petHit': '{pet}咬了{name}，造成{amount}点伤害',
   'log.enemyIntent': '{name}：{intent}',
   'log.victoryAll': '所有敌人都被击败了！',
   'log.victoryOne': '{name}被击败了！',
@@ -968,6 +969,21 @@ export const zhHans: Catalog = {
   'pet.prism_beetle.cost': plural({
     other: '颜料池容量减少{count}滴。',
   }),
+  'pet.suds.name': '泡泡',
+  'pet.suds.description': plural({
+    other: '每赢得一场战斗后，随机清洁你骰子上的{count}个污面。',
+  }),
+  'pet.suds.cost': '每清洁一个面花费{amount}{coin}；金币不足时不清洁。',
+  'pet.tock.name': '嘀嗒',
+  'pet.tock.description': plural({
+    other: '每{count}个回合，使一个随机敌人被迟缓。',
+  }),
+  'pet.tock.cost': plural({
+    other: '颜料池容量减少{count}滴。',
+  }),
+  'pet.snare.name': '网网',
+  'pet.snare.description': '跳过行动的敌人（被沉默、被迟缓或受惊）受到{damage}点伤害。',
+  'pet.snare.cost': '每场战斗开始时你带有{count}层中毒。',
 
   // ---------- Main menu ----------
   'menu.tagline': '掷出颜料。调配颜色。泼向怪物。',
@@ -1170,11 +1186,12 @@ export const zhHans: Catalog = {
   'spells.start': '初始即可用',
   'spells.unlocked': '通关第{floor}层后已解锁',
   'spells.locked': '需通关第{floor}层',
+  'spells.lockedCard': '未解锁：通关第{floor}层后解锁',
   'career.title': '生涯',
   'career.gold': '获得金币',
   'career.damage': '造成伤害',
   'career.poison': '施加中毒',
-  'career.dailies': '每日挑战通关次数',
+  'career.defeated': '击败敌人数',
   'career.since': '冒险、胜利、金币、伤害和中毒从加入图鉴的版本开始统计，之前的冒险不计入。',
   'career.characters': '角色',
   'career.character': '角色',
@@ -1182,6 +1199,7 @@ export const zhHans: Catalog = {
   'career.wins': '胜利',
   'career.winRate': '胜率',
   'career.noRuns': '尚无冒险',
+  'career.locked': '未解锁的角色',
   'career.endless': '无尽模式最佳纪录',
   'career.endlessFight': '第{fight}场战斗',
   'career.endlessNone': '暂无纪录。赢得一次冒险后，继续进入无尽模式。',

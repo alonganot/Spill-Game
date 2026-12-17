@@ -2735,6 +2735,84 @@ export const SCRAPE_SPRITE: SpriteSheet<ScrapeFrame> = {
   },
 };
 
+// Suds (Milestone 21, a draft for Stage 5): a soap-bubble blob with a foam crown and a bubble floating off it.
+const SUDS = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '.......kk..',
+  '......kffk.',
+  '...kk.kffk.',
+  '..kffk.kkkk',
+  '..kffkkffff',
+  '...kkffffff',
+  '...kfffllll',
+  '..kfllccccc',
+  '.kflcccwwcc',
+  '.klccccwpcc',
+  '.kccccccccc',
+  '.kcclcccccc',
+  '.kdcccccccc',
+  '.kddccccccc',
+  '..kddcccccc',
+  '...kddddddd',
+  '....kkkkkkk',
+  '...........',
+];
+
+// Tock (Milestone 21, a draft): a clock beetle, its shell a clock face with two hands and a tick mark.
+const TOCK = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...k.......',
+  '....k......',
+  '....kkkkkkk',
+  '...kyyyyyyy',
+  '...kywwyyyy',
+  '...kywpyyyy',
+  '..kkkkkkkkk',
+  '.kgggggggff',
+  '.kgggffffff',
+  'kggffffffff',
+  'kgffffffffh',
+  'kgfhffffffh',
+  'kgffffffffh',
+  'kggffffffff',
+  '.kgggffffff',
+  '.kogggggggg',
+  '..koooooooo',
+  '...kk.k..k.',
+];
+
+// Snare (Milestone 21, a draft): a spider with a red mark on its back and long legs.
+const SNARE = [
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '...........',
+  '.......kkkk',
+  '......kllll',
+  '.k...klssss',
+  'k.k.klsssss',
+  '...kklsswws',
+  '..k.ksswpss',
+  '.k..kssssss',
+  'k..kkkkkkkk',
+  '..k.kssssss',
+  '.k.ksssssrr',
+  'k..kssssrrr',
+  '..kksssssrr',
+  '.k.ksssssss',
+  'k...kssssss',
+  '..k..kkssss',
+  '.k.....kkkk',
+  'k..........',
+];
+
 /** A sleeping pet's "z" (5×5), floating up off Scrape once it's used for the fight; --frame-light. */
 export const SLEEP_Z_SPRITE: SpriteSheet<'z'> = {
   palette: { z: '#e6f4ff' },
@@ -2769,6 +2847,21 @@ export const PET_SPRITES: Readonly<Record<PetId, SpriteSheet<PetFrame>>> = {
   prism_beetle: {
     palette: { k: PET_OUTLINE, m: '#ff6ad5', c: '#6be6ff', y: '#f2c94c', e: '#5ff0a0', h: '#1c2a4a', w: '#ffffff', p: '#14121a' },
     frames: { idle: mirror(PRISM_BEETLE), blink: mirror(petBlink(PRISM_BEETLE, { 7: 'h' })) },
+  },
+  // Drafts (Milestone 21 Stage 4; Stage 5 finishes them). Suds: --white foam, --cyan body with a --frost shine.
+  suds: {
+    palette: { k: PET_OUTLINE, f: '#f4f0e6', l: '#e6f4ff', c: '#6be6ff', d: '#2a8fb0', w: '#ffffff', p: '#14121a' },
+    frames: { idle: mirror(SUDS), blink: mirror(petBlink(SUDS, { 12: 'c' })) },
+  },
+  // Tock: a --coin shell with the Bounty coin's bronze rim, a paper-white clock face, and dark hands.
+  tock: {
+    palette: { k: PET_OUTLINE, y: '#d9a520', g: '#f2c94c', o: '#8c6d46', f: '#f4f0e6', h: '#14121a', w: '#ffffff', p: '#14121a' },
+    frames: { idle: mirror(TOCK), blink: mirror(petBlink(TOCK, { 8: 'y' })) },
+  },
+  // Snare: a --surface-3 body with a --stone shine and a --red mark.
+  snare: {
+    palette: { k: PET_OUTLINE, s: '#1c2a4a', l: '#3e4a62', r: '#ef4b4b', w: '#ffffff', p: '#14121a' },
+    frames: { idle: mirror(SNARE), blink: mirror(petBlink(SNARE, { 9: 's' })) },
   },
 };
 

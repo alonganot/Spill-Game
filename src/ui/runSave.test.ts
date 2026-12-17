@@ -569,12 +569,20 @@ describe('the Daily Challenge in the run save', () => {
       floor: 4,
       unlockedColors: ['red', 'blue', 'green', 'white', 'black'],
       unlockedDice: [],
-      pet: 'quill',
+      pet: 'hum',
       unlockedTertiaries: [],
       daily: { day: DAY, modifier: 'boomTown' },
     });
     // Sunday, Floor 7: Floors 5 and 6 opened their Tertiary colors.
     expect(dailySetup(20261220)).toMatchObject({ floor: 7, unlockedTertiaries: ['yellow', 'teal'] });
+  });
+
+  it('a saved daily keeps the pet it was saved with, even after new pets change what the day draws', () => {
+    // This day drew Quill before Milestone 21's pets, and draws Hum now.
+    const saved: RunSetup = { ...dailySetup(DAY), pet: 'quill' };
+    const loaded = parseSave(JSON.stringify({ version: 13, ...saved, seed: DAY, seeded: false, actions: [] }))!;
+    expect(saveSetup(loaded).pet).toBe('quill');
+    expect(setupConfig(saveSetup(loaded)).pet?.id).toBe('quill');
   });
 
   it('plays with its modifier, and has no Endless Mode', () => {

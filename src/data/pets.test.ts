@@ -3,9 +3,9 @@ import { isAchievementId } from './achievements';
 import { isPetId, PET_NUMBERS, PET_ORDER, PETS, runPetConfig } from './pets';
 
 describe('pets (RULES.md §4, Pets)', () => {
-  it('lists all seven pets once, each under its own id', () => {
-    expect(PET_ORDER).toHaveLength(7);
-    expect(new Set(PET_ORDER).size).toBe(7);
+  it('lists all ten pets once, each under its own id', () => {
+    expect(PET_ORDER).toHaveLength(10);
+    expect(new Set(PET_ORDER).size).toBe(10);
     expect([...PET_ORDER].sort()).toEqual(Object.keys(PETS).sort());
     for (const id of PET_ORDER) expect(PETS[id].id).toBe(id);
   });
@@ -28,6 +28,9 @@ describe('pets (RULES.md §4, Pets)', () => {
       ['cinder', 'passive', 'trial_by_fire', 1000, 'gold'],
       ['gilt', 'passive', 'penny_pincher', 750, undefined],
       ['prism_beetle', 'passive', 'double_trouble', 1000, undefined],
+      ['suds', 'passive', 'clean_slate', 750, undefined],
+      ['tock', 'everyTurn', 'fortress', 1000, undefined],
+      ['snare', 'passive', 'master_of_the_spectrum', 1000, 'yellow'],
     ]);
   });
 
@@ -40,6 +43,9 @@ describe('pets (RULES.md §4, Pets)', () => {
       cinder: { bountyPerBurn: 1, burnTickReduction: 2 },
       gilt: { goldPerKill: 1, goldPerBounty: 1 },
       prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
+      suds: { facesPerWin: 1, goldPerFace: 2 },
+      tock: { everyTurns: 3, poolSizeChange: -2 },
+      snare: { damagePerSkip: 6, startingSelfPoison: 1 },
     });
   });
 

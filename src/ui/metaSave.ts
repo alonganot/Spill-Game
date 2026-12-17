@@ -12,6 +12,7 @@ import {
   unlockedTertiariesFor,
   type FloorId,
   type LockedColor,
+  type UnlockablePaint,
 } from '../data/floors';
 import { STARTING_ATTACKS } from '../data/attacks';
 import { MIX_RECIPES } from '../data/colors';
@@ -356,8 +357,14 @@ export function unlockedTertiaries(meta: Pick<MetaSave, 'highestFloorCleared'>):
   return unlockedTertiariesFor(meta.highestFloorCleared);
 }
 
-export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: LockedColor): boolean {
-  return unlockedColors(meta).includes(color);
+/** Whether a paint a Floor unlocks is open yet: a locked base paint or a Tertiary color (Milestone 18). */
+export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: UnlockablePaint): boolean {
+  return unlockedPaints(meta).includes(color);
+}
+
+/** Every paint a Floor has unlocked so far: the locked base paints and the Tertiary colors open. */
+function unlockedPaints(meta: Pick<MetaSave, 'highestFloorCleared'>): string[] {
+  return [...unlockedColors(meta), ...unlockedTertiaries(meta)];
 }
 
 /** Whether a character can be bought yet: the Floor its paint (or its own gate) needs is cleared. */
@@ -398,7 +405,7 @@ export function isPetUnlocked(meta: Pick<MetaSave, 'unlockedPets'>, id: PetId): 
 
 /** Whether a pet can be bought yet (RULES.md §4, Pets): its achievement is earned and any paint it needs is unlocked. */
 export function canBuyPet(meta: Pick<MetaSave, 'achievements' | 'highestFloorCleared'>, id: PetId): boolean {
-  return petAvailable(PETS[id], earnedAchievements(meta), unlockedColors(meta));
+  return petAvailable(PETS[id], earnedAchievements(meta), unlockedPaints(meta));
 }
 
 /** Spends Essence to unlock a pet; null if it's already unlocked, too expensive, or still gated. */
@@ -455,6 +462,27 @@ export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cl
   return {
     meta: { ...meta, highestFloorCleared: floor, selectedFloor: cleared.openedFloor ?? meta.selectedFloor },
     cleared,
+  };
+}
+
+/**
+ * Developer shortcut (Settings → Developer, local builds only): every Floor cleared, so every paint open, and
+ * every character, vault die, and pet unlocked, for testing the game fully unlocked. Essence, achievements,
+ * medals, and the Codex are left as they are. Unchanged (the same object) once everything is unlocked.
+ */
+export function unlockEverything(meta: MetaSave): MetaSave {
+  const missing = <T,>(owned: readonly T[], every: readonly T[]): T[] => every.filter((id) => !owned.includes(id));
+  const lastFloor = FLOOR_ORDER.at(-1)!;
+  const characters = missing(meta.unlocked, CHARACTER_ORDER);
+  const dice = missing(meta.unlockedDice, VAULT_DIE_ORDER);
+  const pets = missing(meta.unlockedPets, PET_ORDER);
+  if (meta.highestFloorCleared >= lastFloor && characters.length + dice.length + pets.length === 0) return meta;
+  return {
+    ...meta,
+    highestFloorCleared: Math.max(meta.highestFloorCleared, lastFloor),
+    unlocked: [...meta.unlocked, ...characters],
+    unlockedDice: [...meta.unlockedDice, ...dice],
+    unlockedPets: [...meta.unlockedPets, ...pets],
   };
 }
 

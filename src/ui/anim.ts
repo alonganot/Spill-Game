@@ -20,6 +20,7 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   petActed: 300,
   petDrops: 300,
   petUpgraded: 300,
+  petFee: 300,
   petFed: 300,
   petArmed: 300,
   petGuarded: 300,

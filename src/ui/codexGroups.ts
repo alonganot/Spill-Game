@@ -2,7 +2,17 @@ import { STARTING_ATTACKS } from '../data/attacks';
 import { FLOOR_ENCOUNTERS } from '../data/encounters';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, paintUnlockFloor, type CollectablePaint, type FloorId } from '../data/floors';
+import { TRANSPARENT, type SpriteSheet } from '../data/sprites';
 import type { AttackDefinition, EnemyDefinition } from '../engine';
+
+/**
+ * A sprite's idle shape in one flat `--border` color, for what the Codex keeps hidden (an unmet enemy,
+ * a locked character): not even the page's markup shows its paints.
+ */
+export function silhouette({ frames }: SpriteSheet<'idle'>): SpriteSheet<'idle'> {
+  const idle = frames.idle.map((row) => [...row].map((c) => (c === TRANSPARENT ? c : '#')).join(''));
+  return { palette: { '#': 'var(--border)' }, frames: { idle } };
+}
 
 /** The enemies that first appear on one Floor. */
 export interface FloorEnemies {

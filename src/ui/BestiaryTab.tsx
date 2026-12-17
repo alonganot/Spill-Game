@@ -1,7 +1,7 @@
-import { enemySprite, TRANSPARENT, type EnemyFrame, type SpriteSheet } from '../data/sprites';
+import { enemySprite } from '../data/sprites';
 import type { EnemyDefinition, RunTally } from '../engine';
 import { formatNumber, t } from '../i18n';
-import { enemiesByFloor } from './codexGroups';
+import { enemiesByFloor, silhouette } from './codexGroups';
 import { describeIntent } from './format';
 import { INTENT_ICON } from './intentIcon';
 import { enemyName, floorName } from './names';
@@ -9,12 +9,6 @@ import { PixelSprite } from './PixelSprite';
 
 const GROUPS = enemiesByFloor();
 const ALL = GROUPS.flatMap((g) => g.enemies);
-
-/** An enemy's shape in one flat color, so not even the page's markup shows its paints. */
-function silhouette({ frames }: SpriteSheet<EnemyFrame>): SpriteSheet<'idle'> {
-  const idle = frames.idle.map((row) => [...row].map((c) => (c === TRANSPARENT ? c : '#')).join(''));
-  return { palette: { '#': 'var(--border)' }, frames: { idle } };
-}
 
 const SILHOUETTES = new Map(
   ALL.flatMap(({ id }) => {

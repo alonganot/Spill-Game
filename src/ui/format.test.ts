@@ -102,6 +102,12 @@ describe('pet log lines', () => {
     ['prism_beetle', { type: 'petDrops', added: [], discarded: ['purple'] }, 'Prism Beetle makes more Purple, but the pool is full (1 lost)'],
     ['gilt', { type: 'goldGained', amount: 3, source: 'pet', enemy: 0 }, 'Gilt finds +3{coin} on Ink Blob'],
     ['quill', { type: 'petUpgraded', attackId: 'ember' }, null],
+    ['tock', { type: 'petActed', pet: 'tock', enemy: 0 }, 'Tock acts on Ink Blob'],
+    ['snare', { type: 'petActed', pet: 'snare' }, 'Snare acts'],
+    ['snare', { type: 'petActed', pet: 'snare', enemy: 0 }, null],
+    ['snare', { type: 'damaged', target: 'enemy', enemy: 0, amount: 5, blocked: 0, source: 'pet' }, 'Snare bites Ink Blob for 5'],
+    ['suds', { type: 'petActed', pet: 'suds' }, null],
+    ['suds', { type: 'petFee', amount: 2 }, null],
   ] as [PetId, BattleEvent, string | null][])('%s: %o -> %s', (id, event, expected) => {
     expect(formatEvent(event, withPet(id))).toBe(expected);
   });

@@ -186,6 +186,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   const uncoveredHit = Math.max(0, incomingDamage(state, config) - player.block);
   const afflicted = player.statuses.poison > 0 || player.statuses.burn > 0;
   let value = humFeedWorth(attack, state, config);
+  // Snare (RULES.md §4, Pets) hurts an enemy each time it skips an action, so a skip is worth that much more.
+  const snareHit = petNumbers(config.pet, 'snare')?.damagePerSkip ?? 0;
   // Thorns (RULES.md §2): HP this spell's hits on Thorned enemies would deal back to you.
   let thorned = 0;
   for (const effect of castEffects(attack, state, config)) {
@@ -241,6 +243,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
           // A Stain can't be Silenced or Slowed (Issue #47, Milestone 18).
           if (resistsSkip(effect.type, e, getEnemyIntent(state, config, i))) continue;
           value += Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
+          // Each skip is a Snare hit, unless it already carries this status (they don't stack).
+          if (!(effect.type === 'silence' ? e.silenced : e.slowed)) value += snareHit;
         }
         break;
       case 'scare':
@@ -249,6 +253,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
           if (resistsSkip('scare', e, getEnemyIntent(state, config, i))) continue;
           const first = Math.min(intentHarm(state, config, i), uncoveredHit + SKIP_HARM_CAP);
           value += first * (1 + LATER_SCARE_WORTH * (effect.actions - 1));
+          // Each skipped action is a Snare hit (a Scared enemy is untouchable, so it isn't Scared yet).
+          value += snareHit * effect.actions;
         }
         break;
       case 'confuse':

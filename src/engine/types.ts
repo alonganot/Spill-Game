@@ -247,7 +247,8 @@ export interface EnemyState extends Combatant {
 
 /** What defeated an enemy, and what it carried then (read by achievements, RULES.md §4). */
 export interface EnemyDefeat {
-  by: 'attack' | 'poison' | 'burn';
+  /** `pet`: Snare's hit on a skipped action (RULES.md §4, Pets). */
+  by: 'attack' | 'poison' | 'burn' | 'pet';
   /** Its Poison stacks when the killing blow landed (before that tick's decay). */
   poison: number;
   /** Its Bounty stacks when it went down (before they were paid out). */
@@ -310,7 +311,7 @@ export type BattleEvent =
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
-  /** `source` `pet` is Hum's sting (on the player, ignoring Block). */
+  /** `source` `pet` is Hum's sting (on the player, ignoring Block) or Snare's hit on an enemy that skipped its action. */
   | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /**
@@ -373,14 +374,17 @@ export type BattleEvent =
    * The run's pet acts (RULES.md §4, Pets), at enemy `enemy` when it has one; its results follow as
    * their own events: Smear's `statusApplied` Poison (on an enemy, or on you as a fight starts),
    * Cinder's `statusApplied` Bounty, Gilt's `goldGained`, Prism Beetle's `petDrops`, Quill's `petUpgraded`,
-   * Scrape's `petArmed` and `petGuarded`, and a charged Hum's doubled spell results and its sting
-   * (`damaged`, source `pet`).
+   * Scrape's `petArmed` and `petGuarded`, a charged Hum's doubled spell results and its sting
+   * (`damaged`, source `pet`), Suds's `petFee` and `cleaned`, Tock's `statusApplied` Slow, and Snare's
+   * `damaged` (source `pet`) on an enemy that skipped its action (and its starting Poison, like Smear's).
    */
   | { type: 'petActed'; pet: PetId; enemy?: number }
   /** Extra drops of a mix's color the pet added (Prism Beetle): `added` landed in the pool, `discarded` didn't fit. */
   | { type: 'petDrops'; added: readonly Color[]; discarded: readonly Color[] }
   /** The pet upgraded spell `attackId` for free (Quill, after an elite win; from the `continue` run action). */
   | { type: 'petUpgraded'; attackId: string }
+  /** The pet's fee: `amount` gold paid for the face it cleans next (Suds, after a won fight; a `cleaned` follows). */
+  | { type: 'petFee'; amount: number }
   /** Hum's meter filled by `amount` (its favorite color spent on a spell), to `meter`. */
   | { type: 'petFed'; amount: number; meter: number }
   /** Scrape was armed on enemy `enemy`, eating the drops `eaten` from the pool. */
@@ -588,7 +592,7 @@ export interface RunConfig {
 // ---------- Pets (Milestone 17) ----------
 
 /** The pets (RULES.md §4, Pets); their numbers live in `src/data/pets.ts`. */
-export type PetId = 'scrape' | 'quill' | 'hum' | 'smear' | 'cinder' | 'gilt' | 'prism_beetle';
+export type PetId = 'scrape' | 'quill' | 'hum' | 'smear' | 'cinder' | 'gilt' | 'prism_beetle' | 'suds' | 'tock' | 'snare';
 
 /** How a pet works: an always-on rule, by itself each turn, fed by its favorite color, or tapped. */
 export type PetKind = 'passive' | 'everyTurn' | 'fed' | 'tap';
@@ -609,6 +613,12 @@ export interface PetNumbers {
   gilt: { goldPerKill: number; goldPerBounty: number };
   /** Drops the first mix of each fight makes; the change to the pool's size. */
   prism_beetle: { firstMixDrops: number; poolSizeChange: number };
+  /** Dirty faces cleaned after each won fight, and the gold each one costs (with less gold, none is cleaned). */
+  suds: { facesPerWin: number; goldPerFace: number };
+  /** Slows a random enemy every `everyTurns` turns of a fight; the change to the pool's size. */
+  tock: { everyTurns: number; poolSizeChange: number };
+  /** Damage to an enemy each time it skips an action; you start each fight with Poison. */
+  snare: { damagePerSkip: number; startingSelfPoison: number };
 }
 
 /** The pet a run is set up with, carrying its own numbers. */

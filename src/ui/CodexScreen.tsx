@@ -43,7 +43,7 @@ export function CodexScreen({ meta, codex, arena = 1, onBack }: CodexScreenProps
         {tab === 'spellbook' && (
           <SpellbookTab casts={codex.totals.casts} mixes={codex.totals.mixes} highestFloorCleared={meta.highestFloorCleared} />
         )}
-        {tab === 'career' && <CareerTab codex={codex} bestEndless={meta.bestEndless} dailiesWon={meta.daily.daysWon} />}
+        {tab === 'career' && <CareerTab codex={codex} bestEndless={meta.bestEndless} unlocked={meta.unlocked} />}
       </Tabs>
     </main>
   );

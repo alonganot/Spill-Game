@@ -1,5 +1,6 @@
-import { CHARACTER_ORDER } from '../data/characters';
+import { CHARACTER_ORDER, type CharacterId } from '../data/characters';
 import { HERO_SPRITES } from '../data/sprites';
+import { silhouette } from './codexGroups';
 import { formatNumber, t } from '../i18n';
 import { EndlessBests } from './EndlessBests';
 import { winRate, type BestEndless, type Codex } from './metaSave';
@@ -10,18 +11,26 @@ interface CareerTabProps {
   /** The counts to show, the run in progress included. */
   codex: Codex;
   bestEndless: BestEndless;
-  /** Every Daily Challenge won so far. */
-  dailiesWon: number;
+  /** The characters unlocked with Essence (the starter included). */
+  unlocked: readonly CharacterId[];
 }
 
-/** The Codex's Career tab (RULES.md §4, Codex): totals over every run, each character's record, and the Endless bests. */
-export function CareerTab({ codex, bestEndless, dailiesWon }: CareerTabProps) {
-  const { gold, damage, poison } = codex.totals;
+/** Each hero's shape in one flat color, for a character still locked. */
+const HERO_SILHOUETTES = new Map(CHARACTER_ORDER.map((id) => [id, silhouette(HERO_SPRITES[id])] as const));
+
+/**
+ * The Codex's Career tab (RULES.md §4, Codex): totals over every run, each character's record, and the Endless bests.
+ * A character still locked and never played (a daily can bring a locked one) is a nameless silhouette, like an
+ * unmet enemy in the Bestiary.
+ */
+export function CareerTab({ codex, bestEndless, unlocked }: CareerTabProps) {
+  const { gold, damage, poison, defeated } = codex.totals;
+  const enemies = Object.values(defeated).reduce((sum, n) => sum + n, 0);
   const totals = [
     { id: 'gold', label: t('career.gold'), value: gold },
     { id: 'damage', label: t('career.damage'), value: damage },
     { id: 'poison', label: t('career.poison'), value: poison },
-    { id: 'dailies', label: t('career.dailies'), value: dailiesWon },
+    { id: 'defeated', label: t('career.defeated'), value: enemies },
   ];
 
   return (
@@ -50,14 +59,22 @@ export function CareerTab({ codex, bestEndless, dailiesWon }: CareerTabProps) {
           <tbody>
             {CHARACTER_ORDER.map((id) => {
               const rate = winRate(codex, id);
+              const hidden = rate === null && !unlocked.includes(id);
               return (
-                <tr key={id} className={rate === null ? 'unplayed' : undefined}>
+                <tr key={id} className={hidden ? 'unplayed locked' : rate === null ? 'unplayed' : undefined}>
                   <th scope="row">
                     <span className="career-hero">
                       <span className="career-hero-sprite" aria-hidden="true">
-                        <PixelSprite sprite={HERO_SPRITES[id]} frame="idle" size={44} label="" />
+                        <PixelSprite sprite={hidden ? HERO_SILHOUETTES.get(id)! : HERO_SPRITES[id]} frame="idle" size={44} label="" />
                       </span>
-                      {characterName(id)}
+                      {hidden ? (
+                        <>
+                          <span aria-hidden="true">???</span>
+                          <span className="sr-only">{t('career.locked')}</span>
+                        </>
+                      ) : (
+                        characterName(id)
+                      )}
                     </span>
                   </th>
                   <td>{formatNumber(codex.runs[id] ?? 0)}</td>

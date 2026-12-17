@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../data/characters';
 import { paintTiersFor } from '../data/colors';
 import { defaultRunConfig, runConfigFor } from '../data/run';
-import { PET_NUMBERS } from '../data/pets';
+import { PET_NUMBERS, PET_ORDER } from '../data/pets';
 import { createSeededRng } from './rng';
 import {
   applyRunAction,
@@ -1149,7 +1149,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
   });
 
   it('plays seeded runs with each pet to the end, the same way twice', () => {
-    for (const pet of ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle'] as const) {
+    for (const pet of PET_ORDER) {
       const play = () => {
         const cfg = runConfigFor('apprentice', 1, undefined, [], pet);
         const rng = createSeededRng(21);
@@ -1166,7 +1166,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       expect(['victory', 'defeat']).toContain(a.phase);
       expect(play()).toEqual(a);
     }
-  });
+  }, 60_000);
 });
 
 function currentStageKind(run: RunState) {
