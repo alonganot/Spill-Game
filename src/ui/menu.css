@@ -1439,8 +1439,63 @@
   gap: 6px;
 }
 
+.essence-payout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .essence-earned .gold-total dd {
   color: var(--accent);
+}
+
+/* After Endless: the win's payout and Endless's, side by side where they fit, over one balance. */
+.essence-two {
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .essence-two {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+
+  /* Both totals on one line, however many lines are above them. */
+  .essence-two .gold-breakdown {
+    flex: 1;
+  }
+
+  .essence-two .gold-total {
+    margin-top: auto;
+  }
+
+  .essence-two .essence-balance {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Run End: the Endless fight reached, and its New best badge. */
+.endless-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.endless-fight {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+/* The badge stays in one piece, in the body font like the medal's. */
+.endless-fight .medal-award-new {
+  display: inline-block;
+  font-family: var(--font-body);
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {

@@ -16,6 +16,8 @@ import { useDesktop, useWindowSize } from './useMediaQuery';
 interface MainMenuProps {
   /** A run is in progress and hasn't ended, so it can be continued. */
   canContinue: boolean;
+  /** That run went on to Endless: a new run ends it and pays it, rather than abandoning it. */
+  endless: boolean;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the menu takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
   /** The Essence balance, kept between runs. */
@@ -102,6 +104,7 @@ export function titleFighterPixel(width: number, height: number): number {
  */
 export function MainMenu({
   canContinue,
+  endless,
   arena = 1,
   essence,
   progress,
@@ -204,7 +207,7 @@ export function MainMenu({
 
       {confirmingNewRun && (
         <ConfirmDialog
-          title={t('menu.abandonTitle')}
+          title={endless ? t('settings.endRunTitle') : t('menu.abandonTitle')}
           body={t('menu.abandonBody')}
           confirmLabel={t('menu.newRun')}
           danger

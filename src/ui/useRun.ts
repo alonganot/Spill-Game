@@ -7,7 +7,7 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { clearFloor, grantAchievements, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
+import { clearFloor, floorOpens, grantAchievements, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -17,11 +17,12 @@ import {
   saveRun,
   saveSetup,
   setupConfig,
+  type EndlessStart,
   type RolledEvent,
   type RunSetup,
 } from './runSave';
 import { randomSeed } from './seed';
-import { changeMeta } from './useMeta';
+import { changeMeta, getMeta } from './useMeta';
 import {
   applyRunAction,
   createRun,
@@ -90,6 +91,8 @@ export interface RunView {
   endlessEssence: EssenceReward | null;
   /** What winning this run opened the first time its Floor was cleared; null otherwise (and for seeded runs). */
   floorClear: FloorClear | null;
+  /** The player's progress as the run went on to Endless, saved with it; null before then. */
+  endlessStart: EndlessStart | null;
 }
 
 let nextRunId = 1;
@@ -123,6 +126,7 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
     essence: null,
     endlessEssence: null,
     floorClear: null,
+    endlessStart: null,
   };
 }
 
@@ -157,7 +161,8 @@ export function restoreView(): RunView | null {
     // An Endless run's win was paid before the reload: shown again at Run End, never paid again.
     essence: replayed.winState && runEssence(replayed.winState, config, ESSENCE, save.seeded),
     endlessEssence: null,
-    floorClear: null,
+    floorClear: save.endless?.firstClear ? floorOpens(save.floor) : null,
+    endlessStart: save.endless ?? null,
   };
 }
 
@@ -168,7 +173,20 @@ function isOver(run: RunState): boolean {
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
 export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
-  else saveRun({ version: 13, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
+  else {
+    const { seed, seeded, actions, endlessStart } = view;
+    saveRun({ version: 13, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
+  }
+}
+
+/**
+ * Whether this run set its character's best Endless fight (RULES.md §4, Endless Mode). It compares with
+ * the best from before the run: a tie keeps the older best, so the saved best alone can't tell.
+ */
+export function isNewEndlessBest({ run, seeded, endlessStart, config }: Pick<RunView, 'run' | 'seeded' | 'endlessStart' | 'config'>): boolean {
+  const fight = run.stageIndex + 1;
+  if (seeded || !run.endless || !endlessStart || fight <= config.encounters.length) return false;
+  return fight > endlessStart.bestBefore;
 }
 
 /** Identifies one finished run, so its Essence is paid once. */
@@ -246,7 +264,10 @@ export function settleFinishedRun(next: RunView): RunView {
   const essence = endlessOver ? runEndlessEssence(run, config, ESSENCE, seeded) : runEssence(run, config, ESSENCE, seeded);
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
   if (endlessOver) return { ...next, endlessEssence: essence };
-  return { ...next, essence, floorClear: runWon(run) ? recordFloorClear(next) : next.floorClear };
+  const floorClear = runWon(run) ? recordFloorClear(next) : next.floorClear;
+  const bestBefore = getMeta().bestEndless[next.characterId]?.fight ?? 0;
+  const endlessStart = run.endless && { bestBefore, firstClear: floorClear !== null };
+  return { ...next, essence, floorClear, endlessStart };
 }
 
 /** Grants the achievements one run action earned; a seeded run earns none (RULES.md §4, Achievements). */

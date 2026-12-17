@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stage 1 (20.1, Endless Mode engine and meta save) is done. Next: Stage 2 (20.2, Endless Mode UI).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stages 1 and 2 (20.1 and 20.2, Endless Mode) are done. Next: Stage 3 (20.3, Daily Challenge engine and offline seed).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -82,7 +82,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Balance result (50 seeds, +10% HP and +8% power per Endless fight):** median last fight of a winning run on Floors 1–4: 21 / 20 / 20 / 19. The bot hardly wins Floors 5–10 (6 wins in all), so each Floor was also read with fights 1–15 eased: 20 / 21 / 20 / 19, then 16–17 on Floors 5–10. Half the climb left Floors 5–10 unchanged (and took Floors 1–3 to 25–28), so there the bot is the limit, not the scaling: playtest them.
   - **For Stage 2:** `RunView` already has both payouts (`essence`, `endlessEssence`), rebuilt after a reload. `floorClear` is lost on a reload. Nothing records yet whether this run set the **New best**: a tie keeps the older best, so it can't be read from `bestEndless` alone. The run card already drops its "/15" in Endless.
 
-- [ ] **20.2 — Stage 2: Endless Mode (UI)**
+- [x] **20.2 — Stage 2: Endless Mode (UI)**
   - **Goal:** players can choose Endless, see where they are, and see their best.
   - **What:**
     - Fight 15's Victory popup gets two buttons, **Claim & Finish** and **Continue to Endless**, with a line saying the win is already safe. Both work by keyboard. The tutorial's popup doesn't change.
@@ -94,6 +94,8 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Files:** `BattleScreen.tsx`, `RunScreen.tsx`, `RewardScreen.tsx`, `RunEndScreen.tsx`, `AchievementsScreen.tsx`, `SettingsScreen.tsx`, `App.tsx`, `runCard.ts`, `battle.css`, `src/i18n/`, `DESIGN.md`. Music needs no change: `musicFor` already follows the fight's kind.
   - **Done when:** in the browser, a run goes from fight 15 through fight 20's boss to a loss, with a reload on the way, and Run End, the card, and the saved best agree; End run works too; and Claim & Finish is the same as before.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:** `enterEndless` adds an optional `endless` (`bestBefore`, `firstClear`) to the v13 run save. **New best** compares the fight reached with `bestBefore` (`isNewEndlessBest`), so a tie never earns it, and the new Floor banner comes back after a reload.
+  - **For Stage 4:** `BattleScreen` shows the two buttons only when it gets `onEndless`. Leave it out for a daily, and fight 15 offers only Finish run.
 
 - [ ] **20.3 — Stage 3: Daily Challenge (Engine & Offline Seed)**
   - **Goal:** one fixed run per day, worked out on the player's machine.

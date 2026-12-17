@@ -519,6 +519,8 @@ export interface EssenceConfig {
 /** A finished run's Essence, by source. */
 export interface EssenceReward {
   fightsWon: number;
+  /** The gold held when it was paid (0 for Endless, which pays nothing for gold). */
+  goldHeld: number;
   /** From remaining gold. */
   gold: number;
   /** From fights won. */

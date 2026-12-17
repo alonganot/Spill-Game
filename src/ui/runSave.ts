@@ -66,6 +66,19 @@ export interface RunSave extends RunSetup {
   seed: number;
   seeded: boolean;
   actions: RunAction[];
+  /** Set once the run went on to Endless Mode. Optional, so it needs no new `SAVE_KEY`. */
+  endless?: EndlessStart;
+}
+
+/**
+ * What a run can't replay about going on to Endless, since it depends on the player's progress
+ * back then: Run End's New best and the Reward screen's new Floor banner need it after a reload.
+ */
+export interface EndlessStart {
+  /** The character's best Endless fight before this run; 0 for none. */
+  bestBefore: number;
+  /** The win was the Floor's first clear. */
+  firstClear: boolean;
 }
 
 /** The setup a saved run replays with. */
@@ -159,6 +172,14 @@ function isAction(value: unknown): value is RunAction {
   );
 }
 
+/** A saved Endless start, or undefined if there is none or it's malformed: the run itself still replays. */
+function parseEndlessStart(value: unknown): EndlessStart | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { bestBefore, firstClear } = value as Record<string, unknown>;
+  if (typeof bestBefore !== 'number' || !Number.isSafeInteger(bestBefore) || bestBefore < 0) return undefined;
+  return typeof firstClear === 'boolean' ? { bestBefore, firstClear } : undefined;
+}
+
 /** A save read back from storage, or null if it isn't one this version understands. */
 export function parseSave(text: string | null): RunSave | null {
   if (text === null) return null;
@@ -183,7 +204,20 @@ export function parseSave(text: string | null): RunSave | null {
   // No pet is saved as null; a pet this version doesn't know would replay without its effect.
   if (pet !== null && !isPetId(pet)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
-  return { version, seed, seeded, characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, actions };
+  const endless = parseEndlessStart((data as Record<string, unknown>).endless);
+  return {
+    version,
+    seed,
+    seeded,
+    characterId,
+    floor,
+    unlockedColors,
+    unlockedDice,
+    pet,
+    unlockedTertiaries,
+    actions,
+    ...(endless && { endless }),
+  };
 }
 
 export type RolledEvent = Extract<BattleEvent, { type: 'rolled' }>;

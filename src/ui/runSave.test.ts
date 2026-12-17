@@ -547,4 +547,13 @@ describe('Endless Mode in the run save', () => {
     expect(final.run).toEqual(run);
     expect(final.rng()).toBe(rng());
   });
+
+  it('reads back what the run knew as it went on, and drops only that when it is malformed', () => {
+    const save = { version: 13, ...SETUP, seed: 2, seeded: false, actions: [] };
+    const read = (endless?: unknown) => parseSave(JSON.stringify({ ...save, endless }));
+    expect(read({ bestBefore: 17, firstClear: true })).toEqual({ ...save, endless: { bestBefore: 17, firstClear: true } });
+    for (const bad of [undefined, null, 'x', {}, { bestBefore: -1, firstClear: true }, { bestBefore: 17, firstClear: 1 }]) {
+      expect(read(bad)).toEqual(save);
+    }
+  });
 });

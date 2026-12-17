@@ -972,6 +972,18 @@ button.attack-mix-tag:focus-visible {
   justify-self: end;
 }
 
+/* Phones: the logo and stats keep their size, and a long fight label wraps between them instead of sliding under the logo. */
+@media (max-width: 599px) {
+  .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .topbar .stage {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+}
+
 /* ======================= Secondary screens (DESIGN.md §7) ======================= */
 
 /* Every screen sits on the galaxy (without the floor), under a dark wash so text reads.

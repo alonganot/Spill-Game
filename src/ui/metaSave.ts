@@ -346,6 +346,14 @@ export interface FloorClear {
   tertiary?: TertiaryColor;
 }
 
+/** What the first clear of `floor` opens. */
+export function floorOpens(floor: FloorId): FloorClear {
+  const openedFloor = FLOOR_ORDER.find((f) => f === floor + 1);
+  const [color] = floorBaseUnlocks(floor);
+  const [tertiary] = floorTertiaryUnlocks(floor);
+  return { floor, ...(openedFloor !== undefined && { openedFloor }), ...(color && { color }), ...(tertiary && { tertiary }) };
+}
+
 /**
  * Records a won run on `floor`. The first win there raises the highest Floor
  * cleared (opening the next Floor and maybe a paint), and selects the newly
@@ -354,17 +362,10 @@ export interface FloorClear {
  */
 export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cleared: FloorClear | null } {
   if (floor <= meta.highestFloorCleared) return { meta, cleared: null };
-  const opened = FLOOR_ORDER.find((f) => f === floor + 1);
-  const [color] = floorBaseUnlocks(floor);
-  const [tertiary] = floorTertiaryUnlocks(floor);
+  const cleared = floorOpens(floor);
   return {
-    meta: { ...meta, highestFloorCleared: floor, selectedFloor: opened ?? meta.selectedFloor },
-    cleared: {
-      floor,
-      ...(opened !== undefined && { openedFloor: opened }),
-      ...(color && { color }),
-      ...(tertiary && { tertiary }),
-    },
+    meta: { ...meta, highestFloorCleared: floor, selectedFloor: cleared.openedFloor ?? meta.selectedFloor },
+    cleared,
   };
 }
 

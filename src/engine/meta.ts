@@ -21,12 +21,13 @@ export function runEssence(
   if (run.endless ? over : !over) return null;
   // On a loss the run stops at the fight it lost, so every earlier fight was won.
   const fightsWon = won ? config.encounters.length : run.stageIndex;
-  const gold = Math.floor(Math.max(0, run.gold) / essence.goldDivisor);
+  const goldHeld = Math.max(0, run.gold);
+  const gold = Math.floor(goldHeld / essence.goldDivisor);
   const fights = fightsWon * essence.perFightWon;
   const victory = won ? essence.victoryBonus : 0;
   const multiplier = config.essenceMultiplier;
   const total = Math.floor((gold + fights + victory) * multiplier);
-  return { fightsWon, gold, fights, victory, multiplier, total };
+  return { fightsWon, goldHeld, gold, fights, victory, multiplier, total };
 }
 
 /**
@@ -44,7 +45,7 @@ export function runEndlessEssence(
   const fightsWon = run.endless.won;
   const fights = fightsWon * essence.perFightWon;
   const multiplier = config.essenceMultiplier;
-  return { fightsWon, gold: 0, fights, victory: 0, multiplier, total: Math.floor(fights * multiplier) };
+  return { fightsWon, goldHeld: 0, gold: 0, fights, victory: 0, multiplier, total: Math.floor(fights * multiplier) };
 }
 
 /** What the player has finished, read from their saved progress. */

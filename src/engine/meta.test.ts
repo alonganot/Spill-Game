@@ -30,7 +30,7 @@ describe('runEndlessEssence', () => {
   const over = (phase: RunPhase, won: number) => ({ phase, endless: { won } });
 
   it('pays the RULES.md example: fights 16-18 won on Floor 3, lost or ended', () => {
-    const reward = { fightsWon: 3, gold: 0, fights: 9, victory: 0, multiplier: 1.5, total: 13 };
+    const reward = { fightsWon: 3, goldHeld: 0, gold: 0, fights: 9, victory: 0, multiplier: 1.5, total: 13 };
     expect(runEndlessEssence(over('defeat', 3), floor3, ESSENCE, false)).toEqual(reward);
     expect(runEndlessEssence(over('victory', 3), floor3, ESSENCE, false)).toEqual(reward);
   });
@@ -57,6 +57,7 @@ describe('runEssence', () => {
   it('pays the RULES.md example for a win: 60 gold left', () => {
     expect(runEssence(ended('victory', 14, 60), config, ESSENCE, false)).toEqual({
       fightsWon: 15,
+      goldHeld: 60,
       gold: 12,
       fights: 45,
       victory: 30,
@@ -68,6 +69,7 @@ describe('runEssence', () => {
   it('pays the RULES.md example for a loss in fight 8 with 20 gold left', () => {
     expect(runEssence(ended('defeat', 7, 20), config, ESSENCE, false)).toEqual({
       fightsWon: 7,
+      goldHeld: 20,
       gold: 4,
       fights: 21,
       victory: 0,

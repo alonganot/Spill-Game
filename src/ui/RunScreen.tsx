@@ -12,7 +12,7 @@ import { interestTip } from './format';
 import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
-import { pendingMedal, type RunView } from './useRun';
+import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
 import { CoinIcon } from './CoinIcon';
@@ -48,11 +48,18 @@ export function errorMessage(error: RunError | null): string | null {
 
 function stageLabel(run: RunState, floor: FloorId): string {
   const total = run.stages.length;
-  const where = floorName(floor);
+  // Run End is about the whole run; until then, Endless takes the Floor's place.
+  const over = run.phase === 'victory' || run.phase === 'defeat';
+  const where = run.endless && !over ? t('run.endless') : floorName(floor);
   if (run.phase === 'shop') return t('run.stageShop', { floor: where });
   if (run.phase === 'reward') return t('run.stageReward', { floor: where });
-  if (run.phase === 'victory' || run.phase === 'defeat') return t('run.stageEnd', { floor: where });
+  if (over) return t('run.stageEnd', { floor: where });
   const stage = currentStage(run);
+  if (run.endless) {
+    // No total and no act: it goes on until a fight is lost.
+    const fight = { fight: run.stageIndex + 1 };
+    return t(stage?.kind === 'boss' ? 'run.stageEndlessBoss' : stage?.kind === 'elite' ? 'run.stageEndlessElite' : 'run.stageEndless', fight);
+  }
   const params = { floor: where, fight: run.stageIndex + 1, total, act: stage?.act ?? 0 };
   if (!stage) return t('run.stageFight', params);
   return t(stage.kind === 'boss' ? 'run.stageFightBoss' : stage.kind === 'elite' ? 'run.stageFightElite' : 'run.stageFightAct', params);
@@ -95,8 +102,9 @@ export function RunScreen({
   const { run, config } = view;
   const outsideBattle = run.phase !== 'battle';
   const error = errorMessage(view.error);
+  const meta = useMeta();
   // The Floor medal the won final fight earns, for its Victory popup.
-  const medal = pendingMedal(view, useMeta().characterFloorClears);
+  const medal = pendingMedal(view, meta.characterFloorClears);
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -155,6 +163,7 @@ export function RunScreen({
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
+          onEndless={() => dispatch({ type: 'enterEndless' })}
         />
       )}
       {run.phase === 'reward' && (
@@ -163,6 +172,8 @@ export function RunScreen({
           config={config}
           pet={view.pet}
           petUpgrades={view.petUpgrades}
+          // Going on to Endless: this first Reward says what the win opened, since Run End may be far away.
+          floorClear={run.endless?.won === 0 ? view.floorClear : null}
           onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })}
         />
       )}
@@ -175,8 +186,13 @@ export function RunScreen({
           characterId={view.characterId}
           characterName={characterName(view.characterId)}
           floor={view.floor}
-          floorClear={view.floorClear}
+          fights={config.encounters.length}
+          // After Endless, the Reward screen has already shown it.
+          floorClear={run.endless ? null : view.floorClear}
           essence={view.essence}
+          endlessEssence={view.endlessEssence}
+          newBest={isNewEndlessBest(view)}
+          best={meta.bestEndless[view.characterId] ?? null}
           essenceTotal={essenceTotal}
           onNewRun={onNewRun}
           onReplaySeed={onReplaySeed}

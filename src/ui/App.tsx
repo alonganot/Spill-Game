@@ -119,6 +119,7 @@ export function App() {
       {menuVisible && (
         <MainMenu
           canContinue={view !== null && !runOver}
+          endless={view !== null && view.run.endless !== null}
           arena={runArena}
           essence={meta.essence}
           progress={progressionSummary(meta)}
@@ -185,11 +186,17 @@ export function App() {
       {flow.top === 'settings' && (
         <SettingsScreen
           inRun={flow.below === 'run'}
-          run={view !== null && !runOver ? { seed: view.seed, seeded: view.seeded } : null}
+          run={view !== null && !runOver ? { seed: view.seed, seeded: view.seeded, endless: view.run.endless !== null } : null}
           onBack={flow.back}
           onMainMenu={() => flow.reset(['menu'])}
           onRestart={() => view && newRun(viewSetup(view), view.seed, view.seeded)}
           onAbandon={() => {
+            // Endless has results to show, so it ends at Run End instead.
+            if (view?.run.endless) {
+              dispatch({ type: 'endRun' });
+              flow.reset(['menu', 'run']);
+              return;
+            }
             abandon();
             flow.reset(['menu']);
           }}

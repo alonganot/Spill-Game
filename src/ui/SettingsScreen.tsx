@@ -15,6 +15,8 @@ import { useFullScreen } from './useFullScreen';
 export interface ActiveRun {
   seed: number;
   seeded: boolean;
+  /** It went on to Endless: leaving it ends it at Run End, rather than abandoning it. */
+  endless: boolean;
 }
 
 interface SettingsScreenProps {
@@ -26,6 +28,7 @@ interface SettingsScreenProps {
   onMainMenu: () => void;
   /** Starts the current run over from fight 1, on the same seed. */
   onRestart: () => void;
+  /** Abandons the run, or ends an Endless one. */
   onAbandon: () => void;
   onStartSeeded: (seed: number) => void;
   /** Replays the tutorial's practice fight; a run in progress is left as it is. */
@@ -109,7 +112,7 @@ export function SettingsScreen({
                   {t('settings.restartRun')}
                 </button>
                 <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => setPending({ kind: 'abandon' })}>
-                  {t('settings.abandonRun')}
+                  {run.endless ? t('settings.endRun') : t('settings.abandonRun')}
                 </button>
               </div>
             </div>
@@ -236,16 +239,30 @@ export function SettingsScreen({
 
       {pending && (
         <ConfirmDialog
-          title={pending.kind === 'restart' ? t('settings.restartTitle') : t('settings.abandonTitle')}
+          title={
+            pending.kind === 'restart'
+              ? t('settings.restartTitle')
+              : run?.endless
+                ? t('settings.endRunTitle')
+                : t('settings.abandonTitle')
+          }
           body={
             pending.kind === 'restart'
               ? t('settings.restartBody', { seed: run?.seed ?? '' })
               : pending.kind === 'abandon'
-                ? t('settings.abandonBody')
+                ? run?.endless
+                  ? t('settings.endRunBody')
+                  : t('settings.abandonBody')
                 : t('settings.seededBody', { seed: pending.seed })
           }
           confirmLabel={
-            pending.kind === 'restart' ? t('settings.restart') : pending.kind === 'abandon' ? t('settings.abandon') : t('settings.start')
+            pending.kind === 'restart'
+              ? t('settings.restart')
+              : pending.kind === 'abandon'
+                ? run?.endless
+                  ? t('settings.endRun')
+                  : t('settings.abandon')
+                : t('settings.start')
           }
           danger
           onConfirm={confirmPending}

@@ -4,9 +4,9 @@ import { runConfigFor } from '../data/run';
 import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, type RunAction, type RunConfig, type RunState } from '../engine';
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
-import { getMeta, resetMetaStore } from './useMeta';
+import { changeMeta, getMeta, resetMetaStore } from './useMeta';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { advanceView, endIfLeft, grantRunAchievements, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, unconfirmedVictory, type RunView } from './useRun';
+import { advanceView, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, unconfirmedVictory, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -303,6 +303,7 @@ describe('Endless Mode (Milestone 20)', () => {
       essence: null,
       endlessEssence: null,
       floorClear: null,
+      endlessStart: null,
       ...patch,
     };
   }
@@ -392,6 +393,26 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(getMeta().bestEndless).toEqual({ tank: { fight: 17, floor: 2 } });
   });
 
+  it.each([
+    ['none', undefined, true],
+    ['a lower one', 16, true],
+    ['a tie', 17, false],
+    ['a higher one', 20, false],
+  ])('New best against %s from before the run', (_, fight, expected) => {
+    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { fight, floor: 1 }, warrior: { fight: 30, floor: 1 } } }));
+    const over = dispatch(twoWon(), { type: 'endRun' });
+    expect(isNewEndlessBest(over)).toBe(expected);
+    // The saved best agrees: this run's fight and Floor only when it beat the old one.
+    expect(getMeta().bestEndless.tank).toEqual(expected ? { fight: 17, floor: 2 } : { fight, floor: 1 });
+  });
+
+  it('has no New best before the first Endless fight, or for a seeded run', () => {
+    const shop = playView(firstView(easy), (r) => r.endless !== null && r.phase === 'shop');
+    expect(isNewEndlessBest(dispatch(shop, { type: 'endRun' }))).toBe(false);
+    const seeded = dispatch(playView(firstView(easy, { seeded: true }), wonFight(17)), { type: 'endRun' });
+    expect(isNewEndlessBest(seeded)).toBe(false);
+  });
+
   it('a seeded run can go Endless, but pays nothing and sets no best', () => {
     const over = dispatch(playView(firstView(easy, { seeded: true }), wonFight(17)), { type: 'endRun' });
     expect(over.essence).toBeNull();
@@ -406,6 +427,8 @@ describe('Endless Mode (Milestone 20)', () => {
     const inEndless = (r: RunState) => (r.endless?.won ?? 0) >= 1 && r.phase === 'shop';
     // The bot wins most of these runs, but not every seed.
     for (let seed = 1; seed <= 10 && !inEndless(live.run); seed++) {
+      // A new player each time, so the win is always Floor 1's first clear.
+      changeMeta(() => DEFAULT_META);
       const rng = createSeededRng(seed);
       const { state: run } = createRun(cfg, rng);
       live = firstView(cfg, { characterId: 'support', floor: 1, seed, rng, run });
@@ -418,9 +441,14 @@ describe('Endless Mode (Milestone 20)', () => {
     const restored = restoreView()!;
     expect(restored.run).toEqual(live.run);
     expect(restored.essence).toEqual(live.essence);
+    // The New best and what the win opened can't be replayed, so the save keeps them.
+    expect(restored.endlessStart).toEqual({ bestBefore: 0, firstClear: true });
+    expect(restored.floorClear).toEqual(live.floorClear);
+    expect(restored.floorClear).toEqual({ floor: 1, openedFloor: 2 });
     expect(getMeta()).toEqual(before);
     const over = dispatch(restored, { type: 'endRun' });
     expect(over.endlessEssence).toMatchObject({ fightsWon: live.run.endless!.won });
+    expect(isNewEndlessBest(over)).toBe(true);
     expect(getMeta().essence).toBe(before.essence + over.endlessEssence!.total);
     expect(getMeta().bestEndless).toEqual(before.bestEndless);
     // A finished run isn't kept, so it can't be reloaded and paid again.
