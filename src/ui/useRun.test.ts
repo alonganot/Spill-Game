@@ -24,7 +24,7 @@ function playUntil(seed: number, cfg: RunConfig, stop: (run: RunState) => boolea
 /** The Essence leaving `run` now would pay. */
 function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
   const ended = endIfLeft(run, cfg);
-  return ended && runEssence(ended, cfg, ESSENCE, seeded);
+  return ended && runEssence(ended.result.state, cfg, ESSENCE, seeded);
 }
 
 describe('leaving a finished fight unconfirmed', () => {

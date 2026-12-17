@@ -205,16 +205,11 @@ export function essenceGrantKey(view: Pick<RunView, 'seed' | 'startedAt' | 'acti
 }
 
 /**
- * The run as it would end if it were left now: Endless ends wherever it is, and a lost fight
+ * The action that ends a run left now, and its result: Endless ends wherever it is, and a lost fight
  * (or the won final one) ends it even though the player hasn't pressed See results / Finish run
  * yet. Null when leaving it just abandons it, and once it's already over.
  */
-export function endIfLeft(run: RunState, config: RunConfig): RunState | null {
-  return leavingEnd(run, config)?.result.state ?? null;
-}
-
-/** The action that ends a run being left (see `endIfLeft`) and its result; null when leaving it just abandons it. */
-function leavingEnd(run: RunState, config: RunConfig) {
+export function endIfLeft(run: RunState, config: RunConfig) {
   if (isOver(run)) return null;
   const ended = run.endless !== null || run.battle?.phase === 'defeat' || unconfirmedVictory(run);
   if (!ended) return null;
@@ -318,7 +313,7 @@ export function grantRunAchievements(
 
 /** Settles a run that is being left (abandoned, restarted, replaced) if leaving it ends it: see `endIfLeft`. */
 export function payUnconfirmedEnd(view: RunView | null): void {
-  const end = view && leavingEnd(view.run, view.config);
+  const end = view && endIfLeft(view.run, view.config);
   if (!end) return;
   grantRunAchievements(view, view.run, end.action, end.result);
   // Same grant key the ending action itself would use, so the run can never pay twice.
