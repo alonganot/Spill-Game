@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, onFinalFight, victoryGold, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName } from './names';
@@ -145,7 +145,7 @@ export function RunScreen({
           events={view.events}
           lastRoll={view.lastRoll}
           actionCount={view.actionCount}
-          isFinalFight={run.stageIndex === run.stages.length - 1}
+          isFinalFight={onFinalFight(run)}
           gold={run.gold}
           interest={config.economy.interest}
           paused={paused}

@@ -1,5 +1,5 @@
 import { isAreaSpell } from './attacks';
-import { currentStage, runPoolSize } from './run';
+import { currentStage, runPoolSize, runWon } from './run';
 import { runAttacks } from './upgrades';
 import type {
   AchievementGoals,
@@ -99,7 +99,8 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
     if (finished) earned.push('monochrome_obsession');
   }
 
-  if (after.phase === 'victory' && before.phase !== 'victory') {
+  // Once per run: an Endless run was already won before it ends.
+  if (runWon(after) && !runWon(before)) {
     const stats = after.stats;
     if (stats.diceBought === 0 && stats.capUpgrades === 0) earned.push('minimalist');
     if (after.gold >= goals.goldAtVictory) earned.push('penny_pincher');

@@ -88,6 +88,7 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // Floors 3+ stains several faces (more run-RNG draws), so fights replay differently.
 // v13 (Milestone 18): the tower has 10 Floors, and the new paints, spells, and enemy intents change
 // the run's draws and fights. Nothing ships between 18's stages, so the key moves once, here.
+// Endless Mode (Milestone 20) stays on v13: it adds run actions, and a run without them draws as before.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
 export const SAVE_KEY = 'spill.run.v13';
 /** Saves from earlier versions, which can't be replayed by this engine. */
@@ -133,6 +134,8 @@ function isDieList(value: unknown): value is VaultDieId[] {
 const ACTION_TYPES = new Set<RunAction['type']>([
   'battle',
   'continue',
+  'enterEndless',
+  'endRun',
   'chooseReward',
   'buyDie',
   'buySpotlightRepaint',
@@ -192,6 +195,8 @@ export interface ReplayedRun {
   lastRoll: RolledEvent | null;
   /** The spells the pet upgraded with the last action (Quill, after an elite win), so a restored Reward still shows them. */
   petUpgrades: string[];
+  /** The run right after it went on to Endless, so a restored run still knows what its win paid; null otherwise. */
+  winState: RunState | null;
 }
 
 /** The spells a pet upgraded among `events` (Quill's free upgrades), in order. */
@@ -221,14 +226,16 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
     let run = started.state;
     let lastRoll = findRoll(started.events);
     let petUpgrades: string[] = [];
+    let winState: RunState | null = null;
     for (const action of save.actions) {
       const result = applyRunAction(run, action, config, rng);
       if (!result.ok) return null;
       run = result.state;
       lastRoll = run.battle ? (findRoll(result.events) ?? lastRoll) : null;
       petUpgrades = petUpgradesIn(result.events);
+      if (action.type === 'enterEndless') winState = run;
     }
-    return { rng, run, lastRoll, petUpgrades };
+    return { rng, run, lastRoll, petUpgrades, winState };
   } catch {
     // A malformed action can throw deep in the engine; treat it like a failed replay.
     return null;

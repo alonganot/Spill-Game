@@ -11,16 +11,19 @@ import {
   capUpgradePrice,
   createRun,
   draftRepaintPrice,
+  drawEndlessStage,
   drawFavoriteColor,
   drawPaints,
   goldFromEvents,
+  onFinalFight,
   paintTier,
   runFoe,
   runPoolSize,
+  runWon,
   victoryGold,
 } from './run';
 import { botAction } from './testBot';
-import { fixedDie, noopRng, testConfig, testPet } from './testUtils';
+import { countingRng, fixedDie, noopRng, testConfig, testPet } from './testUtils';
 import type { Color, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
 
 function enemy(id: string, maxHp = 10): EnemyDefinition {
@@ -36,6 +39,14 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       { kind: 'elite', act: 1, groups: [[enemy('elite'), enemy('minion', 4)]] },
       { kind: 'boss', act: 2, groups: [[enemy('boss')]] },
     ],
+    endless: {
+      slots: [
+        { kind: 'normal', act: 2, groups: [[enemy('e1')]] },
+        { kind: 'elite', act: 2, groups: [[enemy('e2')], [enemy('e2b')]] },
+      ],
+      hpPerFight: 0.5,
+      powerPerFight: 1,
+    },
     startingDice: [fixedDie('red'), fixedDie('blue')],
     startingGold: 0,
     startingDiceCap: 3,
@@ -1161,3 +1172,123 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
 function currentStageKind(run: RunState) {
   return run.stages[run.stageIndex]?.kind;
 }
+
+describe('Endless Mode (Milestone 20)', () => {
+  const ENDLESS_ACTIONS: RunAction[] = [{ type: 'enterEndless' }, { type: 'endRun' }];
+
+  /** Plays to the won final fight (fight 3 of the test run), before any button. */
+  function wonFinalFight(): RunState {
+    let run = start();
+    while (!onFinalFight(run)) run = nextFight(act(winFight(run), { type: 'continue' }));
+    return winFight(run);
+  }
+
+  /** From a Reward to the next fight. */
+  function nextFight(run: RunState): RunState {
+    return act(act(run, { type: 'chooseReward', index: 0 }), { type: 'leaveShop' });
+  }
+
+  function withBattlePhase(run: RunState, phase: 'player' | 'defeat'): RunState {
+    return { ...run, battle: { ...run.battle!, phase } };
+  }
+
+  function refused(run: RunState, action: RunAction, error: string): void {
+    expect(applyRunAction(run, action, config, noopRng)).toEqual({ ok: false, state: run, error });
+  }
+
+  it('goes on from the won final fight: the win is paid, then its boss Reward and Shop, then the next fight', () => {
+    const won = { ...wonFinalFight(), gold: 50 };
+    const finished = act(won, { type: 'continue' });
+    const on = act(won, { type: 'enterEndless' });
+    expect(finished).toMatchObject({ phase: 'victory', endless: null });
+    expect(finished.stages).toHaveLength(3);
+    expect(on).toMatchObject({ phase: 'reward', endless: { won: 0 }, gold: finished.gold, hp: finished.hp, stageIndex: 2 });
+    expect(on.rewardOffers[0]).toEqual({ type: 'gold', amount: config.economy.rewards.boss.gold });
+    expect([runWon(won), runWon(finished), runWon(on)]).toEqual([false, true, true]);
+    // The next fight is already drawn, so the menu can show its enemy.
+    expect(on.stages).toHaveLength(4);
+    expect(runFoe(on)).toBe('e1');
+    const fight = nextFight(on);
+    expect(fight).toMatchObject({ phase: 'battle', stageIndex: 3 });
+    expect(onFinalFight(fight)).toBe(false);
+  });
+
+  it('only the won final fight can go on, and only an Endless run can be ended', () => {
+    const fresh = start();
+    for (const action of ENDLESS_ACTIONS) refused(fresh, action, 'wrong_phase');
+    for (const action of ENDLESS_ACTIONS) refused(winFight(fresh), action, 'wrong_phase');
+    const final = wonFinalFight();
+    refused(final, { type: 'endRun' }, 'wrong_phase');
+    refused(withBattlePhase(final, 'player'), { type: 'enterEndless' }, 'battle_not_over');
+    refused(withBattlePhase(final, 'defeat'), { type: 'enterEndless' }, 'wrong_phase');
+    const on = act(final, { type: 'enterEndless' });
+    refused(on, { type: 'enterEndless' }, 'wrong_phase');
+    refused(winFight(nextFight(on)), { type: 'enterEndless' }, 'wrong_phase');
+    refused(act(on, { type: 'endRun' }), { type: 'endRun' }, 'wrong_phase');
+  });
+
+  it('never finishes by winning: each won fight counts and draws the next, repeating the slots', () => {
+    let run = act(wonFinalFight(), { type: 'enterEndless' });
+    for (let won = 1; won <= 5; won++) {
+      run = act(winFight(nextFight(run)), { type: 'continue' });
+      expect(run).toMatchObject({ phase: 'reward', endless: { won }, stageIndex: 2 + won });
+      expect(run.stages).toHaveLength(4 + won);
+    }
+    expect(run.stages.slice(3).map((s) => s.kind)).toEqual(['normal', 'elite', 'normal', 'elite', 'normal', 'elite']);
+  });
+
+  it('toughens enemies a step more each fight, with no cap', () => {
+    const at = (n: number) => drawEndlessStage(config.endless, n, noopRng).enemies[0]!;
+    expect(at(1)).toMatchObject({ maxHp: 15, intents: [{ type: 'attack', amount: 6 }] });
+    expect(at(3)).toMatchObject({ maxHp: 25, intents: [{ type: 'attack', amount: 12 }] });
+    expect(at(101).maxHp).toBe(515);
+  });
+
+  it('a lost fight ends it as a defeat, and the run stays won', () => {
+    const fight = nextFight(act(wonFinalFight(), { type: 'enterEndless' }));
+    const lost = act(withBattlePhase(fight, 'defeat'), { type: 'continue' });
+    expect(lost).toMatchObject({ phase: 'defeat', hp: 0, endless: { won: 0 }, stageIndex: 3 });
+    expect(runWon(lost)).toBe(true);
+  });
+
+  it('ends from anywhere, drawing nothing', () => {
+    const reward = act(wonFinalFight(), { type: 'enterEndless' });
+    const shop = act(reward, { type: 'chooseReward', index: 0 });
+    const draft = act({ ...shop, gold: 100 }, { type: 'buyDraftRepaint' });
+    expect(draft.shopRepaint.draftChoices).not.toBeNull();
+    const fight = act(shop, { type: 'leaveShop' });
+    const rng = countingRng();
+    for (const run of [reward, shop, draft, fight]) {
+      const result = applyRunAction(run, { type: 'endRun' }, config, rng);
+      expect(result.ok && result.state).toMatchObject({ phase: 'victory', battle: null, endless: { won: 0 }, rewardOffers: [], shopStock: [] });
+    }
+    expect(rng.draws()).toBe(0);
+  });
+
+  it('counts a fight that was won but not confirmed, and loses one that was lost', () => {
+    const fight = nextFight(act(wonFinalFight(), { type: 'enterEndless' }));
+    const won = winFight(fight, 7);
+    const ended = act(won, { type: 'endRun' });
+    expect(ended).toMatchObject({ phase: 'victory', endless: { won: 1 }, hp: 7, gold: won.gold + victoryGold(won, config).total });
+    expect(act(withBattlePhase(fight, 'defeat'), { type: 'endRun' })).toMatchObject({ phase: 'defeat', hp: 0, endless: { won: 0 } });
+  });
+
+  it('the bot plays past fight 20 with no refused action, and its runs end', () => {
+    const cfg = runConfigFor('support', 1);
+    let deepest = 0;
+    for (let seed = 1; seed <= 20 && deepest <= 20; seed++) {
+      const rng = createSeededRng(seed);
+      let run = createRun(cfg, rng).state;
+      for (let i = 0; i < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
+        const action = botAction(run, cfg, { endless: true });
+        const result = applyRunAction(run, action, cfg, rng);
+        if (!result.ok) throw new Error(`${JSON.stringify(action)} failed with ${result.error}`);
+        run = result.state;
+      }
+      expect(run.phase, `seed ${seed}`).toBe('defeat');
+      if (run.endless) expect(run.endless.won).toBe(run.stageIndex - 15);
+      deepest = Math.max(deepest, run.stageIndex + 1);
+    }
+    expect(deepest).toBeGreaterThan(20);
+  }, 60_000);
+});

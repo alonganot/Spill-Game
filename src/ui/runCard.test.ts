@@ -53,6 +53,15 @@ describe('runCardData', () => {
   });
 });
 
+describe('runCardData in Endless', () => {
+  it('still says Victory after a loss, with the fight reached and no total', () => {
+    const run = createRun(defaultRunConfig(), createSeededRng(7)).state;
+    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, stageIndex: 18 }, { seed: 7, seeded: false, characterId: 'apprentice', floor: 1 });
+    expect(data).toMatchObject({ won: true, fight: 19 });
+    expect(data.fights).toBeUndefined();
+  });
+});
+
 describe('runCardText', () => {
   it('says how the run went', () => {
     expect(runCardText(card())).toEqual({

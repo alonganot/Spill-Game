@@ -155,6 +155,8 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
       return 'reward';
     case 'battle':
     case 'continue':
+    case 'enterEndless':
+    case 'endRun':
     case 'cancelDraftRepaint':
     case 'leaveShop':
       return null;

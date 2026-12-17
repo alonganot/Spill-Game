@@ -1,7 +1,7 @@
 import { arenaFor, type ArenaId, type FloorId } from '../data/floors';
 import type { CharacterId } from '../data/characters';
 import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
-import type { DieDefinition, RunPet, RunState } from '../engine';
+import { runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { COLOR_HEX } from './fx';
 import { characterName, dieName, floorName, petName } from './names';
@@ -31,18 +31,18 @@ export interface RunCardData {
 
 /** The card's data for a finished run. */
 export function runCardData(
-  run: Pick<RunState, 'phase' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet'>,
+  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet'>,
   { seed, seeded, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'characterId' | 'floor'>,
 ): RunCardData {
   return {
-    won: run.phase === 'victory',
+    won: runWon(run),
     seed,
     seeded,
     characterId,
     pet: run.pet,
     floor,
     fight: run.stageIndex + 1,
-    fights: run.stages.length,
+    ...(run.endless === null && { fights: run.stages.length }),
     turns: run.stats.turns,
     dice: run.dice,
   };

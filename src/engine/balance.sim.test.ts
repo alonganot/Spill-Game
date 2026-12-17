@@ -7,7 +7,8 @@ import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
 import { runAchievements, type RunStep } from './achievements';
-import { applyRunAction, createRun } from './run';
+import { applyRunAction, createRun, runWon } from './run';
+import { toughened } from './toughened';
 import { botAction } from './testBot';
 import type { AchievementId, RunConfig } from './types';
 
@@ -260,6 +261,66 @@ describe('pets (greedy bot, Floor 1, no vault dice)', () => {
       expect(average(pet), `${pet} is a must-pick`).toBeLessThanOrEqual(PET_GAIN_MAX);
     }
   }, 1_800_000);
+});
+
+/** The fight each winning run's Endless ended on, over every character with vault dice (Endless always ends in a loss). */
+function endlessEnds(floor: FloorId, ease: number): number[] {
+  const ends: number[] = [];
+  for (const id of CHARACTER_ORDER) {
+    const real = realConfig(id, floor, true);
+    const cfg: RunConfig = {
+      ...real,
+      encounters: real.encounters.map((slot) => ({ ...slot, groups: slot.groups.map((g) => g.map((e) => toughened(e, ease, ease))) })),
+    };
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const rng = createSeededRng(seed);
+      let { state: run } = createRun(cfg, rng);
+      for (let guard = 0; guard < 40000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
+        const action = botAction(run, cfg, { endless: true });
+        const result = applyRunAction(run, action, cfg, rng);
+        if (!result.ok) throw new Error(`${id} F${floor} seed ${seed}: ${JSON.stringify(action)} failed with ${result.error}`);
+        run = result.state;
+      }
+      if (run.phase !== 'defeat') throw new Error(`${id} F${floor} seed ${seed}: run never ended`);
+      if (runWon(run)) ends.push(run.stageIndex + 1);
+    }
+  }
+  return ends.sort((a, b) => a - b);
+}
+
+/** Enemies at this share of their strength in fights 1-15 (Endless stays at full strength), so the bot wins often enough on every Floor. */
+const ENDLESS_EASE = 0.55;
+
+/**
+ * The Floors Endless's band holds. From Floor 5 up the bot can hardly win a full-strength Act 3 fight, so its
+ * Endless ends at 16-17 whatever the climb (halving it changed nothing there): those Floors are only reported.
+ */
+const ENDLESS_BAND_FLOORS: readonly FloorId[] = [1, 2, 3, 4];
+
+/**
+ * Endless Mode (Milestone 20): a typical winning run should end around fights 18-25. The bot hardly wins
+ * the higher Floors, so besides its real wins ("real") each Floor is also read with fights 1-15 eased
+ * ("eased"), which is what the band holds: the median winning run's last fight.
+ */
+describe('Endless Mode (greedy bot, every character, vault dice)', () => {
+  it('a typical winning run ends around fights 18-25', () => {
+    const at = (ends: readonly number[], q: number) => ends[Math.min(ends.length - 1, Math.floor(ends.length * q))];
+    const line = (ends: readonly number[]) =>
+      ends.length === 0 ? 'no wins' : `${ends.length} wins, ends at median ${at(ends, 0.5)} (10% ${at(ends, 0.1)}, 25% ${at(ends, 0.25)}, 75% ${at(ends, 0.75)}, 90% ${at(ends, 0.9)}, max ${ends.at(-1)})`;
+    const medians = new Map<FloorId, number>();
+    const rows: string[] = [];
+    for (const floor of FLOOR_ORDER) {
+      const eased = endlessEnds(floor, ENDLESS_EASE);
+      rows.push(`  F${floor} real: ${line(endlessEnds(floor, 1))}\n  F${floor} eased: ${line(eased)}`);
+      const median = at(eased, 0.5);
+      if (median !== undefined) medians.set(floor, median);
+    }
+    console.log(`Endless (${SEEDS} seeds per character):\n${rows.join('\n')}`);
+    for (const floor of ENDLESS_BAND_FLOORS) {
+      expect(medians.get(floor), `Floor ${floor}`).toBeGreaterThanOrEqual(18);
+      expect(medians.get(floor), `Floor ${floor}`).toBeLessThanOrEqual(25);
+    }
+  }, 7_200_000);
 });
 
 // Not a balance band: a report of how often the bot earns each in-run achievement (Milestone 16),

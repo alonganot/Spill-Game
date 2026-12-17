@@ -7,7 +7,7 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { clearFloor, grantAchievements, grantEssence, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
+import { clearFloor, grantAchievements, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -26,9 +26,12 @@ import {
   applyRunAction,
   createRun,
   createSeededRng,
+  onFinalFight,
   runAchievements,
+  runEndlessEssence,
   runEssence,
   runFoe,
+  runWon,
   type BattleEvent,
   type BattleState,
   type EssenceReward,
@@ -81,8 +84,10 @@ export interface RunView {
   actionCount: number;
   /** Every successful action this run, in order: with the seed, enough to rebuild it. */
   actions: RunAction[];
-  /** The Essence the run paid when it ended; null before then, and for seeded runs. */
+  /** The Essence the run paid when it was won (going on to Endless included) or lost; null before then, and for seeded runs. */
   essence: EssenceReward | null;
+  /** The Essence Endless paid when it ended, on top of the win's; null before then, and for seeded runs. */
+  endlessEssence: EssenceReward | null;
   /** What winning this run opened the first time its Floor was cleared; null otherwise (and for seeded runs). */
   floorClear: FloorClear | null;
 }
@@ -116,12 +121,13 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
     actionCount: 0,
     actions: [],
     essence: null,
+    endlessEssence: null,
     floorClear: null,
   };
 }
 
 /** The run saved from an earlier visit, rebuilt; or null (clearing a save that no longer replays). */
-function restoreView(): RunView | null {
+export function restoreView(): RunView | null {
   const save = loadRun();
   if (save === null) return null;
   const setup = saveSetup(save);
@@ -148,7 +154,9 @@ function restoreView(): RunView | null {
     error: null,
     actionCount: save.actions.length,
     actions: save.actions,
-    essence: null,
+    // An Endless run's win was paid before the reload: shown again at Run End, never paid again.
+    essence: replayed.winState && runEssence(replayed.winState, config, ESSENCE, save.seeded),
+    endlessEssence: null,
     floorClear: null,
   };
 }
@@ -158,7 +166,7 @@ function isOver(run: RunState): boolean {
 }
 
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
-function persist(view: RunView | null): void {
+export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
   else saveRun({ version: 13, seed: view.seed, seeded: view.seeded, ...viewSetup(view), actions: view.actions });
 }
@@ -169,15 +177,17 @@ export function essenceGrantKey(view: Pick<RunView, 'seed' | 'startedAt' | 'acti
 }
 
 /**
- * The Essence a run would pay if its finished fight were confirmed: the fight is
- * lost (or the final fight won) but the player hasn't pressed See results /
- * Finish run yet. Null when the run is still going, already over, or seeded.
+ * The run as it would end if it were left now: Endless ends wherever it is, and a lost fight
+ * (or the won final one) ends it even though the player hasn't pressed See results / Finish run
+ * yet. Null when leaving it just abandons it, and once it's already over.
  */
-export function unconfirmedEssence(run: RunState, config: RunConfig, seeded: boolean): EssenceReward | null {
-  if (isOver(run) || !run.battle || run.battle.phase === 'player') return null;
-  // A lost or final fight's `continue` draws nothing, so a dummy rng leaves nothing out.
-  const result = applyRunAction(run, { type: 'continue' }, config, () => 0);
-  return result.ok ? runEssence(result.state, config, ESSENCE, seeded) : null;
+export function endIfLeft(run: RunState, config: RunConfig): RunState | null {
+  if (isOver(run)) return null;
+  const ended = run.endless !== null || run.battle?.phase === 'defeat' || unconfirmedVictory(run);
+  if (!ended) return null;
+  // Neither action draws from the rng here, so a dummy one leaves nothing out.
+  const result = applyRunAction(run, { type: run.endless ? 'endRun' : 'continue' }, config, () => 0);
+  return result.ok ? result.state : null;
 }
 
 /**
@@ -198,7 +208,7 @@ export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded' | 'chara
 
 /** Whether the run's final fight is won but its `continue` (Finish run) hasn't been pressed yet. */
 export function unconfirmedVictory(run: RunState): boolean {
-  return !isOver(run) && run.battle?.phase === 'victory' && run.stageIndex >= run.stages.length - 1;
+  return !isOver(run) && run.battle?.phase === 'victory' && onFinalFight(run);
 }
 
 /** The Floor medal a won final fight earns, shown on its Victory popup (RULES.md §4, Progression). */
@@ -223,17 +233,20 @@ export function pendingMedal(
 }
 
 /**
- * What the action that ends a run does: pays its Essence (none for a seeded
- * run) and, on a win, clears its Floor and gives the character its medal.
+ * What the action that wins or ends a run does: pays its Essence (none for a seeded
+ * run) and, on a win, clears its Floor and gives the character its medal. Going on to
+ * Endless settles the win there and then; Endless's own end only pays for its fights.
  * Returns the view with the Essence and what the clear opened.
  */
 export function settleFinishedRun(next: RunView): RunView {
+  const { run, config, seeded } = next;
   // The main menu shows the enemy the run ended on (seeded runs too: it's only the title scene).
-  changeMeta((meta) => recordLastFoe(meta, runFoe(next.run)));
-  const essence = runEssence(next.run, next.config, ESSENCE, next.seeded);
+  if (isOver(run)) changeMeta((meta) => recordLastFoe(meta, runFoe(run)));
+  const endlessOver = run.endless !== null && isOver(run);
+  const essence = endlessOver ? runEndlessEssence(run, config, ESSENCE, seeded) : runEssence(run, config, ESSENCE, seeded);
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
-  const floorClear = next.run.phase === 'victory' ? recordFloorClear(next) : next.floorClear;
-  return { ...next, essence, floorClear };
+  if (endlessOver) return { ...next, endlessEssence: essence };
+  return { ...next, essence, floorClear: runWon(run) ? recordFloorClear(next) : next.floorClear };
 }
 
 /** Grants the achievements one run action earned; a seeded run earns none (RULES.md §4, Achievements). */
@@ -248,18 +261,36 @@ export function grantRunAchievements(
   if (earned.length > 0) changeMeta((meta) => grantAchievements(meta, earned, Date.now()));
 }
 
-/** Pays a run that is being left (abandoned, restarted, replaced) after it was already lost or won. */
+/** Settles a run that is being left (abandoned, restarted, replaced) if leaving it ends it: see `endIfLeft`. */
 export function payUnconfirmedEnd(view: RunView | null): void {
-  if (view === null) return;
-  const reward = unconfirmedEssence(view.run, view.config, view.seeded);
-  // Same key the confirming `continue` would use, so the run can never pay twice.
-  const key = essenceGrantKey({ ...view, actionCount: view.actionCount + 1 });
-  if (reward) changeMeta((meta) => grantEssence(meta, key, reward.total));
-  // A lost fight, or a won final one, ended the run even if it wasn't confirmed.
-  const ended = !isOver(view.run) && (view.run.battle?.phase === 'defeat' || unconfirmedVictory(view.run));
-  if (ended) changeMeta((meta) => recordLastFoe(meta, runFoe(view.run)));
-  // A won final fight still clears its Floor (clearing twice changes nothing).
-  if (unconfirmedVictory(view.run)) recordFloorClear(view);
+  const run = view && endIfLeft(view.run, view.config);
+  // Same grant key the ending action itself would use, so the run can never pay twice.
+  if (run) settleFinishedRun({ ...view, run, actionCount: view.actionCount + 1 });
+}
+
+/** The view after `action` went through, with everything it earned (achievements, Essence, Floor clear, Endless best) saved. */
+export function advanceView(current: RunView, action: RunAction, result: { state: RunState; events: BattleEvent[] }): RunView {
+  grantRunAchievements(current, current.run, action, result);
+  const next: RunView = {
+    ...current,
+    run: result.state,
+    events: result.events,
+    lastRoll: result.state.battle ? (findRoll(result.events) ?? current.lastRoll) : null,
+    // Only a battle action continues the same fight; anything else starts a new one.
+    prevBattle: action.type === 'battle' ? current.run.battle : null,
+    petUpgrades: petUpgradesIn(result.events),
+    error: null,
+    actionCount: current.actionCount + 1,
+    actions: [...current.actions, action],
+  };
+  const { run, characterId, floor } = next;
+  // An Endless fight counts as reached as soon as it starts, so quitting never loses the best.
+  if (!next.seeded && run.endless && run.battle && !current.run.battle) {
+    changeMeta((meta) => recordEndlessFight(meta, characterId, floor, run.stageIndex + 1));
+  }
+  // The action that wins or ends the run pays its Essence and records its win.
+  const settles = (!isOver(current.run) && isOver(run)) || (!runWon(current.run) && runWon(run));
+  return settles ? settleFinishedRun(next) : next;
 }
 
 export interface RunControls {
@@ -302,21 +333,7 @@ export function useRun(): RunControls {
       commit({ ...current, error: result.error });
       return;
     }
-    grantRunAchievements(current, current.run, action, result);
-    const next: RunView = {
-      ...current,
-      run: result.state,
-      events: result.events,
-      lastRoll: result.state.battle ? (findRoll(result.events) ?? current.lastRoll) : null,
-      // Only a battle action continues the same fight; anything else starts a new one.
-      prevBattle: action.type === 'battle' ? current.run.battle : null,
-      petUpgrades: petUpgradesIn(result.events),
-      error: null,
-      actionCount: current.actionCount + 1,
-      actions: [...current.actions, action],
-    };
-    // The action that ends the run pays its Essence and records its win.
-    commit(!isOver(current.run) && isOver(next.run) ? settleFinishedRun(next) : next);
+    commit(advanceView(current, action, result));
   }, [commit]);
 
   const start = useCallback(

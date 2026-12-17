@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is planned** on branch `milestone-20`, in four stages. Next: Stage 1 (20.1, Endless Mode engine and meta save).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stage 1 (20.1, Endless Mode engine and meta save) is done. Next: Stage 2 (20.2, Endless Mode UI).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -67,7 +67,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
 - **No Endless in a daily:** it ends at fight 15 for everyone.
 - **The clock** is the PC's local date, so changing it can cheat. Fine with no leaderboard.
 
-- [ ] **20.1 — Stage 1: Endless Mode (Engine & Meta Save)**
+- [x] **20.1 — Stage 1: Endless Mode (Engine & Meta Save)**
   - **Goal:** after winning fight 15, a run can go on until it's lost or ended.
   - **What:**
     - New run actions: `enterEndless` (only on the won fight 15; `continue` there still finishes the run) and `endRun` (only in Endless). `RunState` gets an `endless` marker, so nothing guesses from `stages.length`, which now grows.
@@ -79,6 +79,8 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Files:** new `src/data/endless.ts`; `src/data/run.ts`; `src/engine/run.ts`, `types.ts`, `meta.ts`, `achievements.ts`, `stats.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
   - **Done when:** the bot plays past fight 20 in a test; a reloaded Endless run replays exactly; the v13 saves still replay; the fight-15 win and the Endless payout each pay once, on every way out (lose, End run, restart, new run, reload first); bests survive a reload; and 100 generated Endless fights on every Floor are all valid groups.
   - **Code review:** yes. **Balance check:** quick (50 seeds), reporting how deep the bot gets per Floor. Target: a typical winning run ends around fights 18–25.
+  - **Balance result (50 seeds, +10% HP and +8% power per Endless fight):** median last fight of a winning run on Floors 1–4: 21 / 20 / 20 / 19. The bot hardly wins Floors 5–10 (6 wins in all), so each Floor was also read with fights 1–15 eased: 20 / 21 / 20 / 19, then 16–17 on Floors 5–10. Half the climb left Floors 5–10 unchanged (and took Floors 1–3 to 25–28), so there the bot is the limit, not the scaling: playtest them.
+  - **For Stage 2:** `RunView` already has both payouts (`essence`, `endlessEssence`), rebuilt after a reload. `floorClear` is lost on a reload. Nothing records yet whether this run set the **New best**: a tie keeps the older best, so it can't be read from `bestEndless` alone. The run card already drops its "/15" in Endless.
 
 - [ ] **20.2 — Stage 2: Endless Mode (UI)**
   - **Goal:** players can choose Endless, see where they are, and see their best.

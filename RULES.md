@@ -163,7 +163,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 ## 4. Run Loop
 - A run is **15 fights in 3 acts of 5**. Fights 1–3 have one enemy; from fight 4 on, every fight has 2–3. Elites are fights 3, 8, and 13; act bosses (with minions) are fights 5, 10, and 15. Act 3 reuses earlier enemies, tougher.
 - **The seed picks the fights.** Each fight has a few possible enemy groups (`src/data/encounters.ts`, one table per Floor), and a new run draws one group per fight from the run RNG before fight 1. The same seed always meets the same fights; a different seed usually meets different ones. Fight 15 is always the Floor's own boss.
-- **After every fight but the last:** a free **Reward** pick, then a **Shop**, then the next fight. Beating the final boss wins the run; losing any fight ends it.
+- **After every fight but the last:** a free **Reward** pick, then a **Shop**, then the next fight. Beating the final boss wins the run, which can then finish or go on in **Endless Mode** (below); losing any fight ends it.
 - **HP carries over** between fights (including HP healed during a fight). Block, all statuses (player and enemy), and the Color Pool reset at the start of each fight.
 - Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won (**Dirty drops pay nothing**, and with Gilt no drop does, §4 Pets). Unspent gold carries over.
 - **Gold interest:** every won fight (the final boss included) also pays **+1 gold for every 5 gold held**, rounded down, up to **+5** (reached at 25 gold). It is counted on the gold held when the fight is won, before that fight's own gold is added (e.g. winning with 18 gold held pays +3). Gold earned during that fight (Gold spells, Bounty) is already held, so it counts. `INTEREST_GOLD_STEP` and `MAX_INTEREST_GOLD` in `src/data/economy.ts`.
@@ -210,13 +210,24 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Prices vary within a tier; each character's price is on its Vault card.
 
 - **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that some characters also need a Floor cleared first: Pyro Floor 1 (like its Magma die), the Healer and Support Floor 2 (White), the Demon and Plaguemancer Floor 3 (Black) (Floors below).
-- **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing):
+- **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing, except in Endless Mode, below):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
   - +30 for winning the run.
   - Example: a win with 60 gold left pays 12 + 45 + 30 = 87 Essence. A loss in fight 8 with 20 gold left pays 4 + 21 = 25 Essence.
 - **Seeded runs** (started from a seed typed in Settings) pay no Essence, so a shared seed can't be farmed for it. Replaying or restarting a random run's own seed still pays.
 - The run saves its character, so a saved run replays with the same starting dice and HP. A run saved before this milestone is treated as the Apprentice.
+
+### Endless Mode (Milestone 20)
+- **Going on:** winning fight 15 offers two ways on: **finish the run** as always, or **continue to Endless**. Continuing gives fight 15's normal boss Reward and Shop, then fight 16, and so on until a fight is lost or the player ends the run. HP, gold, dice, and upgrades carry over, and every won fight is followed by a Reward and a Shop.
+- **The win is safe.** Continuing pays the fight-15 win right then, exactly as finishing would: its Essence (counted on the gold held then, which the run keeps), Floor clear, medal, and the achievements for winning a run. Losing in Endless never takes it back: the run still counts as a Victory, with the Endless fight reached.
+- **The fights** repeat Act 3's pattern: normal, normal, elite, normal, boss. So elites are fights 18, 23, 28… and bosses fights 20, 25, 30…. Each one is drawn from the run RNG when the fight before it is won, out of every Act 3 group of that kind on this Floor and the earlier Floors of its Arena, never a later one. Floors 1 and 6, the first of their Arenas, have a single Act 3 boss, so their Act 2 boss joins it with Act 3's toughening.
+- **Scaling:** enemies take this Floor's scaling and Stain count, and then climb with every Endless fight, with no cap: the Nth Endless fight (fight 15 + N) multiplies max HP by 1 + N × 0.1 and Attack, Block, Poison, and Heal by 1 + N × 0.08 (`ENDLESS_SCALING` in `src/data/endless.ts`). The Stain count and Burn don't climb. Gold, rewards, and shop prices keep the normal rules.
+- **Endless Essence:** when Endless ends, it pays +3 per Endless fight won × the Floor's multiplier, rounded down, and nothing more for gold. Example: losing fight 19 on Floor 3 (fights 16, 17, and 18 won) pays 9 × 1.5 = 13 Essence, on top of the win's.
+- **Leaving pays out:** ending the run, restarting it, or starting another one all end Endless and pay the same. A fight that's won but not confirmed yet counts as won.
+- **Personal best:** the highest Endless fight **reached**, kept per character with the Floor it was set on (`bestEndless` in `spill.meta.v1`); the overall best is the highest of them. It's saved as each Endless fight starts, so quitting never loses it. Reaching the same fight again keeps the older best.
+- **Achievements** for winning a run are checked once, on the fight-15 win, never again when Endless ends. Feats in a fight still count in Endless.
+- **Seeded runs** can go Endless too, but pay nothing and set no best. The tutorial has no Endless.
 
 ### Floors (Milestone 10.7)
 - The tower has **10 Floors** (difficulty tiers; 5 until Milestone 18) in two **Arenas**: **Arena 1** is Floors 1–5 (the cosmic nebula and stone floor), **Arena 2** is Floors 6–10 (the Molten Crucible: a warm crimson and amber nebula and a basalt-gold floor). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.

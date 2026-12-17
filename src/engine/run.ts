@@ -1,6 +1,7 @@
 import { applyAction, applyStain, createBattle } from './battle';
 import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats } from './stats';
+import { toughened } from './toughened';
 import {
   canUpgrade,
   drawDistinct,
@@ -15,6 +16,7 @@ import type {
   BattleEvent,
   DieDefinition,
   EncounterSlot,
+  EndlessConfig,
   EnemyDefinition,
   Color,
   InterestRule,
@@ -86,6 +88,7 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     stages,
     stageIndex: 0,
     phase: 'battle',
+    endless: null,
     hp: config.battle.playerMaxHp,
     maxHp: config.battle.playerMaxHp,
     gold: config.startingGold,
@@ -103,6 +106,25 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     stains: [],
   };
   return startStage(initial, 0, config, rng);
+}
+
+/** Draws Endless fight `n` (1 is the first one after the final fight) from the run RNG, its enemies toughened for it. */
+export function drawEndlessStage({ slots, hpPerFight, powerPerFight }: EndlessConfig, n: number, rng: Rng): StageDefinition {
+  const slot = slots[(n - 1) % slots.length];
+  if (!slot) throw new Error('Endless Mode needs at least one fight slot');
+  const [stage] = drawStages([slot], rng);
+  const enemies = stage!.enemies.map((e) => toughened(e, 1 + n * hpPerFight, 1 + n * powerPerFight));
+  return { ...stage!, enemies };
+}
+
+/** Whether the run is won: it finished with a win, or went on to Endless Mode after one (RULES.md §4). */
+export function runWon(run: Pick<RunState, 'phase' | 'endless'>): boolean {
+  return run.phase === 'victory' || run.endless !== null;
+}
+
+/** Whether the current fight is the one that wins the run. Endless has no final fight. */
+export function onFinalFight(run: Pick<RunState, 'stages' | 'stageIndex' | 'endless'>): boolean {
+  return run.endless === null && run.stageIndex >= run.stages.length - 1;
 }
 
 export function currentStage(run: Pick<RunState, 'stages' | 'stageIndex'>): StageDefinition | undefined {
@@ -222,6 +244,9 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
   const fail = (error: RunError): RunActionResult => ({ ok: false, state: run, error });
   const done = (state: RunState, events: BattleEvent[] = []): RunActionResult => ({ ok: true, state, events });
 
+  // Ending an Endless run works anywhere, a pending Draft included.
+  if (action.type === 'endRun') return endRun();
+
   // A bought Draft must be picked (or, for a Draft Repaint, cancelled) before anything else happens in the shop.
   if (run.phase === 'shop' && run.shopUpgrades.draftChoices && action.type !== 'pickDraftUpgrade') {
     return fail('draft_pending');
@@ -253,11 +278,14 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       );
     }
 
-    case 'continue': {
+    case 'continue':
+    case 'enterEndless': {
+      const goOn = action.type === 'enterEndless';
       if (run.phase !== 'battle' || !run.battle) return fail('wrong_phase');
       const { battle } = run;
+      if (goOn && !onFinalFight(run)) return fail('wrong_phase');
       if (battle.phase === 'player') return fail('battle_not_over');
-      if (battle.phase === 'defeat') return done({ ...run, phase: 'defeat', hp: 0, battle: null });
+      if (battle.phase === 'defeat') return goOn ? fail('wrong_phase') : done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
       const stage = currentStage(run)!;
       const paid: RunState = {
@@ -266,7 +294,13 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
         gold: run.gold + victoryGold(run, config).total,
         battle: null,
       };
-      if (run.stageIndex >= run.stages.length - 1) return done({ ...paid, phase: 'victory' });
+      if (onFinalFight(run) && !goOn) return done({ ...paid, phase: 'victory' });
+      // In Endless, the next fight is drawn now (before the Reward's draws), so the menu can show its enemy.
+      if (goOn || run.endless) {
+        const endlessWon = run.endless ? run.endless.won + 1 : 0;
+        paid.endless = { won: endlessWon };
+        paid.stages = [...run.stages, drawEndlessStage(config.endless, endlessWon + 1, rng)];
+      }
       // Quill's free upgrade comes before the Reward, so the Reward's draws see it.
       const events: BattleEvent[] = [];
       const won = stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid;
@@ -426,6 +460,26 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       );
       return done(started.state, started.events);
     }
+  }
+
+  /** Ends Endless: a lost fight ends it lost, anything else leaves it there (a won fight counts and pays). Draws nothing. */
+  function endRun(): RunActionResult {
+    if (!run.endless || run.phase === 'victory' || run.phase === 'defeat') return fail('wrong_phase');
+    const over: RunState = {
+      ...run,
+      phase: 'victory',
+      battle: null,
+      rewardOffers: [],
+      shopStock: [],
+      shopUpgrades: NO_SHOP_UPGRADES,
+      shopRepaint: NO_SHOP_REPAINT,
+    };
+    const { battle } = run;
+    if (!battle) return done(over);
+    if (battle.phase === 'defeat') return done({ ...over, phase: 'defeat', hp: 0 });
+    const left = { ...over, hp: battle.player.hp };
+    if (battle.phase !== 'victory') return done(left);
+    return done({ ...left, gold: run.gold + victoryGold(run, config).total, endless: { won: run.endless.won + 1 } });
   }
 
   /** Pays for a shop repaint, paints the face, and counts it toward the Draft price. */

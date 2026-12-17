@@ -13,6 +13,7 @@ import {
   type FloorId,
   type LockedColor,
 } from '../data/floors';
+import { FLOOR_ENCOUNTERS } from '../data/encounters';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
@@ -64,7 +65,17 @@ export interface MetaSave {
   unlockedPets: PetId[];
   /** The pet picked for the next run, or none (null); always unlocked. */
   selectedPet: PetId | null;
+  /** The best Endless fight reached with each character (RULES.md §4, Endless Mode). */
+  bestEndless: BestEndless;
 }
+
+/** The highest Endless fight a character reached, and the Floor it was on. */
+export interface EndlessBest {
+  fight: number;
+  floor: FloorId;
+}
+
+export type BestEndless = Readonly<Partial<Record<CharacterId, EndlessBest>>>;
 
 export type Achievements = Readonly<Partial<Record<AchievementId, number>>>;
 
@@ -90,6 +101,7 @@ export const DEFAULT_META: MetaSave = {
   lastFoe: null,
   unlockedPets: [],
   selectedPet: null,
+  bestEndless: {},
 };
 
 /**
@@ -115,6 +127,23 @@ function parseAchievements(value: unknown): Achievements {
     if (isAchievementId(id) && typeof at === 'number' && Number.isSafeInteger(at) && at >= 0) earned[id] = at;
   }
   return earned;
+}
+
+/** Saved Endless bests read back defensively: unknown characters and Floors, and fights before Endless, are dropped. */
+function parseBestEndless(value: unknown): BestEndless {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const bests: Partial<Record<CharacterId, EndlessBest>> = {};
+  for (const [id, best] of Object.entries(value)) {
+    if (!isCharacterId(id) || typeof best !== 'object' || best === null) continue;
+    const { fight, floor } = best as Record<string, unknown>;
+    if (isFloorId(floor) && isEndlessFight(fight, floor)) bests[id] = { fight, floor };
+  }
+  return bests;
+}
+
+/** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
+function isEndlessFight(fight: unknown, floor: FloorId): fight is number {
+  return typeof fight === 'number' && Number.isSafeInteger(fight) && fight > FLOOR_ENCOUNTERS[floor].length;
 }
 
 /**
@@ -171,6 +200,7 @@ export function parseMeta(text: string | null): MetaSave {
     lastFoe,
     unlockedPets,
     selectedPet,
+    bestEndless,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -209,6 +239,7 @@ export function parseMeta(text: string | null): MetaSave {
     lastFoe: typeof lastFoe === 'string' && enemySprite(lastFoe) ? lastFoe : null,
     unlockedPets: pets,
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
+    bestEndless: parseBestEndless(bestEndless),
   };
 }
 
@@ -343,6 +374,23 @@ export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor:
   return clears === meta.characterFloorClears ? meta : { ...meta, characterFloorClears: clears };
 }
 
+/** Records an Endless fight reached (RULES.md §4, Endless Mode); only a higher one replaces the character's best. */
+export function recordEndlessFight(meta: MetaSave, characterId: CharacterId, floor: FloorId, fight: number): MetaSave {
+  const best = meta.bestEndless[characterId];
+  if (!isEndlessFight(fight, floor) || (best && best.fight >= fight)) return meta;
+  return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { fight, floor } } };
+}
+
+/** The best Endless fight over every character, with who reached it; null before any. */
+export function overallEndlessBest(meta: Pick<MetaSave, 'bestEndless'>): (EndlessBest & { characterId: CharacterId }) | null {
+  let top: (EndlessBest & { characterId: CharacterId }) | null = null;
+  for (const characterId of CHARACTER_ORDER) {
+    const best = meta.bestEndless[characterId];
+    if (best && (!top || best.fight > top.fight)) top = { ...best, characterId };
+  }
+  return top;
+}
+
 /** The characters bought with Essence: everything the Vault sells besides the free starter. */
 const PURCHASABLE_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((id) => CHARACTERS[id].unlockCost > 0);
 
@@ -442,7 +490,8 @@ export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave
 
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
- * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence. Used when two PCs
+ * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence,
+ * then the further Endless fight. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
@@ -453,6 +502,7 @@ export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
     medals(m),
     earnedAchievements(m).length,
     m.essence,
+    overallEndlessBest(m)?.fight ?? 0,
   ];
   const [sa, sb] = [score(a), score(b)];
   for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sa[i]! > sb[i]!;
