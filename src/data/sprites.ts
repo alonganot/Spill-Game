@@ -2354,8 +2354,8 @@ export const COIN_ICON: SpriteSheet<'coin'> = {
   },
 };
 
-/** The Daily Challenge streak's flame on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
-export const STREAK_ICON: SpriteSheet<'flame'> = {
+/** The flame beside the count of Daily Challenges won on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
+export const DAILY_ICON: SpriteSheet<'flame'> = {
   palette: FLAME_PALETTE,
   frames: {
     flame: [

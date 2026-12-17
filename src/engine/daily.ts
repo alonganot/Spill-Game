@@ -1,7 +1,7 @@
 import { createSeededRng } from './rng';
 
 /**
- * The Daily Challenge's calendar, draw, and streak (RULES.md §4, Daily Challenge). Nothing here reads
+ * The Daily Challenge's calendar, draw, and record (RULES.md §4, Daily Challenge). Nothing here reads
  * the clock: the UI passes the player's local day in.
  */
 
@@ -74,13 +74,11 @@ export interface DailyProgress {
   lastPaid: DayKey | null;
   /** The last day won; null before any. */
   lastWon: DayKey | null;
+  /** Every day won, in a row or not: a missed day never takes any away. */
   daysWon: number;
-  /** Days won in a row up to `lastWon`. It may be broken by now: show `currentStreak`. */
-  streak: number;
-  bestStreak: number;
 }
 
-export const NO_DAILY_PROGRESS: DailyProgress = { lastPaid: null, lastWon: null, daysWon: 0, streak: 0, bestStreak: 0 };
+export const NO_DAILY_PROGRESS: DailyProgress = { lastPaid: null, lastWon: null, daysWon: 0 };
 
 /** Whether finishing `day`'s run pays Essence: once a day, and never for a day before the last one paid (a clock set backwards). */
 export function dailyPays({ lastPaid }: Pick<DailyProgress, 'lastPaid'>, day: DayKey): boolean {
@@ -96,12 +94,5 @@ export function recordDailyPaid(progress: DailyProgress, day: DayKey): DailyProg
 export function recordDailyWin(progress: DailyProgress, day: DayKey): DailyProgress {
   const { lastWon } = progress;
   if (lastWon !== null && day <= lastWon) return progress;
-  const inARow = lastWon !== null && dayNumber(day) - dayNumber(lastWon) === 1;
-  const streak = inARow ? progress.streak + 1 : 1;
-  return { ...progress, lastWon: day, daysWon: progress.daysWon + 1, streak, bestStreak: Math.max(progress.bestStreak, streak) };
-}
-
-/** The streak as it stands `today`: 0 once a whole day went by without a win. A clock set backwards doesn't break it. */
-export function currentStreak({ lastWon, streak }: Pick<DailyProgress, 'lastWon' | 'streak'>, today: DayKey): number {
-  return lastWon !== null && dayNumber(today) - dayNumber(lastWon) <= 1 ? streak : 0;
+  return { ...progress, lastWon: day, daysWon: progress.daysWon + 1 };
 }

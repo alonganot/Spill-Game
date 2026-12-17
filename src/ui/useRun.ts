@@ -289,7 +289,7 @@ export function settleFinishedRun(next: RunView): RunView {
 
 /**
  * Settles a finished daily (RULES.md §4, Daily Challenge) for the day it started for, even past midnight: the
- * day's first finished attempt pays, and a win counts toward the streak. It clears no Floor and earns no medal.
+ * day's first finished attempt pays, and the day's first win counts as a daily won. It clears no Floor and earns no medal.
  */
 function settleDaily(next: RunView, { day }: DailyStart): RunView {
   const { run, config, seeded } = next;

@@ -92,7 +92,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor of the first Arena, Flame-forged in the second.
 [*][b]7 pets[/b] to earn through achievements, each a small paint creature with its own help in a fight, and its own price.
 [*][b]Endless Mode:[/b] win a run, then keep climbing to see how deep your build can go.
-[*][b]A Daily Challenge:[/b] one set character, Floor, and twist each day, and a streak to keep alive.
+[*][b]A Daily Challenge:[/b] one set character, Floor, and twist each day, and a count of every one you clear.
 [*][b]Seeded runs[/b] to share with friends.
 [*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [/list]
@@ -141,7 +141,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso de la primera Arena, Forjada en llamas en la segunda.
 [*][b]7 mascotas[/b] que se ganan con logros: pequeñas criaturas de pintura, cada una con su propia ayuda en combate y su propio precio.
 [*][b]Modo Infinito:[/b] gana una partida y sigue subiendo para ver hasta dónde llega tu equipo.
-[*][b]Desafío diario:[/b] cada día, un personaje, un piso y un giro fijos, y una racha que mantener.
+[*][b]Desafío diario:[/b] cada día, un personaje, un piso y un giro fijos, y un contador de todos los que superes.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
 [*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [/list]
@@ -190,7 +190,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar da primeira Arena, Forjada no fogo na segunda.
 [*][b]7 mascotes[/b] liberados por conquistas: pequenas criaturas de tinta, cada uma com sua própria ajuda em combate e seu próprio preço.
 [*][b]Modo Infinito:[/b] vença uma partida e continue subindo para ver até onde você chega.
-[*][b]Desafio diário:[/b] a cada dia, um personagem, um andar e uma reviravolta definidos, e uma sequência para manter.
+[*][b]Desafio diário:[/b] a cada dia, um personagem, um andar e uma reviravolta definidos, e um contador de todos os que você vencer.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
 [*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [/list]
@@ -239,7 +239,7 @@ Spill — пошаговый рогалик за верстаком художн
 [*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже первой Арены — на второй она становится Закалённой в пламени.
 [*][b]7 питомцев[/b] за достижения — маленькие существа из краски, у каждого своя помощь в бою и своя цена.
 [*][b]Бесконечный режим:[/b] выиграйте забег и продолжайте, чтобы узнать, как далеко вы зайдёте.
-[*][b]Испытание дня:[/b] каждый день — заданные персонаж, этаж и особое условие, а ещё серия побед, которую стоит беречь.
+[*][b]Испытание дня:[/b] каждый день — заданные персонаж, этаж и особое условие, а ещё счётчик всех пройденных испытаний.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
 [*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [/list]
@@ -288,7 +288,7 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在第一座竞技场的每一层都能赢得一枚奖章，并在第二座竞技场将其升为炎铸。
 [*][b]7 只宠物，[/b]通过成就获得：每只都是颜料小生物，在战斗中各有帮助，也各有代价。
 [*][b]无尽模式：[/b]赢下一次冒险后继续前进，看看你能走多远。
-[*][b]每日挑战：[/b]每天一个固定的角色、楼层和特殊规则，还有等你保持的连胜。
+[*][b]每日挑战：[/b]每天一个固定的角色、楼层和特殊规则，还会记录你通关的总次数。
 [*][b]种子冒险，[/b]可以分享给朋友。
 [*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [/list]

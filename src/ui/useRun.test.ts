@@ -516,7 +516,7 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(startView(viewSetup(view), view.seed).run).toEqual(view.run);
   });
 
-  it('a win pays, counts for the streak, and clears no Floor, medal, or Endless', () => {
+  it('a win pays, counts as a daily won, and clears no Floor, medal, or Endless', () => {
     const won = playFight(shortDaily(DAY));
     expect(unconfirmedVictory(won.run)).toBe(true);
     expect(pendingMedal(won, {})).toBeNull();
@@ -531,7 +531,7 @@ describe('Daily Challenge (Milestone 20)', () => {
       characterFloorClears: {},
       bestEndless: {},
       lastFoe: 'puddleSlime',
-      daily: { lastPaid: DAY, lastWon: DAY, daysWon: 1, streak: 1, bestStreak: 1 },
+      daily: { lastPaid: DAY, lastWon: DAY, daysWon: 1 },
     });
   });
 
@@ -543,7 +543,7 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(getMeta().daily).toMatchObject({ lastPaid: DAY, lastWon: null, daysWon: 0 });
     expect(win(DAY).essence).toBeNull();
     expect(win(DAY).essence).toBeNull();
-    expect(getMeta()).toMatchObject({ essence, daily: { lastWon: DAY, daysWon: 1, streak: 1 } });
+    expect(getMeta()).toMatchObject({ essence, daily: { lastWon: DAY, daysWon: 1 } });
   });
 
   it('leaving a fight in progress is not finishing; leaving a finished one unconfirmed is', () => {
@@ -557,11 +557,11 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(getMeta()).toEqual(meta);
   });
 
-  it('wins on days in a row build the streak, and a clock set backwards pays and adds nothing', () => {
+  it('each day won counts, missed days or not, and a clock set backwards pays and adds nothing', () => {
     win(DAY);
-    win(DAY + 1);
+    win(DAY + 3);
     const meta = getMeta();
-    expect(meta.daily).toMatchObject({ daysWon: 2, streak: 2 });
+    expect(meta.daily).toMatchObject({ daysWon: 2 });
     expect(win(DAY - 1).essence).toBeNull();
     expect(getMeta().daily).toEqual(meta.daily);
     expect(getMeta().essence).toBe(meta.essence);

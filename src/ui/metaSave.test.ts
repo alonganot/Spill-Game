@@ -63,7 +63,7 @@ describe('parseMeta', () => {
       unlockedPets: ['quill', 'hum'],
       selectedPet: 'hum',
       bestEndless: { tank: { fight: 18, floor: 3 } },
-      daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9, streak: 2, bestStreak: 4 },
+      daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9 },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -459,7 +459,7 @@ describe('hasMoreProgress', () => {
   });
 
   it('then by more daily wins', () => {
-    const won = meta({ daily: { lastPaid: 20261217, lastWon: 20261217, daysWon: 1, streak: 1, bestStreak: 1 } });
+    const won = meta({ daily: { lastPaid: 20261217, lastWon: 20261217, daysWon: 1 } });
     expect(hasMoreProgress(won, DEFAULT_META)).toBe(true);
     expect(hasMoreProgress(DEFAULT_META, won)).toBe(false);
   });
@@ -733,20 +733,16 @@ describe('the Daily Challenge in the meta save (Milestone 20)', () => {
   });
 
   it('repairs bad fields one by one, and keeps the counts consistent', () => {
-    expect(read({ lastPaid: 20260230, lastWon: 20261216, daysWon: -1, streak: 2, bestStreak: 'x' }).daily).toEqual({
+    expect(read({ lastPaid: 20260230, lastWon: 20261216, daysWon: -1 }).daily).toEqual({
       lastPaid: null,
       lastWon: 20261216,
-      daysWon: 2,
-      streak: 2,
-      bestStreak: 2,
+      daysWon: 1,
     });
-    // No last day won: no streak to carry on, but the best and the total stay.
-    expect(read({ lastPaid: 20261217, lastWon: null, daysWon: 9, streak: 3, bestStreak: 4 }).daily).toEqual({
+    // No last day won: the count stays.
+    expect(read({ lastPaid: 20261217, lastWon: null, daysWon: 9 }).daily).toEqual({
       lastPaid: 20261217,
       lastWon: null,
       daysWon: 9,
-      streak: 0,
-      bestStreak: 4,
     });
   });
 

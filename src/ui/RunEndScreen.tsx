@@ -17,11 +17,10 @@ import { runCardData } from './runCard';
 import type { CharacterId } from '../data/characters';
 import type { DailyModifierId } from '../data/daily';
 
-/** The Daily Challenge a finished run was, and the player's streak after it. */
+/** The Daily Challenge a finished run was, and how many the player has won. */
 interface DailyResult {
   modifier: DailyModifierId;
-  streak: number;
-  bestStreak: number;
+  wins: number;
 }
 
 interface RunEndScreenProps {
@@ -151,13 +150,13 @@ export function RunEndScreen({
   );
 }
 
-/** The day's modifier and what it did, then the streak once any daily has been won. */
-function DailyLines({ modifier, streak, bestStreak }: DailyResult) {
+/** The day's modifier and what it did, then the dailies won, once there are any. */
+function DailyLines({ modifier, wins }: DailyResult) {
   return (
     <div className="daily-result">
       <p className="daily-result-title">{t('daily.label', { modifier: modifierName(modifier) })}</p>
       <p className="muted small">{coinText(modifierDescription(modifier))}</p>
-      {bestStreak > 0 && <p>{t('daily.streakBest', { streak: formatNumber(streak), best: formatNumber(bestStreak) })}</p>}
+      {wins > 0 && <p>{t('daily.wins', { count: formatNumber(wins) })}</p>}
     </div>
   );
 }

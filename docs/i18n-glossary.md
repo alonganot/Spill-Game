@@ -96,7 +96,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | End run (Endless only; not Abandon run) | Terminar partida | Encerrar partida | Завершить забег | 结束冒险 |
 | Campaign (New run's other choice, Milestone 20) | Campaña | Campanha | Кампания | 战役 |
 | Daily Challenge / Daily (tag) | Desafío diario / Diario | Desafio diário / Diário | Испытание дня / Испытание | 每日挑战 / 每日 |
-| Daily streak | Racha diaria | Sequência diária | Серия дней | 每日连胜 |
+| Dailies cleared | Desafíos diarios superados | Desafios diários vencidos | Пройдено испытаний дня | 每日挑战通关次数 |
 | cleared (a day) | superado | vencido | пройдено | 通关 |
 | Thin Canvas / Ink Storm | Lienzo fino / Tormenta de tinta | Tela fina / Tempestade de tinta | Тонкий холст / Чернильная буря | 薄画布 / 墨水风暴 |
 | Boom Town / Head Start | Fiebre del oro / Ventaja inicial | Corrida do ouro / Vantagem inicial | Золотая лихорадка / Фора | 淘金热 / 抢先起步 |

@@ -554,7 +554,7 @@
   }
 }
 
-/* Run End: the day's modifier and the streak. */
+/* Run End: the day's modifier and the dailies won. */
 .daily-result {
   display: flex;
   flex-direction: column;
@@ -1354,8 +1354,8 @@
   width: 168px;
 }
 
-/* The Daily Challenge streak, left of the Completion bar: a flame and the days won in a row. */
-.menu-streak {
+/* The Daily Challenges won, left of the Completion bar: a flame and the count. */
+.menu-daily {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1363,14 +1363,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--coin);
-}
-
-.menu-streak.broken {
-  color: var(--muted);
-}
-
-.menu-streak.broken .sprite {
-  filter: grayscale(1) brightness(0.7);
 }
 
 .progress-track {

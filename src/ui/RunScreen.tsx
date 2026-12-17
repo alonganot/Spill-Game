@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, currentStreak, onFinalFight, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, onFinalFight, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, modifierDescription, modifierName } from './names';
@@ -205,11 +205,7 @@ export function RunScreen({
           newBest={isNewEndlessBest(view)}
           best={meta.bestEndless[view.characterId] ?? null}
           essenceTotal={essenceTotal}
-          daily={
-            view.daily
-              ? { modifier: view.daily.modifier, streak: currentStreak(meta.daily, today), bestStreak: meta.daily.bestStreak }
-              : null
-          }
+          daily={view.daily ? { modifier: view.daily.modifier, wins: meta.daily.daysWon } : null}
           canReplay={canRestart(view, today)}
           onNewRun={onNewRun}
           onReplaySeed={onReplaySeed}

@@ -1,7 +1,6 @@
 export * from './types';
 export { createSeededRng } from './rng';
 export {
-  currentStreak,
   dailyPays,
   dayKey,
   dayNumber,

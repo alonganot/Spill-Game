@@ -62,7 +62,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
 - **Daily Floor:** it climbs over the week, Monday Floor 1 to Sunday Floor 7.
 - **Daily Essence:** only the first *finished* attempt of the day (won or lost) pays. Abandoning a fight in progress isn't finishing.
 - **Daily setup:** the date picks the character and modifier, and the paints are the ones reaching that Floor opens, whatever the player has unlocked. No pet, no vault dice. No Floor clears or medals; achievements count, as in any random run.
-- **Daily attempts:** retries are free, and the day is cleared on its first win. The streak counts days won in a row. A past day's run can be finished, and counts for the day it started, but can't be restarted.
+- **Daily attempts:** retries are free, and the day is cleared on its first win. Days cleared add up in a count that never resets (a streak was planned and built first, then dropped: losing one is frustrating). A past day's run can be finished, and counts for the day it started, but can't be restarted.
 - **Where the daily starts:** no new main menu button. **New run** opens a choice, **Campaign** or **Daily Challenge**.
 - **No Endless in a daily:** it ends at fight 15 for everyone.
 - **The clock** is the PC's local date, so changing it can cheat. Fine with no leaderboard.
@@ -115,13 +115,13 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
       | Small Palette | Max pool size −3, one more starting die |
 
     - The run save gets an optional `daily` (date and modifier). The modifier is saved, not worked out again, so changing the rotation later can't break a saved run. An unknown modifier drops the save.
-    - `daily` in `spill.meta.v1`: the last day paid, the last day won, days won, current and best streak. A clock set backwards never adds to or breaks a streak, and never pays a day again.
+    - `daily` in `spill.meta.v1`: the last day paid, the last day won, and days won. A clock set backwards never adds a win, and never pays a day again.
     - Every place that treats a run as random (Floor clear, medal, Endless, Essence) checks for a daily.
-  - **Files:** new `src/data/daily.ts` (weekday Floors, modifiers, rotation) and `src/engine/daily.ts` (date → draw, streak rules); `src/engine/types.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
-  - **Done when:** a date always gives the same run, whatever is unlocked; each modifier has a test; the bot finishes every modifier with no refused action; a daily replays after a reload and past midnight; and streak tests cover a missed day, a month end, a leap day, a year end, and a clock set backwards.
+  - **Files:** new `src/data/daily.ts` (weekday Floors, modifiers, rotation) and `src/engine/daily.ts` (date → draw, record rules); `src/engine/types.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
+  - **Done when:** a date always gives the same run, whatever is unlocked; each modifier has a test; the bot finishes every modifier with no refused action; a daily replays after a reload and past midnight; and tests cover a missed day, a month end, a leap day, a year end, and a clock set backwards.
   - **Code review:** yes. **Balance check:** quick (50 seeds), each modifier against the same runs without one, on Floor 1 (none near 0% or 100%).
   - **Balance result (50 seeds, average without Support and Plaguemancer):** no modifier 5.7%; Thin Canvas 22.6%, Ink Storm 18.0%, Boom Town 62.6%, Head Start 13.1%, Brittle 10.9%, Thick Paint 24.6%, Wildfire 19.1%, Small Palette 33.4%. Ink Storm was retuned: with the Stain as each enemy's second action it won 0% for every character, so the Stain is now the last action, always 1 face, and comes with an extra Standard die.
-  - **For Stage 4:** `dailySetup(day)` (`runSave.ts`) with `start(setup, day)` starts a daily; `dayKey` turns the local date into `day`. `view.daily` marks one, `canRestart(view, today)` says whether Restart and Replay show (nothing else stops a past day's restart), and `currentStreak(meta.daily, today)` is the streak to show. `view.essence` is null when the day had already paid, which Run End now words as `runEnd.noEssence`. Run End also still says the Floor was cleared, which a daily never does. The modifiers' numbers for the text are `DAILY_NUMBERS`. `RunScreen` already leaves Continue to Endless out when `config.endless` is null.
+  - **For Stage 4:** `dailySetup(day)` (`runSave.ts`) with `start(setup, day)` starts a daily; `dayKey` turns the local date into `day`. `view.daily` marks one, `canRestart(view, today)` says whether Restart and Replay show (nothing else stops a past day's restart), and `meta.daily.daysWon` is the count to show. `view.essence` is null when the day had already paid, which Run End now words as `runEnd.noEssence`. Run End also still says the Floor was cleared, which a daily never does. The modifiers' numbers for the text are `DAILY_NUMBERS`. `RunScreen` already leaves Continue to Endless out when `config.endless` is null.
 
 - [x] **20.4 — Stage 4: Daily Challenge (UI) & Wrap-up**
   - **Goal:** New run lets the player pick Campaign or today's challenge.
@@ -130,14 +130,14 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
       - **Campaign:** goes on to the New run screen (Floor, character, pet), as today.
       - **Daily Challenge:** shows the date (in the player's language), character, Floor, modifier and what it does, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
     - With a run in progress, the abandon warning comes after the choice, so it's asked once. Escape closes the dialog and changes nothing.
-    - **Daily streak on the main menu,** next to the Completion bar (top right): an icon and the current streak. Its tooltip gives the best streak and whether today is cleared. It's hidden until the first daily win, and reads 0 once a streak is broken.
-    - The streak and the daily option turn over at local midnight while the menu or dialog is open.
+    - **Dailies cleared on the main menu,** next to the Completion bar (top right): an icon and the count. Its tooltip adds whether today is cleared. It's hidden until the first daily win.
+    - The daily option and "Cleared today" turn over at local midnight while the menu or dialog is open.
     - A typed seed in Settings skips the dialog: it's always a Campaign run.
-    - A Daily label and the modifier in the top bar, on Run End (with the streak), and on the run card. Fight 15 offers only Finish run. Restart and Replay are hidden for a past day's run.
+    - A Daily label and the modifier in the top bar, on Run End (with the dailies cleared), and on the run card. Fight 15 offers only Finish run. Restart and Replay are hidden for a past day's run.
     - A new player is offered the tutorial first, then the dialog.
-  - **Watch out:** the dialog must fit at 960×640 and 375×812 in every language, and work by keyboard. The main menu's buttons don't change, but the streak shares the top right corner with the Completion bar: check it doesn't overlap the logo at those sizes.
+  - **Watch out:** the dialog must fit at 960×640 and 375×812 in every language, and work by keyboard. The main menu's buttons don't change, but the count shares the top right corner with the Completion bar: check it doesn't overlap the logo at those sizes.
   - **Files:** new `src/ui/NewRunDialog.tsx`; `MainMenu.tsx` (the abandon warning moves after the choice), `menu.css`, `App.tsx`, `RunScreen.tsx`, `RunEndScreen.tsx`, `SettingsScreen.tsx`, `runCard.ts`, `src/i18n/`, `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md` (Endless and Daily, five languages). Then the PR.
-  - **Done when:** starting, winning, losing, retrying, and reloading a daily all show the right state; Campaign works as New run did before; the daily and the menu's streak turn over at midnight; and the dialog and the streak fit at every checked size and language.
+  - **Done when:** starting, winning, losing, retrying, and reloading a daily all show the right state; Campaign works as New run did before; the daily turns over at midnight; and the dialog and the count fit at every checked size and language.
   - **Code review:** yes (whole branch). **Balance check:** none.
   - **How it was built:** `App` owns the dialog, since New run is on two screens, and passes `useToday()` down. Choosing the daily while already playing today's asks to restart it. The translations, modifier names included, are drafts for a native-speaker pass, like the rest.
 
@@ -150,7 +150,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
 
 - [ ] **21.1 — Meta Tracking & Persistence**
   - **Goal:** record what the Codex will show.
-  - **What:** in `spill.meta.v1`, with old saves read safely field by field: encounters and defeats per enemy; `timesCast` per spell (a `+` cast counts for its base spell); mixes made per recipe; wins and runs per character; total gold earned, damage dealt, and Poison applied. Best Endless fight and the daily streak already exist (20.1, 20.3).
+  - **What:** in `spill.meta.v1`, with old saves read safely field by field: encounters and defeats per enemy; `timesCast` per spell (a `+` cast counts for its base spell); mixes made per recipe; wins and runs per character; total gold earned, damage dealt, and Poison applied. Best Endless fight and the dailies cleared already exist (20.1, 20.3).
   - **Old saves** start these counts at zero. Wins from before can't be rebuilt: medals show which Floors were won, not how often.
   - **Files:** `src/engine/stats.ts`, `types.ts`, `meta.ts`; `src/ui/metaSave.ts`, `useRun.ts`; `src/desktop/saves.ts` if its checks need it; tests.
   - **Done when:** a finished bot run adds the right totals exactly once, a reload mid-run changes nothing, and an old or damaged save loads with everything else intact.
@@ -162,7 +162,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
     1. **Achievements:** today's Trophy Room (category filters, progress, pet unlock badges).
     2. **Bestiary:** every enemy and boss met or defeated, with encounters, defeats, and intents. Ones never met are silhouettes.
     3. **Spellbook / Recipes:** every spell and recipe discovered, with total `timesCast`. The paint collection moves here from the Trophy Room.
-    4. **Career Stats:** win rate per character, total gold, damage, and Poison, best Endless fight, and daily streak.
+    4. **Career Stats:** win rate per character, total gold, damage, and Poison, best Endless fight, and dailies cleared.
   - **Files:** new `src/ui/CodexScreen.tsx` and one component per tab; `AchievementsScreen.tsx` (becomes tab 1), `PaintCollection.tsx`, `MainMenu.tsx`, `App.tsx`, `screenFlow.ts`; `src/i18n/`; `DESIGN.md` §7.
   - **Done when:** the Codex button replaces Achievements on the main menu, the menu still doesn't scroll at desktop size, tabs work by keyboard and screen reader, and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.
@@ -254,7 +254,7 @@ Not scheduled. Move one into a milestone to bring it into scope.
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.
 - Mobile app store builds (Capacitor, `src/mobile/`).
-- Online leaderboards, accounts, or any server of our own. Endless bests and daily streaks stay on the player's PC (and Steam Cloud).
+- Online leaderboards, accounts, or any server of our own. Endless bests and the daily count stay on the player's PC (and Steam Cloud).
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: 19.1 only prepares keys for Steam Input.
 - Rebindable keys.

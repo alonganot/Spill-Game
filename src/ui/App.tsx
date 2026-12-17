@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
-import { currentStage, currentStreak, runFoe } from '../engine';
+import { currentStage, runFoe } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
 import { arenaFor } from '../data/floors';
@@ -128,11 +128,7 @@ export function App() {
           arena={runArena}
           essence={meta.essence}
           progress={progressionSummary(meta)}
-          streak={
-            meta.daily.daysWon > 0
-              ? { current: currentStreak(meta.daily, today), best: meta.daily.bestStreak, clearedToday: meta.daily.lastWon === today }
-              : null
-          }
+          daily={meta.daily.daysWon > 0 ? { wins: meta.daily.daysWon, clearedToday: meta.daily.lastWon === today } : null}
           heroSprite={HERO_SPRITES[meta.selected]}
           foeSprite={enemySprite(menuFoe) ?? enemySprite('puddleSlime')}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}

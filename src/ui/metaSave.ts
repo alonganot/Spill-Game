@@ -73,7 +73,7 @@ export interface MetaSave {
   selectedPet: PetId | null;
   /** The best Endless fight reached with each character (RULES.md §4, Endless Mode). */
   bestEndless: BestEndless;
-  /** Days paid and won, and the streak (RULES.md §4, Daily Challenge). */
+  /** The last days paid and won, and how many were won (RULES.md §4, Daily Challenge). */
   daily: DailyProgress;
 }
 
@@ -153,14 +153,12 @@ function parseBestEndless(value: unknown): BestEndless {
 /** The saved daily record read back defensively, field by field; saves from before the Daily Challenge have none. */
 function parseDaily(value: unknown): DailyProgress {
   if (typeof value !== 'object' || value === null) return NO_DAILY_PROGRESS;
-  const { lastPaid, lastWon, daysWon, streak, bestStreak } = value as Record<string, unknown>;
+  const { lastPaid, lastWon, daysWon } = value as Record<string, unknown>;
   const day = (d: unknown) => (isDayKey(d) ? d : null);
   const count = (n: unknown) => (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0);
   const won = day(lastWon);
-  // With a last day won, the streak up to it is at least that day; without one there's nothing to continue.
-  const current = won === null ? 0 : Math.max(1, count(streak));
-  const best = Math.max(current, count(bestStreak));
-  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(best, count(daysWon)), streak: current, bestStreak: best };
+  // With a last day won, at least that day counts.
+  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, count(daysWon)) };
 }
 
 /** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
