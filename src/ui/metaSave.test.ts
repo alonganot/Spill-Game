@@ -64,6 +64,11 @@ describe('parseMeta', () => {
       selectedPet: 'hum',
       bestEndless: { tank: { fight: 18, floor: 3 } },
       daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9 },
+      codex: {
+        totals: { met: { puddleSlime: 4 }, defeated: { puddleSlime: 3 }, casts: { ember: 7 }, mixes: { purple: 2, yellow: 1 }, gold: 90, damage: 210, poison: 14 },
+        runs: { tank: 3, apprentice: 1 },
+        wins: { tank: 1 },
+      },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -110,6 +115,7 @@ describe('Floors in the meta save', () => {
       highestFloorCleared: 0,
       bestEndless: {},
       daily: DEFAULT_META.daily,
+      codex: DEFAULT_META.codex,
       selectedFloor: 1,
       unlockedDice: [],
       characterFloorClears: {},
@@ -722,6 +728,35 @@ describe('Endless bests (Milestone 20)', () => {
     expect(parseMeta(JSON.stringify({ version: 1, essence: 5, bestEndless: bad }))).toMatchObject({ essence: 5, bestEndless: { pyro: { fight: 16, floor: 1 } } });
     expect(Object.keys(parseMeta(JSON.stringify({ version: 1, bestEndless: bad })).bestEndless)).toEqual(['pyro']);
     for (const bestEndless of [[1], 'x', null]) expect(parseMeta(JSON.stringify({ version: 1, bestEndless })).bestEndless).toEqual({});
+  });
+});
+
+describe('the Codex in the meta save (Milestone 21)', () => {
+  const read = (codex: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, codex }));
+
+  it('a save from before it starts at zero, and a damaged one costs nothing else', () => {
+    for (const bad of [undefined, null, 'x', 7, [], { totals: 3, runs: 'x', wins: [2] }]) {
+      expect(read(bad)).toMatchObject({ essence: 5 });
+      expect(read(bad).codex).toEqual(DEFAULT_META.codex);
+    }
+  });
+
+  it('repairs bad fields one by one, keeping the good ones', () => {
+    const totals = {
+      met: { puddleSlime: 2, nobody: 4, constructor: 1, inkBlob: -1 },
+      defeated: { puddleSlime: 1.5, thornSprite: 3 },
+      casts: { ember: 6, fireball: 2, ripple: '3' },
+      mixes: { purple: 1, red: 4, dirty: 2 },
+      gold: -3,
+      damage: 'lots',
+      poison: 12,
+    };
+    expect(read({ totals, runs: { tank: 1, wizard: 9 }, wins: { tank: 2, venom: 0 } }).codex).toEqual({
+      // Never fewer met than defeated, or played than won.
+      totals: { met: { puddleSlime: 2, thornSprite: 3 }, defeated: { thornSprite: 3 }, casts: { ember: 6 }, mixes: { purple: 1 }, gold: 0, damage: 0, poison: 12 },
+      runs: { tank: 2 },
+      wins: { tank: 2 },
+    });
   });
 });
 

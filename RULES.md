@@ -357,8 +357,22 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
   - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.
   - **Crimson / Sapphire / Emerald Abstinence:** not one Red / Blue / Green paint spent on a spell or put into a mix all run. **Primary Purist:** no mix all run.
   - Extreme: **Glass Cannon** (no Block gained all run, from any source) and **Broke Champion** (no gold spent in shops; free rewards are fine).
-- **Run stats** (`src/engine/stats.ts`) are kept in the run state and built from each action, so a reloaded run rebuilds them exactly from its seed and actions (the run save format is unchanged). Per run: paint spent by color (spells and mix inputs), mixes, Block gained, shop gold spent, dice and dice slots bought. Per fight (reset when a fight starts): HP lost, mixes, `+` casts, and Burn put on each enemy this turn.
+- **Run stats** (`src/engine/stats.ts`) are kept in the run state and built from each action, so a reloaded run rebuilds them exactly from its seed and actions (the run save format is unchanged). Per run: paint spent by color (spells and mix inputs), mixes, Block gained, shop gold spent, dice and dice slots bought, and the tally the Codex adds up (below). Per fight (reset when a fight starts): HP lost, mixes, `+` casts, and Burn put on each enemy this turn.
 - Earning an achievement again changes nothing. An achievement can be earned in a fight that's later lost: it was still done.
+
+### Codex (Milestone 21)
+- The **Codex** counts what every run has done, in `spill.meta.v1` (`codex`). **Random and daily runs count**, every daily retry included; runs on a typed seed and the tutorial don't, as with achievements.
+- **Totals:**
+  - **Enemies met and defeated,** by enemy: each enemy of a fight is met as the fight starts, and defeated by anything that takes it to 0 HP (a spell, Poison, Burn, Spikes, or another enemy's hit).
+  - **Casts,** by spell: a `+` cast counts for its spell, and Echo Cast counts for itself and for the spell it copies.
+  - **Mixes,** by the color made (Prism Beetle's extra drops aren't mixes).
+  - **Gold earned:** all gold gained after the run starts (won fights, rewards, Gold spells, Bounty, Gilt). Spending doesn't lower it, and the gold a run starts with isn't earned.
+  - **Damage dealt:** HP enemies really lost, from any source. Damage their Block soaks, or beyond their last HP, doesn't count.
+  - **Poison applied:** stacks put on enemies, from any source (spells, Smear, or another enemy's Poison turned on them). Poison on you doesn't count.
+- **Runs and wins,** per character: a run is played once it's won or lost, and the win rate is wins ÷ runs. Going on to Endless counts the run and its win right then, and nothing more when Endless ends.
+- **Abandoned or restarted runs** add their totals but aren't counted as played, so they never change the win rate. A fight already won or lost when the run is left counts as in any run: losing it, or winning the final one, finishes the run.
+- **The run in progress** shows at once: the Codex displays the saved totals plus that run's. They're saved, once, when the run is over or left.
+- Saves from before the Codex start every count at zero.
 
 ### Tutorial (Issue #23)
 - A new player is offered a short practice run (Play tutorial or Skip) the first time they start a new run, from wherever they start it: the main menu's **New run**, Run End's **New run**, or a typed seed in Settings. Afterwards they carry on to what they were starting. Play or Skip marks it done for good; Escape only closes the question (`tutorialCompleted` in `spill.meta.v1`; saves from players who already have Essence, a cleared Floor, a bought character, or a paid-out run count as done). **Settings → Replay tutorial** plays it again any time, even over a paused run.

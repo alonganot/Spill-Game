@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is planned on branch `milestone-21`. Next: its Stage 1.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is under way on branch `milestone-21`: Stage 1 (Codex tracking and saving) is done. Next: its Stage 2 (Codex shell, Achievements and Career tabs).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -163,7 +163,7 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
 - **Tock** acts right after the roll. It skips enemies that are Scared, Hidden, immune, already Slowed, or about to Stain. With none left it does nothing (and draws nothing) until the next third turn.
 - **Snare** hits on each skipped action, a Scared enemy included (an exception to "untouchable"). A kill pays Bounty and can win the fight. Curse adds nothing, since it has already cleared.
 
-- [ ] **21.1 — Stage 1: Codex Tracking & Persistence**
+- [x] **21.1 — Stage 1: Codex Tracking & Persistence**
   - **Goal:** record everything the Codex will show, exactly once.
   - **What:**
     - `RunStats` gets a `tally`: enemies met and defeated by id, casts by spell, mixes by output color, gold earned, damage dealt, Poison applied. `foldStats` builds it, so replaying a save rebuilds it.

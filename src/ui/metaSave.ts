@@ -13,14 +13,19 @@ import {
   type FloorId,
   type LockedColor,
 } from '../data/floors';
+import { STARTING_ATTACKS } from '../data/attacks';
+import { MIX_RECIPES } from '../data/colors';
 import { FLOOR_ENCOUNTERS } from '../data/encounters';
+import { ENEMIES } from '../data/enemies';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
+  addTallies,
   calculateProgressionSummary,
   dailyPays,
+  EMPTY_TALLY,
   isDayKey,
   metaAchievements,
   NO_DAILY_PROGRESS,
@@ -33,6 +38,7 @@ import {
   type DayKey,
   type FloorClears,
   type ProgressionSummary,
+  type RunTally,
   type TertiaryColor,
 } from '../engine';
 
@@ -75,7 +81,22 @@ export interface MetaSave {
   bestEndless: BestEndless;
   /** The last days paid and won, and how many were won (RULES.md §4, Daily Challenge). */
   daily: DailyProgress;
+  /** What the Codex shows about every run so far, seeded runs left out (RULES.md §4, Codex). */
+  codex: Codex;
 }
+
+export interface Codex {
+  /** Every run's tally added up, abandoned runs included. */
+  totals: RunTally;
+  /** Runs finished with each character, won or lost. */
+  runs: CharacterCounts;
+  /** Those of them that were won. */
+  wins: CharacterCounts;
+}
+
+export type CharacterCounts = Readonly<Partial<Record<CharacterId, number>>>;
+
+const NO_CODEX: Codex = { totals: EMPTY_TALLY, runs: {}, wins: {} };
 
 /** The highest Endless fight a character reached, and the Floor it was on. */
 export interface EndlessBest {
@@ -111,6 +132,7 @@ export const DEFAULT_META: MetaSave = {
   selectedPet: null,
   bestEndless: {},
   daily: NO_DAILY_PROGRESS,
+  codex: NO_CODEX,
 };
 
 /**
@@ -155,10 +177,53 @@ function parseDaily(value: unknown): DailyProgress {
   if (typeof value !== 'object' || value === null) return NO_DAILY_PROGRESS;
   const { lastPaid, lastWon, daysWon } = value as Record<string, unknown>;
   const day = (d: unknown) => (isDayKey(d) ? d : null);
-  const count = (n: unknown) => (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0);
   const won = day(lastWon);
   // With a last day won, at least that day counts.
-  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, count(daysWon)) };
+  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, parseCount(daysWon)) };
+}
+
+/** A saved count: a whole number from 0, else 0. */
+function parseCount(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+/** Saved counts by id, each at least its count in `atLeast`; unknown ids and bad or zero counts are dropped. */
+function parseCounts(value: unknown, isKnown: (id: string) => boolean, atLeast: Readonly<Record<string, number>> = {}): Record<string, number> {
+  const counts = { ...atLeast };
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return counts;
+  for (const [id, n] of Object.entries(value)) {
+    if (!isKnown(id)) continue;
+    const count = Math.max(parseCount(n), counts[id] ?? 0);
+    if (count > 0) counts[id] = count;
+  }
+  return counts;
+}
+
+const SPELL_IDS: ReadonlySet<string> = new Set(STARTING_ATTACKS.map((a) => a.id));
+const MIXED_COLORS: ReadonlySet<string> = new Set(MIX_RECIPES.map((r) => r.output));
+const isEnemyId = (id: string) => Object.hasOwn(ENEMIES, id);
+
+/** The saved Codex read back defensively, field by field; saves from before it start every count at zero. */
+function parseCodex(value: unknown): Codex {
+  if (typeof value !== 'object' || value === null) return NO_CODEX;
+  const { totals, runs, wins } = value as Record<string, unknown>;
+  const { met, defeated, casts, mixes, gold, damage, poison } = (typeof totals === 'object' && totals !== null ? totals : {}) as Record<string, unknown>;
+  // An enemy defeated was met, and a run won was played, whatever a damaged save says.
+  const beaten = parseCounts(defeated, isEnemyId);
+  const won = parseCounts(wins, isCharacterId);
+  return {
+    totals: {
+      met: parseCounts(met, isEnemyId, beaten),
+      defeated: beaten,
+      casts: parseCounts(casts, (id) => SPELL_IDS.has(id)),
+      mixes: parseCounts(mixes, (id) => MIXED_COLORS.has(id)),
+      gold: parseCount(gold),
+      damage: parseCount(damage),
+      poison: parseCount(poison),
+    },
+    runs: parseCounts(runs, isCharacterId, won),
+    wins: won,
+  };
 }
 
 /** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
@@ -222,6 +287,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet,
     bestEndless,
     daily,
+    codex,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -262,6 +328,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
     bestEndless: parseBestEndless(bestEndless),
     daily: parseDaily(daily),
+    codex: parseCodex(codex),
   };
 }
 
@@ -402,6 +469,18 @@ export function recordEndlessFight(meta: MetaSave, characterId: CharacterId, flo
   const best = meta.bestEndless[characterId];
   if (!isEndlessFight(fight, floor) || (best && best.fight >= fight)) return meta;
   return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { fight, floor } } };
+}
+
+/** Counts a run finished with `characterId` in the Codex, and its win. */
+export function recordCodexRun(meta: MetaSave, characterId: CharacterId, won: boolean): MetaSave {
+  const { runs, wins } = meta.codex;
+  const plusOne = (counts: CharacterCounts): CharacterCounts => ({ ...counts, [characterId]: (counts[characterId] ?? 0) + 1 });
+  return { ...meta, codex: { ...meta.codex, runs: plusOne(runs), wins: won ? plusOne(wins) : wins } };
+}
+
+/** Adds a run's tally to the Codex's totals. */
+export function addCodexTally(codex: Codex, tally: RunTally): Codex {
+  return { ...codex, totals: addTallies(codex.totals, tally) };
 }
 
 /** The best Endless fight over every character, with who reached it; null before any. */

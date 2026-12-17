@@ -736,6 +736,26 @@ export interface RunStats {
   diceBought: number;
   capUpgrades: number;
   battle: BattleStats;
+  /** What the run adds to the Codex. */
+  tally: RunTally;
+}
+
+/** What the Codex counts (RULES.md §4, Codex): over one run, or over every run saved so far. */
+export interface RunTally {
+  /** Enemies met, by id: each enemy of a fight counts as the fight starts. */
+  met: Readonly<Record<string, number>>;
+  /** Enemies defeated, by id, whatever defeated them. */
+  defeated: Readonly<Record<string, number>>;
+  /** Spells cast, by id: a `+` cast counts for its spell, and Echo Cast for itself and the spell it copies. */
+  casts: Readonly<Record<string, number>>;
+  /** Mixes made, by the color they made (Prism Beetle's extra drops aren't mixes). */
+  mixes: Readonly<Partial<Record<Color, number>>>;
+  /** Gold gained after the run started, from any source. */
+  gold: number;
+  /** HP enemies lost, from any source (not what their Block soaked). */
+  damage: number;
+  /** Poison stacks put on enemies, from any source. */
+  poison: number;
 }
 
 export type AchievementId =

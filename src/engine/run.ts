@@ -1,6 +1,6 @@
 import { applyAction, applyStain, createBattle } from './battle';
 import { petNumbers, petPoolSize } from './pets';
-import { emptyRunStats, foldStats } from './stats';
+import { emptyRunStats, foldStats, tallyStep } from './stats';
 import { toughened } from './toughened';
 import {
   canUpgrade,
@@ -105,7 +105,8 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     pet,
     stains: [],
   };
-  return startStage(initial, 0, config, rng);
+  const { state, events } = startStage(initial, 0, config, rng);
+  return { state: { ...state, stats: { ...state.stats, tally: tallyStep(state.stats.tally, null, state, events) } }, events };
 }
 
 /** Draws Endless fight `n` (1 is the first one after the final fight) from the run RNG, its enemies toughened for it. */
