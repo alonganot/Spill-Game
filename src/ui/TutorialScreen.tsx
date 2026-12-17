@@ -16,17 +16,19 @@ import { HERO_SPRITE } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
 import { TUTORIAL_SHOP_SEED, tutorialRng, tutorialRunConfig } from '../data/tutorial';
 import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
-import { BrandLogo } from './components';
+import { BrandLogo, KeyHint } from './components';
 import { interestTip } from './format';
 import { RewardScreen } from './RewardScreen';
 import { errorMessage } from './RunScreen';
 import { findRoll, type RolledEvent } from './runSave';
+import type { ShortcutMove } from './shortcuts';
 import { ShopScreen } from './ShopScreen';
 import { EMPTY_STAGING } from './staging';
 import { Tip } from './Tooltip';
 import {
   finaleLine,
   guideVisible,
+  NEXT_SHORTCUTS,
   stepAfterAction,
   stepAfterBattle,
   stepAfterNext,
@@ -34,16 +36,23 @@ import {
   stepAfterShortcut,
   stepAllows,
   stepAllowsRun,
+  stepAllowsShortcut,
+  stepHasNext,
   stepLine,
   TUTORIAL_STEPS,
   usedMixShortcut,
   type Bench,
 } from './tutorial';
 import { TutorialGuide, TutorialSpotlight, useDock } from './TutorialGuide';
+import { useKeyHints } from './useMediaQuery';
+import { useShortcuts } from './useShortcuts';
 import './battle.css';
 import './run.css';
 import './tutorial.css';
 import { CoinIcon } from './CoinIcon';
+
+/** Layers that keep the keyboard to themselves: the Spellbook, and the shop's and the reward's dialogs. */
+const DIALOGS = '.spellbook, .confirm-overlay, [role="alertdialog"]';
 
 /** How long the guide's retort to an off-script move stays before its instruction comes back. */
 const NUDGE_MS = 2600;
@@ -178,6 +187,12 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
     onComplete();
   }, [onComplete]);
 
+  // The reward and the shop replace the button that led to them, and focus goes with it. It starts over
+  // at the top, so Tab reaches the cards and the wares, not Skip tutorial.
+  useEffect(() => {
+    if (run.phase !== 'battle' && document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true });
+  }, [run.phase]);
+
   // The retort fades back into the step's instruction.
   useEffect(() => {
     if (!nudge) return;
@@ -192,7 +207,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (rootRef.current?.querySelector('.spellbook, .confirm-overlay, [role="alertdialog"]')) return;
+      if (rootRef.current?.querySelector(DIALOGS)) return;
       e.preventDefault();
       onSkip();
     };
@@ -248,10 +263,44 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
   const guided = !lost && !finished && step.kind !== 'free';
   const outsideBattle = run.phase !== 'battle';
 
+  const hasNext = showGuide && !finished && stepHasNext(step, live);
+  const goNext = () => setStepIndex(stepAfterNext(stepIndex));
+  /** A key in the fight: Enter and Space press Next, the step's own moves play, and anything else earns a retort. */
+  const allowShortcut = (move: ShortcutMove): boolean => {
+    if (hasNext && NEXT_SHORTCUTS.has(move.shortcut)) {
+      goNext();
+      return false;
+    }
+    if (stepAllowsShortcut(step, move, live)) {
+      setNudge(null);
+      return true;
+    }
+    poke();
+    return false;
+  };
+  // Next by Enter or Space in the shop too, where there's no fight to listen for them. The other keys
+  // (Tab, the arrows) stay the browser's there. With no Next, only held keys are stopped, so one
+  // long press can't also press a button that just took focus.
+  useShortcuts(
+    {
+      paused: false,
+      // Read when a key is pressed: the shop's dialogs open without this screen rendering again.
+      get dialogOpen() {
+        return !hasNext || rootRef.current?.querySelector(DIALOGS) != null;
+      },
+      locked: false,
+      only: NEXT_SHORTCUTS,
+      run: goNext,
+      onPointer: () => {},
+    },
+    outsideBattle || finished,
+  );
+  const keyHints = useKeyHints();
+
   return (
     <>
       {/* The spotlight and the guide sit outside this root, so measuring it never watches them. */}
-      <div ref={rootRef} className={`screen run-screen${battle ? ' in-battle' : ''} tutorial-screen`}>
+      <div ref={rootRef} tabIndex={-1} className={`screen run-screen${battle ? ' in-battle' : ''} tutorial-screen`}>
         <header className="topbar">
           <span className="topbar-left">
             <BrandLogo />
@@ -284,6 +333,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             gold={run.gold}
             interest={config.economy.interest}
             paused={finished}
+            allowShortcut={allowShortcut}
             reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
             heroSprite={HERO_SPRITE}
             continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
@@ -302,6 +352,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
 
       {finished ? (
         <>
+          {/* Its main button takes focus, like the result popup's, so Enter goes on. */}
           <div className="tutorial-finale-scrim" aria-hidden="true" />
           <TutorialGuide line={finaleLine(lost ? 'defeat' : 'victory')} nudge={null} nudgeKey={0} dock={dock} finale>
             {lost ? (
@@ -309,7 +360,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
                 <button type="button" className="btn btn-menu" onClick={onDone}>
                   {firstTime ? t('tutorial.mainMenu') : t('tutorial.back')}
                 </button>
-                <button type="button" className="btn btn-primary" onClick={restart}>
+                <button type="button" className="btn btn-primary" autoFocus onClick={restart}>
                   {t('tutorial.tryAgain')}
                 </button>
               </>
@@ -318,12 +369,12 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
                 <button type="button" className="btn btn-menu" onClick={onDone}>
                   {t('tutorial.mainMenu')}
                 </button>
-                <button type="button" className="btn btn-primary" onClick={onStartRun}>
+                <button type="button" className="btn btn-primary" autoFocus onClick={onStartRun}>
                   {t('tutorial.startRun')}
                 </button>
               </>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={onDone}>
+              <button type="button" className="btn btn-primary" autoFocus onClick={onDone}>
                 {t('tutorial.back')}
               </button>
             )}
@@ -343,9 +394,10 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
               {t('tutorial.skip')}
             </button>
             {/* With the Spellbook open, the guide explains it; Next waits until it's closed. */}
-            {step.kind === 'info' && !step.noNext && !live.bookOpen && (
-              <button type="button" className="btn btn-primary tutorial-next" onClick={() => setStepIndex(stepAfterNext(stepIndex))}>
+            {hasNext && (
+              <button type="button" className="btn btn-primary tutorial-next" onClick={goNext}>
                 {t('tutorial.next')}
+                {keyHints && <KeyHint label={t('key.enter')} />}
               </button>
             )}
           </TutorialGuide>

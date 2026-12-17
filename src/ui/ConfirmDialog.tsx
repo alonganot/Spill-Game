@@ -7,7 +7,7 @@ interface ConfirmDialogProps {
   /** The line under the title; left out when the content explains itself. */
   body?: string;
   /** Text, or rich content such as a price with the coin (`tRich`). */
-  confirmLabel: ReactNode;
+  confirmLabel?: ReactNode;
   /** The Cancel button's label (default "Cancel"). */
   cancelLabel?: string;
   /** Styles the confirm button as destructive. */
@@ -16,7 +16,7 @@ interface ConfirmDialogProps {
   children?: ReactNode;
   /** Disables the confirm button, e.g. until something is picked. */
   confirmDisabled?: boolean;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   /** Left out for a choice that must be made: no Cancel button, and Escape does nothing. */
   onCancel?: () => void;
   /** What Escape does, when it shouldn't be the same as Cancel (e.g. Cancel is a lasting choice); default onCancel. */
@@ -25,6 +25,8 @@ interface ConfirmDialogProps {
   focusConfirm?: boolean;
   /** Focus the first button of the content (a picker) first, when Cancel is a lasting choice and confirm starts disabled. */
   focusContent?: boolean;
+  /** Replaces the Cancel and confirm buttons with the dialog's own buttons (the first one gets focus). */
+  actions?: ReactNode;
 }
 
 /** A yes/no question over the screen. Cancel (or the first button) has focus first; Escape cancels. */
@@ -41,6 +43,7 @@ export function ConfirmDialog({
   onEscape,
   focusConfirm = false,
   focusContent = false,
+  actions,
 }: ConfirmDialogProps) {
   const titleId = useId();
   const bodyId = useId();
@@ -107,22 +110,24 @@ export function ConfirmDialog({
           </p>
         )}
         {children}
-        <div className="confirm-actions">
-          {onCancel && (
-            <button type="button" className="btn" ref={cancelRef} onClick={onCancel}>
-              {cancelLabel}
+        {actions ?? (
+          <div className="confirm-actions">
+            {onCancel && (
+              <button type="button" className="btn" ref={cancelRef} onClick={onCancel}>
+                {cancelLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
+              ref={confirmRef}
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
             </button>
-          )}
-          <button
-            type="button"
-            className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
-            ref={confirmRef}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

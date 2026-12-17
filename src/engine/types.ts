@@ -706,6 +706,8 @@ export interface BattleStats {
 
 /** Counters over a whole run. */
 export interface RunStats {
+  /** Turns played, over every fight: each turn's opening roll, never a Reroll's. */
+  turns: number;
   /** Colors spent on spells or put into a mix, by color. */
   colorsSpent: Partial<Record<Color, number>>;
   mixes: number;

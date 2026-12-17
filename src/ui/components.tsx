@@ -36,6 +36,15 @@ export function BrandLogo() {
   );
 }
 
+/** A small key tag on a control the keyboard can work (DESIGN.md §6.7). CSS hides it on touch screens. */
+export function KeyHint({ label }: { label: string }) {
+  return (
+    <kbd className="key-hint" aria-hidden="true">
+      {label}
+    </kbd>
+  );
+}
+
 /** The four crystal gems on an `.ornate-frame`'s corners (decorative). */
 export function FrameGems() {
   return (

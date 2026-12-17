@@ -172,6 +172,7 @@ export function RunScreen({
           run={run}
           seed={view.seed}
           seeded={view.seeded}
+          characterId={view.characterId}
           characterName={characterName(view.characterId)}
           floor={view.floor}
           floorClear={view.floorClear}

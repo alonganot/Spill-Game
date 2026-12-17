@@ -169,6 +169,10 @@
   gap: 10px;
 }
 
+.confirm-actions .btn:only-child {
+  grid-column: 1 / -1;
+}
+
 .confirm-actions .btn {
   width: 100%;
   justify-content: center;
@@ -427,6 +431,44 @@
 .seed-error {
   font-size: 0.8rem;
   color: #ff8a8d;
+}
+
+.share-actions {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-actions > .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.share-actions .btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The run card's preview: the picture at the card's 16:9, a plain box while it draws. */
+.confirm:has(.share-preview) {
+  max-width: 640px;
+}
+
+.share-preview {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: var(--recess);
+  border: 1px solid var(--border);
+}
+
+.share-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
 }
 
 .run-end-actions {

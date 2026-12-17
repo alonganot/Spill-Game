@@ -4,6 +4,11 @@
  * Above the battle, its popups, and the Spellbook; below drag ghosts and tooltips.
  */
 
+/* Only focused by code, as a starting point for Tab. */
+.tutorial-screen:focus {
+  outline: none;
+}
+
 /* Dims everything but the holes cut by its clip-path; it also takes every click outside them. */
 .tutorial-dim {
   position: fixed;

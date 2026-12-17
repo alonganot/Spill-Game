@@ -7,6 +7,7 @@ The other files in this folder:
 - [`achievements.md`](achievements.md): the 29 achievements to create in Steamworks, with their API names and icons (`achievements/`).
 - [`store-page.md`](store-page.md): the text to paste into Steamworks.
 - [`trailer-plan.md`](trailer-plan.md): the trailer's shot list.
+- [`steam-input.md`](steam-input.md): a suggested controller layout, built on the game's keys.
 - `art/`, `screenshots/`, and `saves/`: the store images, and the saved game moments behind the screenshots.
 
 ## 1. Steam basics
