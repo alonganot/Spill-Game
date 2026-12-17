@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { paintTier, type AttackDefinition, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
 import { t } from '../i18n';
-import { colorName, spellBaseName } from './names';
+import { colorName, dieName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
@@ -10,7 +10,8 @@ import { FloorClearBanner } from './FloorClearBanner';
 import { FrameGems } from './components';
 import type { FloorClear } from './metaSave';
 import { UpgradePreview } from './SpellUpgrade';
-import { CoinIcon } from './CoinIcon';
+import { CoinIcon, coinText } from './CoinIcon';
+import type { PetCleaning } from './runSave';
 import type { PetId } from '../data/pets';
 import { petSprite } from '../data/sprites';
 import { petName } from './names';
@@ -22,6 +23,8 @@ interface RewardScreenProps {
   /** The run's pet, and the spells it just upgraded for free (Quill, after an elite win). */
   pet?: PetId | null;
   petUpgrades?: readonly string[];
+  /** The faces it just cleaned (Suds, after a won fight). */
+  petCleans?: readonly PetCleaning[];
   /** What the win just opened, the first time its Floor was cleared, on the way to Endless. */
   floorClear?: FloorClear | null;
   onChoose: (index: number, repaint?: FaceTarget) => void;
@@ -64,7 +67,7 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
   }
 }
 
-export function RewardScreen({ run, config, pet = null, petUpgrades = [], floorClear = null, onChoose }: RewardScreenProps) {
+export function RewardScreen({ run, config, pet = null, petUpgrades = [], petCleans = [], floorClear = null, onChoose }: RewardScreenProps) {
   const [repainting, setRepainting] = useState<number | null>(null);
   const tube = repainting === null ? undefined : run.rewardOffers[repainting];
   const upgraded = petUpgrades.flatMap((id) => config.battle.attacks.find((a) => a.id === id) ?? []);
@@ -74,6 +77,7 @@ export function RewardScreen({ run, config, pet = null, petUpgrades = [], floorC
       <h2>{t('reward.title')}</h2>
       {floorClear && <FloorClearBanner clear={floorClear} />}
       {pet && upgraded.length > 0 && <PetUpgradeNotice pet={pet} attacks={upgraded} />}
+      {pet && petCleans.length > 0 && <PetCleanNotice pet={pet} cleans={petCleans} run={run} />}
       <div className="choices">
         {run.rewardOffers.map((option, index) => {
           const { icon, title, detail } = describe(option, run, config);
@@ -133,6 +137,36 @@ function PetUpgradeNotice({ pet, attacks }: { pet: PetId; attacks: readonly Atta
         {attacks.map((attack) => (
           <UpgradePreview key={attack.id} attack={attack} />
         ))}
+      </span>
+    </div>
+  );
+}
+
+/** Suds's cleaning after a won fight (RULES.md §4, Pets): the pet, then each face it cleaned, its new color, and its fee. */
+function PetCleanNotice({ pet, cleans, run }: { pet: PetId; cleans: readonly PetCleaning[]; run: RunState }) {
+  return (
+    <div className="pet-upgrade ornate-frame" role="status">
+      <FrameGems />
+      <span className="pet-upgrade-sprite" aria-hidden="true">
+        <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+      </span>
+      <span className="pet-upgrade-body">
+        <span className="pet-upgrade-title">{t('reward.petCleaned', { pet: petName(pet), count: cleans.length })}</span>
+        {cleans.map(({ die, face, to, fee }) => {
+          const owner = run.dice[die];
+          return (
+            <span key={`${die}-${face}`} className="pet-clean">
+              <span className="pet-clean-drops" aria-hidden="true">
+                <PaintDrop color="dirty" size={20} />
+                <span>→</span>
+                <PaintDrop color={to} size={20} />
+              </span>
+              <span>
+                {coinText(t('reward.petCleanedFace', { die: owner ? dieName(owner) : '', color: colorName(to), amount: fee }))}
+              </span>
+            </span>
+          );
+        })}
       </span>
     </div>
   );

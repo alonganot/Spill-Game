@@ -2,7 +2,7 @@ import { drawDaily, type DailyCatalog, type DailyDraw, type DayKey } from '../en
 import type { EncounterSlot, EconomyConfig, EnemyDefinition, EnemyIntent, RunConfig, StageKind } from '../engine/types';
 import { CHARACTER_ORDER, type CharacterId } from './characters';
 import { STANDARD_DIE } from './dice';
-import { unlockedColorsFor, type FloorId } from './floors';
+import { unlockedColorsFor, unlockedTertiariesFor, type FloorId } from './floors';
 import { PET_ORDER, PETS, type PetId } from './pets';
 
 /** A Daily Challenge modifier (RULES.md §4, Daily Challenge). Saved with the run, so an id never changes its meaning. */
@@ -157,9 +157,12 @@ export const WEEKDAY_FLOORS: readonly FloorId[] = [1, 2, 3, 4, 5, 6, 7];
 /** Pets a modifier never comes with: Prism Beetle on Small Palette's pool of 7 would leave 3 drops. */
 const PET_CLASHES: Readonly<Partial<Record<DailyModifierId, readonly PetId[]>>> = { smallPalette: ['prism_beetle'] };
 
-/** The pets a day can bring: every one whose paint its Floor has (Cinder needs Gold), besides the modifier's clashes. A new pet changes the days still to come, like a new modifier. */
+/**
+ * The pets a day can bring: every one whose paint its Floor has (Cinder needs Gold, Snare the Tertiary Yellow),
+ * besides the modifier's clashes. A new pet changes the days still to come, like a new modifier.
+ */
 export function dailyPets(modifier: DailyModifierId, floor: FloorId): readonly PetId[] {
-  const paints = unlockedColorsFor(floor - 1);
+  const paints: readonly string[] = [...unlockedColorsFor(floor - 1), ...unlockedTertiariesFor(floor - 1)];
   return PET_ORDER.filter((id) => {
     const { requiredColor } = PETS[id];
     return (requiredColor === undefined || paints.includes(requiredColor)) && !PET_CLASHES[modifier]?.includes(id);

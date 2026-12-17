@@ -1,4 +1,7 @@
-import type { BattleEvent, BattleStats, Color, RunAction, RunState, RunStats } from './types';
+import { isDefeated } from './combat';
+import type { BattleEvent, BattleStats, Color, RunAction, RunState, RunStats, RunTally } from './types';
+
+export const EMPTY_TALLY: RunTally = { met: {}, defeated: {}, casts: {}, mixes: {}, gold: 0, damage: 0, poison: 0 };
 
 export function emptyBattleStats(): BattleStats {
   return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [] };
@@ -6,7 +9,7 @@ export function emptyBattleStats(): BattleStats {
 
 /** A new run's stats. It's already on turn 1: `createRun` rolls fight 1's dice, which `foldStats` never sees. */
 export function emptyRunStats(): RunStats {
-  return { turns: 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats() };
+  return { turns: 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats(), tally: EMPTY_TALLY };
 }
 
 /** `pool` minus `rest`, counted by color: what an action took out of the pool. */
@@ -37,6 +40,63 @@ function addColors(spent: RunStats['colorsSpent'], colors: readonly Color[]): Ru
   const next = { ...spent };
   for (const color of colors) next[color] = (next[color] ?? 0) + 1;
   return next;
+}
+
+function addCounts(a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): Record<string, number> {
+  const sum = { ...a };
+  for (const [id, n] of Object.entries(b)) sum[id] = (sum[id] ?? 0) + n;
+  return sum;
+}
+
+/** Two tallies added together. */
+export function addTallies(a: RunTally, b: RunTally): RunTally {
+  return {
+    met: addCounts(a.met, b.met),
+    defeated: addCounts(a.defeated, b.defeated),
+    casts: addCounts(a.casts, b.casts),
+    mixes: addCounts(a.mixes, b.mixes),
+    gold: a.gold + b.gold,
+    damage: a.damage + b.damage,
+    poison: a.poison + b.poison,
+  };
+}
+
+/**
+ * Adds one step of a run to its tally (RULES.md §4, Journal): a successful action, or, with `before`
+ * null, the run's start, whose first fight `foldStats` never sees.
+ */
+export function tallyStep(tally: RunTally, before: RunState | null, after: RunState, events: readonly BattleEvent[]): RunTally {
+  const met: Record<string, number> = {};
+  const defeated: Record<string, number> = {};
+  const casts: Record<string, number> = {};
+  const mixes: Record<string, number> = {};
+  let damage = 0;
+  let poison = 0;
+  const count = (counts: Record<string, number>, id: string) => {
+    counts[id] = (counts[id] ?? 0) + 1;
+  };
+
+  if (!before?.battle && after.battle) {
+    for (const enemy of after.stages[after.stageIndex]?.enemies ?? []) count(met, enemy.id);
+  }
+  if (before?.battle && after.battle) {
+    const enemies = before.stages[before.stageIndex]?.enemies ?? [];
+    enemies.forEach(({ id }, i) => {
+      const [was, is] = [before.battle!.enemies[i], after.battle!.enemies[i]];
+      if (was && is && !isDefeated(was) && isDefeated(is)) count(defeated, id);
+    });
+  }
+  for (const event of events) {
+    if (event.type === 'triggered' || event.type === 'echoed') count(casts, event.attackId);
+    else if (event.type === 'mixed') count(mixes, event.output);
+    else if (event.type === 'damaged' && event.target === 'enemy') damage += event.amount;
+    else if (event.type === 'statusApplied' && event.target === 'enemy' && event.status === 'poison') poison += event.stacks;
+  }
+  // Gold spent in a shop only goes down, so every rise is gold gained. Suds's fee comes out of a win's
+  // gold, so it's added back: the win's gold counts in full (RULES.md §4, Pets).
+  const fees = events.reduce((sum, e) => (e.type === 'petFee' ? sum + e.amount : sum), 0);
+  const gold = before ? Math.max(0, after.gold - before.gold + fees) : 0;
+  return addTallies(tally, { met, defeated, casts, mixes, gold, damage, poison });
 }
 
 /**
@@ -94,5 +154,5 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
     if (action.type === 'buyDie') diceBought += 1;
     if (action.type === 'buyCapUpgrade') capUpgrades += 1;
   }
-  return { turns, colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades, battle };
+  return { turns, colorsSpent, mixes, blockGained, shopGoldSpent, diceBought, capUpgrades, battle, tally: tallyStep(stats.tally, before, after, events) };
 }

@@ -1,6 +1,6 @@
-import { applyAction, applyStain, createBattle } from './battle';
+import { applyAction, applyStain, cleanableFaces, createBattle } from './battle';
 import { petNumbers, petPoolSize } from './pets';
-import { emptyRunStats, foldStats } from './stats';
+import { emptyRunStats, foldStats, tallyStep } from './stats';
 import { toughened } from './toughened';
 import {
   canUpgrade,
@@ -105,7 +105,8 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     pet,
     stains: [],
   };
-  return startStage(initial, 0, config, rng);
+  const { state, events } = startStage(initial, 0, config, rng);
+  return { state: { ...state, stats: { ...state.stats, tally: tallyStep(state.stats.tally, null, state, events) } }, events };
 }
 
 /** Draws Endless fight `n` (1 is the first one after the final fight) from the run RNG, its enemies toughened for it. */
@@ -301,9 +302,9 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
         paid.endless = { won: endlessWon };
         paid.stages = [...run.stages, drawEndlessStage(config.endless, endlessWon + 1, rng)];
       }
-      // Quill's free upgrade comes before the Reward, so the Reward's draws see it.
+      // Quill's free upgrade and Suds's cleaning come before the Reward, so the Reward's draws see them.
       const events: BattleEvent[] = [];
-      const won = stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid;
+      const won = sudsCleans(stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid, config, rng, events);
       return done({ ...won, phase: 'reward', rewardOffers: rewardOffersFor(won, stage, config, rng) }, events);
     }
 
@@ -528,6 +529,27 @@ function quillUpgrades(run: RunState, config: RunConfig, rng: Rng, events: Battl
     if (!spell) break;
     events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
     next = upgrade(next, spell.id);
+  }
+  return next;
+}
+
+/**
+ * Suds (RULES.md §4, Pets), after a won fight: up to `facesPerWin` random Dirty faces (among those whose
+ * color before the Stain the run knows) cleaned back to that color, drawn from the run RNG, each one paid
+ * for first. It stops, drawing nothing more, once no such face is left or the gold can't pay the fee.
+ * The cleaned faces' Stain records drop in `applyRunAction`. Other pets change nothing.
+ */
+function sudsCleans(run: RunState, config: RunConfig, rng: Rng, events: BattleEvent[]): RunState {
+  const suds = petNumbers(config.pet, 'suds');
+  if (!suds) return run;
+  let next = run;
+  for (let n = 0; n < suds.facesPerWin; n++) {
+    const dirty = cleanableFaces(next.dice, next.stains);
+    if (dirty.length === 0 || next.gold < suds.goldPerFace) break;
+    const face = dirty[Math.min(Math.floor(rng() * dirty.length), dirty.length - 1)]!;
+    const cleaned: BattleEvent = { type: 'cleaned', die: face.dieIndex, face: face.faceIndex, to: face.from };
+    events.push({ type: 'petActed', pet: 'suds' }, { type: 'petFee', amount: suds.goldPerFace }, cleaned);
+    next = { ...next, gold: next.gold - suds.goldPerFace, dice: stainsFromEvents(next.dice, [cleaned]) };
   }
   return next;
 }

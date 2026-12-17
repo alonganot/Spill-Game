@@ -183,6 +183,7 @@ export function RunScreen({
           config={config}
           pet={view.pet}
           petUpgrades={view.petUpgrades}
+          petCleans={view.petCleans}
           // Going on to Endless: this first Reward says what the win opened, since Run End may be far away.
           floorClear={run.endless?.won === 0 ? view.floorClear : null}
           onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })}

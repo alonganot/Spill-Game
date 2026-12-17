@@ -1,5 +1,5 @@
 import type { AchievementId, PetId, PetKind, PetNumbers, RunPetConfig } from '../engine/types';
-import type { LockedColor } from './floors';
+import type { UnlockablePaint } from './floors';
 
 export type { PetId, PetKind } from '../engine/types';
 
@@ -15,8 +15,8 @@ export interface PetDef {
   unlockAchievement: AchievementId;
   /** Essence to buy it once available. */
   unlockCost: number;
-  /** Can't be bought until this paint is unlocked (Cinder: Gold, for Bounty). */
-  requiredColor?: LockedColor;
+  /** Can't be bought until this paint is unlocked: a locked base paint (Cinder: Gold, for Bounty) or a Tertiary color (Snare: Yellow). */
+  requiredColor?: UnlockablePaint;
 }
 
 export const PETS: Readonly<Record<PetId, PetDef>> = {
@@ -27,10 +27,13 @@ export const PETS: Readonly<Record<PetId, PetDef>> = {
   cinder: { id: 'cinder', kind: 'passive', unlockAchievement: 'trial_by_fire', unlockCost: 1000, requiredColor: 'gold' },
   gilt: { id: 'gilt', kind: 'passive', unlockAchievement: 'penny_pincher', unlockCost: 750 },
   prism_beetle: { id: 'prism_beetle', kind: 'passive', unlockAchievement: 'double_trouble', unlockCost: 1000 },
+  suds: { id: 'suds', kind: 'passive', unlockAchievement: 'clean_slate', unlockCost: 750 },
+  tock: { id: 'tock', kind: 'everyTurn', unlockAchievement: 'fortress', unlockCost: 1000 },
+  snare: { id: 'snare', kind: 'passive', unlockAchievement: 'master_of_the_spectrum', unlockCost: 1000, requiredColor: 'yellow' },
 };
 
 /** Display order (the Vault, the New run picker). */
-export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle'];
+export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', 'cinder', 'gilt', 'prism_beetle', 'suds', 'tock', 'snare'];
 
 /**
  * Each pet's effect and cost numbers (RULES.md §4, Pets), read by the engine through the run config
@@ -51,6 +54,12 @@ export const PET_NUMBERS: Readonly<PetNumbers> = {
   gilt: { goldPerKill: 1, goldPerBounty: 1 },
   /** The first mix each fight makes extra drops; the pool holds fewer. */
   prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
+  /** After each won fight, cleans Dirty faces for a fee each (Milestone 21). */
+  suds: { facesPerWin: 1, goldPerFace: 2 },
+  /** Slows a random enemy every few turns; the pool holds fewer. */
+  tock: { everyTurns: 3, poolSizeChange: -2 },
+  /** Hurts an enemy each time it skips an action; you start each fight Poisoned. */
+  snare: { damagePerSkip: 6, startingSelfPoison: 1 },
 };
 
 export function isPetId(value: unknown): value is PetId {

@@ -10,6 +10,7 @@ import {
   type BaseColor,
   applyRunAction,
   type BattleEvent,
+  type Color,
   createRun,
   createSeededRng,
   isDayKey,
@@ -275,6 +276,8 @@ export interface ReplayedRun {
   lastRoll: RolledEvent | null;
   /** The spells the pet upgraded with the last action (Quill, after an elite win), so a restored Reward still shows them. */
   petUpgrades: string[];
+  /** The faces the pet cleaned with the last action (Suds, after a won fight), so a restored Reward still shows them. */
+  petCleans: PetCleaning[];
   /** The run right after it went on to Endless, so a restored run still knows what its win paid; null otherwise. */
   winState: RunState | null;
 }
@@ -282,6 +285,22 @@ export interface ReplayedRun {
 /** The spells a pet upgraded among `events` (Quill's free upgrades), in order. */
 export function petUpgradesIn(events: readonly BattleEvent[]): string[] {
   return events.flatMap((e) => (e.type === 'petUpgraded' ? [e.attackId] : []));
+}
+
+/** A face the pet cleaned after a won fight (Suds): die `die`'s face `face` is `to` again, for `fee` gold. */
+export interface PetCleaning {
+  die: number;
+  face: number;
+  to: Color;
+  fee: number;
+}
+
+/** The faces a pet cleaned among `events` (Suds's `petFee`, each followed by its `cleaned`), in order. */
+export function petCleansIn(events: readonly BattleEvent[]): PetCleaning[] {
+  return events.flatMap((e, i) => {
+    const next = events[i + 1];
+    return e.type === 'petFee' && next?.type === 'cleaned' ? [{ die: next.die, face: next.face, to: next.to, fee: e.amount }] : [];
+  });
 }
 
 /**
@@ -306,6 +325,7 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
     let run = started.state;
     let lastRoll = findRoll(started.events);
     let petUpgrades: string[] = [];
+    let petCleans: PetCleaning[] = [];
     let winState: RunState | null = null;
     for (const action of save.actions) {
       const result = applyRunAction(run, action, config, rng);
@@ -313,9 +333,10 @@ export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null 
       run = result.state;
       lastRoll = run.battle ? (findRoll(result.events) ?? lastRoll) : null;
       petUpgrades = petUpgradesIn(result.events);
+      petCleans = petCleansIn(result.events);
       if (action.type === 'enterEndless') winState = run;
     }
-    return { rng, run, lastRoll, petUpgrades, winState };
+    return { rng, run, lastRoll, petUpgrades, petCleans, winState };
   } catch {
     // A malformed action can throw deep in the engine; treat it like a failed replay.
     return null;

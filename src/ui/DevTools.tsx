@@ -1,10 +1,9 @@
 import { FLOOR_ORDER } from '../data/floors';
-import { VAULT_DIE_ORDER } from '../data/vault';
 import { setLocale } from '../i18n';
 import { formatEssence } from './format';
 import { useSettings } from './settings';
 import { resolveLocale, useLocale } from './useLocale';
-import { clearFloor, DEFAULT_META } from './metaSave';
+import { clearFloor, DEFAULT_META, unlockEverything } from './metaSave';
 import { changeMeta, useMeta } from './useMeta';
 
 /** Essence added per click. */
@@ -42,13 +41,14 @@ export function DevTools() {
         >
           Clear next Floor
         </button>
+        {/* Every Floor, paint, character, vault die, and pet, to test the game fully unlocked. */}
         <button
           type="button"
           className="btn btn-menu"
-          disabled={meta.unlockedDice.length === VAULT_DIE_ORDER.length}
-          onClick={() => changeMeta((m) => ({ ...m, unlockedDice: [...VAULT_DIE_ORDER] }))}
+          disabled={unlockEverything(meta) === meta}
+          onClick={() => changeMeta(unlockEverything)}
         >
-          Unlock all dice
+          Unlock everything
         </button>
         <button type="button" className="btn btn-menu btn-menu-danger" onClick={() => changeMeta(() => DEFAULT_META)}>
           Reset progress

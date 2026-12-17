@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { defaultRunConfig, runConfigFor } from '../data/run';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
-import { emptyRunStats } from './stats';
+import { EMPTY_TALLY, emptyRunStats } from './stats';
 import { botAction } from './testBot';
-import type { RunAction, RunConfig, RunState } from './types';
+import type { BattleAction, BattleEvent, BattleState, EnemyDefinition, RunAction, RunConfig, RunState } from './types';
 
 /** Plays a bot run on `seed`, returning its actions and the final state. */
 function botRun(seed: number, cfg: RunConfig): { actions: RunAction[]; run: RunState } {
@@ -32,11 +32,20 @@ function replay(seed: number, cfg: RunConfig, actions: readonly RunAction[]): Ru
   return run;
 }
 
+/** How many of each enemy id. */
+function idCounts(enemies: readonly Pick<EnemyDefinition, 'id'>[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { id } of enemies) counts[id] = (counts[id] ?? 0) + 1;
+  return counts;
+}
+
 describe('run stats', () => {
   const cfg = defaultRunConfig();
 
   it('a new run starts with empty stats', () => {
-    expect(createRun(cfg, createSeededRng(1)).state.stats).toEqual(emptyRunStats());
+    const { state } = createRun(cfg, createSeededRng(1));
+    // Only fight 1's enemies are already met.
+    expect(state.stats).toEqual({ ...emptyRunStats(), tally: { ...EMPTY_TALLY, met: idCounts(state.stages[0]!.enemies) } });
   });
 
   it('count mixes, dice bought, and cap upgrades from the actions, and a replay rebuilds them', () => {
@@ -97,5 +106,94 @@ describe('run stats', () => {
     }
     expect(run.stats.shopGoldSpent).toBe(gold);
     expect(run.stats.blockGained).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('the Journal tally (Milestone 21)', () => {
+  const sum = (counts: Readonly<Record<string, number | undefined>>) => Object.values(counts).reduce<number>((n, c) => n + (c ?? 0), 0);
+
+  it.each([
+    ['no pet', runConfigFor('apprentice', 1)],
+    ['Smear', runConfigFor('venom', 1, undefined, [], 'smear')],
+    ['Gilt on Floor 6', runConfigFor('warrior', 6, undefined, [], 'gilt')],
+  ])('matches a separate count of whole bot runs, and a replay rebuilds it (%s)', (_, cfg) => {
+    for (const seed of [3, 7, 11]) {
+      const { actions, run } = botRun(seed, cfg);
+      const rng = createSeededRng(seed);
+      const started = createRun(cfg, rng);
+      let state = started.state;
+      const events: BattleEvent[] = [...started.events];
+      const met = [...state.stages[0]!.enemies];
+      const beaten: EnemyDefinition[] = [];
+      let hpLost = 0;
+      let gold = 0;
+      for (const action of actions) {
+        const before = state;
+        const result = applyRunAction(state, action, cfg, rng);
+        if (!result.ok) throw new Error(result.error);
+        state = result.state;
+        events.push(...result.events);
+        if (before.phase !== 'shop') gold += state.gold - before.gold;
+        if (!before.battle && state.battle) met.push(...state.stages[state.stageIndex]!.enemies);
+        if (before.battle && !state.battle) {
+          // The fight is over: whoever is at 0 HP was defeated, and the HP gone was lost.
+          const { enemies } = before.battle;
+          beaten.push(...before.stages[before.stageIndex]!.enemies.filter((_, i) => enemies[i]!.hp <= 0));
+          hpLost += enemies.reduce((n, e) => n + e.maxHp - e.hp, 0);
+        }
+      }
+      const healed = events.reduce((n, e) => (e.type === 'healed' && e.target === 'enemy' ? n + e.amount : n), 0);
+      const poison = events.reduce((n, e) => (e.type === 'statusApplied' && e.target === 'enemy' && e.status === 'poison' ? n + e.stacks : n), 0);
+      const { tally } = run.stats;
+      expect(tally.met).toEqual(idCounts(met));
+      expect(tally.defeated).toEqual(idCounts(beaten));
+      expect(tally).toMatchObject({ gold, damage: hpLost + healed, poison });
+      expect(sum(tally.mixes)).toBe(run.stats.mixes);
+      expect(sum(tally.casts)).toBe(events.filter((e) => e.type === 'triggered' || e.type === 'echoed').length);
+      expect(replay(seed, cfg, actions).stats.tally).toEqual(tally);
+    }
+  });
+
+  const full = runConfigFor('apprentice');
+  /** Fight 1 with `patch` on its battle, then `actions`, one by one. */
+  function fight(patch: (battle: BattleState) => Partial<BattleState>, actions: readonly BattleAction[], run: Partial<RunState> = {}): RunState {
+    const started = createRun(full, createSeededRng(1)).state;
+    let state: RunState = { ...started, ...run, battle: { ...started.battle!, ...patch(started.battle!) } };
+    for (const action of actions) {
+      const result = applyRunAction(state, { type: 'battle', action }, full, createSeededRng(1));
+      if (!result.ok) throw new Error(result.error);
+      state = result.state;
+    }
+    return state;
+  }
+  const cast = (attackId: string): BattleAction => ({ type: 'trigger', attackId, target: 0 });
+
+  it('a + cast counts for its spell, and Echo Cast for itself and its copy', () => {
+    const echo = full.battle.attacks.find((a) => a.effects.some((e) => e.type === 'echo'))!;
+    const pool = [...Object.entries(echo.cost).flatMap(([c, n]) => Array(n).fill(c)), 'green'];
+    const { tally } = fight(() => ({ pool }), [cast('thorn'), cast(echo.id)], { upgradedSpells: ['thorn'] }).stats;
+    expect(tally.casts).toEqual({ thorn: 2, [echo.id]: 1 });
+    expect(tally.poison).toBeGreaterThan(0);
+  });
+
+  it('counts a mix by the color it makes', () => {
+    const { tally } = fight(() => ({ pool: ['red', 'blue'] }), [{ type: 'mix', colors: ['red', 'blue'] }]).stats;
+    expect(tally.mixes).toEqual({ purple: 1 });
+  });
+
+  it('counts a kill by a Poison tick, and only the HP it really took', () => {
+    const { tally } = fight(
+      (b) => ({ enemies: b.enemies.map((e) => ({ ...e, hp: 2, statuses: { poison: 9, burn: 0 } })) }),
+      [{ type: 'endTurn' }],
+    ).stats;
+    expect(tally.defeated).toEqual(tally.met);
+    expect(tally.damage).toBe(2 * sum(tally.met));
+  });
+
+  it("counts Smear's Poison on fight 1's first turn", () => {
+    const smear = runConfigFor('apprentice', 1, undefined, [], 'smear');
+    const { state } = createRun(smear, createSeededRng(1));
+    expect(state.stats.tally.poison).toBe(state.battle!.enemies.reduce((n, e) => n + e.statuses.poison, 0));
+    expect(state.stats.tally.poison).toBeGreaterThan(0);
   });
 });

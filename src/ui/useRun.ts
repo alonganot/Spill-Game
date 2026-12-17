@@ -7,11 +7,12 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
+import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordJournalRun, recordEndlessFight, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
   loadRun,
+  petCleansIn,
   petUpgradesIn,
   replayRun,
   saveRun,
@@ -19,6 +20,7 @@ import {
   setupConfig,
   type DailyStart,
   type EndlessStart,
+  type PetCleaning,
   type RolledEvent,
   type RunSetup,
 } from './runSave';
@@ -87,6 +89,8 @@ export interface RunView {
    * win is confirmed), for the Reward screen. Rebuilt by the replay after a reload, so the save needn't keep it.
    */
   petUpgrades: string[];
+  /** The faces the pet cleaned with the most recent action (Suds, as a win is confirmed), for the Reward screen; rebuilt like `petUpgrades`. */
+  petCleans: PetCleaning[];
   error: RunError | null;
   /** Increments on every successful action; used to replay feedback animations. */
   actionCount: number;
@@ -132,6 +136,7 @@ export function startView(setup: RunSetup, chosenSeed?: number): RunView {
     lastRoll: findRoll(events),
     prevBattle: null,
     petUpgrades: [],
+    petCleans: [],
     error: null,
     actionCount: 0,
     actions: [],
@@ -167,6 +172,7 @@ export function restoreView(): RunView | null {
     lastRoll: replayed.lastRoll,
     prevBattle: null,
     petUpgrades: replayed.petUpgrades,
+    petCleans: replayed.petCleans,
     error: null,
     actionCount: save.actions.length,
     actions: save.actions,
@@ -180,6 +186,14 @@ export function restoreView(): RunView | null {
 
 function isOver(run: RunState): boolean {
   return run.phase === 'victory' || run.phase === 'defeat';
+}
+
+/**
+ * The Journal to display: the saved one plus the run in progress (RULES.md §4, Journal). A seeded run never
+ * counts, and a finished one is already in the saved totals.
+ */
+export function journalWithRun({ journal }: Pick<MetaSave, 'journal'>, view: Pick<RunView, 'run' | 'seeded'> | null): Journal {
+  return view === null || view.seeded || isOver(view.run) ? journal : addJournalTally(journal, view.run.stats.tally);
 }
 
 /** Keeps the saved run in step with the one on screen. A finished run isn't kept. */
@@ -265,7 +279,7 @@ export function pendingMedal(
 
 /**
  * What the action that wins or ends a run does: pays its Essence (none for a seeded
- * run) and, on a win, clears its Floor and gives the character its medal. Going on to
+ * run), counts it in the Journal and, on a win, clears its Floor and gives the character its medal. Going on to
  * Endless settles the win there and then; Endless's own end only pays for its fights.
  * A daily has its own end (`settleDaily`). Returns the view with the Essence and what the clear opened.
  */
@@ -273,8 +287,15 @@ export function settleFinishedRun(next: RunView): RunView {
   const { run, config, seeded } = next;
   // The main menu shows the enemy the run ended on (seeded runs too: it's only the title scene).
   if (isOver(run)) changeMeta((meta) => recordLastFoe(meta, runFoe(run)));
-  if (next.daily) return settleDaily(next, next.daily);
   const endlessOver = run.endless !== null && isOver(run);
+  if (!seeded) {
+    changeMeta((meta) => {
+      // Going on to Endless already counted the run and its win; its totals wait until it's over.
+      const counted = endlessOver ? meta : recordJournalRun(meta, next.characterId, runWon(run));
+      return isOver(run) ? { ...counted, journal: addJournalTally(counted.journal, run.stats.tally) } : counted;
+    });
+  }
+  if (next.daily) return settleDaily(next, next.daily);
   const essence = endlessOver ? runEndlessEssence(run, config, ESSENCE, seeded) : runEssence(run, config, ESSENCE, seeded);
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
   if (endlessOver) return { ...next, endlessEssence: essence };
@@ -315,10 +336,18 @@ export function grantRunAchievements(
   if (earned.length > 0) changeMeta((meta) => grantAchievements(meta, earned, Date.now()));
 }
 
-/** Settles a run that is being left (abandoned, restarted, replaced) if leaving it ends it: see `endIfLeft`. */
+/**
+ * Settles a run that is being left (abandoned, restarted, replaced). If leaving it ends it (see `endIfLeft`),
+ * that's its end; otherwise an unfinished run only adds its totals to the Journal, not a run played.
+ * Call it once per run left: the Journal doesn't remember which runs it has counted.
+ */
 export function payUnconfirmedEnd(view: RunView | null): void {
-  const end = view && endIfLeft(view.run, view.config);
-  if (!end) return;
+  if (view === null || isOver(view.run)) return;
+  const end = endIfLeft(view.run, view.config);
+  if (!end) {
+    if (!view.seeded) changeMeta((meta) => ({ ...meta, journal: addJournalTally(meta.journal, view.run.stats.tally) }));
+    return;
+  }
   grantRunAchievements(view, view.run, end.action, end.result);
   // Same grant key the ending action itself would use, so the run can never pay twice.
   settleFinishedRun({ ...view, run: end.result.state, actionCount: view.actionCount + 1 });
@@ -335,6 +364,7 @@ export function advanceView(current: RunView, action: RunAction, result: { state
     // Only a battle action continues the same fight; anything else starts a new one.
     prevBattle: action.type === 'battle' ? current.run.battle : null,
     petUpgrades: petUpgradesIn(result.events),
+    petCleans: petCleansIn(result.events),
     error: null,
     actionCount: current.actionCount + 1,
     actions: [...current.actions, action],
@@ -383,8 +413,9 @@ export function useRun(): RunControls {
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
     playSfx(runActionSfx(action, result.ok));
-    // Quill's free upgrade (from the `continue` after an elite win) chirps as its notice appears.
+    // Quill's free upgrade and Suds's cleaning (from the `continue` after a win) sound as their notice appears.
     if (result.ok && petUpgradesIn(result.events).length > 0) playSfx('pet');
+    if (result.ok && petCleansIn(result.events).length > 0) playSfx('suds');
     if (!result.ok) {
       commit({ ...current, error: result.error });
       return;

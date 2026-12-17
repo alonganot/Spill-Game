@@ -12,15 +12,21 @@ import {
   unlockedTertiariesFor,
   type FloorId,
   type LockedColor,
+  type UnlockablePaint,
 } from '../data/floors';
+import { STARTING_ATTACKS } from '../data/attacks';
+import { MIX_RECIPES } from '../data/colors';
 import { FLOOR_ENCOUNTERS } from '../data/encounters';
+import { ENEMIES } from '../data/enemies';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
+  addTallies,
   calculateProgressionSummary,
   dailyPays,
+  EMPTY_TALLY,
   isDayKey,
   metaAchievements,
   NO_DAILY_PROGRESS,
@@ -33,6 +39,7 @@ import {
   type DayKey,
   type FloorClears,
   type ProgressionSummary,
+  type RunTally,
   type TertiaryColor,
 } from '../engine';
 
@@ -75,7 +82,22 @@ export interface MetaSave {
   bestEndless: BestEndless;
   /** The last days paid and won, and how many were won (RULES.md §4, Daily Challenge). */
   daily: DailyProgress;
+  /** What the Journal shows about every run so far, seeded runs left out (RULES.md §4, Journal). */
+  journal: Journal;
 }
+
+export interface Journal {
+  /** Every run's tally added up, abandoned runs included. */
+  totals: RunTally;
+  /** Runs finished with each character, won or lost. */
+  runs: CharacterCounts;
+  /** Those of them that were won. */
+  wins: CharacterCounts;
+}
+
+export type CharacterCounts = Readonly<Partial<Record<CharacterId, number>>>;
+
+const NO_JOURNAL: Journal = { totals: EMPTY_TALLY, runs: {}, wins: {} };
 
 /** The highest Endless fight a character reached, and the Floor it was on. */
 export interface EndlessBest {
@@ -111,6 +133,7 @@ export const DEFAULT_META: MetaSave = {
   selectedPet: null,
   bestEndless: {},
   daily: NO_DAILY_PROGRESS,
+  journal: NO_JOURNAL,
 };
 
 /**
@@ -155,10 +178,53 @@ function parseDaily(value: unknown): DailyProgress {
   if (typeof value !== 'object' || value === null) return NO_DAILY_PROGRESS;
   const { lastPaid, lastWon, daysWon } = value as Record<string, unknown>;
   const day = (d: unknown) => (isDayKey(d) ? d : null);
-  const count = (n: unknown) => (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0);
   const won = day(lastWon);
   // With a last day won, at least that day counts.
-  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, count(daysWon)) };
+  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, parseCount(daysWon)) };
+}
+
+/** A saved count: a whole number from 0, else 0. */
+function parseCount(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+/** Saved counts by id, each at least its count in `atLeast`; unknown ids and bad or zero counts are dropped. */
+function parseCounts(value: unknown, isKnown: (id: string) => boolean, atLeast: Readonly<Record<string, number>> = {}): Record<string, number> {
+  const counts = { ...atLeast };
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return counts;
+  for (const [id, n] of Object.entries(value)) {
+    if (!isKnown(id)) continue;
+    const count = Math.max(parseCount(n), counts[id] ?? 0);
+    if (count > 0) counts[id] = count;
+  }
+  return counts;
+}
+
+const SPELL_IDS: ReadonlySet<string> = new Set(STARTING_ATTACKS.map((a) => a.id));
+const MIXED_COLORS: ReadonlySet<string> = new Set(MIX_RECIPES.map((r) => r.output));
+const isEnemyId = (id: string) => Object.hasOwn(ENEMIES, id);
+
+/** The saved Journal read back defensively, field by field; saves from before it start every count at zero. */
+function parseJournal(value: unknown): Journal {
+  if (typeof value !== 'object' || value === null) return NO_JOURNAL;
+  const { totals, runs, wins } = value as Record<string, unknown>;
+  const { met, defeated, casts, mixes, gold, damage, poison } = (typeof totals === 'object' && totals !== null ? totals : {}) as Record<string, unknown>;
+  // An enemy defeated was met, and a run won was played, whatever a damaged save says.
+  const beaten = parseCounts(defeated, isEnemyId);
+  const won = parseCounts(wins, isCharacterId);
+  return {
+    totals: {
+      met: parseCounts(met, isEnemyId, beaten),
+      defeated: beaten,
+      casts: parseCounts(casts, (id) => SPELL_IDS.has(id)),
+      mixes: parseCounts(mixes, (id) => MIXED_COLORS.has(id)),
+      gold: parseCount(gold),
+      damage: parseCount(damage),
+      poison: parseCount(poison),
+    },
+    runs: parseCounts(runs, isCharacterId, won),
+    wins: won,
+  };
 }
 
 /** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
@@ -222,6 +288,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet,
     bestEndless,
     daily,
+    journal,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -262,6 +329,7 @@ export function parseMeta(text: string | null): MetaSave {
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
     bestEndless: parseBestEndless(bestEndless),
     daily: parseDaily(daily),
+    journal: parseJournal(journal),
   };
 }
 
@@ -289,8 +357,14 @@ export function unlockedTertiaries(meta: Pick<MetaSave, 'highestFloorCleared'>):
   return unlockedTertiariesFor(meta.highestFloorCleared);
 }
 
-export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: LockedColor): boolean {
-  return unlockedColors(meta).includes(color);
+/** Whether a paint a Floor unlocks is open yet: a locked base paint or a Tertiary color (Milestone 18). */
+export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: UnlockablePaint): boolean {
+  return unlockedPaints(meta).includes(color);
+}
+
+/** Every paint a Floor has unlocked so far: the locked base paints and the Tertiary colors open. */
+function unlockedPaints(meta: Pick<MetaSave, 'highestFloorCleared'>): string[] {
+  return [...unlockedColors(meta), ...unlockedTertiaries(meta)];
 }
 
 /** Whether a character can be bought yet: the Floor its paint (or its own gate) needs is cleared. */
@@ -331,7 +405,7 @@ export function isPetUnlocked(meta: Pick<MetaSave, 'unlockedPets'>, id: PetId): 
 
 /** Whether a pet can be bought yet (RULES.md §4, Pets): its achievement is earned and any paint it needs is unlocked. */
 export function canBuyPet(meta: Pick<MetaSave, 'achievements' | 'highestFloorCleared'>, id: PetId): boolean {
-  return petAvailable(PETS[id], earnedAchievements(meta), unlockedColors(meta));
+  return petAvailable(PETS[id], earnedAchievements(meta), unlockedPaints(meta));
 }
 
 /** Spends Essence to unlock a pet; null if it's already unlocked, too expensive, or still gated. */
@@ -391,6 +465,27 @@ export function clearFloor(meta: MetaSave, floor: FloorId): { meta: MetaSave; cl
   };
 }
 
+/**
+ * Developer shortcut (Settings → Developer, local builds only): every Floor cleared, so every paint open, and
+ * every character, vault die, and pet unlocked, for testing the game fully unlocked. Essence, achievements,
+ * medals, and the Journal are left as they are. Unchanged (the same object) once everything is unlocked.
+ */
+export function unlockEverything(meta: MetaSave): MetaSave {
+  const missing = <T,>(owned: readonly T[], every: readonly T[]): T[] => every.filter((id) => !owned.includes(id));
+  const lastFloor = FLOOR_ORDER.at(-1)!;
+  const characters = missing(meta.unlocked, CHARACTER_ORDER);
+  const dice = missing(meta.unlockedDice, VAULT_DIE_ORDER);
+  const pets = missing(meta.unlockedPets, PET_ORDER);
+  if (meta.highestFloorCleared >= lastFloor && characters.length + dice.length + pets.length === 0) return meta;
+  return {
+    ...meta,
+    highestFloorCleared: Math.max(meta.highestFloorCleared, lastFloor),
+    unlocked: [...meta.unlocked, ...characters],
+    unlockedDice: [...meta.unlockedDice, ...dice],
+    unlockedPets: [...meta.unlockedPets, ...pets],
+  };
+}
+
 /** Records a won (not seeded) run's Floor as a medal for the character it was won with; a repeat changes nothing. */
 export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor: FloorId): MetaSave {
   const clears = recordCharacterFloorClear(meta.characterFloorClears, characterId, floor);
@@ -402,6 +497,24 @@ export function recordEndlessFight(meta: MetaSave, characterId: CharacterId, flo
   const best = meta.bestEndless[characterId];
   if (!isEndlessFight(fight, floor) || (best && best.fight >= fight)) return meta;
   return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { fight, floor } } };
+}
+
+/** Counts a run finished with `characterId` in the Journal, and its win. */
+export function recordJournalRun(meta: MetaSave, characterId: CharacterId, won: boolean): MetaSave {
+  const { runs, wins } = meta.journal;
+  const plusOne = (counts: CharacterCounts): CharacterCounts => ({ ...counts, [characterId]: (counts[characterId] ?? 0) + 1 });
+  return { ...meta, journal: { ...meta.journal, runs: plusOne(runs), wins: won ? plusOne(wins) : wins } };
+}
+
+/** A character's wins out of 100 runs played, rounded down so only a spotless record reads 100; null with no runs. */
+export function winRate({ runs, wins }: Pick<Journal, 'runs' | 'wins'>, characterId: CharacterId): number | null {
+  const played = runs[characterId] ?? 0;
+  return played === 0 ? null : Math.floor(((wins[characterId] ?? 0) * 100) / played);
+}
+
+/** Adds a run's tally to the Journal's totals. */
+export function addJournalTally(journal: Journal, tally: RunTally): Journal {
+  return { ...journal, totals: addTallies(journal.totals, tally) };
 }
 
 /** The best Endless fight over every character, with who reached it; null before any. */

@@ -192,7 +192,9 @@ export function formatEvent(
     }
     case 'damaged': {
       const enemy = event.target === 'enemy';
-      if (event.source === 'pet') return t('log.petSting', { pet, amount: event.amount });
+      if (event.source === 'pet') {
+        return enemy ? t('log.petHit', { pet, amount: event.amount, name: name(event.enemy) }) : t('log.petSting', { pet, amount: event.amount });
+      }
       if (event.source !== 'attack') {
         const poison = event.source === 'poison';
         return enemy
@@ -344,8 +346,9 @@ export function formatEvent(
       return t('log.petGuarded', { pet, name: name(event.enemy) });
     case 'petGuardBack':
       return t('log.petGuardBack', { pet, name: name(event.enemy) });
-    // Quill's upgrade comes after the fight, on the Reward screen.
+    // Quill's upgrade and Suds's fee come after the fight, on the Reward screen.
     case 'petUpgraded':
+    case 'petFee':
       return null;
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
@@ -387,11 +390,16 @@ function petActedLine(
         : t('log.petActs', { pet });
     case 'smear':
     case 'cinder':
+    case 'tock':
       return event.enemy === undefined ? t('log.petActs', { pet }) : t('log.petActsOn', { pet, name: name(event.enemy) });
+    // Snare's hit names it, and Suds acts outside the fight (its starting Poison, like Smear's, still gets a line).
+    case 'snare':
+      return event.enemy === undefined ? t('log.petActs', { pet }) : null;
     case 'scrape':
     case 'prism_beetle':
     case 'gilt':
     case 'quill':
+    case 'suds':
       return null;
   }
 }

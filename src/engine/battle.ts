@@ -1,8 +1,8 @@
-import { aimsAtTarget, applyEffect, isSelfEffect, isTouchable, mergeBurns, settleDefeat, skipRefusal, type NextIntents, type SelfEffect } from './attacks';
+import { aimsAtTarget, applyEffect, isSelfEffect, isTouchable, mergeBurns, resistsSkip, settleDefeat, skipRefusal, type NextIntents, type SelfEffect } from './attacks';
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
-import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers } from './pets';
+import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, startingSelfPoison } from './pets';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import { upgradeAttack } from './upgrades';
@@ -65,15 +65,15 @@ function settleIntents(state: BattleState, config: BattleConfig): BattleState {
 }
 
 /**
- * Starts a battle and rolls the first turn's dice. With Smear (RULES.md §4, Pets) you start
+ * Starts a battle and rolls the first turn's dice. With Smear or Snare (RULES.md §4, Pets) you start
  * it Poisoned: that comes first, before the roll.
  */
 export function createBattle(config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
   const events: BattleEvent[] = [];
   let player = createCombatant(config.playerMaxHp, config.playerStartHp);
-  const selfPoison = petNumbers(config.pet, 'smear')?.startingSelfPoison ?? 0;
-  if (selfPoison > 0) {
-    events.push({ type: 'petActed', pet: 'smear' }, { type: 'statusApplied', target: 'player', status: 'poison', stacks: selfPoison });
+  const selfPoison = startingSelfPoison(config.pet);
+  if (config.pet && selfPoison > 0) {
+    events.push({ type: 'petActed', pet: config.pet.id }, { type: 'statusApplied', target: 'player', status: 'poison', stacks: selfPoison });
     player = { ...player, statuses: { ...player.statuses, poison: player.statuses.poison + selfPoison } };
   }
   const initial: BattleState = {
@@ -423,7 +423,9 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0, hidden: false, thorns: false };
     const skipped = skipAction(enemy, intent, i, events);
     if (skipped) {
-      current = guardBack(withEnemy(current, i, skipped), i, events);
+      current = guardBack(withEnemy(current, i, snareHit(skipped, i, config, events)), i, events);
+      current = checkOutcome(current, events);
+      if (over()) return { ok: true, state: current, events };
       continue;
     }
     // Stain can't be Silenced, Slowed, or Scared (Issue #47, Milestone 18). Casting already refuses those
@@ -499,6 +501,18 @@ function skipAction(enemy: EnemyState, intent: EnemyIntent, index: number, event
     return { ...enemy, slowed: false, slowImmune: true };
   }
   return null;
+}
+
+/**
+ * Snare (RULES.md §4, Pets) hurts enemy `index` right after it skipped an action, Scared or not: the hit
+ * ignores Block (its own just reset), and a kill pays its Bounty. Other pets leave it as it is.
+ */
+function snareHit(enemy: EnemyState, index: number, config: BattleConfig, events: BattleEvent[]): EnemyState {
+  const damage = petNumbers(config.pet, 'snare')?.damagePerSkip ?? 0;
+  if (damage <= 0 || isDefeated(enemy)) return enemy;
+  const { combatant, dealt } = loseHp(enemy, damage);
+  events.push({ type: 'petActed', pet: 'snare', enemy: index }, { type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked: 0, source: 'pet' });
+  return settleDefeat(enemy, combatant, index, config.status, events, 'pet', config.pet ?? null);
 }
 
 /**
@@ -774,7 +788,24 @@ function startPlayerTurn(
   if (state.dragged > 0) events.push({ type: 'statusEnded', target: 'player', status: 'dragged' });
   events.push(left.length > 0 ? { type: 'rolled', colors: rolled, faces, discarded, dragged: left } : { type: 'rolled', colors: rolled, faces, discarded });
   const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null, dragged: 0 };
-  return { state: smearTurn(next, config, rng, events), events };
+  return { state: tockTurn(smearTurn(next, config, rng, events), config, rng, events), events };
+}
+
+/**
+ * Tock's Slow (RULES.md §4, Pets) on turns 3, 6, 9… of a fight: one random enemy it can Slow (touchable,
+ * not Slowed yet, not resisting Slow: immune or about to Stain), drawn from the fight's RNG. No draw
+ * with none, or on other turns; other pets do nothing here.
+ */
+function tockTurn(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  const every = petNumbers(config.pet, 'tock')?.everyTurns ?? 0;
+  if (every <= 0 || state.turn % every !== 0) return state;
+  const open = state.enemies.flatMap((e, i) =>
+    isTouchable(e) && !e.slowed && !resistsSkip('slow', e, getEnemyIntent(state, config, i)) ? [i] : [],
+  );
+  if (open.length === 0) return state;
+  const index = pick(open, rng);
+  events.push({ type: 'petActed', pet: 'tock', enemy: index }, { type: 'statusApplied', target: 'enemy', enemy: index, status: 'slow', stacks: 1 });
+  return withEnemy(state, index, { ...state.enemies[index]!, slowed: true });
 }
 
 /** Smear's every-turn Poison on one random living enemy (RULES.md §4, Pets); other pets do nothing here. */

@@ -13,7 +13,7 @@ const GROUPS: readonly { id: 'base' | 'secondary' | 'tertiary'; colors: readonly
 const ALL: readonly CollectablePaint[] = GROUPS.flatMap((g) => g.colors);
 
 /**
- * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Achievements): an
+ * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Journal): an
  * unlocked one in full color with the Floor that opened it, a locked one dimmed with a lock and the
  * Floor to clear. Screen readers get one sentence per paint.
  */
@@ -21,8 +21,8 @@ export function PaintCollection({ highestFloorCleared }: { highestFloorCleared: 
   const done = ALL.filter((c) => paintUnlockFloor(c) <= highestFloorCleared).length;
   const total = ALL.length;
   return (
-    <section className="paint-collection" aria-labelledby="paint-collection-title">
-      <div className="paint-collection-title">
+    <section className="journal-panel" aria-labelledby="paint-collection-title">
+      <div className="journal-panel-title">
         <h3 id="paint-collection-title">{t('achievements.paints')}</h3>
         <span className="achievements-count" aria-label={t('achievements.countLabel', { done, total })}>
           {t('achievements.count', { done, total })}

@@ -30,5 +30,5 @@ export {
   upgradeAttack,
 } from './upgrades';
 export { metaAchievements, runAchievements, type MetaProgress, type RunStep } from './achievements';
-export { emptyRunStats } from './stats';
+export { addTallies, EMPTY_TALLY, emptyRunStats } from './stats';
 export { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, petPoolSize } from './pets';

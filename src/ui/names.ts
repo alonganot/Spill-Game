@@ -166,6 +166,12 @@ function petParams(id: PetId): { effect: Record<string, string | number>; cost: 
       return { effect: { kill: n.gilt.goldPerKill, bounty: n.gilt.goldPerBounty }, cost: {} };
     case 'prism_beetle':
       return { effect: { count: n.prism_beetle.firstMixDrops }, cost: { count: -n.prism_beetle.poolSizeChange } };
+    case 'suds':
+      return { effect: { count: n.suds.facesPerWin }, cost: { amount: n.suds.goldPerFace } };
+    case 'tock':
+      return { effect: { count: n.tock.everyTurns }, cost: { count: -n.tock.poolSizeChange } };
+    case 'snare':
+      return { effect: { damage: n.snare.damagePerSkip }, cost: { count: n.snare.startingSelfPoison } };
   }
 }
 
@@ -174,7 +180,7 @@ export function petDescription(id: PetId): string {
   return tId(`pet.${id}.description`, petParams(id).effect);
 }
 
-/** A pet's drawback. */
+/** A pet's drawback. Suds's holds `{coin}`: show it through `coinText`. */
 export function petCost(id: PetId): string {
   return tId(`pet.${id}.cost`, petParams(id).cost);
 }

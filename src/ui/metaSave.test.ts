@@ -14,6 +14,7 @@ import {
   isDieUnlocked,
   unlockDie,
   clearFloor,
+  unlockEverything,
   completeTutorial,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
@@ -38,6 +39,7 @@ import {
   selectFloor,
   unlockCharacter,
   unlockedColors,
+  winRate,
   type MetaSave,
 } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
@@ -64,6 +66,11 @@ describe('parseMeta', () => {
       selectedPet: 'hum',
       bestEndless: { tank: { fight: 18, floor: 3 } },
       daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9 },
+      journal: {
+        totals: { met: { puddleSlime: 4 }, defeated: { puddleSlime: 3 }, casts: { ember: 7 }, mixes: { purple: 2, yellow: 1 }, gold: 90, damage: 210, poison: 14 },
+        runs: { tank: 3, apprentice: 1 },
+        wins: { tank: 1 },
+      },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -110,6 +117,7 @@ describe('Floors in the meta save', () => {
       highestFloorCleared: 0,
       bestEndless: {},
       daily: DEFAULT_META.daily,
+      journal: DEFAULT_META.journal,
       selectedFloor: 1,
       unlockedDice: [],
       characterFloorClears: {},
@@ -335,6 +343,11 @@ describe('pets in the meta save (Milestone 17)', () => {
     expect(canBuyPet(earned('tower_climber'), 'hum')).toBe(false);
     expect(canBuyPet(earned('trial_by_fire'), 'cinder')).toBe(false);
     expect(canBuyPet({ ...earned('trial_by_fire'), highestFloorCleared: 4 }, 'cinder')).toBe(true);
+    // Snare needs Yellow, a Tertiary color: Floor 5 cleared.
+    expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 4 }, 'snare')).toBe(false);
+    expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 5 }, 'snare')).toBe(true);
+    expect(canBuyPet(earned('clean_slate'), 'suds')).toBe(true);
+    expect(canBuyPet(earned('fortress'), 'tock')).toBe(true);
     expect(unlockPet(rich, 'quill')).toBeNull();
   });
 
@@ -412,8 +425,8 @@ describe('Floor medals and progression (Issue #26)', () => {
 
   it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
     // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
-    // + 28 achievements (not Workshop Completionist) + 7 pets = 149.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 149, percentage: 0 });
+    // + 28 achievements (not Workshop Completionist) + 10 pets = 152.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 152, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
@@ -422,7 +435,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 10 of 149 is 6.7%; Workshop Completionist itself isn't counted.
+    // 10 of 152 is 6.6%; Workshop Completionist itself isn't counted.
     expect(some).toMatchObject({ completedCount: 10, percentage: 6 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 10 },
@@ -431,7 +444,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       medals: { done: 3, total: 45 },
       flameForged: { done: 1, total: 45 },
       achievements: { done: 2, total: 28 },
-      pets: { done: 1, total: 7 },
+      pets: { done: 1, total: 10 },
     });
   });
 });
@@ -725,6 +738,45 @@ describe('Endless bests (Milestone 20)', () => {
   });
 });
 
+describe('the Journal in the meta save (Milestone 21)', () => {
+  const read = (journal: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, journal }));
+
+  it('a save from before it starts at zero, and a damaged one costs nothing else', () => {
+    for (const bad of [undefined, null, 'x', 7, [], { totals: 3, runs: 'x', wins: [2] }]) {
+      expect(read(bad)).toMatchObject({ essence: 5 });
+      expect(read(bad).journal).toEqual(DEFAULT_META.journal);
+    }
+  });
+
+  it('repairs bad fields one by one, keeping the good ones', () => {
+    const totals = {
+      met: { puddleSlime: 2, nobody: 4, constructor: 1, inkBlob: -1 },
+      defeated: { puddleSlime: 1.5, thornSprite: 3 },
+      casts: { ember: 6, fireball: 2, ripple: '3' },
+      mixes: { purple: 1, red: 4, dirty: 2 },
+      gold: -3,
+      damage: 'lots',
+      poison: 12,
+    };
+    expect(read({ totals, runs: { tank: 1, wizard: 9 }, wins: { tank: 2, venom: 0 } }).journal).toEqual({
+      // Never fewer met than defeated, or played than won.
+      totals: { met: { puddleSlime: 2, thornSprite: 3 }, defeated: { thornSprite: 3 }, casts: { ember: 6 }, mixes: { purple: 1 }, gold: 0, damage: 0, poison: 12 },
+      runs: { tank: 2 },
+      wins: { tank: 2 },
+    });
+  });
+});
+
+describe('winRate', () => {
+  it('is wins out of 100 runs, rounded down, and null with no runs', () => {
+    expect(winRate({ runs: {}, wins: {} }, 'tank')).toBeNull();
+    expect(winRate({ runs: { tank: 4 }, wins: {} }, 'tank')).toBe(0);
+    expect(winRate({ runs: { tank: 50 }, wins: { tank: 29 } }, 'tank')).toBe(58);
+    expect(winRate({ runs: { tank: 200 }, wins: { tank: 199 } }, 'tank')).toBe(99);
+    expect(winRate({ runs: { tank: 3 }, wins: { tank: 3 } }, 'tank')).toBe(100);
+  });
+});
+
 describe('the Daily Challenge in the meta save (Milestone 20)', () => {
   const read = (daily?: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, daily }));
 
@@ -752,5 +804,22 @@ describe('the Daily Challenge in the meta save (Milestone 20)', () => {
     expect(grantDailyEssence(paid, 20261217, 'b', 90)).toBe(paid);
     expect(grantDailyEssence(paid, 20261216, 'c', 90)).toBe(paid);
     expect(grantDailyEssence(paid, 20261218, 'd', 10).essence).toBe(40);
+  });
+});
+
+describe('unlockEverything (developer shortcut)', () => {
+  it('clears every Floor and unlocks every character, vault die, and pet, keeping the rest', () => {
+    const start: MetaSave = { ...DEFAULT_META, essence: 42, unlockedPets: ['gilt'], achievements: { fortress: 1 } };
+    const all = unlockEverything(start);
+    expect(all.highestFloorCleared).toBe(10);
+    expect([...all.unlocked].sort()).toEqual([...CHARACTER_ORDER].sort());
+    expect(all.unlockedDice).toHaveLength(VAULT_DIE_ORDER.length);
+    expect(all.unlockedPets[0]).toBe('gilt');
+    expect([...all.unlockedPets].sort()).toEqual([...PET_ORDER].sort());
+    expect(all).toMatchObject({ essence: 42, achievements: { fortress: 1 } });
+    // Read back from storage, it stays unlocked.
+    expect(parseMeta(JSON.stringify(all))).toMatchObject({ highestFloorCleared: 10, unlockedPets: all.unlockedPets });
+    // Nothing left: the same save comes back, so the button can grey out.
+    expect(unlockEverything(all)).toBe(all);
   });
 });

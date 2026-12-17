@@ -7,7 +7,7 @@ import { petCost, petDescription } from './names';
  * A pet's effect and drawback (the Vault's pet cards and the New run pet step), each a recessed
  * strip in its color with a square gem: a green `+` for the effect, a red `-` for the drawback.
  * No "Effect:" / "Drawback:" label shows; screen readers still hear one, since the color and
- * mark alone can't say it to them.
+ * mark alone can't say it to them. Either line may hold `{coin}` (Gilt's effect, Suds's fee).
  */
 export function PetText({ id }: { id: PetId }) {
   const effect = petDescription(id);
@@ -28,9 +28,9 @@ export function PetText({ id }: { id: PetId }) {
           -
         </span>
         <span className="pet-line-text" aria-hidden="true">
-          {drawback}
+          {coinText(drawback)}
         </span>
-        <span className="sr-only">{t('pet.drawback', { text: drawback })}</span>
+        <span className="sr-only">{coinText(t('pet.drawback', { text: drawback }))}</span>
       </p>
     </div>
   );

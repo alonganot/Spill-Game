@@ -718,6 +718,21 @@ button.face.face-drop.selected {
   font-weight: 700;
 }
 
+/* Suds's cleaning (Milestone 21): each face as a Dirty drop → its clean color, then the die and the fee. */
+.pet-clean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.pet-clean-drops {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .choice-upgrade .choice-detail {
   margin-top: 2px;
 }

@@ -23,6 +23,7 @@ import {
   loadRun,
   OLD_SAVE_KEYS,
   parseSave,
+  petCleansIn,
   petUpgradesIn,
   replayRun,
   SAVE_KEY,
@@ -221,6 +222,49 @@ describe('replayRun', () => {
       }
     }
     throw new Error('no seed reached an elite Reward');
+  });
+
+  it("pairs Suds's fee with the face it cleaned, and ignores a Sanctuary clean with no fee", () => {
+    expect(
+      petCleansIn([
+        { type: 'cleaned', die: 1, face: 1, to: 'blue' },
+        { type: 'petActed', pet: 'suds' },
+        { type: 'petFee', amount: 2 },
+        { type: 'cleaned', die: 0, face: 3, to: 'red' },
+        { type: 'petFee', amount: 2 },
+        { type: 'cleaned', die: 2, face: 0, to: 'green' },
+      ]),
+    ).toEqual([
+      { die: 0, face: 3, to: 'red', fee: 2 },
+      { die: 2, face: 0, to: 'green', fee: 2 },
+    ]);
+    expect(petCleansIn([{ type: 'petFee', amount: 2 }])).toEqual([]);
+  });
+
+  it("keeps Suds's cleaning from the last action, so a restored Reward still shows it", () => {
+    // Floor 3 has Stains; the bot plays seeds until Suds cleans a face after a win.
+    const setup: RunSetup = { ...SETUP, floor: 3, pet: 'suds' };
+    const cfg = setupConfig(setup);
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = createSeededRng(seed);
+      let run = createRun(cfg, rng).state;
+      const actions: RunAction[] = [];
+      while (run.phase !== 'victory' && run.phase !== 'defeat' && actions.length < 600) {
+        const action = botAction(run, cfg);
+        const result = applyRunAction(run, action, cfg, rng);
+        if (!result.ok) throw new Error(result.error);
+        run = result.state;
+        actions.push(action);
+        const cleans = petCleansIn(result.events);
+        if (cleans.length === 0) continue;
+        expect(run.phase).toBe('reward');
+        for (const { die, face, to } of cleans) expect(run.dice[die]!.faces[face]).toBe(to);
+        const replayed = replayRun({ version: 13, ...setup, seed, seeded: false, actions }, cfg);
+        expect(replayed?.petCleans).toEqual(cleans);
+        return;
+      }
+    }
+    throw new Error('no seed reached a Reward after Suds cleaned');
   });
 
   it('returns null when a saved action no longer applies', () => {
@@ -569,12 +613,20 @@ describe('the Daily Challenge in the run save', () => {
       floor: 4,
       unlockedColors: ['red', 'blue', 'green', 'white', 'black'],
       unlockedDice: [],
-      pet: 'quill',
+      pet: 'hum',
       unlockedTertiaries: [],
       daily: { day: DAY, modifier: 'boomTown' },
     });
     // Sunday, Floor 7: Floors 5 and 6 opened their Tertiary colors.
     expect(dailySetup(20261220)).toMatchObject({ floor: 7, unlockedTertiaries: ['yellow', 'teal'] });
+  });
+
+  it('a saved daily keeps the pet it was saved with, even after new pets change what the day draws', () => {
+    // This day drew Quill before Milestone 21's pets, and draws Hum now.
+    const saved: RunSetup = { ...dailySetup(DAY), pet: 'quill' };
+    const loaded = parseSave(JSON.stringify({ version: 13, ...saved, seed: DAY, seeded: false, actions: [] }))!;
+    expect(saveSetup(loaded).pet).toBe('quill');
+    expect(setupConfig(saveSetup(loaded)).pet?.id).toBe('quill');
   });
 
   it('plays with its modifier, and has no Endless Mode', () => {

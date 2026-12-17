@@ -6,12 +6,12 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** on branch `milestone-20`, waiting for its PR to merge: Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). Next: Milestone 21 (the Codex and new pets).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Journal and new pets) is under way on branch `milestone-21`: Stage 1 (Journal tracking and saving), Stage 2 (Journal shell, Achievements and Career tabs), Stage 3 (Bestiary and Spellbook tabs), Stage 4 (the new pets' rules, engine, and balance), and Stage 5 (the new pets' UI and finish) are done; its PR to `main` is open.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
 2. **Reasons to come back:** Endless Mode and a Daily Challenge, both fully offline.
-3. **One place for your history:** the Codex, plus new pets built around Milestone 18's mechanics.
+3. **One place for your history:** the Journal, plus new pets built around Milestone 18's mechanics.
 4. **A run you steer:** a branching map, mystery events, and Brushes (relics).
 
 ## How to Read This Plan
@@ -89,7 +89,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
     - A first Floor clear's "new Floor / new paint" banner shows on the Reward screen after continuing, since Run End may be far away (or after a reload).
     - The top bar reads "Endless · Fight 17" (no "/15" and no Act).
     - Run End: the Endless result, the two payouts, and a **New best** badge. The run card shows the fight number alone (`fights` is already optional).
-    - The best shows on the Achievements screen until the Codex takes it over (21.2).
+    - The best shows on the Achievements screen until the Journal takes it over (21.2).
     - **End run** in Settings, with its own confirmation text.
   - **Files:** `BattleScreen.tsx`, `RunScreen.tsx`, `RewardScreen.tsx`, `RunEndScreen.tsx`, `AchievementsScreen.tsx`, `SettingsScreen.tsx`, `App.tsx`, `runCard.ts`, `battle.css`, `src/i18n/`, `DESIGN.md`. Music needs no change: `musicFor` already follows the fight's kind.
   - **Done when:** in the browser, a run goes from fight 15 through fight 20's boss to a loss, with a reload on the way, and Run End, the card, and the saved best agree; End run works too; and Claim & Finish is the same as before.
@@ -141,39 +141,83 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Code review:** yes (whole branch). **Balance check:** none.
   - **How it was built:** `App` owns the dialog, since New run is on two screens, and passes `useToday()` down. Choosing the daily while already playing today's asks to restart it. The translations, modifier names included, are drafts for a native-speaker pass, like the rest.
 
-### Milestone 21: Alchemist's Codex (Unified Hub) & New Pets
-Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent. The Trophy Room, a journal, and career stats become one tabbed screen, so the main menu stays short and doesn't scroll.
+### Milestone 21: Alchemist's Journal (Unified Hub) & New Pets
+Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent. The Trophy Room, a bestiary, a spellbook, and career stats become one tabbed screen, so the main menu stays short and doesn't scroll. No save-format change: the run save stays `spill.run.v13` and the meta save `spill.meta.v1`.
 
-**Decide first (before 21.1):**
-- **Which runs count:** random and daily runs. Typed seeds and the tutorial don't, as with achievements.
-- **When they count:** the run keeps its own tallies (`RunStats`, rebuilt on replay), and they're added to the meta save once, when the run ends. A reload then never counts twice, but an abandoned run counts for nothing.
+**Decided (2026-12-17), Journal:**
+- **Which runs count:** random and daily runs, every daily retry included. Typed seeds and the tutorial don't, as with achievements.
+- **Abandoned or restarted runs** add their totals (enemies, casts, mixes, gold, damage, Poison) but aren't counted as played, so they never change the win rate.
+- **Undiscovered:** unmet enemies are silhouettes named `???`. Every spell and recipe is readable, with its cast or mix count and the Floor it needs. **Changed (2026-12-18):** a spell or mix whose Floor isn't cleared (and never used) is a blank card with a lock, and a locked character never played is a `???` silhouette in Career; paints stay visible. Career's Dailies cleared tile became Enemies defeated (the main menu shows dailies).
+- **The run in progress shows at once:** the Journal displays the saved totals plus the current run's.
+- **Old saves** start these counts at zero. Wins from before can't be rebuilt: medals show which Floors were won, not how often.
 
-- [ ] **21.1 — Meta Tracking & Persistence**
-  - **Goal:** record what the Codex will show.
-  - **What:** in `spill.meta.v1`, with old saves read safely field by field: encounters and defeats per enemy; `timesCast` per spell (a `+` cast counts for its base spell); mixes made per recipe; wins and runs per character; total gold earned, damage dealt, and Poison applied. Best Endless fight and the dailies cleared already exist (20.1, 20.3).
-  - **Old saves** start these counts at zero. Wins from before can't be rebuilt: medals show which Floors were won, not how often.
-  - **Files:** `src/engine/stats.ts`, `types.ts`, `meta.ts`; `src/ui/metaSave.ts`, `useRun.ts`; `src/desktop/saves.ts` if its checks need it; tests.
-  - **Done when:** a finished bot run adds the right totals exactly once, a reload mid-run changes nothing, and an old or damaged save loads with everything else intact.
+**Decided (2026-12-17), pets** (starting numbers, tuned in Stage 4). Their achievements unlocked no pet yet, so Steam needs no new ones:
+
+| Pet | Works | Effect | Drawback | Unlocked by | Essence |
+|---|---|---|---|---|---|
+| **Suds** | Passive | After each won fight, cleans 1 random Dirty face of your dice, back to its old color | 2 gold per face cleaned; with less gold, it doesn't clean | Clean Slate | 750 |
+| **Tock** (clock beetle) | Every turn | On turns 3, 6, 9… Slows a random enemy that can be Slowed | Max pool size −2 | Fortress | 1,000 |
+| **Snare** (spider) | Passive | An enemy that skips an action (Slowed, Silenced, Scared) takes 5 damage | You start each fight with 1 Poison | Master of the Spectrum; needs Yellow (Floor 5) | 1,000 |
+
+- **Suds** acts after the win's gold is paid and before the Reward is drawn, in Endless too. It does nothing after a run's last fight. Its fee isn't shop spending, so it doesn't cost Broke Champion.
+- **Tock** acts right after the roll. It skips enemies that are Scared, Hidden, immune, already Slowed, or about to Stain. With none left it does nothing (and draws nothing) until the next third turn.
+- **Snare** hits on each skipped action, a Scared enemy included (an exception to "untouchable"). A kill pays Bounty and can win the fight. Curse adds nothing, since it has already cleared.
+
+- [x] **21.1 — Stage 1: Journal Tracking & Persistence**
+  - **Goal:** record everything the Journal will show, exactly once.
+  - **What:**
+    - `RunStats` gets a `tally`: enemies met and defeated by id, casts by spell, mixes by output color, gold earned, damage dealt, Poison applied. `foldStats` builds it, so replaying a save rebuilds it.
+    - Fight 1's enemies are added in `createRun`, which `foldStats` never sees. Defeats compare enemy HP before and after the action, so every kind of kill counts.
+    - A `+` cast counts for its base spell; Echo Cast counts itself and its copy. Damage is HP enemies really lost, from any source. Gold is everything gained outside shop spending.
+    - A `journal` field in `spill.meta.v1` (the totals, plus runs and wins per character), read field by field like `parseBestEndless`.
+    - Runs and wins are recorded in `settleFinishedRun`, on the action that wins or loses the run (`enterEndless` counts as the win). Totals are added when the run is over, or when it's left unfinished through `start` or `abandon`; a view that is already over never adds again.
+    - A pure `journalWithRun(meta, view)` gives the totals to display; a seeded or finished run adds nothing to it.
+  - **Files:** `src/engine/types.ts`, `stats.ts`, `run.ts`; `src/ui/metaSave.ts`, `useRun.ts`; `RULES.md` §4 (a Journal section); tests.
+  - **Done when:** a bot run adds the right totals once on every way out (win, loss, Endless lost or ended, abandon, restart, reload first, daily); seeded runs add nothing; damaged or old saves load with everything else intact; and the v13 saves still replay.
   - **Code review:** yes. **Balance check:** none.
 
-- [ ] **21.2 — Codex UI**
-  - **Goal:** one screen, **Codex / Alchemist's Journal**, with four tabs.
-  - **Tabs:**
-    1. **Achievements:** today's Trophy Room (category filters, progress, pet unlock badges).
-    2. **Bestiary:** every enemy and boss met or defeated, with encounters, defeats, and intents. Ones never met are silhouettes.
-    3. **Spellbook / Recipes:** every spell and recipe discovered, with total `timesCast`. The paint collection moves here from the Trophy Room.
-    4. **Career Stats:** win rate per character, total gold, damage, and Poison, best Endless fight, and dailies cleared.
-  - **Files:** new `src/ui/CodexScreen.tsx` and one component per tab; `AchievementsScreen.tsx` (becomes tab 1), `PaintCollection.tsx`, `MainMenu.tsx`, `App.tsx`, `screenFlow.ts`; `src/i18n/`; `DESIGN.md` §7.
-  - **Done when:** the Codex button replaces Achievements on the main menu, the menu still doesn't scroll at desktop size, tabs work by keyboard and screen reader, and an empty save and a full one both look right.
+- [x] **21.2 — Stage 2: Journal Shell, Achievements & Career Tabs**
+  - **Goal:** the Journal (**Alchemist's Journal**) replaces Achievements on the main menu.
+  - **What:**
+    - The menu button reads **Journal** and keeps the `X / 29` note.
+    - **Achievements:** today's Trophy Room (category filters, progress, pet unlock badges).
+    - **Career:** runs, wins, and win rate per character (`—` with no runs); total gold, damage, and Poison; Endless bests; dailies cleared. A line says counting began with this version.
+  - **How it was built:** the paint collection stays on the Achievements tab until Stage 3's Spellbook tab takes it. Win rates round down. The translations are drafts, like the rest.
+  - **Files:** new `src/ui/JournalScreen.tsx`, `Tabs.tsx` (small and accessible), `CareerTab.tsx`, `journal.css`; `AchievementsTab.tsx` (was `AchievementsScreen.tsx`), `EndlessBests.tsx`, `screenFlow.ts`, `App.tsx`, `MainMenu.tsx`; `src/i18n/`; `DESIGN.md` §7.
+  - **Done when:** tabs work by mouse, arrow keys, and screen reader; Escape goes back; the menu doesn't scroll at 1280×768 or 960×640; and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.
 
-- [ ] **21.3 — New Pets (2–3 pets)**
-  - **Goal:** pets built around Milestone 18's mechanics, each with an effect and a cost like the first seven.
-  - **Ideas:** help with two-step mixing (Yellow or Navy); clean a Dirty face; weaken Stain.
-  - **Decide first:** the roster and numbers (agreed in `RULES.md` before code), and the unlocks. Every pet needs an achievement: use ones that unlock no pet yet, so Steam needs no new achievements. A pet that needs Yellow must wait for Floor 5, but `requiredColor` only takes White, Black, or Gold today, so extend that gate.
-  - **Files:** `src/data/pets.ts`, `sprites.ts`; `src/engine/pets.ts`, `battle.ts`, `run.ts`, `types.ts`, `testBot.ts`, `balance.sim.test.ts`; `Fighters.tsx`, `VaultScreen.tsx`, `CharacterSelect.tsx`; `src/audio/`, `src/i18n/`; `RULES.md` §4 (Completion goes up by one per pet), `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md`.
-  - **Done when:** each pet can be unlocked, picked, and played with sprites, sounds, log lines, and a Vault card, runs without a new pet replay as before, and each pet is inside the pet balance band (`src/engine/CLAUDE.md`).
-  - **Code review:** yes (whole branch). **Balance check:** full, pets check (`-t "pets"`).
+- [x] **21.2 — Stage 3: Bestiary & Spellbook Tabs**
+  - **Goal:** the last two tabs.
+  - **What:**
+    - **Bestiary:** enemies grouped by the first Floor whose `FLOOR_ENCOUNTERS` has them (so the tutorial's are left out), with a "met X / Y" count. Each card has the sprite, base HP, intents (`describeIntent`), encounters, and defeats, with a note that later fights toughen them.
+    - **Spellbook:** all 40 spells with cost, effect, `+` form, the Floor needed, and times cast; recipes (`groupRecipes`, `recipeText`) with times mixed; and the paint collection. It needs its own read-only card, since `SpellCard` depends on the fight's workbench.
+  - **How it was built:** the grouping lives in `src/ui/journalGroups.ts`. Each tab's note says its counts start with the version that added the Journal. The fight's intent icons moved to `intentIcon.tsx`, so the Bestiary shares them. The translations are drafts, like the rest.
+  - **Files:** new `src/ui/BestiaryTab.tsx`, `SpellbookTab.tsx`, and a tested grouping helper; `PaintCollection.tsx`, `JournalScreen.tsx`, `journal.css`; `src/i18n/`; `DESIGN.md`.
+  - **Done when:** every enemy in the encounter tables appears once; silhouettes give nothing away, to screen readers either; and an empty save and a full one both look right.
+  - **Code review:** yes. **Balance check:** none.
+
+- [x] **21.3 — Stage 4: New Pets (Rules, Engine, Balance)**
+  - **Goal:** Suds, Tock, and Snare work and are balanced.
+  - **What:**
+    - **Suds** runs beside `quillUpgrades` in the `continue` / `enterEndless` case, reusing `cleanableFaces` and the `cleaned` event, plus a new event for its fee.
+    - **Tock** runs beside `smearTurn`, using `isTouchable` and `resistsSkip`; `petPoolSize` covers its smaller pool.
+    - **Snare** acts where `endTurn` handles `skipAction`, then `settleDefeat` and `checkOutcome`. Its starting Poison shares Smear's code.
+    - **Yellow gate:** `requiredColor` accepts any `UnlockablePaint`; `canBuyPet`, `dailyPets`, and the sim's `petConfig` also check Tertiary colors.
+    - The bot values Silence, Slow, and Scare higher with Snare.
+  - **Watch out:** new pets change which pet future dailies draw, so the `dailyFor` snapshot changes. Saved dailies keep their own pet.
+  - **Files:** `RULES.md` §4 first; `src/data/pets.ts`, `daily.ts`; `src/engine/types.ts`, `pets.ts`, `battle.ts`, `run.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/metaSave.ts`, `names.ts`, `VaultScreen.tsx`; the text and draft sprites the types require; tests.
+  - **Done when:** each pet has unit tests, the edge cases above included; runs without a new pet replay as before; and each pet is inside the pet balance band (`src/engine/CLAUDE.md`).
+  - **Code review:** yes. **Balance check:** full, pets check (`-t "pets"`). Floor 1 has few Stains, so Suds may sit near 0 there: if so, also compare it on Floor 3 by fights won, and bring the numbers to the user before changing the band.
+  - **How it was built:** the pets check at 200 seeds (win-rate change vs no pet, averaged without Support and Plaguemancer): Suds +8.4 (so no Floor 3 check was needed), Tock +29.6, Snare −4.0 at 5 damage. Snare went to **6 damage**, and the pets check holds it only to the cap (`PETS_FOR_LATER_FLOORS`): its skips pay off on later Floors, where many more skip spells come up. Snare's kills count as the pet's (`EnemyDefeat.by` `pet`); Suds's fee is a `petFee` event, and the Journal counts the win's gold before it. Draft sprites and a "bites" log line for Snare; Stage 5 finishes them. Along the way (asked for): the Journal's Career tab hides locked, never-played characters as `???` silhouettes, the Spellbook shows locked, never-used spells and mixes as blank cards with a lock, Career's Dailies cleared tile became Enemies defeated, and Settings → Developer's Unlock all dice became **Unlock everything**.
+
+- [x] **21.3 — Stage 5: New Pets (UI) & Wrap-up**
+  - **Goal:** the pets look and sound finished, and the milestone ships.
+  - **What:** final sprites, sounds, log lines, and effects; a "Suds cleaned a face" notice on the Reward screen like Quill's, rebuilt after a reload. Completion already counts 152 items (Stage 4). Then the PR.
+  - **Files:** `src/data/sprites.ts`, `src/audio/sfxFor.ts`; `src/ui/format.ts`, `fx.ts`, `BattleScreen.tsx`, `RewardScreen.tsx`, `useRun.ts`, `runSave.ts`; `src/i18n/`; `RULES.md`, `DESIGN.md`, `docs/i18n-glossary.md`, `docs/steam/store-page.md` (10 pets, the Journal), folder `CLAUDE.md` files.
+  - **Done when:** each pet can be unlocked, picked, and played in the browser with its sprite, sound, log lines, Vault card, and run card; the achievements show the pet they unlock; and one daily and one Endless run update the Journal correctly.
+  - **Code review:** yes (whole branch). **Balance check:** none, unless numbers change after Stage 4.
+  - **How it was built:** first, as its own commit, the hub was renamed the **Journal** (Alchemist's Journal) everywhere: text in all five catalogs (Bitácora, Caderno, Дневник, 手记, since Spanish and Portuguese use "Diario"/"Diário" for the Daily), the `journal.*` keys, the code and files, and `meta.journal` (it never shipped, so no migration). Final sprites: Suds's shade became `--end-dark`, Tock's face got a hand at twelve and hour ticks, and Snare's legs are drawn in `--frame` (in the outline color they vanished); Snare still has no thread. Tock and Snare got their own sounds (`PET_SFX`) and a bolt to their enemy (Yellow, Red); Suds pops (`suds`) as its Reward notice appears. The notice (`petCleansIn`, `RunView.petCleans`) pairs each `petFee` with its `cleaned` and is rebuilt by the replay after a reload. The log lines were already in place from Stage 4 (Tock's "acts on" plus the Slow line, Snare's bite). Daily and Endless Journal updates are covered by the Stage 1 tests rather than played through in the browser.
 
 ### Milestone 22: Branching Run Tree + Brushes (Relics) + Mystery Events
 Integration branch `milestone-22`; each stage merges into it, and one PR to `main` at the end is the only release, a **major** one. `SAVE_KEY` moves to `spill.run.v14` once, in 22.2 Stage 1, and later stages keep it.

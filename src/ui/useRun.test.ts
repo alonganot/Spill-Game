@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { runConfigFor } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, type RunAction, type RunConfig, type RunState } from '../engine';
+import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
-import { dailySetup, setupConfig } from './runSave';
+import { dailySetup, setupConfig, type RunSetup } from './runSave';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { advanceView, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
+import { advanceView, journalWithRun, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -306,6 +306,7 @@ describe('Endless Mode (Milestone 20)', () => {
       lastRoll: null,
       prevBattle: null,
       petUpgrades: [],
+      petCleans: [],
       error: null,
       actionCount: 0,
       actions: [],
@@ -559,7 +560,8 @@ describe('Daily Challenge (Milestone 20)', () => {
     const meta = getMeta();
     expect(meta.daily).toMatchObject({ lastPaid: DAY, lastWon: DAY, daysWon: 1 });
     payUnconfirmedEnd(won);
-    expect(getMeta()).toEqual(meta);
+    // The Journal alone counts every call: the hook leaves a run only once.
+    expect({ ...getMeta(), journal: meta.journal }).toEqual(meta);
   });
 
   it('each day won counts, missed days or not, and a clock set back a day pays and adds nothing', () => {
@@ -603,5 +605,150 @@ describe('Daily Challenge (Milestone 20)', () => {
     const won = dispatch(playFight(shortDaily(DAY)), { type: 'continue' });
     expect(won.seeded).toBe(false);
     expect(Object.keys(getMeta().achievements).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Journal (Milestone 21)', () => {
+  const tank: RunSetup = { characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [], pet: null, unlockedTertiaries: [] };
+  const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
+
+  beforeEach(() => {
+    const items = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    resetMetaStore();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function dispatch(view: RunView, action: RunAction): RunView {
+    const result = applyRunAction(view.run, action, view.config, view.rng);
+    if (!result.ok) throw new Error(`${action.type}: ${result.error}`);
+    return advanceView(view, action, result);
+  }
+
+  function play(view: RunView, stop: (run: RunState) => boolean): RunView {
+    let next = view;
+    for (let i = 0; i < 20000 && !stop(next.run); i++) next = dispatch(next, botAction(next.run, next.config, { endless: true }));
+    expect(stop(next.run)).toBe(true);
+    return next;
+  }
+
+  /** A Tank run whose every fight, Endless included, is one weak slime, so the bot always wins. */
+  function easyView(patch: Partial<RunView> = {}): RunView {
+    const view = startView(tank, 3);
+    const weak = <T extends { groups: unknown }>(slots: readonly T[]) => slots.map((s) => ({ ...s, groups: [[foe]] }));
+    const cfg: RunConfig = { ...view.config, encounters: weak(view.config.encounters), endless: { ...view.config.endless!, slots: weak(view.config.endless!.slots) } };
+    return { ...view, seeded: false, config: cfg, run: createRun(cfg, view.rng).state, ...patch };
+  }
+
+  const wonFight = (n: number) => (run: RunState) => run.stageIndex === n - 1 && run.battle?.phase === 'victory';
+  const lose = (view: RunView): RunView => ({ ...view, run: { ...view.run, battle: { ...view.run.battle!, phase: 'defeat' } } });
+  const saved = () => getMeta().journal;
+  const expectSaved = (totals: RunTally, runs: object, wins: object) => expect(saved()).toEqual({ totals, runs, wins });
+
+  it('a win adds its totals and counts as played and won, once, whether or not Finish run is pressed', () => {
+    const won = play(easyView(), wonFight(15));
+    expect(saved()).toEqual(DEFAULT_META.journal);
+    const over = dispatch(won, { type: 'continue' });
+    const { tally } = over.run.stats;
+    expect(tally).toMatchObject({ met: { puddleSlime: 15 }, defeated: { puddleSlime: 15 } });
+    // The last fight's pay is in the totals too.
+    expect(tally.gold).toBeGreaterThan(won.run.stats.tally.gold);
+    expectSaved(tally, { tank: 1 }, { tank: 1 });
+    payUnconfirmedEnd(over);
+    expectSaved(tally, { tank: 1 }, { tank: 1 });
+    changeMeta(() => DEFAULT_META);
+    payUnconfirmedEnd(won);
+    expectSaved(tally, { tank: 1 }, { tank: 1 });
+  });
+
+  it('a loss counts as played, not won, whether or not See results is pressed', () => {
+    const lost = lose(play(easyView(), (r) => r.stageIndex === 2 && r.battle?.phase === 'player'));
+    dispatch(lost, { type: 'continue' });
+    const { tally } = lost.run.stats;
+    expect(tally).toMatchObject({ met: { puddleSlime: 3 }, defeated: { puddleSlime: 2 } });
+    expectSaved(tally, { tank: 1 }, {});
+    changeMeta(() => DEFAULT_META);
+    payUnconfirmedEnd(lost);
+    expectSaved(tally, { tank: 1 }, {});
+  });
+
+  it.each([
+    ['ended', (v: RunView) => dispatch(v, { type: 'endRun' })],
+    ['lost', (v: RunView) => dispatch(lose(v), { type: 'continue' })],
+  ])('Endless %s: the run and its win count as it goes on, its totals once, at the end', (_, end) => {
+    const on = dispatch(play(easyView(), wonFight(15)), { type: 'enterEndless' });
+    expectSaved(DEFAULT_META.journal.totals, { tank: 1 }, { tank: 1 });
+    const over = end(play(on, (r) => r.stageIndex === 16 && r.battle?.phase === 'player'));
+    expect(over.run.stats.tally).toMatchObject({ met: { puddleSlime: 17 }, defeated: { puddleSlime: 16 } });
+    payUnconfirmedEnd(over);
+    expectSaved(over.run.stats.tally, { tank: 1 }, { tank: 1 });
+  });
+
+  it('an abandoned or restarted run adds its totals, but not a run played', () => {
+    const first = play(easyView(), (r) => r.stageIndex === 1 && r.battle?.phase === 'player');
+    payUnconfirmedEnd(first);
+    expectSaved(first.run.stats.tally, {}, {});
+    // Between fights too.
+    const shop = play(easyView(), (r) => r.phase === 'shop');
+    payUnconfirmedEnd(shop);
+    expect(saved().totals.met).toEqual({ puddleSlime: 3 });
+    expect(saved().totals.gold).toBe(first.run.stats.tally.gold + shop.run.stats.tally.gold);
+    expect(saved().runs).toEqual({});
+  });
+
+  it('a run reloaded first adds the same totals, once', () => {
+    let live: RunView = { ...startView(tank, 5), seeded: false };
+    live = play(live, (r) => r.stageIndex === 1 && r.battle !== null);
+    persist(live);
+    resetMetaStore();
+    const back = restoreView()!;
+    expect(saved()).toEqual(DEFAULT_META.journal);
+    expect(journalWithRun(getMeta(), back)).toEqual(journalWithRun(getMeta(), live));
+    payUnconfirmedEnd(back);
+    expectSaved(live.run.stats.tally, {}, {});
+  });
+
+  it('every daily attempt counts, retries included', () => {
+    const attempt = () => dispatch(lose(startView(dailySetup(20261217), 20261217)), { type: 'continue' });
+    const { characterId, run } = attempt();
+    attempt();
+    expect(saved().runs).toEqual({ [characterId]: 2 });
+    expect(saved().wins).toEqual({});
+    for (const [id, n] of Object.entries(run.stats.tally.met)) expect(saved().totals.met[id]).toBe(2 * n);
+  });
+
+  it('a seeded run adds nothing, however it ends', () => {
+    const seeded = { seeded: true };
+    const won = play(easyView(seeded), wonFight(15));
+    dispatch(won, { type: 'continue' });
+    dispatch(dispatch(won, { type: 'enterEndless' }), { type: 'endRun' });
+    payUnconfirmedEnd(won);
+    payUnconfirmedEnd(easyView(seeded));
+    dispatch(lose(easyView(seeded)), { type: 'continue' });
+    expect(saved()).toEqual(DEFAULT_META.journal);
+    expect(journalWithRun(getMeta(), easyView(seeded))).toEqual(DEFAULT_META.journal);
+  });
+
+  it('journalWithRun shows the saved totals plus the run in progress, and a finished run only once', () => {
+    const first = dispatch(lose(easyView()), { type: 'continue' });
+    expect(journalWithRun(getMeta(), first)).toEqual(saved());
+    expect(journalWithRun(getMeta(), null)).toEqual(saved());
+    const second = easyView();
+    expect(journalWithRun(getMeta(), second)).toMatchObject({ totals: { met: { puddleSlime: 2 } }, runs: { tank: 1 } });
+    expect(saved().totals.met).toEqual({ puddleSlime: 1 });
+    // In Endless the win is saved already, and the totals still come from the run.
+    const on = dispatch(play(second, wonFight(15)), { type: 'enterEndless' });
+    const shown = journalWithRun(getMeta(), on);
+    expect(shown).toMatchObject({ totals: { met: { puddleSlime: 16 } }, runs: { tank: 2 }, wins: { tank: 1 } });
+    dispatch(on, { type: 'endRun' });
+    expect(saved()).toEqual(shown);
   });
 });

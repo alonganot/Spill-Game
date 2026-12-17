@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   canAfford,
   firstTargetableEnemy,
@@ -32,8 +32,7 @@ import {
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
-import { STAIN_SPRITE, enemySprite, petSprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
-import { PixelSprite } from './PixelSprite';
+import { enemySprite, petSprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { Badges, FrameGems, HpBar, KeyHint } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
@@ -45,6 +44,7 @@ import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
+import { INTENT_ICON } from './intentIcon';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
@@ -60,6 +60,7 @@ import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbe
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import type { ArenaId } from '../data/floors';
+import type { PetId } from '../data/pets';
 import {
   bowlResult,
   carryStaging,
@@ -131,6 +132,14 @@ export interface WorkbenchSnapshot {
   /** The enemy single-target spells are aimed at. */
   target: number;
 }
+
+/** The bolt a pet sends to the enemy it acts on (Smear's Poison, Cinder's Bounty, Tock's Slow, Snare's bite); the rest send none. */
+const PET_BOLT_COLORS: Partial<Record<PetId, string>> = {
+  smear: COLOR_HEX.green,
+  cinder: COLOR_HEX.gold,
+  tock: COLOR_HEX.yellow,
+  snare: COLOR_HEX.red,
+};
 
 export function BattleScreen({
   battle: state,
@@ -226,11 +235,10 @@ export function BattleScreen({
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const petStageRef = useRef<HTMLDivElement>(null);
-  // Smear's Poison and Cinder's Bounty fly from the pet to their enemy as it acts.
+  // Smear's Poison, Cinder's Bounty, Tock's Slow, and Snare's bite fly from the pet to their enemy as it acts.
+  const petBoltColor = beatEvent?.type === 'petActed' ? PET_BOLT_COLORS[beatEvent.pet] : undefined;
   const petBolt =
-    beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && (beatEvent.pet === 'smear' || beatEvent.pet === 'cinder')
-      ? { enemy: beatEvent.enemy, color: beatEvent.pet === 'smear' ? COLOR_HEX.green : COLOR_HEX.gold }
-      : null;
+    beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && petBoltColor ? { enemy: beatEvent.enemy, color: petBoltColor } : null;
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.
   // Spells that only touch the player (Block, Heal, Cleanse, Gold) send none.
   const castAttack =
@@ -1097,25 +1105,6 @@ function samePool(a: readonly Color[], b: readonly Color[]): boolean {
 }
 
 const PLAYER_EFFECTS = new Set<Effect['type']>(['block', 'heal', 'cleanse', 'gold']);
-
-const INTENT_ICON: Record<EnemyIntent['type'], ReactNode> = {
-  attack: '⚔',
-  block: '🛡',
-  poison: '☠',
-  burn: '🔥',
-  heal: '✚',
-  // Stain (Issue #36) is a pixel splat of Dirty paint: no emoji reads as grime.
-  stain: (
-    <span className="intent-icon" aria-hidden="true">
-      <PixelSprite sprite={STAIN_SPRITE} frame="splat" size={20} label="" />
-    </span>
-  ),
-  // Milestone 18 (Arena 2): a chain on your dice, a ghostly vanish, a shuffle of your paint, thorns.
-  drag: '⛓',
-  hide: '👻',
-  scramble: '🔀',
-  thorns: '🌵',
-};
 
 /** Whether two color pairs are the same, in either order. */
 function sameColors(a: readonly Color[], b: readonly Color[]): boolean {
