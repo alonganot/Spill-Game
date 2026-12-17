@@ -5,6 +5,7 @@ import { defaultRunConfig } from '../data/run';
 import { applyRunAction, createRun, createSeededRng, type DieDefinition } from '../engine';
 import { botAction } from '../engine/testBot';
 import { setLocale } from '../i18n';
+import { arenaFor, type FloorId } from '../data/floors';
 import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, fitText, petFavoriteHex, runCardData, runCardLayout, runCardText, type Box, type RunCardData } from './runCard';
 
 const die: DieDefinition = { id: 'standard', faces: ['red', 'blue', 'green', 'red', 'dirty', 'green'] };
@@ -100,6 +101,16 @@ describe('fitText', () => {
   });
 });
 
+describe('card colors by Floor', () => {
+  it('uses the red-and-orange Arena 2 colors for Floors 6-10 and the blue Arena 1 ones for Floors 1-5', () => {
+    for (let floor = 1; floor <= 10; floor++) {
+      const colors = CARD_COLORS[arenaFor(floor as FloorId)];
+      expect(colors['--accent'], `Floor ${floor}`).toBe(floor >= 6 ? '#ffb04a' : '#6be6ff');
+      expect(colors['--bg-deep'], `Floor ${floor}`).toBe(floor >= 6 ? '#0a0506' : '#05060c');
+    }
+  });
+});
+
 describe('runCardLayout', () => {
   const inside = (inner: Box, outer: Box) =>
     inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
@@ -107,8 +118,15 @@ describe('runCardLayout', () => {
 
   it.each([1, 2, 3, 4, 5, 6])('keeps everything in its panel and apart, on whole pixels, with %i dice', (count) => {
     const layout = runCardLayout(card({ dice: Array(count).fill(die), pet: { id: 'quill', favoriteColor: null } }));
-    const right = [layout.badge, ...layout.facts, layout.diceTitle, ...layout.dice.flatMap((d) => [d.name, ...d.drops])];
+    const right = [layout.badge, ...layout.facts, layout.diceTitle, ...layout.dice.map((d) => d.tile)];
     expect(layout.dice).toHaveLength(count);
+    // Each die's name and faces sit inside its own tile, apart from each other.
+    for (const d of layout.dice) {
+      const inner = [d.name, ...d.drops];
+      for (const box of inner) expect(inside(box, d.tile)).toBe(true);
+      inner.forEach((a, i) => inner.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+      expect([d.name, ...d.drops].every((b) => [b.x, b.y, b.width, b.height].every(Number.isInteger))).toBe(true);
+    }
     for (const box of right) expect(inside(box, layout.panel)).toBe(true);
     right.forEach((a, i) => right.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
     for (const box of [layout.character, layout.petName]) expect(inside(box, layout.plate)).toBe(true);

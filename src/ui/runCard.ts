@@ -132,7 +132,8 @@ export interface RunCardLayout {
   badge: Box;
   facts: Box[];
   diceTitle: Box;
-  dice: { name: Box; drops: SpriteBox[] }[];
+  /** Each die sits in its own tile, so two dice side by side don't read as one row of faces. */
+  dice: { tile: Box; name: Box; drops: SpriteBox[] }[];
 }
 
 const MARGIN = 36;
@@ -150,10 +151,13 @@ const DICE_COLUMNS = 2;
 /** The dice a run can hold (`MAX_DICE_CAP`) fill three rows. */
 const DICE_ROWS = 3;
 const DIE_NAME_HEIGHT = 26;
-const DIE_ROW_HEIGHT = 84;
+/** A die's tile, and the row it sits in: the difference is the gap between tiles. */
+const DIE_TILE_HEIGHT = 90;
+const DIE_ROW_HEIGHT = 98;
+const TILE_PAD_Y = 8;
 const DROP_PIXELS = 12;
 const DROP_SCALE = 4;
-const DROP_GAP = 8;
+const DROP_GAP = 4;
 const COLUMN_GAP = 20;
 
 function spriteBox(sheet: SpriteSheet, frame: string, x: number, y: number, scale: number): SpriteBox {
@@ -205,12 +209,22 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
   const diceTitle: Box = { x: innerX, y: factsY + factRows * FACT_HEIGHT + gap, width: innerWidth, height: DICE_TITLE_HEIGHT };
   const diceY = diceTitle.y + diceTitle.height;
   const drop = DROP_PIXELS * DROP_SCALE;
+  // The faces are centered in the tile, and the name starts where they do.
+  const facesWidth = 6 * drop + 5 * DROP_GAP;
   const dice = data.dice.map((die, i) => {
     const x = columnX(i);
     const y = diceY + Math.floor(i / DICE_COLUMNS) * DIE_ROW_HEIGHT;
+    const inset = Math.floor((columnWidth - facesWidth) / 2);
     return {
-      name: { x, y, width: columnWidth, height: DIE_NAME_HEIGHT },
-      drops: die.faces.map((_, face) => ({ x: x + face * (drop + DROP_GAP), y: y + DIE_NAME_HEIGHT, width: drop, height: drop, scale: DROP_SCALE })),
+      tile: { x, y, width: columnWidth, height: DIE_TILE_HEIGHT },
+      name: { x: x + inset, y: y + TILE_PAD_Y, width: columnWidth - 2 * inset, height: DIE_NAME_HEIGHT },
+      drops: die.faces.map((_, face) => ({
+        x: x + inset + face * (drop + DROP_GAP),
+        y: y + TILE_PAD_Y + DIE_NAME_HEIGHT,
+        width: drop,
+        height: drop,
+        scale: DROP_SCALE,
+      })),
     };
   });
 

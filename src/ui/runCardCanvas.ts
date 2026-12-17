@@ -99,7 +99,8 @@ export async function renderRunCard(data: RunCardData): Promise<HTMLCanvasElemen
   pen.badge(text.badge, layout.badge, data.won ? '--coin' : '--danger');
   text.facts.forEach((fact, i) => pen.fact(fact, layout.facts[i]!));
   pen.text(text.diceTitle, layout.diceTitle, { size: 20, color: '--muted' });
-  layout.dice.forEach(({ name, drops }, i) => {
+  layout.dice.forEach(({ tile, name, drops }, i) => {
+    pen.tile(tile);
     pen.text(text.dice[i]!, name, { size: 20 });
     drops.forEach((box, face) => {
       const color = data.dice[i]!.faces[face]!;
@@ -179,6 +180,12 @@ class Pen {
       });
     draw(this.colors['--frame-light'], 0);
     draw(this.colors['--gem'], 1);
+  }
+
+  /** A die's tile: a recessed plate with a stone edge. */
+  tile({ x, y, width, height }: Box) {
+    this.fill(this.colors['--stone'], x, y, width, height);
+    this.fill(this.colors['--recess'], x + 2, y + 2, width - 4, height - 4);
   }
 
   /** The card's own border. */
