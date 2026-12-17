@@ -1,5 +1,18 @@
 export * from './types';
 export { createSeededRng } from './rng';
+export {
+  currentStreak,
+  dailyPays,
+  dayKey,
+  dayNumber,
+  isDayKey,
+  NO_DAILY_PROGRESS,
+  recordDailyPaid,
+  recordDailyWin,
+  type DailyDraw,
+  type DailyProgress,
+  type DayKey,
+} from './daily';
 export { rollDie, rollDice, rollFace, rollFaces } from './dice';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';

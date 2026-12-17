@@ -563,8 +563,8 @@ export interface RunConfig {
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp' | 'pet'>;
   /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
   encounters: readonly EncounterSlot[];
-  /** The fights a won run can go on to (RULES.md §4, Endless Mode). */
-  endless: EndlessConfig;
+  /** The fights a won run can go on to (RULES.md §4, Endless Mode); null for a run that can't, such as a daily. */
+  endless: EndlessConfig | null;
   startingDice: readonly DieDefinition[];
   startingGold: number;
   startingDiceCap: number;

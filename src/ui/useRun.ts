@@ -7,7 +7,7 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { clearFloor, floorOpens, grantAchievements, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
+import { clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordEndlessFight, recordHeroClear, recordLastFoe, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -17,6 +17,7 @@ import {
   saveRun,
   saveSetup,
   setupConfig,
+  type DailyStart,
   type EndlessStart,
   type RolledEvent,
   type RunSetup,
@@ -27,7 +28,9 @@ import {
   applyRunAction,
   createRun,
   createSeededRng,
+  dailyPays,
   onFinalFight,
+  recordDailyWin,
   runAchievements,
   runEndlessEssence,
   runEssence,
@@ -63,7 +66,9 @@ export interface RunView {
   pet: PetId | null;
   /** The Tertiary colors open when the run started; the run keeps them. */
   unlockedTertiaries: readonly TertiaryColor[];
-  /** The run's config: shared rules, the character's starting dice and HP, the Floor, and the unlocked paints. */
+  /** The Daily Challenge this run is; left out for any other run. */
+  daily?: DailyStart;
+  /** The run's config: shared rules, the character's starting dice and HP, the Floor, the unlocked paints, and a daily's modifier. */
   config: RunConfig;
   /** When this run was started or restored (ms); part of its Essence grant key. */
   startedAt: number;
@@ -85,7 +90,10 @@ export interface RunView {
   actionCount: number;
   /** Every successful action this run, in order: with the seed, enough to rebuild it. */
   actions: RunAction[];
-  /** The Essence the run paid when it was won (going on to Endless included) or lost; null before then, and for seeded runs. */
+  /**
+   * The Essence the run paid when it was won (going on to Endless included) or lost; null before then, for
+   * seeded runs, and for a daily whose day already paid.
+   */
   essence: EssenceReward | null;
   /** The Essence Endless paid when it ended, on top of the win's; null before then, and for seeded runs. */
   endlessEssence: EssenceReward | null;
@@ -98,11 +106,12 @@ export interface RunView {
 let nextRunId = 1;
 
 /** The setup a run was started with, to restart or replay it as it was. */
-export function viewSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries }: RunView): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries };
+export function viewSetup(view: RunView): RunSetup {
+  return saveSetup(view);
 }
 
-function startView(setup: RunSetup, chosenSeed?: number): RunView {
+/** A new run with `setup`, on `chosenSeed` or a random one. */
+export function startView(setup: RunSetup, chosenSeed?: number): RunView {
   const seed = chosenSeed ?? randomSeed();
   const rng = createSeededRng(seed);
   const config = setupConfig(setup);
@@ -110,7 +119,8 @@ function startView(setup: RunSetup, chosenSeed?: number): RunView {
   return {
     runId: nextRunId++,
     seed,
-    seeded: chosenSeed !== undefined,
+    // A daily's seed is its day, not one the player chose.
+    seeded: chosenSeed !== undefined && !setup.daily,
     ...setup,
     config,
     startedAt: Date.now(),
@@ -209,12 +219,12 @@ export function endIfLeft(run: RunState, config: RunConfig): RunState | null {
 }
 
 /**
- * Records a won (not seeded) run's Floor as cleared; the first clear opens the
+ * Records a won (not seeded, not daily) run's Floor as cleared; the first clear opens the
  * next Floor and maybe a paint (RULES.md §4, Floors). Every win also gives the
  * run's character that Floor's medal (§4, Progression). Returns what it opened.
  */
-export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded' | 'characterId'>): FloorClear | null {
-  if (view.seeded) return null;
+export function recordFloorClear(view: Pick<RunView, 'floor' | 'seeded' | 'characterId' | 'daily'>): FloorClear | null {
+  if (view.seeded || view.daily) return null;
   let opened: FloorClear | null = null;
   changeMeta((meta) => {
     const result = clearFloor(meta, view.floor);
@@ -239,13 +249,13 @@ export interface PendingMedal {
 
 /**
  * The medal the run's won final fight earns, before Finish run records it:
- * null until that fight is won, and for seeded runs, which earn none.
+ * null until that fight is won, and for seeded and daily runs, which earn none.
  */
 export function pendingMedal(
-  view: Pick<RunView, 'run' | 'floor' | 'seeded' | 'characterId'>,
+  view: Pick<RunView, 'run' | 'floor' | 'seeded' | 'characterId' | 'daily'>,
   clears: MetaSave['characterFloorClears'],
 ): PendingMedal | null {
-  if (view.seeded || !unconfirmedVictory(view.run)) return null;
+  if (view.seeded || view.daily || !unconfirmedVictory(view.run)) return null;
   const isNew = !(clears[view.characterId] ?? []).includes(view.floor);
   return { floor: view.floor, characterId: view.characterId, isNew };
 }
@@ -254,12 +264,13 @@ export function pendingMedal(
  * What the action that wins or ends a run does: pays its Essence (none for a seeded
  * run) and, on a win, clears its Floor and gives the character its medal. Going on to
  * Endless settles the win there and then; Endless's own end only pays for its fights.
- * Returns the view with the Essence and what the clear opened.
+ * A daily has its own end (`settleDaily`). Returns the view with the Essence and what the clear opened.
  */
 export function settleFinishedRun(next: RunView): RunView {
   const { run, config, seeded } = next;
   // The main menu shows the enemy the run ended on (seeded runs too: it's only the title scene).
   if (isOver(run)) changeMeta((meta) => recordLastFoe(meta, runFoe(run)));
+  if (next.daily) return settleDaily(next, next.daily);
   const endlessOver = run.endless !== null && isOver(run);
   const essence = endlessOver ? runEndlessEssence(run, config, ESSENCE, seeded) : runEssence(run, config, ESSENCE, seeded);
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
@@ -268,6 +279,23 @@ export function settleFinishedRun(next: RunView): RunView {
   const bestBefore = getMeta().bestEndless[next.characterId]?.fight ?? 0;
   const endlessStart = run.endless && { bestBefore, firstClear: floorClear !== null };
   return { ...next, essence, floorClear, endlessStart };
+}
+
+/**
+ * Settles a finished daily (RULES.md §4, Daily Challenge) for the day it started for, even past midnight: the
+ * day's first finished attempt pays, and a win counts toward the streak. It clears no Floor and earns no medal.
+ */
+function settleDaily(next: RunView, { day }: DailyStart): RunView {
+  const { run, config, seeded } = next;
+  const reward = runEssence(run, config, ESSENCE, seeded);
+  let essence: EssenceReward | null = null;
+  changeMeta((meta) => {
+    essence = reward && dailyPays(meta.daily, day) ? reward : null;
+    const paid = reward ? grantDailyEssence(meta, day, essenceGrantKey(next), reward.total) : meta;
+    const daily = runWon(run) ? recordDailyWin(paid.daily, day) : paid.daily;
+    return daily === paid.daily ? paid : { ...paid, daily };
+  });
+  return { ...next, essence };
 }
 
 /** Grants the achievements one run action earned; a seeded run earns none (RULES.md §4, Achievements). */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
+import { DAILY_MODIFIERS, dailyConfig, type DailyModifierId } from '../data/daily';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
 import { arenaFor, FLOOR_ORDER, floorUnlocking, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
@@ -321,6 +322,43 @@ describe('Endless Mode (greedy bot, every character, vault dice)', () => {
       expect(medians.get(floor), `Floor ${floor}`).toBeLessThanOrEqual(25);
     }
   }, 7_200_000);
+});
+
+/** Averaged over the characters, each modifier's Floor 1 win rate stays inside this band: never hopeless, never a given. */
+const DAILY_WIN_MIN = 0.03;
+const DAILY_WIN_MAX = 0.9;
+
+/**
+ * The Daily Challenge's modifiers (Milestone 20) against the same runs without one, on Floor 1 with the
+ * paints a daily there gives (no pet, no vault dice). Support and Plaguemancer are reported, not averaged.
+ */
+describe('Daily Challenge modifiers (greedy bot, Floor 1)', () => {
+  it('none is hopeless or a sure win', () => {
+    const rows: string[] = [];
+    const rates = new Map<DailyModifierId | 'none', number[]>();
+    const depths = new Map<DailyModifierId | 'none', number[]>();
+    for (const id of CHARACTER_ORDER) {
+      const base = runConfigFor(id, 1, unlockedColorsFor(0), [], null, unlockedTertiariesFor(0));
+      const cells = (['none', ...DAILY_MODIFIERS] as const).map((modifier) => {
+        const outcomes = outcomesOf(modifier === 'none' ? base : dailyConfig(base, modifier));
+        if (!STRONG_ON_EARLY_FLOORS.has(id)) {
+          rates.set(modifier, [...(rates.get(modifier) ?? []), winShare(outcomes)]);
+          depths.set(modifier, [...(depths.get(modifier) ?? []), depth(outcomes)]);
+        }
+        return `${modifier} ${pct(winShare(outcomes))} (${depth(outcomes).toFixed(1)})`;
+      });
+      rows.push(`  ${id}: ${cells.join(', ')}`);
+    }
+    const average = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    console.log(
+      `Daily modifiers (win rate, fights won per run, ${SEEDS} seeds):\n${rows.join('\n')}\n  average (without ${[...STRONG_ON_EARLY_FLOORS].join(', ')}): ` +
+        [...rates].map(([m, r]) => `${m} ${pct(average(r))} (${average(depths.get(m)!).toFixed(1)})`).join(', '),
+    );
+    for (const modifier of DAILY_MODIFIERS) {
+      expect(average(rates.get(modifier)!), modifier).toBeGreaterThanOrEqual(DAILY_WIN_MIN);
+      expect(average(rates.get(modifier)!), modifier).toBeLessThanOrEqual(DAILY_WIN_MAX);
+    }
+  }, 1_800_000);
 });
 
 // Not a balance band: a report of how often the bot earns each in-run achievement (Milestone 16),

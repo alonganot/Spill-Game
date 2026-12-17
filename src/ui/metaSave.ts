@@ -20,11 +20,17 @@ import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
   calculateProgressionSummary,
+  dailyPays,
+  isDayKey,
   metaAchievements,
+  NO_DAILY_PROGRESS,
   petAvailable,
   recordCharacterFloorClear,
+  recordDailyPaid,
   type AchievementId,
   type BaseColor,
+  type DailyProgress,
+  type DayKey,
   type FloorClears,
   type ProgressionSummary,
   type TertiaryColor,
@@ -67,6 +73,8 @@ export interface MetaSave {
   selectedPet: PetId | null;
   /** The best Endless fight reached with each character (RULES.md §4, Endless Mode). */
   bestEndless: BestEndless;
+  /** Days paid and won, and the streak (RULES.md §4, Daily Challenge). */
+  daily: DailyProgress;
 }
 
 /** The highest Endless fight a character reached, and the Floor it was on. */
@@ -102,6 +110,7 @@ export const DEFAULT_META: MetaSave = {
   unlockedPets: [],
   selectedPet: null,
   bestEndless: {},
+  daily: NO_DAILY_PROGRESS,
 };
 
 /**
@@ -139,6 +148,19 @@ function parseBestEndless(value: unknown): BestEndless {
     if (isFloorId(floor) && isEndlessFight(fight, floor)) bests[id] = { fight, floor };
   }
   return bests;
+}
+
+/** The saved daily record read back defensively, field by field; saves from before the Daily Challenge have none. */
+function parseDaily(value: unknown): DailyProgress {
+  if (typeof value !== 'object' || value === null) return NO_DAILY_PROGRESS;
+  const { lastPaid, lastWon, daysWon, streak, bestStreak } = value as Record<string, unknown>;
+  const day = (d: unknown) => (isDayKey(d) ? d : null);
+  const count = (n: unknown) => (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0);
+  const won = day(lastWon);
+  // With a last day won, the streak up to it is at least that day; without one there's nothing to continue.
+  const current = won === null ? 0 : Math.max(1, count(streak));
+  const best = Math.max(current, count(bestStreak));
+  return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(best, count(daysWon)), streak: current, bestStreak: best };
 }
 
 /** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
@@ -201,6 +223,7 @@ export function parseMeta(text: string | null): MetaSave {
     unlockedPets,
     selectedPet,
     bestEndless,
+    daily,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -240,6 +263,7 @@ export function parseMeta(text: string | null): MetaSave {
     unlockedPets: pets,
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
     bestEndless: parseBestEndless(bestEndless),
+    daily: parseDaily(daily),
   };
 }
 
@@ -440,6 +464,12 @@ export function grantEssence(meta: MetaSave, runKey: string, amount: number): Me
   };
 }
 
+/** Pays a finished daily's Essence, for the first finished attempt of its day only; otherwise unchanged. */
+export function grantDailyEssence(meta: MetaSave, day: DayKey, runKey: string, amount: number): MetaSave {
+  if (!dailyPays(meta.daily, day)) return meta;
+  return { ...grantEssence(meta, runKey, amount), daily: recordDailyPaid(meta.daily, day) };
+}
+
 /** The achievements `meta` holds, in no particular order. */
 export function earnedAchievements(meta: Pick<MetaSave, 'achievements'>): AchievementId[] {
   return (Object.keys(meta.achievements) as AchievementId[]).filter(isAchievementId);
@@ -492,7 +522,7 @@ export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
  * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence,
- * then the further Endless fight. Used when two PCs
+ * then the further Endless fight, then more daily wins. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
@@ -504,6 +534,7 @@ export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
     earnedAchievements(m).length,
     m.essence,
     overallEndlessBest(m)?.fight ?? 0,
+    m.daily.daysWon,
   ];
   const [sa, sb] = [score(a), score(b)];
   for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sa[i]! > sb[i]!;

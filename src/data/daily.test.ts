@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { applyRunAction, createRun, createSeededRng, dayKey, isDayKey, type EnemyDefinition, type RunConfig } from '../engine';
+import { botAction } from '../engine/testBot';
+import { CHARACTER_ORDER, type CharacterId } from './characters';
+import { DAILY_MODIFIERS, dailyConfig, dailyFor, isDailyModifierId, type DailyModifierId } from './daily';
+import { STANDARD_DIE } from './dice';
+import { unlockedColorsFor, unlockedTertiariesFor, type FloorId } from './floors';
+import { runConfigFor } from './run';
+
+const daysFrom = (year: number, count: number) =>
+  Array.from({ length: count }, (_, i) => {
+    const date = new Date(Date.UTC(year, 0, 1 + i));
+    return dayKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+  });
+
+const floorConfig = (id: CharacterId, floor: FloorId) => runConfigFor(id, floor, unlockedColorsFor(floor - 1), [], null, unlockedTertiariesFor(floor - 1));
+
+describe('dailyFor', () => {
+  it('never changes a known day (a change here changes everyone\'s daily)', () => {
+    expect([20261214, 20261217, 20261220].map(dailyFor)).toMatchInlineSnapshot(`
+      [
+        {
+          "characterId": "apprentice",
+          "day": 20261214,
+          "floor": 1,
+          "modifier": "headStart",
+        },
+        {
+          "characterId": "warrior",
+          "day": 20261217,
+          "floor": 4,
+          "modifier": "boomTown",
+        },
+        {
+          "characterId": "apprentice",
+          "day": 20261220,
+          "floor": 7,
+          "modifier": "inkStorm",
+        },
+      ]
+    `);
+  });
+
+  it('brings every character and modifier round, about evenly', () => {
+    const days = daysFrom(2027, 2000);
+    expect(days.every(isDayKey)).toBe(true);
+    const draws = days.map(dailyFor);
+    for (const id of CHARACTER_ORDER) {
+      const share = draws.filter((d) => d.characterId === id).length / days.length;
+      expect(share * CHARACTER_ORDER.length, id).toBeGreaterThan(0.7);
+      expect(share * CHARACTER_ORDER.length, id).toBeLessThan(1.3);
+    }
+    for (const modifier of DAILY_MODIFIERS) {
+      const share = draws.filter((d) => d.modifier === modifier).length / days.length;
+      expect(share * DAILY_MODIFIERS.length, modifier).toBeGreaterThan(0.7);
+      expect(share * DAILY_MODIFIERS.length, modifier).toBeLessThan(1.3);
+    }
+  });
+});
+
+describe('modifiers', () => {
+  const base = floorConfig('tank', 3);
+  const apply = (id: DailyModifierId, config: RunConfig = base) => dailyConfig(config, id);
+  const enemiesOf = (config: RunConfig) => config.encounters.flatMap((slot) => slot.groups.flat());
+  /** Each enemy of the run next to what the modifier made of it. */
+  const pairs = (id: DailyModifierId): [EnemyDefinition, EnemyDefinition][] => {
+    const changed = enemiesOf(apply(id));
+    return enemiesOf(base).map((enemy, i) => [enemy, changed[i]!]);
+  };
+
+  it('knows its ids, and nothing else', () => {
+    expect(new Set(DAILY_MODIFIERS).size).toBe(8);
+    expect(DAILY_MODIFIERS.every(isDailyModifierId)).toBe(true);
+    for (const bad of ['toString', 'ThinCanvas', '', null, 1]) expect(isDailyModifierId(bad)).toBe(false);
+  });
+
+  it('none leaves a way to Endless Mode, or touches the config it started from', () => {
+    const before = structuredClone(base);
+    for (const id of DAILY_MODIFIERS) expect(apply(id).endless).toBeNull();
+    expect(base).toEqual(before);
+  });
+
+  it('Thin Canvas: half max HP (rounded up), a Standard die, and a dice cap of 4 (the limit stays)', () => {
+    expect(apply('thinCanvas')).toEqual({
+      ...base,
+      endless: null,
+      battle: { ...base.battle, playerMaxHp: 21 },
+      startingDice: [...base.startingDice, STANDARD_DIE],
+      startingDiceCap: 4,
+    });
+    expect(apply('thinCanvas', floorConfig('support', 1)).battle.playerMaxHp).toBe(18);
+  });
+
+  it('Ink Storm: every enemy Stains one face as its last action (one that already Stains is unchanged), and you get a Standard die', () => {
+    expect(apply('inkStorm').startingDice).toEqual([...base.startingDice, STANDARD_DIE]);
+    for (const [before, after] of pairs('inkStorm')) {
+      if (before.intents.some((i) => i.type === 'stain')) expect(after).toEqual(before);
+      else expect(after.intents).toEqual([...before.intents, { type: 'stain', faces: 1 }]);
+      expect(after.maxHp).toBe(before.maxHp);
+    }
+  });
+
+  it('Boom Town: fight and reward gold x2, every price x1.5; amounts, interest, and leftover paint stay', () => {
+    const { economy, shopDice } = apply('boomTown');
+    expect(economy.goldPerWin).toEqual({ normal: 20, elite: 46, boss: 58 });
+    expect(economy.rewards).toEqual({ normal: { gold: 40, heal: 8 }, elite: { gold: 68, heal: 13 }, boss: { gold: 84, heal: 16 } });
+    expect(economy.shop).toEqual({
+      spotlightRepaintPrice: 18,
+      draftRepaintPrice: 23,
+      draftRepaintPriceStep: 8,
+      draftRepaintChoices: 3,
+      healPrice: 21,
+      healAmount: 6,
+      capPrice: 75,
+      capPriceStep: 60,
+      diceForSale: 2,
+      spotlightPrice: 38,
+      draftPrice: 53,
+      draftChoices: 3,
+      targetedPrice: 90,
+      targetedPriceStep: 15,
+    });
+    expect(shopDice.map((o) => o.price)).toEqual(base.shopDice.map((o) => Math.round(o.price * 1.5)));
+    expect(economy).toMatchObject({ interest: base.economy.interest, leftoverColorGold: base.economy.leftoverColorGold });
+  });
+
+  it('Head Start: 80 gold, and fights pay half; rewards stay', () => {
+    const config = apply('headStart');
+    expect(config.startingGold).toBe(80);
+    expect(config.economy).toEqual({ ...base.economy, goldPerWin: { normal: 5, elite: 12, boss: 15 } });
+    expect(createRun(config, createSeededRng(1)).state.gold).toBe(80);
+  });
+
+  it.each([
+    ['brittle', 0.65, 1.35],
+    ['thickPaint', 1.3, 0.8],
+  ] as const)('%s: enemy HP x%s, Attack and Poison x%s; Block and Heal stay', (id, hp, hit) => {
+    for (const [before, after] of pairs(id)) {
+      expect(after.maxHp).toBe(Math.round(before.maxHp * hp));
+      expect(after.intents).toEqual(
+        before.intents.map((i) => {
+          if (i.type === 'attack') return { ...i, amount: Math.round(i.amount * hit) };
+          return i.type === 'poison' ? { ...i, stacks: Math.round(i.stacks * hit) } : i;
+        }),
+      );
+    }
+  });
+
+  it('Wildfire: each Burn stack deals 8', () => {
+    expect(apply('wildfire').battle).toEqual({ ...base.battle, status: { ...base.battle.status, burnDamage: 8 } });
+  });
+
+  it('Small Palette: a pool of 7 and a Standard die, under the usual dice cap', () => {
+    expect(apply('smallPalette')).toEqual({
+      ...base,
+      endless: null,
+      battle: { ...base.battle, maxPoolSize: 7 },
+      startingDice: [...base.startingDice, STANDARD_DIE],
+    });
+  });
+
+  // The week's easiest and hardest Floors, so each modifier meets both Arenas' enemies.
+  it.each(DAILY_MODIFIERS)('the bot finishes runs with %s, with no refused action', (id) => {
+    for (const characterId of CHARACTER_ORDER) {
+      for (const floor of [1, 7] as const) {
+        const config = apply(id, floorConfig(characterId, floor));
+        const rng = createSeededRng(20261214);
+        let { state: run } = createRun(config, rng);
+        for (let guard = 0; guard < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
+          const action = botAction(run, config, { endless: true });
+          const result = applyRunAction(run, action, config, rng);
+          if (!result.ok) throw new Error(`${characterId} F${floor}: ${JSON.stringify(action)} failed with ${result.error}`);
+          run = result.state;
+        }
+        expect(['victory', 'defeat'], `${characterId} F${floor}`).toContain(run.phase);
+        expect(run.endless).toBeNull();
+      }
+    }
+  }, 60_000);
+});

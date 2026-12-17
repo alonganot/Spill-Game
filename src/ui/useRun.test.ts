@@ -5,8 +5,9 @@ import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, t
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
+import { dailySetup, setupConfig } from './runSave';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { advanceView, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, unconfirmedVictory, type RunView } from './useRun';
+import { advanceView, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -258,7 +259,7 @@ describe('Endless Mode (Milestone 20)', () => {
   const easy: RunConfig = {
     ...floor2,
     encounters: floor2.encounters.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })),
-    endless: { ...floor2.endless, slots: floor2.endless.slots.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })) },
+    endless: { ...floor2.endless!, slots: floor2.endless!.slots.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })) },
   };
 
   beforeEach(() => {
@@ -454,5 +455,127 @@ describe('Endless Mode (Milestone 20)', () => {
     // A finished run isn't kept, so it can't be reloaded and paid again.
     persist(over);
     expect(restoreView()).toBeNull();
+  });
+});
+
+describe('Daily Challenge (Milestone 20)', () => {
+  const DAY = 20261217;
+  const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
+
+  beforeEach(() => {
+    const items = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    resetMetaStore();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function dispatch(view: RunView, action: RunAction): RunView {
+    const result = applyRunAction(view.run, action, view.config, view.rng);
+    if (!result.ok) throw new Error(`${action.type}: ${result.error}`);
+    return advanceView(view, action, result);
+  }
+
+  /** `day`'s run with a single weak fight, so the bot wins it at once. */
+  function shortDaily(day: number): RunView {
+    const view = startView(dailySetup(day), day);
+    const cfg: RunConfig = { ...view.config, encounters: [{ kind: 'boss', act: 3, groups: [[foe]] }] };
+    return { ...view, config: cfg, run: createRun(cfg, view.rng).state };
+  }
+
+  function playFight(view: RunView): RunView {
+    let next = view;
+    for (let i = 0; i < 2000 && next.run.battle?.phase === 'player'; i++) next = dispatch(next, botAction(next.run, next.config));
+    expect(next.run.battle?.phase).toBe('victory');
+    return next;
+  }
+
+  const lose = (view: RunView): RunView => ({ ...view, run: { ...view.run, battle: { ...view.run.battle!, phase: 'defeat' } } });
+  const win = (day: number) => dispatch(playFight(shortDaily(day)), { type: 'continue' });
+
+  it("starts on its day's seed, not marked as a seeded run, and restarts as the same daily", () => {
+    const view = startView(dailySetup(DAY), DAY);
+    expect(view).toMatchObject({ seed: DAY, seeded: false, daily: { day: DAY, modifier: 'boomTown' } });
+    expect(viewSetup(view)).toEqual(dailySetup(DAY));
+    expect(startView(viewSetup(view), view.seed).run).toEqual(view.run);
+  });
+
+  it('a win pays, counts for the streak, and clears no Floor, medal, or Endless', () => {
+    const won = playFight(shortDaily(DAY));
+    expect(unconfirmedVictory(won.run)).toBe(true);
+    expect(pendingMedal(won, {})).toBeNull();
+    expect(applyRunAction(won.run, { type: 'enterEndless' }, won.config, won.rng).ok).toBe(false);
+    const over = dispatch(won, { type: 'continue' });
+    expect(over.essence).toMatchObject({ victory: 30 });
+    expect(over.floorClear).toBeNull();
+    expect(isNewEndlessBest(over)).toBe(false);
+    expect(getMeta()).toMatchObject({
+      essence: over.essence!.total,
+      highestFloorCleared: 0,
+      characterFloorClears: {},
+      bestEndless: {},
+      lastFoe: 'puddleSlime',
+      daily: { lastPaid: DAY, lastWon: DAY, daysWon: 1, streak: 1, bestStreak: 1 },
+    });
+  });
+
+  it('only the first finished attempt pays; a later win still clears the day, once', () => {
+    const lost = dispatch(lose(shortDaily(DAY)), { type: 'continue' });
+    const { essence } = getMeta();
+    expect(lost.essence).not.toBeNull();
+    expect(essence).toBe(lost.essence!.total);
+    expect(getMeta().daily).toMatchObject({ lastPaid: DAY, lastWon: null, daysWon: 0 });
+    expect(win(DAY).essence).toBeNull();
+    expect(win(DAY).essence).toBeNull();
+    expect(getMeta()).toMatchObject({ essence, daily: { lastWon: DAY, daysWon: 1, streak: 1 } });
+  });
+
+  it('leaving a fight in progress is not finishing; leaving a finished one unconfirmed is', () => {
+    payUnconfirmedEnd(shortDaily(DAY));
+    expect(getMeta().daily).toEqual(DEFAULT_META.daily);
+    const won = playFight(shortDaily(DAY));
+    payUnconfirmedEnd(won);
+    const meta = getMeta();
+    expect(meta.daily).toMatchObject({ lastPaid: DAY, lastWon: DAY, daysWon: 1 });
+    payUnconfirmedEnd(won);
+    expect(getMeta()).toEqual(meta);
+  });
+
+  it('wins on days in a row build the streak, and a clock set backwards pays and adds nothing', () => {
+    win(DAY);
+    win(DAY + 1);
+    const meta = getMeta();
+    expect(meta.daily).toMatchObject({ daysWon: 2, streak: 2 });
+    expect(win(DAY - 1).essence).toBeNull();
+    expect(getMeta().daily).toEqual(meta.daily);
+    expect(getMeta().essence).toBe(meta.essence);
+  });
+
+  it('comes back after a reload past midnight as the day it started, and counts for it', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 17, 23, 59) });
+    let live = startView(dailySetup(DAY), DAY);
+    for (let i = 0; i < 10; i++) live = dispatch(live, botAction(live.run, live.config));
+    persist(live);
+    vi.setSystemTime(new Date(2026, 11, 18, 0, 5));
+    const back = restoreView()!;
+    expect(back.run).toEqual(live.run);
+    expect(back.config).toEqual(setupConfig(dailySetup(DAY)));
+    expect(back).toMatchObject({ daily: live.daily, seeded: false });
+    dispatch(lose(back), { type: 'continue' });
+    expect(getMeta().daily.lastPaid).toBe(DAY);
+  });
+
+  it('earns achievements like any random run', () => {
+    const won = dispatch(playFight(shortDaily(DAY)), { type: 'continue' });
+    expect(won.seeded).toBe(false);
+    expect(Object.keys(getMeta().achievements).length).toBeGreaterThan(0);
   });
 });

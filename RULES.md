@@ -210,7 +210,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Prices vary within a tier; each character's price is on its Vault card.
 
 - **Choosing and unlocking:** New run opens the New run screen (after the abandon confirmation, if a run is in progress): the Floor picker, then the unlocked characters, one at a time, with ◀ ▶ to switch. Characters are unlocked with Essence in the **Vault** (main menu, Vault below). Continue skips the New run screen and resumes the saved run with its own character. Unlocks are permanent and can be bought in any order, except that some characters also need a Floor cleared first: Pyro Floor 1 (like its Magma die), the Healer and Support Floor 2 (White), the Demon and Plaguemancer Floor 3 (Black) (Floors below).
-- **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing, except in Endless Mode, below):
+- **Essence** is a permanent currency, kept apart from run saves (in `spill.meta.v1`). It is earned once, when a run is won or lost (abandoning or restarting a run pays nothing, except in Endless Mode, below; a Daily Challenge pays once a day, below):
   - Remaining gold ÷ 5, rounded down.
   - +3 per fight won.
   - +30 for winning the run.
@@ -228,6 +228,28 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - **Personal best:** the highest Endless fight **reached**, kept per character with the Floor it was set on (`bestEndless` in `spill.meta.v1`); the overall best is the highest of them. It's saved as each Endless fight starts, so quitting never loses it. Reaching the same fight again keeps the older best.
 - **Achievements** for winning a run are checked once, on the fight-15 win, never again when Endless ends. Feats in a fight still count in Endless.
 - **Seeded runs** can go Endless too, but pay nothing and set no best. The tutorial has no Endless.
+
+### Daily Challenge (Milestone 20)
+- **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character** and **modifier** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7.
+- **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character needn't be unlocked either). No pet, no vault dice in the shop.
+- **Modifiers** change only the run's starting numbers (`DAILY_NUMBERS` in `src/data/daily.ts`). Results are rounded to the nearest whole number, except Thin Canvas's HP, which rounds up:
+
+| Modifier | Change |
+|---|---|
+| **Thin Canvas** | Half max HP, one extra Standard die, and the dice cap starts at 4 (it still can't go above 6) |
+| **Ink Storm** | Every enemy also Stains 1 face (on every Floor) as the last action of its cycle, and you get one extra Standard die. Enemies that already Stain don't change |
+| **Boom Town** | Won fights' base gold and Gold rewards ×2, every shop price ×1.5 (dice and price steps included). Interest, leftover paint, Gold spells, and Bounty don't change |
+| **Head Start** | Start with 80 gold; won fights pay half their base gold (5 / 12 / 15 for normal / elite / boss). Gold rewards don't change |
+| **Brittle** | Enemies have 35% less HP, and their Attack and Poison are 35% stronger. Block and Heal don't change |
+| **Thick Paint** | Enemies have 30% more HP, and their Attack and Poison are 20% weaker. Block and Heal don't change |
+| **Wildfire** | Each Burn stack deals 8 instead of 4, on enemies and on you |
+| **Small Palette** | The Color Pool holds 7 instead of 10, and you get one extra Standard die (the dice cap stays 3, so it starts full) |
+
+- **No Endless:** a daily ends at fight 15 for everyone. It clears no Floor and earns no medal, but achievements count, as in any random run.
+- **Attempts:** retries are free, on the same run. Only the day's first **finished** attempt, won or lost, pays its Essence; abandoning a fight in progress isn't finishing (a fight already won or lost counts, as in any run).
+- **Streak:** the day is cleared on its first win. Winning days in a row builds the streak, and a whole day without a win resets it to 0; the best streak is kept.
+- **Past midnight:** a run counts for the day it started. A past day's run can be finished, but not restarted.
+- **The clock:** a clock set backwards never adds to or breaks the streak, and never pays again for that day or an earlier one.
 
 ### Floors (Milestone 10.7)
 - The tower has **10 Floors** (difficulty tiers; 5 until Milestone 18) in two **Arenas**: **Arena 1** is Floors 1–5 (the cosmic nebula and stone floor), **Arena 2** is Floors 6–10 (the Molten Crucible: a warm crimson and amber nebula and a basalt-gold floor). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.

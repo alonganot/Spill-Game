@@ -1173,6 +1173,25 @@ function currentStageKind(run: RunState) {
   return run.stages[run.stageIndex]?.kind;
 }
 
+describe('a run with no Endless Mode (a daily, Milestone 20)', () => {
+  it('refuses to go on after the final win, and still finishes', () => {
+    const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
+    const cfg: RunConfig = { ...runConfigFor('apprentice'), encounters: [{ kind: 'boss', act: 1, groups: [[foe]] }], endless: null };
+    const rng = createSeededRng(3);
+    let run = createRun(cfg, rng).state;
+    while (run.battle?.phase === 'player') {
+      const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
+      if (!result.ok) throw new Error(result.error);
+      run = result.state;
+    }
+    expect(run.battle?.phase).toBe('victory');
+    expect(applyRunAction(run, { type: 'enterEndless' }, cfg, rng)).toEqual({ ok: false, state: run, error: 'wrong_phase' });
+    // The bot asked to go on finishes the run instead.
+    expect(botAction(run, cfg, { endless: true })).toEqual({ type: 'continue' });
+    expect(applyRunAction(run, { type: 'continue' }, cfg, rng).state.phase).toBe('victory');
+  });
+});
+
 describe('Endless Mode (Milestone 20)', () => {
   const ENDLESS_ACTIONS: RunAction[] = [{ type: 'enterEndless' }, { type: 'endRun' }];
 
@@ -1238,7 +1257,7 @@ describe('Endless Mode (Milestone 20)', () => {
   });
 
   it('toughens enemies a step more each fight, with no cap', () => {
-    const at = (n: number) => drawEndlessStage(config.endless, n, noopRng).enemies[0]!;
+    const at = (n: number) => drawEndlessStage(config.endless!, n, noopRng).enemies[0]!;
     expect(at(1)).toMatchObject({ maxHp: 15, intents: [{ type: 'attack', amount: 6 }] });
     expect(at(3)).toMatchObject({ maxHp: 25, intents: [{ type: 'attack', amount: 12 }] });
     expect(at(101).maxHp).toBe(515);

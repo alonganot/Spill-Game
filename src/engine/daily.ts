@@ -1,0 +1,107 @@
+import { createSeededRng } from './rng';
+
+/**
+ * The Daily Challenge's calendar, draw, and streak (RULES.md §4, Daily Challenge). Nothing here reads
+ * the clock: the UI passes the player's local day in.
+ */
+
+/** A calendar day as the number YYYYMMDD (2026-12-17 is 20261217). It's also the seed of that day's run. */
+export type DayKey = number;
+
+const MS_PER_DAY = 86_400_000;
+/** 1970-01-01 was a Thursday: weekday 3, counting from Monday. */
+const EPOCH_WEEKDAY = 3;
+const DAYS_PER_WEEK = 7;
+/** Four-digit years only, so a day key always has 8 digits. */
+const [MIN_YEAR, MAX_YEAR] = [1970, 9999];
+
+/** The day key of a calendar date; `month` counts from 1. */
+export function dayKey(year: number, month: number, day: number): DayKey {
+  return year * 10_000 + month * 100 + day;
+}
+
+/** Whole days from 1970-01-01 to this day, so two days in a row always differ by 1 (month, leap day, and year ends included). */
+export function dayNumber(key: DayKey): number {
+  return Date.UTC(Math.floor(key / 10_000), (Math.floor(key / 100) % 100) - 1, key % 100) / MS_PER_DAY;
+}
+
+/** Whether `value` is the key of a day that exists (20260229 isn't). */
+export function isDayKey(value: unknown): value is DayKey {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return false;
+  const year = Math.floor(value / 10_000);
+  if (year < MIN_YEAR || year > MAX_YEAR) return false;
+  // Date rolls a day that doesn't exist over to the next month, so it comes back as another key.
+  const date = new Date(dayNumber(value) * MS_PER_DAY);
+  return dayKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()) === value;
+}
+
+/** A day's weekday, 0 for Monday to 6 for Sunday. */
+export function weekdayOf(key: DayKey): number {
+  return (dayNumber(key) + EPOCH_WEEKDAY) % DAYS_PER_WEEK;
+}
+
+/** What a day's run is drawn from. */
+export interface DailyCatalog<C, M, F> {
+  characters: readonly C[];
+  modifiers: readonly M[];
+  /** The Floor of each weekday, Monday first. */
+  weekdayFloors: readonly F[];
+}
+
+/** A day's run: the same for everyone, whatever they have unlocked. */
+export interface DailyDraw<C, M, F> {
+  day: DayKey;
+  characterId: C;
+  modifier: M;
+  floor: F;
+}
+
+/** Keeps the draw's RNG stream apart from the run's, which the day itself seeds. */
+const DRAW_STREAM = 0x5da11e5;
+
+/** Draws a day's character, then its modifier; its weekday sets the Floor. */
+export function drawDaily<C, M, F>(day: DayKey, { characters, modifiers, weekdayFloors }: DailyCatalog<C, M, F>): DailyDraw<C, M, F> {
+  const rng = createSeededRng(day ^ DRAW_STREAM);
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)]!;
+  const characterId = pick(characters);
+  const modifier = pick(modifiers);
+  return { day, characterId, modifier, floor: weekdayFloors[weekdayOf(day)]! };
+}
+
+/** The player's Daily Challenge record, kept in the meta save. */
+export interface DailyProgress {
+  /** The last day whose run paid Essence; null before any. */
+  lastPaid: DayKey | null;
+  /** The last day won; null before any. */
+  lastWon: DayKey | null;
+  daysWon: number;
+  /** Days won in a row up to `lastWon`. It may be broken by now: show `currentStreak`. */
+  streak: number;
+  bestStreak: number;
+}
+
+export const NO_DAILY_PROGRESS: DailyProgress = { lastPaid: null, lastWon: null, daysWon: 0, streak: 0, bestStreak: 0 };
+
+/** Whether finishing `day`'s run pays Essence: once a day, and never for a day before the last one paid (a clock set backwards). */
+export function dailyPays({ lastPaid }: Pick<DailyProgress, 'lastPaid'>, day: DayKey): boolean {
+  return lastPaid === null || day > lastPaid;
+}
+
+/** Records that `day`'s run paid; unchanged if it doesn't pay. */
+export function recordDailyPaid(progress: DailyProgress, day: DayKey): DailyProgress {
+  return dailyPays(progress, day) ? { ...progress, lastPaid: day } : progress;
+}
+
+/** Records a win of `day`'s run. Winning it again, or a day before the last one won, changes nothing. */
+export function recordDailyWin(progress: DailyProgress, day: DayKey): DailyProgress {
+  const { lastWon } = progress;
+  if (lastWon !== null && day <= lastWon) return progress;
+  const inARow = lastWon !== null && dayNumber(day) - dayNumber(lastWon) === 1;
+  const streak = inARow ? progress.streak + 1 : 1;
+  return { ...progress, lastWon: day, daysWon: progress.daysWon + 1, streak, bestStreak: Math.max(progress.bestStreak, streak) };
+}
+
+/** The streak as it stands `today`: 0 once a whole day went by without a win. A clock set backwards doesn't break it. */
+export function currentStreak({ lastWon, streak }: Pick<DailyProgress, 'lastWon' | 'streak'>, today: DayKey): number {
+  return lastWon !== null && dayNumber(today) - dayNumber(lastWon) <= 1 ? streak : 0;
+}

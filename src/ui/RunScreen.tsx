@@ -163,7 +163,7 @@ export function RunScreen({
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
-          onEndless={() => dispatch({ type: 'enterEndless' })}
+          onEndless={config.endless ? () => dispatch({ type: 'enterEndless' }) : undefined}
         />
       )}
       {run.phase === 'reward' && (

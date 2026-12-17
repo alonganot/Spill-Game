@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stages 1 and 2 (20.1 and 20.2, Endless Mode) are done. Next: Stage 3 (20.3, Daily Challenge engine and offline seed).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is under way** on branch `milestone-20`, in four stages: Stages 1 and 2 (20.1 and 20.2, Endless Mode) and Stage 3 (20.3, the Daily Challenge engine) are done. Next: Stage 4 (20.4, Daily Challenge UI and wrap-up).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -97,11 +97,11 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **How it was built:** `enterEndless` adds an optional `endless` (`bestBefore`, `firstClear`) to the v13 run save. **New best** compares the fight reached with `bestBefore` (`isNewEndlessBest`), so a tie never earns it, and the new Floor banner comes back after a reload.
   - **For Stage 4:** `BattleScreen` shows the two buttons only when it gets `onEndless`. Leave it out for a daily, and fight 15 offers only Finish run.
 
-- [ ] **20.3 — Stage 3: Daily Challenge (Engine & Offline Seed)**
+- [x] **20.3 — Stage 3: Daily Challenge (Engine & Offline Seed)**
   - **Goal:** one fixed run per day, worked out on the player's machine.
   - **What:**
     - Seed `YYYYMMDD` from the local date. The UI passes the date in; the engine never reads the clock. The character and modifier are drawn from their own RNG stream, so they don't disturb the run's draws.
-    - A modifier is a pure change to `RunConfig`, so the engine needs no special cases. Eight to start (names and numbers are drafts, agreed in `RULES.md` first):
+    - A modifier is a pure change to `RunConfig`, so the engine needs no special cases. Eight to start (the drafts; the agreed numbers are in `RULES.md` §4):
 
       | Modifier | Change |
       |---|---|
@@ -120,6 +120,8 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **Files:** new `src/data/daily.ts` (weekday Floors, modifiers, rotation) and `src/engine/daily.ts` (date → draw, streak rules); `src/engine/types.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
   - **Done when:** a date always gives the same run, whatever is unlocked; each modifier has a test; the bot finishes every modifier with no refused action; a daily replays after a reload and past midnight; and streak tests cover a missed day, a month end, a leap day, a year end, and a clock set backwards.
   - **Code review:** yes. **Balance check:** quick (50 seeds), each modifier against the same runs without one, on Floor 1 (none near 0% or 100%).
+  - **Balance result (50 seeds, average without Support and Plaguemancer):** no modifier 5.7%; Thin Canvas 22.6%, Ink Storm 18.0%, Boom Town 62.6%, Head Start 13.1%, Brittle 10.9%, Thick Paint 24.6%, Wildfire 19.1%, Small Palette 33.4%. Ink Storm was retuned: with the Stain as each enemy's second action it won 0% for every character, so the Stain is now the last action, always 1 face, and comes with an extra Standard die.
+  - **For Stage 4:** `dailySetup(day)` (`runSave.ts`) with `start(setup, day)` starts a daily; `dayKey` turns the local date into `day`. `view.daily` marks one, `canRestart(view, today)` says whether Restart and Replay show (nothing else stops a past day's restart), and `currentStreak(meta.daily, today)` is the streak to show. `view.essence` is null when the day had already paid, which Run End now words as `runEnd.noEssence`. Run End also still says the Floor was cleared, which a daily never does. The modifiers' numbers for the text are `DAILY_NUMBERS`. `RunScreen` already leaves Continue to Endless out when `config.endless` is null.
 
 - [ ] **20.4 — Stage 4: Daily Challenge (UI) & Wrap-up**
   - **Goal:** New run lets the player pick Campaign or today's challenge.

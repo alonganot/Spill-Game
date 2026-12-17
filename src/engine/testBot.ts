@@ -700,14 +700,14 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
 export interface BotOptions {
   /** Whether the bot repaints (paint tubes, Spotlight and Draft repaints). Default true. */
   repaint?: boolean;
-  /** Whether the bot goes on to Endless Mode after winning the final fight. Default false. */
+  /** Whether the bot goes on to Endless Mode after winning the final fight, if the run has one. Default false. */
   endless?: boolean;
 }
 
 export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = true, endless = false }: BotOptions = {}): RunAction {
   if (run.phase === 'battle') {
     const battle = run.battle!;
-    if (endless && battle.phase === 'victory' && onFinalFight(run)) return { type: 'enterEndless' };
+    if (endless && cfg.endless && battle.phase === 'victory' && onFinalFight(run)) return { type: 'enterEndless' };
     if (battle.phase !== 'player') return { type: 'continue' };
     return battleAction(battle, battleConfigFor(run, cfg));
   }

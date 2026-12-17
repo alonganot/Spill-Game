@@ -17,6 +17,7 @@ import {
   completeTutorial,
   DEFAULT_META,
   GRANTED_RUNS_KEPT,
+  grantDailyEssence,
   grantEssence,
   hasMoreProgress,
   overallEndlessBest,
@@ -62,6 +63,7 @@ describe('parseMeta', () => {
       unlockedPets: ['quill', 'hum'],
       selectedPet: 'hum',
       bestEndless: { tank: { fight: 18, floor: 3 } },
+      daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9, streak: 2, bestStreak: 4 },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -107,6 +109,7 @@ describe('Floors in the meta save', () => {
       ...old,
       highestFloorCleared: 0,
       bestEndless: {},
+      daily: DEFAULT_META.daily,
       selectedFloor: 1,
       unlockedDice: [],
       characterFloorClears: {},
@@ -455,6 +458,12 @@ describe('hasMoreProgress', () => {
     expect(hasMoreProgress(far, meta({ essence: 1 }))).toBe(false);
   });
 
+  it('then by more daily wins', () => {
+    const won = meta({ daily: { lastPaid: 20261217, lastWon: 20261217, daysWon: 1, streak: 1, bestStreak: 1 } });
+    expect(hasMoreProgress(won, DEFAULT_META)).toBe(true);
+    expect(hasMoreProgress(DEFAULT_META, won)).toBe(false);
+  });
+
   it('is false for equal progress', () => {
     expect(hasMoreProgress(DEFAULT_META, DEFAULT_META)).toBe(false);
   });
@@ -713,5 +722,39 @@ describe('Endless bests (Milestone 20)', () => {
     expect(parseMeta(JSON.stringify({ version: 1, essence: 5, bestEndless: bad }))).toMatchObject({ essence: 5, bestEndless: { pyro: { fight: 16, floor: 1 } } });
     expect(Object.keys(parseMeta(JSON.stringify({ version: 1, bestEndless: bad })).bestEndless)).toEqual(['pyro']);
     for (const bestEndless of [[1], 'x', null]) expect(parseMeta(JSON.stringify({ version: 1, bestEndless })).bestEndless).toEqual({});
+  });
+});
+
+describe('the Daily Challenge in the meta save (Milestone 20)', () => {
+  const read = (daily?: unknown) => parseMeta(JSON.stringify({ version: 1, essence: 5, daily }));
+
+  it('old saves have no daily record, and a bad one costs nothing else', () => {
+    for (const bad of [undefined, null, 'x', 7, []]) expect(read(bad)).toMatchObject({ essence: 5, daily: DEFAULT_META.daily });
+  });
+
+  it('repairs bad fields one by one, and keeps the counts consistent', () => {
+    expect(read({ lastPaid: 20260230, lastWon: 20261216, daysWon: -1, streak: 2, bestStreak: 'x' }).daily).toEqual({
+      lastPaid: null,
+      lastWon: 20261216,
+      daysWon: 2,
+      streak: 2,
+      bestStreak: 2,
+    });
+    // No last day won: no streak to carry on, but the best and the total stay.
+    expect(read({ lastPaid: 20261217, lastWon: null, daysWon: 9, streak: 3, bestStreak: 4 }).daily).toEqual({
+      lastPaid: 20261217,
+      lastWon: null,
+      daysWon: 9,
+      streak: 0,
+      bestStreak: 4,
+    });
+  });
+
+  it('pays a day once, whichever attempt it was', () => {
+    const paid = grantDailyEssence(DEFAULT_META, 20261217, 'a', 30);
+    expect(paid).toMatchObject({ essence: 30, lifetimeEssence: 30, grantedRuns: ['a'], daily: { lastPaid: 20261217 } });
+    expect(grantDailyEssence(paid, 20261217, 'b', 90)).toBe(paid);
+    expect(grantDailyEssence(paid, 20261216, 'c', 90)).toBe(paid);
+    expect(grantDailyEssence(paid, 20261218, 'd', 10).essence).toBe(40);
   });
 });

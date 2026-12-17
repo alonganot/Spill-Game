@@ -283,7 +283,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const goOn = action.type === 'enterEndless';
       if (run.phase !== 'battle' || !run.battle) return fail('wrong_phase');
       const { battle } = run;
-      if (goOn && !onFinalFight(run)) return fail('wrong_phase');
+      if (goOn && (!onFinalFight(run) || !config.endless)) return fail('wrong_phase');
       if (battle.phase === 'player') return fail('battle_not_over');
       if (battle.phase === 'defeat') return goOn ? fail('wrong_phase') : done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
@@ -296,7 +296,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       };
       if (onFinalFight(run) && !goOn) return done({ ...paid, phase: 'victory' });
       // In Endless, the next fight is drawn now (before the Reward's draws), so the menu can show its enemy.
-      if (goOn || run.endless) {
+      if (config.endless && (goOn || run.endless)) {
         const endlessWon = run.endless ? run.endless.won + 1 : 0;
         paid.endless = { won: endlessWon };
         paid.stages = [...run.stages, drawEndlessStage(config.endless, endlessWon + 1, rng)];
