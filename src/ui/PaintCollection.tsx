@@ -21,8 +21,8 @@ export function PaintCollection({ highestFloorCleared }: { highestFloorCleared: 
   const done = ALL.filter((c) => paintUnlockFloor(c) <= highestFloorCleared).length;
   const total = ALL.length;
   return (
-    <section className="paint-collection" aria-labelledby="paint-collection-title">
-      <div className="paint-collection-title">
+    <section className="codex-panel" aria-labelledby="paint-collection-title">
+      <div className="codex-panel-title">
         <h3 id="paint-collection-title">{t('achievements.paints')}</h3>
         <span className="achievements-count" aria-label={t('achievements.countLabel', { done, total })}>
           {t('achievements.count', { done, total })}

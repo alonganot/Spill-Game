@@ -335,7 +335,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Medals are kept in `spill.meta.v1` (`characterFloorClears`). Saves from before medals keep everything else and start with **no medals**: the game can't tell which character cleared those Floors.
 
 ### Achievements (Milestone 16)
-- **29 achievements in 7 categories** (`src/data/achievements.ts`), all shown from the start, name and goal included: none are hidden. Each one, once earned, is kept for good in `spill.meta.v1` (`achievements`: id → when it was earned), and an unlock shows a short toast. The main menu's **Achievements** button opens the Trophy Room (earned X / 29, a filter per category, the date each was earned).
+- **29 achievements in 7 categories** (`src/data/achievements.ts`), all shown from the start, name and goal included: none are hidden. Each one, once earned, is kept for good in `spill.meta.v1` (`achievements`: id → when it was earned), and an unlock shows a short toast. The Codex's **Achievements** tab is the Trophy Room (earned X / 29, a filter per category, the date each was earned).
 - **Seeded runs unlock nothing,** like Essence, Floor clears, and medals. A random run's replayed or restarted seed still counts. The tutorial counts for nothing either.
 - The goals (the numbers below) live in `ACHIEVEMENT_GOALS`. The ids are also the Steam API names, so they never change. In the Steam version each unlock is mirrored to Steam (`docs/steam/achievements.md`).
 - **Progress** (checked after every change to the meta save, and once on launch, so progress from before achievements counts):
@@ -361,6 +361,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Earning an achievement again changes nothing. An achievement can be earned in a fight that's later lost: it was still done.
 
 ### Codex (Milestone 21)
+- The main menu's **Codex** button opens the **Alchemist's Codex**: the **Achievements** tab (above) and the **Career** tab (runs, wins, and win rate per character; total gold, damage, and Poison; Endless bests; dailies cleared).
 - The **Codex** counts what every run has done, in `spill.meta.v1` (`codex`). **Random and daily runs count**, every daily retry included; runs on a typed seed and the tutorial don't, as with achievements.
 - **Totals:**
   - **Enemies met and defeated,** by enemy: each enemy of a fight is met as the fight starts, and defeated by anything that takes it to 0 HP (a spell, Poison, Burn, Spikes, or another enemy's hit).
@@ -369,7 +370,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
   - **Gold earned:** all gold gained after the run starts (won fights, rewards, Gold spells, Bounty, Gilt). Spending doesn't lower it, and the gold a run starts with isn't earned.
   - **Damage dealt:** HP enemies really lost, from any source. Damage their Block soaks, or beyond their last HP, doesn't count.
   - **Poison applied:** stacks put on enemies, from any source (spells, Smear, or another enemy's Poison turned on them). Poison on you doesn't count.
-- **Runs and wins,** per character: a run is played once it's won or lost, and the win rate is wins ÷ runs. Going on to Endless counts the run and its win right then, and nothing more when Endless ends.
+- **Runs and wins,** per character: a run is played once it's won or lost, and the win rate is wins ÷ runs, rounded down (`—` before the first run). Going on to Endless counts the run and its win right then, and nothing more when Endless ends.
 - **Abandoned or restarted runs** add their totals but aren't counted as played, so they never change the win rate. A fight already won or lost when the run is left counts as in any run: losing it, or winning the final one, finishes the run.
 - **The run in progress** shows at once: the Codex displays the saved totals plus that run's. They're saved, once, when the run is over or left.
 - Saves from before the Codex start every count at zero.

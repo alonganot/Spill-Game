@@ -145,6 +145,7 @@ describe('musicFor', () => {
     [{ screen: 'menu' as const }, 'menu'],
     [{ screen: 'characters' as const }, 'menu'],
     [{ screen: 'vault' as const }, 'menu'],
+    [{ screen: 'codex' as const }, 'menu'],
     [{ screen: 'tutorial' as const }, 'fight'],
     [{ screen: 'run' as const, phase: 'battle' as const, stageKind: 'normal' as const }, 'fight'],
     [{ screen: 'run' as const, phase: 'battle' as const, stageKind: 'elite' as const }, 'elite'],

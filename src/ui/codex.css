@@ -1,0 +1,226 @@
+/* The Alchemist's Codex (Milestone 21, DESIGN.md §7): its tabs and the Career tab. */
+
+/* Tabs: tags standing on a rule; the selected one is charged and open at the bottom, onto its panel. */
+.tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 2px solid var(--border);
+}
+
+.tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  margin-bottom: -2px;
+  padding: 6px 16px;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.tab.selected {
+  border-color: var(--charged);
+  border-bottom-color: var(--surface-2);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: inset 0 2px 0 var(--charged);
+}
+
+.tab:focus-visible,
+.tab-panel:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A Codex panel: framed like an achievement card. */
+.codex-panel {
+  padding: 10px 12px 12px;
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+/* Its heading, with a count or best at the right. */
+.codex-panel-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.codex-panel h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* Career totals: one tile per number, two a row on phones. */
+.career-totals {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.career-total {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.career-total dt {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.career-total dd {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.career-total-gold dd,
+.career-total-dailies dd {
+  color: var(--coin);
+}
+
+.career-total-damage dd {
+  color: var(--danger);
+}
+
+.career-total-poison dd {
+  color: var(--poison);
+}
+
+.career-note {
+  margin: -6px 0 0;
+  font-family: var(--font-body);
+  /* It sits straight on the sky. */
+  text-shadow: 0 1px 0 var(--bg-deep), 0 0 4px var(--bg-deep);
+}
+
+/* Each character's record. */
+.career-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.career-table th,
+.career-table td {
+  padding: 4px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.career-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.career-table thead th {
+  color: var(--muted);
+  vertical-align: bottom;
+}
+
+.career-table tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.career-table tbody td {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.career-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.career-hero-sprite {
+  flex: none;
+  line-height: 0;
+}
+
+.career-rate {
+  color: var(--accent);
+}
+
+/* No run played yet: the row in grey, so the played ones stand out. */
+.career-table .unplayed :is(th, td) {
+  color: var(--muted);
+}
+
+/* Phones: the numbers take only the room they need, so the names wrap less. */
+@media (max-width: 599px) {
+  .career-table :is(th, td):not(:first-child) {
+    width: 1%;
+    padding-inline: 4px;
+  }
+
+  .career-table th:first-child {
+    padding-right: 2px;
+  }
+
+  .career-hero {
+    gap: 6px;
+  }
+}
+
+@media (min-width: 900px) {
+  .career-totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The Endless bests (Milestone 20): the paint collection's panel, one small hero per character with a best. */
+.endless-row {
+  margin-top: 10px;
+}
+
+.endless-item {
+  width: 100px;
+}
+
+.endless-item-fight {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.endless-item.top .endless-item-fight {
+  color: var(--coin);
+}
+
+.endless-none {
+  margin: 6px 0 0;
+}

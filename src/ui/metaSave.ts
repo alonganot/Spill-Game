@@ -478,6 +478,12 @@ export function recordCodexRun(meta: MetaSave, characterId: CharacterId, won: bo
   return { ...meta, codex: { ...meta.codex, runs: plusOne(runs), wins: won ? plusOne(wins) : wins } };
 }
 
+/** A character's wins out of 100 runs played, rounded down so only a spotless record reads 100; null with no runs. */
+export function winRate({ runs, wins }: Pick<Codex, 'runs' | 'wins'>, characterId: CharacterId): number | null {
+  const played = runs[characterId] ?? 0;
+  return played === 0 ? null : Math.floor(((wins[characterId] ?? 0) * 100) / played);
+}
+
 /** Adds a run's tally to the Codex's totals. */
 export function addCodexTally(codex: Codex, tally: RunTally): Codex {
   return { ...codex, totals: addTallies(codex.totals, tally) };

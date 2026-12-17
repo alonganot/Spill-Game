@@ -31,15 +31,16 @@ import { SettingsScreen } from './SettingsScreen';
 import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
 import { canRestart, dailySetup, seededSetup, type RunSetup } from './runSave';
-import { useRun, viewSetup } from './useRun';
+import { codexWithRun, useRun, viewSetup } from './useRun';
 import { useToday } from './useToday';
 import { VaultScreen } from './VaultScreen';
-import { AchievementsScreen } from './AchievementsScreen';
+import { CodexScreen } from './CodexScreen';
 import { AchievementToast } from './AchievementToast';
 import './battle.css';
 import './run.css';
 import './menu.css';
 import './achievements.css';
+import './codex.css';
 
 /** What a player was starting when the tutorial was offered: New run, or a run on a typed seed. */
 type NewRunIntent = { kind: 'newRun' } | { kind: 'seeded'; seed: number };
@@ -117,7 +118,7 @@ export function App() {
     unlockedTertiaries: unlockedTertiaries(meta),
   };
 
-  // The run in progress's Arena: the menu, Vault, and Achievements take Arena 2's warm look during one.
+  // The run in progress's Arena: the menu, Vault, and Codex take Arena 2's warm look during one.
   const runArena = view !== null && !runOver ? arenaFor(view.floor) : 1;
 
   return (
@@ -135,7 +136,7 @@ export function App() {
           onContinue={() => flow.push('run')}
           onVault={() => flow.push('vault')}
           achievements={{ done: earnedAchievements(meta).length, total: ACHIEVEMENT_ORDER.length }}
-          onAchievements={() => flow.push('achievements')}
+          onCodex={() => flow.push('codex')}
           onSettings={() => flow.push('settings')}
         />
       )}
@@ -189,7 +190,7 @@ export function App() {
           onBack={flow.back}
         />
       )}
-      {flow.top === 'achievements' && <AchievementsScreen meta={meta} arena={runArena} onBack={flow.back} />}
+      {flow.top === 'codex' && <CodexScreen meta={meta} codex={codexWithRun(meta, view)} arena={runArena} onBack={flow.back} />}
       {flow.top === 'settings' && (
         <SettingsScreen
           inRun={flow.below === 'run'}

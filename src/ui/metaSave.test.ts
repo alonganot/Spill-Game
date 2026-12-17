@@ -38,6 +38,7 @@ import {
   selectFloor,
   unlockCharacter,
   unlockedColors,
+  winRate,
   type MetaSave,
 } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
@@ -757,6 +758,16 @@ describe('the Codex in the meta save (Milestone 21)', () => {
       runs: { tank: 2 },
       wins: { tank: 2 },
     });
+  });
+});
+
+describe('winRate', () => {
+  it('is wins out of 100 runs, rounded down, and null with no runs', () => {
+    expect(winRate({ runs: {}, wins: {} }, 'tank')).toBeNull();
+    expect(winRate({ runs: { tank: 4 }, wins: {} }, 'tank')).toBe(0);
+    expect(winRate({ runs: { tank: 50 }, wins: { tank: 29 } }, 'tank')).toBe(58);
+    expect(winRate({ runs: { tank: 200 }, wins: { tank: 199 } }, 'tank')).toBe(99);
+    expect(winRate({ runs: { tank: 3 }, wins: { tank: 3 } }, 'tank')).toBe(100);
   });
 });
 

@@ -83,6 +83,9 @@ Change a term here first, then in every message that uses it. English is the sou
 | medal | medalla | medalha | медаль | 奖章 |
 | achievement | logro | conquista | достижение | 成就 |
 | Achievement unlocked! | ¡Logro desbloqueado! | Conquista desbloqueada! | Достижение получено! | 成就已解锁！ |
+| Codex / Alchemist's Codex (Milestone 21; a different word from the Spellbook) | Códice / Códice del alquimista | Códice / Códice do alquimista | Кодекс / Кодекс алхимика | 图鉴 / 炼金师图鉴 |
+| Career (Codex tab) | Trayectoria | Carreira | Карьера | 生涯 |
+| win rate | % de victorias | % de vitórias | % побед | 胜率 |
 | Extreme (achievement tag) | Extremo | Extrema | Экстрим | 极限 |
 | Completion | Progreso | Progresso | Прогресс | 完成度 |
 | pet (Milestone 17) | mascota | mascote | питомец | 宠物 |
@@ -107,7 +110,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Save image / Copy image (Share dialog; "image" is the picture of the run card) | Guardar imagen / Copiar imagen | Salvar imagem / Copiar imagem | Сохранить изображение / Копировать изображение | 保存图片 / 复制图片 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 | Tertiary (color, Milestone 18; feminine to match "paint") | Terciaria | Terciária | Третичная | 三次色 |
-| Base paints (the Achievements paint group, Milestone 18; Secondary paints use the rarity badge's word) | Pinturas base | Tintas base | Базовые краски | 基础颜料 |
+| Base paints (the Codex's paint group, Milestone 18; Secondary paints use the rarity badge's word) | Pinturas base | Tintas base | Базовые краски | 基础颜料 |
 | Arena (Arena 1: Floors 1–5, Arena 2: Floors 6–10) | Arena | Arena | Арена | 竞技场 |
 | Flame-forged (medal, feminine like "medal") | Forjada en llamas | Forjada no fogo | Закалённая в пламени | 炎铸 |
 | Slow / Slowed | Lentitud / Ralentizado | Lentidão / Lento | Замедление / Замедлен | 迟缓 / 被迟缓 |
