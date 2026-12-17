@@ -476,7 +476,7 @@
   image-rendering: pixelated;
 }
 
-/* New run: Campaign and the Daily Challenge, side by side where they fit. */
+/* New run: Campaign and the Daily Challenge, side by side where they fit (the daily has more to say, so it gets more room). */
 .confirm:has(.new-run-options) {
   max-width: 640px;
 }
@@ -526,7 +526,7 @@
   font-weight: 700;
 }
 
-.daily-modifier {
+.daily-detail {
   align-self: stretch;
   display: flex;
   flex-direction: column;
@@ -536,8 +536,15 @@
   background: var(--recess);
 }
 
-.daily-modifier strong {
+.daily-detail strong {
   color: var(--accent);
+}
+
+.daily-pet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .daily-status {
@@ -550,7 +557,7 @@
 
 @media (min-width: 600px) {
   .new-run-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
 

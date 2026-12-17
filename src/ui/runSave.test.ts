@@ -563,13 +563,13 @@ describe('Endless Mode in the run save', () => {
 describe('the Daily Challenge in the run save', () => {
   const DAY = 20261217; // A Thursday: Floor 4.
 
-  it("a day's setup is fixed: its Floor's paints, no pet, and no vault dice", () => {
+  it("a day's setup is fixed: its Floor's paints, its pet, and no vault dice", () => {
     expect(dailySetup(DAY)).toEqual({
       characterId: 'warrior',
       floor: 4,
       unlockedColors: ['red', 'blue', 'green', 'white', 'black'],
       unlockedDice: [],
-      pet: null,
+      pet: 'quill',
       unlockedTertiaries: [],
       daily: { day: DAY, modifier: 'boomTown' },
     });

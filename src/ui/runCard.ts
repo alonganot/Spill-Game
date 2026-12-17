@@ -64,7 +64,7 @@ export interface CardFact {
 export interface RunCardText {
   badge: string;
   character: string;
-  /** The line under the character: the pet, or a daily's modifier (a daily has no pet). */
+  /** The line under the character: the pet, or a daily's modifier (its pet is still drawn). */
   pet: string;
   /** Read in rows of two. */
   facts: CardFact[];

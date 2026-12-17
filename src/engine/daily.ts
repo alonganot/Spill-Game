@@ -41,31 +41,35 @@ export function weekdayOf(key: DayKey): number {
 }
 
 /** What a day's run is drawn from. */
-export interface DailyCatalog<C, M, F> {
+export interface DailyCatalog<C, M, F, P> {
   characters: readonly C[];
   modifiers: readonly M[];
   /** The Floor of each weekday, Monday first. */
   weekdayFloors: readonly F[];
+  /** The pets that can come with a modifier on a Floor; at least one. */
+  petsFor: (modifier: M, floor: F) => readonly P[];
 }
 
 /** A day's run: the same for everyone, whatever they have unlocked. */
-export interface DailyDraw<C, M, F> {
+export interface DailyDraw<C, M, F, P> {
   day: DayKey;
   characterId: C;
   modifier: M;
   floor: F;
+  pet: P;
 }
 
 /** Keeps the draw's RNG stream apart from the run's, which the day itself seeds. */
 const DRAW_STREAM = 0x5da11e5;
 
-/** Draws a day's character, then its modifier; its weekday sets the Floor. */
-export function drawDaily<C, M, F>(day: DayKey, { characters, modifiers, weekdayFloors }: DailyCatalog<C, M, F>): DailyDraw<C, M, F> {
+/** Draws a day's character, then its modifier, then its pet; its weekday sets the Floor. */
+export function drawDaily<C, M, F, P>(day: DayKey, { characters, modifiers, weekdayFloors, petsFor }: DailyCatalog<C, M, F, P>): DailyDraw<C, M, F, P> {
   const rng = createSeededRng(day ^ DRAW_STREAM);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(rng() * items.length)]!;
   const characterId = pick(characters);
   const modifier = pick(modifiers);
-  return { day, characterId, modifier, floor: weekdayFloors[weekdayOf(day)]! };
+  const floor = weekdayFloors[weekdayOf(day)]!;
+  return { day, characterId, modifier, floor, pet: pick(petsFor(modifier, floor)) };
 }
 
 /** The player's Daily Challenge record, kept in the meta save. */

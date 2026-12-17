@@ -330,7 +330,7 @@ const DAILY_WIN_MAX = 0.9;
 
 /**
  * The Daily Challenge's modifiers (Milestone 20) against the same runs without one, on Floor 1 with the
- * paints a daily there gives (no pet, no vault dice). Support and Plaguemancer are reported, not averaged.
+ * paints a daily there gives (no vault dice; a daily's pet is left out, so only the modifier differs). Support and Plaguemancer are reported, not averaged.
  */
 describe('Daily Challenge modifiers (greedy bot, Floor 1)', () => {
   it('none is hopeless or a sure win', () => {

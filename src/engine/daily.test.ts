@@ -33,12 +33,17 @@ describe('days', () => {
 });
 
 describe('drawDaily', () => {
-  const catalog = { characters: ['a', 'b', 'c'], modifiers: ['x', 'y'], weekdayFloors: [1, 2, 3, 4, 5, 6, 7] };
+  const catalog = { characters: ['a', 'b', 'c'], modifiers: ['x', 'y'], weekdayFloors: [1, 2, 3, 4, 5, 6, 7], petsFor: (m: string, f: number) => [`${m}${f}`] };
 
   it('always draws the same for a day, with the Floor of its weekday', () => {
     expect(drawDaily(20261217, catalog)).toEqual(drawDaily(20261217, catalog));
     expect(drawDaily(20261217, catalog)).toMatchObject({ day: 20261217, floor: 4 });
     expect(drawDaily(20261220, catalog).floor).toBe(7);
+  });
+
+  it('draws the pet among those the modifier and Floor allow', () => {
+    const { modifier, floor, pet } = drawDaily(20261217, catalog);
+    expect(pet).toBe(`${modifier}${floor}`);
   });
 });
 

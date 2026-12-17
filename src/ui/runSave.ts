@@ -49,15 +49,15 @@ export interface DailyStart {
   modifier: DailyModifierId;
 }
 
-/** The setup of `day`'s run: no pet, no vault dice, and the paints reaching its Floor opens, whatever the player has unlocked. */
+/** The setup of `day`'s run: its character and pet, no vault dice, and the paints reaching its Floor opens, whatever the player has unlocked. */
 export function dailySetup(day: DayKey): RunSetup {
-  const { characterId, floor, modifier } = dailyFor(day);
+  const { characterId, floor, modifier, pet } = dailyFor(day);
   return {
     characterId,
     floor,
     unlockedColors: unlockedColorsFor(floor - 1),
     unlockedDice: [],
-    pet: null,
+    pet,
     unlockedTertiaries: unlockedTertiariesFor(floor - 1),
     daily: { day, modifier },
   };

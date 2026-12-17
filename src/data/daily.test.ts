@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { applyRunAction, createRun, createSeededRng, dayKey, isDayKey, type EnemyDefinition, type RunConfig } from '../engine';
 import { botAction } from '../engine/testBot';
 import { CHARACTER_ORDER, type CharacterId } from './characters';
-import { DAILY_MODIFIERS, dailyConfig, dailyFor, isDailyModifierId, type DailyModifierId } from './daily';
+import { DAILY_MODIFIERS, dailyConfig, dailyFor, dailyPets, isDailyModifierId, type DailyModifierId } from './daily';
 import { STANDARD_DIE } from './dice';
 import { unlockedColorsFor, unlockedTertiariesFor, type FloorId } from './floors';
+import { PET_ORDER, type PetId } from './pets';
 import { runConfigFor } from './run';
 
 const daysFrom = (year: number, count: number) =>
@@ -13,7 +14,8 @@ const daysFrom = (year: number, count: number) =>
     return dayKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
   });
 
-const floorConfig = (id: CharacterId, floor: FloorId) => runConfigFor(id, floor, unlockedColorsFor(floor - 1), [], null, unlockedTertiariesFor(floor - 1));
+const floorConfig = (id: CharacterId, floor: FloorId, pet: PetId | null = null) =>
+  runConfigFor(id, floor, unlockedColorsFor(floor - 1), [], pet, unlockedTertiariesFor(floor - 1));
 
 describe('dailyFor', () => {
   it('never changes a known day (a change here changes everyone\'s daily)', () => {
@@ -24,18 +26,21 @@ describe('dailyFor', () => {
           "day": 20261214,
           "floor": 1,
           "modifier": "headStart",
+          "pet": "quill",
         },
         {
           "characterId": "warrior",
           "day": 20261217,
           "floor": 4,
           "modifier": "boomTown",
+          "pet": "quill",
         },
         {
           "characterId": "apprentice",
           "day": 20261220,
           "floor": 7,
           "modifier": "inkStorm",
+          "pet": "hum",
         },
       ]
     `);
@@ -55,6 +60,14 @@ describe('dailyFor', () => {
       expect(share * DAILY_MODIFIERS.length, modifier).toBeGreaterThan(0.7);
       expect(share * DAILY_MODIFIERS.length, modifier).toBeLessThan(1.3);
     }
+    for (const pet of PET_ORDER) expect(draws.filter((d) => d.pet === pet).length, pet).toBeGreaterThan(50);
+    for (const { modifier, floor, pet } of draws) expect(dailyPets(modifier, floor)).toContain(pet);
+  });
+
+  it('brings Cinder only once the Floor has Gold, and never Prism Beetle with Small Palette', () => {
+    expect(dailyPets('boomTown', 4)).toEqual(PET_ORDER.filter((id) => id !== 'cinder'));
+    expect(dailyPets('boomTown', 5)).toEqual(PET_ORDER);
+    expect(dailyPets('smallPalette', 5)).toEqual(PET_ORDER.filter((id) => id !== 'prism_beetle'));
   });
 });
 
@@ -161,9 +174,11 @@ describe('modifiers', () => {
 
   // The week's easiest and hardest Floors, so each modifier meets both Arenas' enemies.
   it.each(DAILY_MODIFIERS)('the bot finishes runs with %s, with no refused action', (id) => {
-    for (const characterId of CHARACTER_ORDER) {
+    for (const [i, characterId] of CHARACTER_ORDER.entries()) {
       for (const floor of [1, 7] as const) {
-        const config = apply(id, floorConfig(characterId, floor));
+        // Each character with another of the pets the day could bring.
+        const pets = dailyPets(id, floor);
+        const config = apply(id, floorConfig(characterId, floor, pets[i % pets.length]));
         const rng = createSeededRng(20261214);
         let { state: run } = createRun(config, rng);
         for (let guard = 0; guard < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {

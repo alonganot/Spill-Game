@@ -230,8 +230,8 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - **Seeded runs** can go Endless too, but pay nothing and set no best. The tutorial has no Endless.
 
 ### Daily Challenge (Milestone 20)
-- **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character** and **modifier** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7. Pick it from **New run** (main menu or Run End); it starts right away, since everything is fixed. A seed typed in Settings is always a Campaign run.
-- **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character needn't be unlocked either). No pet, no vault dice in the shop.
+- **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character**, **modifier**, and **pet** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7. Pick it from **New run** (main menu or Run End); it starts right away, since everything is fixed. A seed typed in Settings is always a Campaign run.
+- **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character and pet needn't be unlocked either). No vault dice in the shop. Every daily has a pet, at even odds among those that fit: Cinder only comes from Floor 5 up (it needs Gold), and Prism Beetle never comes with Small Palette (the pool would hold 3).
 - **Modifiers** change only the run's starting numbers (`DAILY_NUMBERS` in `src/data/daily.ts`). Results are rounded to the nearest whole number, except Thin Canvas's HP, which rounds up:
 
 | Modifier | Change |
@@ -299,7 +299,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - A run keeps the vault dice that were unlocked when it started (like its paints), so its save replays the same. Runs from a typed seed have none.
 
 ### Pets (Milestone 17)
-- A **pet** is a small paint creature that fights beside you. A run has **one pet or none**, picked on the New run screen with the Floor and character, and keeps it all run (the run saves it, so a saved run replays with the same pet). Seeded runs use the pet selected, like the character: the seed, character, and pet together reproduce a run.
+- A **pet** is a small paint creature that fights beside you. A run has **one pet or none**, picked on the New run screen with the Floor and character (a Daily Challenge's date picks its own, unlocked or not), and keeps it all run (the run saves it, so a saved run replays with the same pet). Seeded runs use the pet selected, like the character: the seed, character, and pet together reproduce a run.
 - Pets **can't be hurt:** they have no HP, and enemies never target them.
 - Pets **don't grow** in a run: no levels, no `+` form.
 - Every pet has an **effect** and a **cost** (its drawback), so playing without a pet stays a real choice.

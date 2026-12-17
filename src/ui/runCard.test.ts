@@ -88,8 +88,8 @@ describe('runCardText', () => {
     expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/15' }, {}, { value: '123456', tag: 'Seeded' }]);
   });
 
-  it("shows a daily's modifier in place of the pet, and tags its seed", () => {
-    const text = runCardText(card({ seed: 20261217, daily: 'brittle' }));
+  it("shows a daily's modifier in place of the pet's name, and tags its seed", () => {
+    const text = runCardText(card({ seed: 20261217, daily: 'brittle', pet: { id: 'scrape' } as RunCardData['pet'] }));
     expect(text.pet).toBe('Daily · Brittle');
     expect(text.facts[3]).toEqual({ label: 'Seed', value: '20261217', tag: 'Daily' });
   });

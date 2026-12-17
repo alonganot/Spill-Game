@@ -61,7 +61,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
 - **Seeded runs** may go Endless, but pay nothing and set no best.
 - **Daily Floor:** it climbs over the week, Monday Floor 1 to Sunday Floor 7.
 - **Daily Essence:** only the first *finished* attempt of the day (won or lost) pays. Abandoning a fight in progress isn't finishing.
-- **Daily setup:** the date picks the character and modifier, and the paints are the ones reaching that Floor opens, whatever the player has unlocked. No pet, no vault dice. No Floor clears or medals; achievements count, as in any random run.
+- **Daily setup:** the date picks the character, modifier, and pet, and the paints are the ones reaching that Floor opens, whatever the player has unlocked. No vault dice. No Floor clears or medals; achievements count, as in any random run.
 - **Daily attempts:** retries are free, and the day is cleared on its first win. Days cleared add up in a count that never resets (a streak was planned and built first, then dropped: losing one is frustrating). A past day's run can be finished, and counts for the day it started, but can't be restarted.
 - **Where the daily starts:** no new main menu button. **New run** opens a choice, **Campaign** or **Daily Challenge**.
 - **No Endless in a daily:** it ends at fight 15 for everyone.
@@ -128,7 +128,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
   - **What:**
     - **New run** (main menu and Run End) opens a dialog with two options:
       - **Campaign:** goes on to the New run screen (Floor, character, pet), as today.
-      - **Daily Challenge:** shows the date (in the player's language), character, Floor, modifier and what it does, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
+      - **Daily Challenge:** shows the date (in the player's language), character, Floor, modifier and pet with what they do, and whether today is cleared or already paid. Picking it starts the run right away, since everything is fixed.
     - With a run in progress, the abandon warning comes after the choice, so it's asked once. Escape closes the dialog and changes nothing.
     - **Dailies cleared on the main menu,** next to the Completion bar (top right): an icon and the count. Its tooltip adds whether today is cleared. It's hidden until the first daily win.
     - The daily option and "Cleared today" turn over at local midnight while the menu or dialog is open.
