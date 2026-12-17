@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyPays, dayKey, dayNumber, drawDaily, isDayKey, NO_DAILY_PROGRESS, recordDailyPaid, recordDailyWin, weekdayOf, type DayKey } from './daily';
+import { dailyPays, dayKey, dayNumber, drawDaily, isDayKey, NO_DAILY_PROGRESS, recordDailyPaid, recordDailyWin, trustedDaily, weekdayOf, type DayKey } from './daily';
 
 const wins = (...days: DayKey[]) => days.reduce(recordDailyWin, NO_DAILY_PROGRESS);
 
@@ -52,6 +52,23 @@ describe('days won', () => {
     const progress = wins(20261216, 20261217);
     for (const day of [20261217, 20261216, 20261215, 20251217]) expect(recordDailyWin(progress, day)).toBe(progress);
     expect(recordDailyWin(progress, 20261218).daysWon).toBe(3);
+  });
+});
+
+describe('a record from a clock that ran ahead', () => {
+  it('drops last days later than tomorrow, and keeps the count', () => {
+    const record = { lastPaid: 20271217, lastWon: 20271216, daysWon: 5 };
+    expect(trustedDaily(record, 20261217)).toEqual({ lastPaid: null, lastWon: null, daysWon: 5 });
+    expect(trustedDaily({ ...record, lastWon: 20261210 }, 20261217)).toEqual({ lastPaid: null, lastWon: 20261210, daysWon: 5 });
+  });
+
+  it('keeps tomorrow (another time zone), today, and earlier days, over a year end too', () => {
+    for (const day of [20270101, 20261231, 20261230, 20200101]) {
+      const record = { lastPaid: day, lastWon: day, daysWon: 1 };
+      expect(trustedDaily(record, 20261231)).toBe(record);
+    }
+    expect(trustedDaily({ lastPaid: 20270102, lastWon: null, daysWon: 0 }, 20261231).lastPaid).toBeNull();
+    expect(trustedDaily(NO_DAILY_PROGRESS, 20261231)).toBe(NO_DAILY_PROGRESS);
   });
 });
 

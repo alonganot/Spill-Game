@@ -249,7 +249,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - **Attempts:** retries are free, on the same run. Only the day's first **finished** attempt, won or lost, pays its Essence; abandoning a fight in progress isn't finishing (a fight already won or lost counts, as in any run).
 - **Dailies cleared:** the day is cleared on its first win, and each day cleared adds 1 to a count that never goes down: missing a day costs nothing.
 - **Past midnight:** a run counts for the day it started. A past day's run can be finished, but not restarted.
-- **The clock:** a clock set backwards never adds to the count, and never pays again for that day or an earlier one.
+- **The clock:** winning or finishing an earlier day than the last one recorded (a clock set back) adds nothing to the count and pays nothing. But a recorded day **later than tomorrow** is taken as a clock that ran ahead and is ignored (the count stays), so a wrong clock never blocks the dailies once it's right.
 
 ### Floors (Milestone 10.7)
 - The tower has **10 Floors** (difficulty tiers; 5 until Milestone 18) in two **Arenas**: **Arena 1** is Floors 1–5 (the cosmic nebula and stone floor), **Arena 2** is Floors 6–10 (the Molten Crucible: a warm crimson and amber nebula and a basalt-gold floor). Every Floor is a full 15-fight run (3 acts of 5); the player picks an unlocked Floor before a new run. Only Floor 1 is open at first; **winning a run on Floor N opens Floor N+1** for good.

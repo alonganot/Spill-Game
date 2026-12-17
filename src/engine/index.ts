@@ -8,6 +8,7 @@ export {
   NO_DAILY_PROGRESS,
   recordDailyPaid,
   recordDailyWin,
+  trustedDaily,
   type DailyDraw,
   type DailyProgress,
   type DayKey,

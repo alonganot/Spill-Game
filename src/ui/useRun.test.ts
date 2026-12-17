@@ -470,7 +470,12 @@ describe('Daily Challenge (Milestone 20)', () => {
   const DAY = 20261217;
   const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
 
+  /** Sets the player's clock to noon on a day of December 2026. */
+  const clockAt = (date: number) => vi.setSystemTime(new Date(2026, 11, date, 12));
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    clockAt(17);
     const items = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => items.get(key) ?? null,
@@ -557,14 +562,27 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(getMeta()).toEqual(meta);
   });
 
-  it('each day won counts, missed days or not, and a clock set backwards pays and adds nothing', () => {
+  it('each day won counts, missed days or not, and a clock set back a day pays and adds nothing', () => {
     win(DAY);
+    clockAt(20);
     win(DAY + 3);
     const meta = getMeta();
-    expect(meta.daily).toMatchObject({ daysWon: 2 });
-    expect(win(DAY - 1).essence).toBeNull();
+    expect(meta.daily).toEqual({ lastPaid: DAY + 3, lastWon: DAY + 3, daysWon: 2 });
+    clockAt(19);
+    expect(win(DAY + 2).essence).toBeNull();
     expect(getMeta().daily).toEqual(meta.daily);
     expect(getMeta().essence).toBe(meta.essence);
+  });
+
+  it('a daily won while the clock ran ahead never blocks the real days after it', () => {
+    vi.setSystemTime(new Date(2027, 11, 17, 12));
+    win(DAY + 10_000);
+    expect(getMeta().daily).toEqual({ lastPaid: DAY + 10_000, lastWon: DAY + 10_000, daysWon: 1 });
+    clockAt(18);
+    expect(win(DAY + 1).essence).not.toBeNull();
+    expect(getMeta().daily).toEqual({ lastPaid: DAY + 1, lastWon: DAY + 1, daysWon: 2 });
+    expect(win(DAY + 1).essence).toBeNull();
+    expect(getMeta().daily.daysWon).toBe(2);
   });
 
   it('comes back after a reload past midnight as the day it started, and counts for it', () => {

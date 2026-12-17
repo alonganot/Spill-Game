@@ -80,6 +80,18 @@ export interface DailyProgress {
 
 export const NO_DAILY_PROGRESS: DailyProgress = { lastPaid: null, lastWon: null, daysWon: 0 };
 
+/**
+ * The record without any last day later than tomorrow: it was set while the clock ran ahead, and would
+ * otherwise block every daily until the calendar caught up. Tomorrow itself stays, so changing time zones
+ * never pays a day twice. The count is kept. Read the record through this before asking what a day pays or adds.
+ */
+export function trustedDaily(progress: DailyProgress, today: DayKey): DailyProgress {
+  const ahead = (day: DayKey | null) => day !== null && dayNumber(day) - dayNumber(today) > 1;
+  const { lastPaid, lastWon } = progress;
+  if (!ahead(lastPaid) && !ahead(lastWon)) return progress;
+  return { ...progress, lastPaid: ahead(lastPaid) ? null : lastPaid, lastWon: ahead(lastWon) ? null : lastWon };
+}
+
 /** Whether finishing `day`'s run pays Essence: once a day, and never for a day before the last one paid (a clock set backwards). */
 export function dailyPays({ lastPaid }: Pick<DailyProgress, 'lastPaid'>, day: DayKey): boolean {
   return lastPaid === null || day > lastPaid;

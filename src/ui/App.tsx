@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
-import { currentStage, runFoe } from '../engine';
+import { currentStage, runFoe, trustedDaily } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
 import { enemySprite, HERO_SPRITES } from '../data/sprites';
 import { arenaFor } from '../data/floors';
@@ -239,7 +239,7 @@ export function App() {
       {choosingRun && (
         <NewRunDialog
           today={today}
-          progress={meta.daily}
+          progress={trustedDaily(meta.daily, today)}
           run={view !== null && !runOver ? { endless: view.run.endless !== null, daily: view.daily?.day ?? null } : null}
           onCampaign={() => {
             setChoosingRun(false);

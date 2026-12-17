@@ -115,7 +115,7 @@ Branch `milestone-20`. Everything is offline. Both modes add only optional field
       | Small Palette | Max pool size −3, one more starting die |
 
     - The run save gets an optional `daily` (date and modifier). The modifier is saved, not worked out again, so changing the rotation later can't break a saved run. An unknown modifier drops the save.
-    - `daily` in `spill.meta.v1`: the last day paid, the last day won, and days won. A clock set backwards never adds a win, and never pays a day again.
+    - `daily` in `spill.meta.v1`: the last day paid, the last day won, and days won. A day before the last one recorded never adds a win or pays; a recorded day later than tomorrow came from a clock that ran ahead, and is ignored (`trustedDaily`).
     - Every place that treats a run as random (Floor clear, medal, Endless, Essence) checks for a daily.
   - **Files:** new `src/data/daily.ts` (weekday Floors, modifiers, rotation) and `src/engine/daily.ts` (date → draw, record rules); `src/engine/types.ts`, `testBot.ts`, `balance.sim.test.ts`; `src/ui/runSave.ts`, `metaSave.ts`, `useRun.ts`; `RULES.md` §4; tests.
   - **Done when:** a date always gives the same run, whatever is unlocked; each modifier has a test; the bot finishes every modifier with no refused action; a daily replays after a reload and past midnight; and tests cover a missed day, a month end, a leap day, a year end, and a clock set backwards.

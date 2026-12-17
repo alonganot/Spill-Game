@@ -24,6 +24,7 @@ import {
 } from './runSave';
 import { randomSeed } from './seed';
 import { changeMeta, getMeta } from './useMeta';
+import { todayKey } from './useToday';
 import {
   applyRunAction,
   createRun,
@@ -36,6 +37,7 @@ import {
   runEssence,
   runFoe,
   runWon,
+  trustedDaily,
   type BattleEvent,
   type BattleState,
   type EssenceReward,
@@ -290,7 +292,9 @@ function settleDaily(next: RunView, { day }: DailyStart): RunView {
   const { run, config, seeded } = next;
   const reward = runEssence(run, config, ESSENCE, seeded);
   let essence: EssenceReward | null = null;
-  changeMeta((meta) => {
+  const today = todayKey();
+  changeMeta((saved) => {
+    const meta = { ...saved, daily: trustedDaily(saved.daily, today) };
     essence = reward && dailyPays(meta.daily, day) ? reward : null;
     const paid = reward ? grantDailyEssence(meta, day, essenceGrantKey(next), reward.total) : meta;
     const daily = runWon(run) ? recordDailyWin(paid.daily, day) : paid.daily;
