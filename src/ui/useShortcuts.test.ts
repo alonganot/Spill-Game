@@ -92,6 +92,29 @@ describe('listenForShortcuts', () => {
     expect(played).toEqual([]);
   });
 
+  it('listens only for the shortcuts asked for, and reads an open dialog at each press', () => {
+    const target = new EventTarget();
+    const played: Shortcut[] = [];
+    let dialog = true;
+    const options = {
+      paused: false,
+      get dialogOpen() {
+        return dialog;
+      },
+      locked: false,
+      only: new Set<Shortcut>(['spell']),
+      run: (s: Shortcut) => played.push(s),
+      onPointer: () => {},
+    };
+    listenForShortcuts(target, () => null, () => options);
+    const press = (key: string) => target.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, code: '' }));
+    expect(press('Enter')).toBe(true);
+    dialog = false;
+    expect(press('Tab')).toBe(true);
+    expect(press('Enter')).toBe(false);
+    expect(played).toEqual(['spell']);
+  });
+
   it('uses the latest options, and stops when told', () => {
     const p = page();
     p.options.locked = true;

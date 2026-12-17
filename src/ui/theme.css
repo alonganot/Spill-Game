@@ -892,6 +892,36 @@ button.attack-mix-tag:focus-visible {
   margin-left: auto;
 }
 
+/* The key list in Settings: a key, then what it does. */
+.key-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
+}
+
+.key-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.key-row dd {
+  margin: 0;
+}
+
+.key-cap {
+  display: inline-block;
+  padding: 2px 8px 3px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Only where there's likely a keyboard, not on a touch screen. */
 @media (hover: hover) and (pointer: fine) {
   .key-hint {

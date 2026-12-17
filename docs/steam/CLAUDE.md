@@ -1,6 +1,6 @@
 # docs/steam — Steam store and release material
 
-Start with `README.md`, a plain-language guide to Steam and how Spill uses it (flavors, Steamworks, Cloud saves, uploads, GitHub releases, the steps left). Also here: the store page text in five languages (`store-page.md`), capsule art, screenshots, the achievements to create in Steamworks with their icons (`achievements.md`), the trailer plan, and the upload guide (`uploading.md`).
+Start with `README.md`, a plain-language guide to Steam and how Spill uses it (flavors, Steamworks, Cloud saves, uploads, GitHub releases, the steps left). Also here: the store page text in five languages (`store-page.md`), capsule art, screenshots, the achievements to create in Steamworks with their icons (`achievements.md`), the trailer plan, a suggested controller layout built on the fight's keys (`steam-input.md`: update it when a key changes), and the upload guide (`uploading.md`).
 
 - **The store page must stay true:** update `store-page.md` when a feature lands (e.g. achievements) or a count changes.
 

@@ -11,6 +11,7 @@ import {
   TUTORIAL_SLIME_INDEX,
   tutorialRunConfig,
 } from '../data/tutorial';
+import type { Shortcut, ShortcutMove } from './shortcuts';
 import type { Staging } from './staging';
 
 // The numbers the guide quotes come from the data, so a balance change can't make it lie.
@@ -193,6 +194,8 @@ export interface TutorialStep {
   nudge: string;
   /** The battle actions allowed on an action step; finishing one moves on. */
   allows?: ActionMatcher;
+  /** The spell this step is about, and the enemy to aim it at if that matters: what the keyboard may pick. */
+  spell?: { id: string; target?: number };
   /** After the fight: the run actions allowed (continue, reward picks, shop purchases). */
   allowsRun?: (action: RunAction) => boolean;
   /** After the fight: the run action that finishes this step. */
@@ -267,6 +270,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       get line() { return t('tutorial.castEmber.line'); },
       get nudge() { return t('tutorial.castEmber.nudge'); },
       allows: castOf('ember', SLIME),
+      spell: { id: 'ember', target: SLIME },
       targets: (bench) => aimedCastTargets('ember', SLIME, bench),
     },
     {
@@ -282,6 +286,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       get line() { return t('tutorial.aim.line', { blobHp: N.blobHp }); },
       get nudge() { return t('tutorial.aim.nudge'); },
       allows: castOf('ember', BLOB),
+      spell: { id: 'ember', target: BLOB },
       targets: (bench) => aimedCastTargets('ember', BLOB, bench),
     },
     {
@@ -293,6 +298,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       },
       get nudge() { return t('tutorial.castRipple.nudge'); },
       allows: castOf('ripple'),
+      spell: { id: 'ripple' },
       targets: (bench) => castTargets('ripple', bench),
     },
     {
@@ -301,6 +307,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       get line() { return t('tutorial.castThorn.line', { poison: N.thornPoison, count: N.poisonDecay }); },
       get nudge() { return t('tutorial.castThorn.nudge'); },
       allows: castOf('thorn', SLIME),
+      spell: { id: 'thorn', target: SLIME },
       targets: (bench) => aimedCastTargets('thorn', SLIME, bench),
     },
     {
@@ -335,6 +342,8 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       get line() { return t('tutorial.mix.line'); },
       get nudge() { return t('tutorial.mix.nudge'); },
       allows: isMixOf('red', 'blue'),
+      // Splash starts from the same mix, but the Purple is for Steam Burst.
+      spell: { id: 'steamBurst' },
       targets: (bench) => mixTargets(bench, ['red', 'blue']),
     },
     {
@@ -343,6 +352,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
       get line() { return t('tutorial.castSteam.line'); },
       get nudge() { return t('tutorial.castSteam.nudge'); },
       allows: castOf('steamBurst'),
+      spell: { id: 'steamBurst' },
       targets: (bench) => castTargets('steamBurst', bench),
     },
     {
@@ -465,6 +475,40 @@ export function stepLine(step: TutorialStep, state: { bookOpen: boolean; shortcu
 export function stepAllows(step: TutorialStep, action: BattleAction): boolean {
   if (step.kind === 'free') return true;
   return step.allows?.(action) ?? false;
+}
+
+/**
+ * Whether the step lets a keyboard shortcut through. Asked before the key does anything: by the time
+ * `stepAllows` sees an action, a wrong key would already have paint in the bowl.
+ */
+export function stepAllowsShortcut(step: TutorialStep, move: ShortcutMove, bench: Pick<Bench, 'target'>): boolean {
+  if (step.kind === 'free') return true;
+  switch (move.shortcut) {
+    case 'spellPrev':
+    case 'spellNext':
+      return step.spell !== undefined;
+    case 'targetPrev':
+    case 'targetNext':
+      return step.spell?.target !== undefined && step.spell.target !== bench.target;
+    case 'spell':
+      if (!step.spell) return false;
+      // With the cursor hidden, the press only shows it.
+      return move.action === null || (move.spell === step.spell.id && stepAllows(step, move.action));
+    case 'book':
+      // The step that explains the Spellbook.
+      return step.bookLine !== undefined;
+    case 'endTurn':
+    case 'armPet':
+      return move.action !== null && stepAllows(step, move.action);
+  }
+}
+
+/** The shortcuts that press Next: Enter and Space. */
+export const NEXT_SHORTCUTS: ReadonlySet<Shortcut> = new Set(['spell', 'endTurn']);
+
+/** Whether the guide's bubble has a Next: on explain-only steps, except while the open Spellbook is being explained. */
+export function stepHasNext(step: Pick<TutorialStep, 'kind' | 'noNext'>, bench: Pick<Bench, 'bookOpen'>): boolean {
+  return step.kind === 'info' && !step.noNext && !bench.bookOpen;
 }
 
 /** The step index after `action` was played on step `index`. */

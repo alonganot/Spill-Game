@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { MUSIC_CREDITS, creditLines } from '../audio/credits';
-import { LOCALES, isLocale, t } from '../i18n';
+import { LOCALES, isLocale, t, type MessageKey } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { applyLocale, systemLocale, useLocaleFailure } from './useLocale';
 import { DevTools } from './DevTools';
+import { petName } from './names';
 import { SeedLine } from './SeedLine';
 import { parseSeed } from './seed';
 import { updateSettings, useSettings, type Settings } from './settings';
@@ -49,6 +50,7 @@ export function SettingsScreen({
   const panelRef = useRef<HTMLElement>(null);
   const [seedText, setSeedText] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const typedSeed = parseSeed(seedText);
   const display = useFullScreen();
   const settings = useSettings();
@@ -115,9 +117,14 @@ export function SettingsScreen({
 
           <div className="settings-group">
             <h3 className="subhead">{t('settings.howToPlay')}</h3>
-            <button type="button" className="btn btn-menu" onClick={onTutorial}>
-              {t('settings.replayTutorial')}
-            </button>
+            <div className="settings-row">
+              <button type="button" className="btn btn-menu" onClick={onTutorial}>
+                {t('settings.replayTutorial')}
+              </button>
+              <button type="button" className="btn btn-menu" aria-haspopup="dialog" onClick={() => setKeysOpen(true)}>
+                {t('settings.keys')}
+              </button>
+            </div>
             <p className="muted settings-hint">{t('settings.tutorialHint')}</p>
           </div>
 
@@ -225,6 +232,8 @@ export function SettingsScreen({
         {import.meta.env.DEV && <DevTools />}
       </section>
 
+      {keysOpen && <KeysDialog onClose={() => setKeysOpen(false)} />}
+
       {pending && (
         <ConfirmDialog
           title={pending.kind === 'restart' ? t('settings.restartTitle') : t('settings.abandonTitle')}
@@ -244,6 +253,41 @@ export function SettingsScreen({
         />
       )}
     </div>
+  );
+}
+
+/** The fight's keys (DESIGN.md §6.7), in the order they're listed. `spoken` names the arrows for screen readers. */
+const KEY_LIST: readonly { key: MessageKey | { text: string; spoken?: MessageKey }; does: MessageKey }[] = [
+  { key: { text: '↑ ↓', spoken: 'key.upDown' }, does: 'settings.keySpell' },
+  { key: { text: '← →', spoken: 'key.leftRight' }, does: 'settings.keyTarget' },
+  { key: 'key.enter', does: 'settings.keyCast' },
+  { key: 'key.space', does: 'settings.keyEnd' },
+  { key: 'key.tab', does: 'settings.keyBook' },
+  { key: { text: 'P' }, does: 'settings.keyPet' },
+  { key: 'key.esc', does: 'settings.keyBack' },
+];
+
+/** The list of keyboard shortcuts, with one Close button (Escape closes it too). */
+function KeysDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <ConfirmDialog title={t('settings.keys')} body={t('settings.keysBody')} confirmLabel={t('dialog.close')} onConfirm={onClose} onEscape={onClose}>
+      <dl className="key-list">
+        {KEY_LIST.map(({ key, does }) => {
+          const { text, spoken } = typeof key === 'string' ? { text: t(key) } : key;
+          return (
+            <div key={does} className="key-row">
+              <dt>
+                <kbd className="key-cap" aria-hidden={spoken ? true : undefined}>
+                  {text}
+                </kbd>
+                {spoken && <span className="sr-only">{t(spoken)}</span>}
+              </dt>
+              <dd>{t(does, { pet: petName('scrape') })}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </ConfirmDialog>
   );
 }
 

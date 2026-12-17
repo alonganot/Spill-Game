@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**In progress: Milestone 19** on branch `milestone-19`. Stage 1 (keys in a fight) is done. Next: Stage 2 (tutorial, Settings, Steam Input).
+**In progress: Milestone 19** on branch `milestone-19`. Stages 1 (keys in a fight) and 2 (tutorial, Settings, Steam Input) are done. Next: Stage 3 (turn count and drawing the run card).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -26,7 +26,7 @@ What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters
 ### Milestone 19: Steam QoL, Shortcuts & Shareable Run Image Card
 Branch `milestone-19`. No gameplay change and no save-format change.
 
-- [ ] **19.1 — Keyboard Shortcuts & Steam Input Prep**
+- [x] **19.1 — Keyboard Shortcuts & Steam Input Prep**
   - **Goal:** play a whole fight from the keyboard, with keys that Steam Input can map to a controller. (The number keys first planned here were dropped for a cursor.)
   - **Keys in a fight:**
     - `↑` / `↓`: the previous / next craftable spell card, in the order shown. `←` / `→`: the previous / next enemy you can aim at.
@@ -40,7 +40,7 @@ Branch `milestone-19`. No gameplay change and no save-format change.
     - `Tab` is taken over only in a fight, the open Spellbook included. `Shift+Tab` is never bound: it moves focus back, and it opens the Steam overlay.
     - The tutorial accepts a key only for the move its current step asks for.
   - [x] **Stage 1 — Keys in a fight.** `src/ui/shortcuts.ts` (pure, tested), `src/ui/useShortcuts.ts`, `BattleScreen.tsx`, `Spellbook.tsx`, key hints, `src/i18n/`, `DESIGN.md`. **Done when:** a fight with several enemies and a two-step mix is won without the mouse, Auto-cast on and off, and each rule has a test. **Code review:** yes. **Balance check:** none.
-  - [ ] **Stage 2 — Tutorial, Settings, Steam Input.** `TutorialScreen.tsx`, `tutorial.ts` (which keys a step takes, checked before anything is staged; `Enter` / `Space` press Next), `SettingsScreen.tsx` (a key list dialog), new `docs/steam/steam-input.md`. **Done when:** the tutorial can be finished by keyboard, a wrong key never stages paint, and Settings lists the keys. **Code review:** yes. **Balance check:** none.
+  - [x] **Stage 2 — Tutorial, Settings, Steam Input.** `TutorialScreen.tsx`, `tutorial.ts` (which keys a step takes, checked before anything is staged; `Enter` / `Space` press Next), `SettingsScreen.tsx` (a key list dialog), new `docs/steam/steam-input.md`. **Done when:** the tutorial can be finished by keyboard, a wrong key never stages paint, and Settings lists the keys. **Code review:** yes. **Balance check:** none.
 
 - [ ] **19.2 — Shareable Run Summary Image Card (Victory & Defeat)**
   - **Goal:** save or copy a **PNG picture** (1200×675) of a finished run. It's an image, never plain text, and it's drawn on the player's machine with no server or API call.

@@ -25,6 +25,11 @@ export function useDesktop(): boolean {
   return useMediaQuery(DESKTOP_QUERY);
 }
 
+/** True where there's likely a keyboard, so key tags (DESIGN.md §6.7) show; a touch screen has no use for them. */
+export function useKeyHints(): boolean {
+  return useMediaQuery('(hover: hover) and (pointer: fine)');
+}
+
 function subscribeResize(onChange: () => void) {
   window.addEventListener('resize', onChange);
   return () => window.removeEventListener('resize', onChange);

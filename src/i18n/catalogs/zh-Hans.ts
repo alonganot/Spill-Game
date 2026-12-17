@@ -560,6 +560,9 @@ export const zhHans: Catalog = {
   'key.space': '空格',
   'key.tab': 'Tab',
   'key.enter': '回车',
+  'key.esc': 'Esc',
+  'key.upDown': '上下方向键',
+  'key.leftRight': '左右方向键',
   'battle.skip': '跳过动画',
   'battle.victory': '胜利！',
   'battle.defeated': '战败',
@@ -730,6 +733,7 @@ export const zhHans: Catalog = {
 
   // ---------- Dialogs ----------
   'dialog.cancel': '取消',
+  'dialog.close': '关闭',
 
   // ---------- Run end ----------
   'runEnd.complete': '冒险完成！',
@@ -958,6 +962,15 @@ export const zhHans: Catalog = {
   'settings.howToPlay': '玩法',
   'settings.replayTutorial': '重玩教程',
   'settings.tutorialHint': '一场简短的练习战斗。不会影响你的冒险和精华。',
+  'settings.keys': '键盘快捷键',
+  'settings.keysBody': '不用鼠标也能完成战斗。',
+  'settings.keySpell': '选择法术',
+  'settings.keyTarget': '选择目标',
+  'settings.keyCast': '施放法术，或进行它的下一次调配',
+  'settings.keyEnd': '结束回合',
+  'settings.keyBook': '打开或关闭法术书',
+  'settings.keyPet': '布置{pet}（需带着这只宠物）',
+  'settings.keyBack': '关闭当前窗口，或返回',
   'settings.spells': '法术',
   'settings.casting': '施放方式',
   'settings.autoCast': '自动施放',

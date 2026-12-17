@@ -606,6 +606,9 @@ export const es: Catalog = {
   'key.space': 'Espacio',
   'key.tab': 'Tab',
   'key.enter': 'Intro',
+  'key.esc': 'Esc',
+  'key.upDown': 'Flechas arriba y abajo',
+  'key.leftRight': 'Flechas izquierda y derecha',
   'battle.skip': 'Saltar animación',
   'battle.victory': '¡Victoria!',
   'battle.defeated': 'Derrota',
@@ -780,6 +783,7 @@ export const es: Catalog = {
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancelar',
+  'dialog.close': 'Cerrar',
 
   // ---------- Run end ----------
   'runEnd.complete': '¡Partida completada!',
@@ -1022,6 +1026,15 @@ export const es: Catalog = {
   'settings.howToPlay': 'Cómo se juega',
   'settings.replayTutorial': 'Repetir tutorial',
   'settings.tutorialHint': 'Un breve combate de práctica. Nunca toca tu partida ni tu Esencia.',
+  'settings.keys': 'Atajos de teclado',
+  'settings.keysBody': 'Para jugar un combate sin el ratón.',
+  'settings.keySpell': 'Elegir un hechizo',
+  'settings.keyTarget': 'Elegir un objetivo',
+  'settings.keyCast': 'Lanzar el hechizo o hacer su siguiente mezcla',
+  'settings.keyEnd': 'Terminar turno',
+  'settings.keyBook': 'Abrir o cerrar el Grimorio',
+  'settings.keyPet': 'Armar a {pet}, si esta mascota va contigo',
+  'settings.keyBack': 'Cerrar lo que esté abierto o volver',
   'settings.spells': 'Hechizos',
   'settings.casting': 'Lanzamiento',
   'settings.autoCast': 'Lanzamiento automático',

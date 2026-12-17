@@ -50,11 +50,11 @@ import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
-import { useDesktop, useMediaQuery, useWindowSize } from './useMediaQuery';
+import { useDesktop, useKeyHints, useWindowSize } from './useMediaQuery';
 import { useSettings } from './settings';
 import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
-import { resolveCursor, stepCursor, stepTarget, type Shortcut, type SpellCursor } from './shortcuts';
+import { resolveCursor, stepCursor, stepTarget, type Shortcut, type ShortcutMove, type SpellCursor } from './shortcuts';
 import { useShortcuts } from './useShortcuts';
 import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
@@ -98,8 +98,8 @@ interface BattleScreenProps {
   interest: InterestRule;
   /** Settings or the menu is on top: Auto-cast waits until the player is back. */
   paused: boolean;
-  /** The fight's keyboard shortcuts (DESIGN.md §6.7). Default on. */
-  keyboard?: boolean;
+  /** Asked before a keyboard shortcut does anything (DESIGN.md §6.7); false drops the press. The tutorial's script. */
+  allowShortcut?: (move: ShortcutMove) => boolean;
   /** What the won fight pays, shown on the Victory popup; null until it's won. */
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero. */
@@ -141,7 +141,7 @@ export function BattleScreen({
   gold,
   interest,
   paused,
-  keyboard = true,
+  allowShortcut,
   reward,
   heroSprite,
   arena = 1,
@@ -539,9 +539,10 @@ export function BattleScreen({
     setPicked(next);
     setAnnounced(t('battle.target', { name: labels[next] ?? '' }));
   }
+  const cursorSpell = () => (cursor ? craftable[cursor.index] : undefined);
   /** Enter: casts the spell under the cursor, or takes its next mix step. With no cursor yet, shows it. */
   function playCursor() {
-    const spell = cursor && craftable[cursor.index];
+    const spell = cursorSpell();
     if (!spell) moveCursor(1);
     else if (spell.plan) prepareMix(spell.plan, spell.attack.id);
     else castSpell(spell.attack.id);
@@ -558,16 +559,32 @@ export function BattleScreen({
       if (pet?.id === 'scrape') act({ type: 'armPet', target });
     },
   };
+  /** What a shortcut is about to do, for `allowShortcut`. */
+  function shortcutMove(shortcut: Shortcut): ShortcutMove {
+    const spell = shortcut === 'spell' ? cursorSpell() : undefined;
+    const mix = spell?.plan?.[0];
+    const action: BattleAction | null = spell
+      ? mix
+        ? { type: 'mix', colors: mix.inputs }
+        : { type: 'trigger', attackId: spell.attack.id, target }
+      : shortcut === 'endTurn'
+        ? { type: 'endTurn' }
+        : shortcut === 'armPet'
+          ? { type: 'armPet', target }
+          : null;
+    return { shortcut, spell: spell?.attack.id ?? null, action };
+  }
   const resultOpen = isOver && !playing;
-  useShortcuts(keyboard, {
+  useShortcuts({
     paused,
     dialogOpen: bookOpen || resultOpen,
     locked,
-    run: (shortcut) => runShortcut[shortcut](),
+    run: (shortcut) => {
+      if (allowShortcut?.(shortcutMove(shortcut)) ?? true) runShortcut[shortcut]();
+    },
     onPointer: () => setCursor(null),
   });
-  // Key tags show where there's likely a keyboard; a touch screen has no use for them.
-  const keyHints = useMediaQuery('(hover: hover) and (pointer: fine)') && keyboard;
+  const keyHints = useKeyHints();
 
   // The result popup takes focus, so Enter goes on from there (not while Settings is over it).
   const resultButton = useRef<HTMLButtonElement>(null);

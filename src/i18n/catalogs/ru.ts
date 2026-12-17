@@ -634,6 +634,9 @@ export const ru: Catalog = {
   'key.space': 'Пробел',
   'key.tab': 'Tab',
   'key.enter': 'Enter',
+  'key.esc': 'Esc',
+  'key.upDown': 'Стрелки вверх и вниз',
+  'key.leftRight': 'Стрелки влево и вправо',
   'battle.skip': 'Пропустить анимацию',
   'battle.victory': 'Победа!',
   'battle.defeated': 'Поражение',
@@ -814,6 +817,7 @@ export const ru: Catalog = {
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Отмена',
+  'dialog.close': 'Закрыть',
 
   // ---------- Run end ----------
   'runEnd.complete': 'Забег пройден!',
@@ -1063,6 +1067,15 @@ export const ru: Catalog = {
   'settings.howToPlay': 'Как играть',
   'settings.replayTutorial': 'Пройти обучение снова',
   'settings.tutorialHint': 'Короткий учебный бой. Не влияет ни на забег, ни на Эссенцию.',
+  'settings.keys': 'Горячие клавиши',
+  'settings.keysBody': 'Чтобы вести бой без мыши.',
+  'settings.keySpell': 'Выбрать заклинание',
+  'settings.keyTarget': 'Выбрать цель',
+  'settings.keyCast': 'Применить заклинание или сделать его следующую смесь',
+  'settings.keyEnd': 'Завершить ход',
+  'settings.keyBook': 'Открыть или закрыть Книгу заклинаний',
+  'settings.keyPet': 'Активировать питомца ({pet}), если он с вами',
+  'settings.keyBack': 'Закрыть открытое окно или вернуться назад',
   'settings.spells': 'Заклинания',
   'settings.casting': 'Применение',
   'settings.autoCast': 'Автоприменение',

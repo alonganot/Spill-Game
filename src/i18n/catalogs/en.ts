@@ -581,6 +581,9 @@ export const en = {
   'key.space': 'Space',
   'key.tab': 'Tab',
   'key.enter': 'Enter',
+  'key.esc': 'Esc',
+  'key.upDown': 'Up and down arrows',
+  'key.leftRight': 'Left and right arrows',
   'battle.skip': 'Skip animation',
   'battle.victory': 'Victory!',
   'battle.defeated': 'Defeated',
@@ -751,6 +754,7 @@ export const en = {
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancel',
+  'dialog.close': 'Close',
 
   // ---------- Run end ----------
   'runEnd.complete': 'Run complete!',
@@ -986,6 +990,15 @@ export const en = {
   'settings.howToPlay': 'How to play',
   'settings.replayTutorial': 'Replay tutorial',
   'settings.tutorialHint': 'A short practice fight. It never touches your run or your Essence.',
+  'settings.keys': 'Keyboard shortcuts',
+  'settings.keysBody': 'For playing a fight without the mouse.',
+  'settings.keySpell': 'Pick a spell',
+  'settings.keyTarget': 'Pick a target',
+  'settings.keyCast': 'Cast the spell, or do its next mix',
+  'settings.keyEnd': 'End turn',
+  'settings.keyBook': 'Open or close the Spellbook',
+  'settings.keyPet': 'Arm {pet}, if this pet is with you',
+  'settings.keyBack': 'Close what’s open, or go back',
   'settings.spells': 'Spells',
   'settings.casting': 'Casting',
   'settings.autoCast': 'Auto-cast',

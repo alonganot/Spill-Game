@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { keyOutcome, type KeyPress, type Shortcut, type ShortcutContext } from './shortcuts';
 
-export interface ShortcutOptions extends Pick<ShortcutContext, 'paused' | 'dialogOpen' | 'locked'> {
+export interface ShortcutOptions extends Pick<ShortcutContext, 'paused' | 'dialogOpen' | 'locked' | 'only'> {
   run: (shortcut: Shortcut) => void;
   /** The player went back to the mouse or touch. */
   onPointer: () => void;
@@ -48,6 +48,7 @@ export function listenForShortcuts(target: EventTarget, focusedNow: () => Focuse
       locked: options.locked,
       typing: focused?.matches(FIELDS) ?? false,
       onButton: byKeyboard && (focused?.matches(PRESSABLE) ?? false),
+      only: options.only,
     });
     if (outcome.kind === 'ignore') {
       tabbing = press.key === 'Tab';
@@ -72,8 +73,8 @@ export function listenForShortcuts(target: EventTarget, focusedNow: () => Focuse
   };
 }
 
-/** Plays the fight's keys (`shortcuts.ts`) while the battle screen is mounted and `enabled`. */
-export function useShortcuts(enabled: boolean, options: ShortcutOptions): void {
+/** Plays the fight's keys (`shortcuts.ts`) while the screen using it is mounted and `enabled` (default on). */
+export function useShortcuts(options: ShortcutOptions, enabled = true): void {
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;

@@ -4,7 +4,18 @@
  * Input can map a controller to them.
  */
 
+import type { BattleAction } from '../engine';
+
 export type Shortcut = 'spellPrev' | 'spellNext' | 'targetPrev' | 'targetNext' | 'spell' | 'endTurn' | 'book' | 'armPet';
+
+/** What a shortcut is about to do in the fight, for the tutorial to judge before anything moves or is staged. */
+export interface ShortcutMove {
+  shortcut: Shortcut;
+  /** Enter: the spell under the cursor; null while the cursor is hidden (the press only shows it). */
+  spell: string | null;
+  /** The battle action it plays or works toward (loading the bowl counts as its mix); null when it has none. */
+  action: BattleAction | null;
+}
 
 /** The parts of a `KeyboardEvent` the rules read. */
 export interface KeyPress {
@@ -28,6 +39,8 @@ export interface ShortcutContext {
   typing: boolean;
   /** Focus is on a button the player moved to with the keyboard, not one they clicked. */
   onButton: boolean;
+  /** The only shortcuts listened for, outside a fight; the browser keeps the other keys. Default all. */
+  only?: ReadonlySet<Shortcut>;
 }
 
 /**
@@ -62,7 +75,7 @@ export function keyOutcome(press: KeyPress, context: ShortcutContext): KeyOutcom
   const shortcut = shortcutOn(press);
   // Shift+Tab moves focus back and opens the Steam overlay, so nothing with Shift is ever bound.
   if (!shortcut || press.shiftKey || press.ctrlKey || press.altKey || press.metaKey) return IGNORE;
-  if (context.paused || context.typing) return IGNORE;
+  if (context.paused || context.typing || (context.only && !context.only.has(shortcut))) return IGNORE;
   const presses = shortcut === 'spell' || shortcut === 'endTurn';
   // A key still held from the last move never presses a button, the result popup's included.
   if (press.repeat && presses) return SWALLOW;

@@ -606,6 +606,9 @@ export const ptBR: Catalog = {
   'key.space': 'Espaço',
   'key.tab': 'Tab',
   'key.enter': 'Enter',
+  'key.esc': 'Esc',
+  'key.upDown': 'Setas para cima e para baixo',
+  'key.leftRight': 'Setas para a esquerda e para a direita',
   'battle.skip': 'Pular animação',
   'battle.victory': 'Vitória!',
   'battle.defeated': 'Derrota',
@@ -780,6 +783,7 @@ export const ptBR: Catalog = {
 
   // ---------- Dialogs ----------
   'dialog.cancel': 'Cancelar',
+  'dialog.close': 'Fechar',
 
   // ---------- Run end ----------
   'runEnd.complete': 'Partida concluída!',
@@ -1022,6 +1026,15 @@ export const ptBR: Catalog = {
   'settings.howToPlay': 'Como jogar',
   'settings.replayTutorial': 'Repetir tutorial',
   'settings.tutorialHint': 'Um combate de treino curto. Nunca mexe na sua partida nem na sua Essência.',
+  'settings.keys': 'Atalhos de teclado',
+  'settings.keysBody': 'Para jogar um combate sem o mouse.',
+  'settings.keySpell': 'Escolher um feitiço',
+  'settings.keyTarget': 'Escolher um alvo',
+  'settings.keyCast': 'Lançar o feitiço ou fazer a próxima mistura dele',
+  'settings.keyEnd': 'Encerrar turno',
+  'settings.keyBook': 'Abrir ou fechar o Grimório',
+  'settings.keyPet': 'Armar {pet}, se este mascote estiver com você',
+  'settings.keyBack': 'Fechar o que estiver aberto ou voltar',
   'settings.spells': 'Feitiços',
   'settings.casting': 'Lançamento',
   'settings.autoCast': 'Lançamento automático',

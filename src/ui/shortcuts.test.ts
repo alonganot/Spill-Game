@@ -102,3 +102,15 @@ describe('stepTarget', () => {
     expect(stepTarget(0, [true], -1)).toBe(0);
   });
 });
+
+describe('only some shortcuts', () => {
+  it('leaves the other keys to the browser (the tutorial, outside its fight)', () => {
+    const only = new Set(['spell', 'endTurn'] as const);
+    expect(outcome('Enter', { only })).toBe('spell');
+    expect(outcome(' ', { only })).toBe('endTurn');
+    for (const key of ['Tab', 'ArrowDown', 'ArrowLeft', 'p']) {
+      expect(outcome(key, { only })).toBe('ignore');
+      expect(outcome(key, { only }, { repeat: true })).toBe('ignore');
+    }
+  });
+});

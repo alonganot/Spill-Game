@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createBattle, type BattleAction, type BattleState } from '../engine';
 import { tutorialBattleConfig, tutorialRng, tutorialRunConfig } from '../data/tutorial';
+import type { Shortcut, ShortcutMove } from './shortcuts';
 import { EMPTY_STAGING } from './staging';
 import {
   ANCHOR_KINDS,
@@ -13,6 +14,8 @@ import {
   stepAfterRunAction,
   stepAfterShortcut,
   stepAllowsRun,
+  stepAllowsShortcut,
+  stepHasNext,
   VICTORY_STEP,
   stepLine,
   TUTORIAL_FACTS,
@@ -392,5 +395,68 @@ describe('no hand-typed numbers in what the guide says', () => {
     expect(step('shop-services').line).toContain(`(${N.capPrice}{coin})`);
     expect(step('shop-upgrades').line).toContain(`choose from ${N.draftChoices}`);
     expect(step('cast-thorn').line).toContain(`loses ${N.poisonDecay} stack`);
+  });
+});
+
+describe('the keyboard', () => {
+  const ALL: readonly Shortcut[] = ['spellPrev', 'spellNext', 'targetPrev', 'targetNext', 'spell', 'endTurn', 'book', 'armPet'];
+  /** A key with nothing under the cursor, and the action the key always plays. */
+  const key = (shortcut: Shortcut): ShortcutMove => ({
+    shortcut,
+    spell: null,
+    action: shortcut === 'endTurn' ? { type: 'endTurn' } : shortcut === 'armPet' ? { type: 'armPet', target: 0 } : null,
+  });
+  const cast = (spell: string, target = 0): ShortcutMove => ({ shortcut: 'spell', spell, action: { type: 'trigger', attackId: spell, target } });
+  const mix = (spell: string, colors: ['red' | 'blue' | 'green', 'red' | 'blue' | 'green']): ShortcutMove => ({
+    shortcut: 'spell',
+    spell,
+    action: { type: 'mix', colors },
+  });
+  const allowed = (id: (typeof ids)[number], target = 0) => ALL.filter((s) => stepAllowsShortcut(step(id), key(s), { target }));
+
+  it('lets through only the keys each step needs', () => {
+    const pick = ['spellPrev', 'spellNext'];
+    const aim = ['targetPrev', 'targetNext'];
+    expect(allowed('dice-pool')).toEqual([]);
+    expect(allowed('cast-ember')).toEqual([...pick, 'spell']);
+    expect(allowed('intent')).toEqual([]);
+    expect(allowed('aim', 0)).toEqual([...pick, ...aim, 'spell']);
+    expect(allowed('aim', 1)).toEqual([...pick, 'spell']);
+    expect(allowed('cast-ripple')).toEqual([...pick, 'spell']);
+    expect(allowed('cast-thorn')).toEqual([...pick, 'spell']);
+    expect(allowed('end-turn')).toEqual(['endTurn']);
+    expect(allowed('block-poison')).toEqual([]);
+    expect(allowed('mix-hints')).toEqual(['book']);
+    expect(allowed('mix')).toEqual([...pick, 'spell']);
+    expect(allowed('cast-steam')).toEqual([...pick, 'spell']);
+    expect(allowed('finish')).toEqual(ALL);
+  });
+
+  it('casts only the step’s spell, on its target', () => {
+    const ok = (id: (typeof ids)[number], move: ShortcutMove) => stepAllowsShortcut(step(id), move, { target: 0 });
+    expect(ok('cast-ember', cast('ember'))).toBe(true);
+    expect(ok('cast-ember', cast('ripple'))).toBe(false);
+    expect(ok('aim', cast('ember', 0))).toBe(false);
+    expect(ok('aim', cast('ember', 1))).toBe(true);
+    expect(ok('cast-steam', cast('steamBurst'))).toBe(true);
+    expect(ok('end-turn', cast('ember'))).toBe(false);
+  });
+
+  it('refuses a mix that is not the step’s before any paint reaches the bowl', () => {
+    const ok = (id: (typeof ids)[number], move: ShortcutMove) => stepAllowsShortcut(step(id), move, { target: 0 });
+    expect(ok('cast-ember', mix('steamBurst', ['red', 'blue']))).toBe(false);
+    expect(ok('mix', mix('steamBurst', ['red', 'blue']))).toBe(true);
+    expect(ok('mix', mix('toxicTide', ['blue', 'green']))).toBe(false);
+    // Splash needs the same Purple, which would then land on the wrong card.
+    expect(ok('mix', mix('splash', ['red', 'blue']))).toBe(false);
+    expect(ok('mix', cast('ember'))).toBe(false);
+  });
+
+  it('has a Next only on explain-only steps, and not over the open Spellbook or the Victory popup', () => {
+    expect(stepHasNext(step('dice-pool'), { bookOpen: false })).toBe(true);
+    expect(stepHasNext(step('shop-dice'), { bookOpen: false })).toBe(true);
+    expect(stepHasNext(step('mix-hints'), { bookOpen: true })).toBe(false);
+    expect(stepHasNext(step('victory'), { bookOpen: false })).toBe(false);
+    expect(stepHasNext(step('cast-ember'), { bookOpen: false })).toBe(false);
   });
 });

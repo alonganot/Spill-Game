@@ -169,6 +169,10 @@
   gap: 10px;
 }
 
+.confirm-actions .btn:only-child {
+  grid-column: 1 / -1;
+}
+
 .confirm-actions .btn {
   width: 100%;
   justify-content: center;
