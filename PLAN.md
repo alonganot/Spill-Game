@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Next: Milestone 19, Stage 19.1 (Keyboard Shortcuts & Steam Input Prep).** Nothing in Phase 3 is built yet.
+**In progress: Milestone 19** on branch `milestone-19`. Stage 1 (keys in a fight) is done. Next: Stage 2 (tutorial, Settings, Steam Input).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -27,30 +27,28 @@ What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters
 Branch `milestone-19`. No gameplay change and no save-format change.
 
 - [ ] **19.1 — Keyboard Shortcuts & Steam Input Prep**
-  - **Goal:** play a whole fight from the keyboard, with keys that Steam Input can map to a controller.
-  - **Keys:**
-    - `1–6`: the first six craftable spells, in the order their cards are shown. Same result as pressing that card, refusals and the ⚗ mix step included.
-    - `Space` / `Enter`: End Turn.
-    - `Tab`: open and close the Spellbook.
-    - `Esc`: cancel or close the top layer. This already works through `screenFlow.ts` and each dialog; keep it and fill any gaps.
+  - **Goal:** play a whole fight from the keyboard, with keys that Steam Input can map to a controller. (The number keys first planned here were dropped for a cursor.)
+  - **Keys in a fight:**
+    - `↑` / `↓`: the previous / next craftable spell card, in the order shown. `←` / `→`: the previous / next enemy you can aim at.
+    - `Enter`: the selected spell. Casts it if the pool can pay; if it needs a mix, does one ⚗ step (load the bowl, then mix).
+    - `Space`: End Turn. `P`: arm Scrape on the target.
+    - `Tab`: open and close the Spellbook (`↑` / `↓` scroll it).
+    - `Esc`: cancel or close the top layer, as before.
   - **Rules:**
     - Keys do nothing while beats play (`locked` in `BattleScreen.tsx`), while the game is paused, while a dialog is open, on key repeat, with Ctrl/Alt/Meta held, or while typing in an input or select.
-    - `Space` / `Enter` still press a button reached by keyboard focus. After a mouse click they end the turn, and never press the clicked button again.
-    - `Tab` is taken over only in a fight with nothing open. Everywhere else, the open Spellbook included, it keeps moving focus. `Shift+Tab` is never bound: it moves focus back, and it opens the Steam overlay.
+    - `Space` / `Enter` still press a button reached by keyboard focus, and never press a clicked button again.
+    - `Tab` is taken over only in a fight, the open Spellbook included. `Shift+Tab` is never bound: it moves focus back, and it opens the Steam overlay.
     - The tutorial accepts a key only for the move its current step asks for.
-  - **Files:** new `src/ui/shortcuts.ts` (pure key → action mapping, with tests) and `src/ui/useShortcuts.ts`; `BattleScreen.tsx`, `Spellbook.tsx`, `TutorialScreen.tsx`, `SettingsScreen.tsx` (a key list); `src/i18n/`; `DESIGN.md` (key hints on spell cards and End Turn, hidden on touch); new `docs/steam/steam-input.md` (a suggested controller layout).
-  - **Done when:** a full fight can be won without the mouse, each rule above has a test, and Settings lists the keys.
-  - **Code review:** yes. **Balance check:** none.
+  - [x] **Stage 1 — Keys in a fight.** `src/ui/shortcuts.ts` (pure, tested), `src/ui/useShortcuts.ts`, `BattleScreen.tsx`, `Spellbook.tsx`, key hints, `src/i18n/`, `DESIGN.md`. **Done when:** a fight with several enemies and a two-step mix is won without the mouse, Auto-cast on and off, and each rule has a test. **Code review:** yes. **Balance check:** none.
+  - [ ] **Stage 2 — Tutorial, Settings, Steam Input.** `TutorialScreen.tsx`, `tutorial.ts` (which keys a step takes, checked before anything is staged; `Enter` / `Space` press Next), `SettingsScreen.tsx` (a key list dialog), new `docs/steam/steam-input.md`. **Done when:** the tutorial can be finished by keyboard, a wrong key never stages paint, and Settings lists the keys. **Code review:** yes. **Balance check:** none.
 
 - [ ] **19.2 — Shareable Run Summary Image Card (Victory & Defeat)**
-  - **Goal:** save or copy a **PNG picture** of a finished run. It's an image, never plain text, and it's drawn on the player's machine with no server or API call.
+  - **Goal:** save or copy a **PNG picture** (1200×675) of a finished run. It's an image, never plain text, and it's drawn on the player's machine with no server or API call.
   - **Card content:** seed; character (sprite and name); pet (sprite and name, if any); Floor and Arena; highest fight reached; turns; a Victory or Defeat badge; the final dice faces (Dirty ones included).
-  - **Actions on `RunEndScreen`:** **Save Image** (downloads a PNG) and **Copy Image** (Clipboard API, `image/png`). If copying isn't allowed or supported, in Electron or a browser, show a notice that points to Save Image.
-  - **Turns, not time:** the run keeps no turn count today, so add `turns` to `RunStats` (`src/engine/stats.ts`). Replaying a run rebuilds it, so the save format doesn't change. Play time would need a clock in the run save, so it's left off.
+  - **Turns, not time:** `turns` joins `RunStats` (`src/engine/stats.ts`). Replaying a run rebuilds it, so the save format doesn't change. Play time would need a clock in the run save, so it's left off.
   - **Endless:** the card takes the fight number as data, so 20.2 can pass fight 16 and up with no redesign.
-  - **Files:** new `src/ui/runCard.ts` (card data and layout, pure, with tests), `src/ui/runCardCanvas.ts` (Canvas 2D drawing from `src/data/sprites.ts`, whole-pixel scaling, waits for the pixel fonts), and `src/ui/shareImage.ts` (download and copy); `RunEndScreen.tsx`, `src/engine/stats.ts`, `types.ts`, `src/i18n/`, `DESIGN.md` (card layout and size). Check `electron/main.cjs` for clipboard and download behavior.
-  - **Done when:** both actions work in the browser and in the Electron build, for a win and a loss, with and without a pet, with 2–6 dice, and in all five languages, Chinese glyphs included.
-  - **Code review:** yes. **Balance check:** none.
+  - [ ] **Stage 3 — Turn count and drawing the card.** `src/engine/stats.ts`, `types.ts`, new `src/ui/runCard.ts` (data and layout, pure, tested) and `src/ui/runCardCanvas.ts` (Canvas 2D, whole-pixel scaling, waits for the fonts), `src/i18n/`, `DESIGN.md`. **Done when:** win and loss, with and without a pet, 2–6 dice, Dirty faces, both Arenas, and all five languages look right. **Code review:** yes. **Balance check:** none.
+  - [ ] **Stage 4 — Save, Copy, and wrap-up.** New `src/ui/shareImage.ts`, `RunEndScreen.tsx` (**Save Image**, **Copy Image**; a copy that fails points to Save Image), [issue 59](https://github.com/alonganot/Spill-Game/issues/59), a check in the Electron build, and the PR. **Done when:** both actions work in the browser and in the Electron build, for a win and a loss. **Code review:** yes (whole branch). **Balance check:** none.
 
 ### Milestone 20: Endless Mode & Daily Challenge
 Branch `milestone-20`. Everything is offline. Both modes add optional fields to the run save and leave normal runs' draws alone, so the aim is to stay on `spill.run.v13`. Confirm it with a test that replays v13 saves; if it can't hold, bump `SAVE_KEY` (a **major** release).
@@ -204,7 +202,7 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
 - [ ] **Steam achievements** (Milestone 16): create the 29 in Steamworks, then check a real unlock in the Steam build.
-- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–18 and issues 18, 36, and 47.
+- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19 and issues 18, 36, and 47.
 
 ## Backlog (GitHub Issues)
 Not scheduled. Move one into a milestone to bring it into scope.
@@ -212,7 +210,7 @@ Not scheduled. Move one into a milestone to bring it into scope.
 - [Issue 64](https://github.com/alonganot/Spill-Game/issues/64): dice skins and Workshop themes, an Essence sink.
 - [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3 needs it, or a stand-in).
 - [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character.
-- [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Worth fixing before 19.2, which draws the same dice.
+- [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Scheduled in Milestone 19, Stage 4.
 
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.

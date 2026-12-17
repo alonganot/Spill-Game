@@ -6,7 +6,7 @@ import { castNote, groupRecipes, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
-import { FrameGems } from './components';
+import { FrameGems, KeyHint } from './components';
 import { Tip } from './Tooltip';
 import { costSlots } from './staging';
 import { SlotChip, useWorkbench } from './workbench';
@@ -23,6 +23,11 @@ export interface Spell {
 
 interface SpellCardProps {
   spell: Spell;
+  /**
+   * The card's place in the list while the keyboard's cursor is on it (Enter casts it, or takes its
+   * next mix step); null when it isn't.
+   */
+  cursorAt?: number | null;
 }
 
 /**
@@ -30,8 +35,14 @@ interface SpellCardProps {
  * empty slot to fill it from the bowl or pool), then Cast once every slot is
  * full. With Auto-cast on there's no Cast button: it casts itself when full.
  */
-export function SpellCard({ spell }: SpellCardProps) {
+export function SpellCard({ spell, cursorAt = null }: SpellCardProps) {
   const wb = useWorkbench();
+  const selected = cursorAt !== null;
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Again when a mix moves the card in the list, so the selected one is always in sight.
+  useEffect(() => {
+    if (cursorAt !== null) cardRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [cursorAt]);
   const { attack, status, plan } = spell;
   const mixes = plan ? t('spell.mixes', { count: plan.length }) : '';
   const name = spellName(attack);
@@ -46,7 +57,8 @@ export function SpellCard({ spell }: SpellCardProps) {
 
   return (
     <div
-      className={`attack attack-${status}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
+      ref={cardRef}
+      className={`attack attack-${status}${selected ? ' attack-selected' : ''}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
       data-drop={locked ? undefined : target}
       data-tutorial={`spell:${attack.id}`}
       onPointerEnter={hint}
@@ -115,6 +127,7 @@ export function SpellCard({ spell }: SpellCardProps) {
             ),
           )}
         </span>
+        {selected && <KeyHint label={t('key.enter')} />}
         {!wb.autoCast && (
           <button
             type="button"
@@ -154,6 +167,9 @@ interface SpellbookProps {
   onClose: () => void;
 }
 
+/** How far an arrow key scrolls the Spellbook, in px. */
+const SCROLL_STEP = 80;
+
 /** Every spell, ready or not, in a sheet that slides up over the spell area. */
 export function Spellbook({
   spells,
@@ -164,10 +180,12 @@ export function Spellbook({
 }: SpellbookProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const shown = unavailableOnly ? spells.filter((s) => s.status !== 'ready') : spells;
   const { autoCast } = useWorkbench();
 
-  // Move focus into the sheet, keep Tab inside it, and hand focus back on close.
+  // Move focus into the sheet, keep Shift+Tab inside it, and hand focus back on close.
+  // Tab closes the book, as it opens it in a fight, and the arrows scroll it (DESIGN.md §6.7).
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     sheetRef.current?.focus();
@@ -176,19 +194,29 @@ export function Spellbook({
         // Handled here, so the global back action doesn't also leave the battle.
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey) {
+        e.preventDefault();
+        bodyRef.current?.scrollBy({ top: e.key === 'ArrowDown' ? SCROLL_STEP : -SCROLL_STEP });
+        return;
       }
       if (e.key !== 'Tab' || !sheetRef.current) return;
+      if (!e.shiftKey) {
+        e.preventDefault();
+        // The Tab that opened the book, still held, doesn't close it again.
+        if (!e.repeat) onClose();
+        return;
+      }
       const focusable = [...sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled)')];
       const first = focusable[0];
       const last = focusable.at(-1);
       if (!first || !last) return;
       const inside = sheetRef.current.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || !inside)) {
+      if (document.activeElement === first || document.activeElement === sheetRef.current || !inside) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
-        e.preventDefault();
-        first.focus();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -227,7 +255,7 @@ export function Spellbook({
           </button>
         </div>
         {/* Only the spells, mixes, and legend scroll; the title and buttons above stay put. */}
-        <div className="spellbook-body">
+        <div className="spellbook-body" ref={bodyRef}>
         {shown.length === 0 ? (
           <p className="muted spellbook-empty">{t('book.allReady')}</p>
         ) : (

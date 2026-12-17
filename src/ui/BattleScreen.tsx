@@ -34,7 +34,7 @@ import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
 import { STAIN_SPRITE, enemySprite, petSprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import { PixelSprite } from './PixelSprite';
-import { Badges, FrameGems, HpBar } from './components';
+import { Badges, FrameGems, HpBar, KeyHint } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
@@ -43,17 +43,19 @@ import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fig
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
-import { colorName, petCost, petDescription, petKindName, petName } from './names';
+import { colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
-import { useDesktop, useWindowSize } from './useMediaQuery';
+import { useDesktop, useMediaQuery, useWindowSize } from './useMediaQuery';
 import { useSettings } from './settings';
 import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
+import { resolveCursor, stepCursor, stepTarget, type Shortcut, type SpellCursor } from './shortcuts';
+import { useShortcuts } from './useShortcuts';
 import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
@@ -96,6 +98,8 @@ interface BattleScreenProps {
   interest: InterestRule;
   /** Settings or the menu is on top: Auto-cast waits until the player is back. */
   paused: boolean;
+  /** The fight's keyboard shortcuts (DESIGN.md §6.7). Default on. */
+  keyboard?: boolean;
   /** What the won fight pays, shown on the Victory popup; null until it's won. */
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero. */
@@ -137,6 +141,7 @@ export function BattleScreen({
   gold,
   interest,
   paused,
+  keyboard = true,
   reward,
   heroSprite,
   arena = 1,
@@ -269,7 +274,18 @@ export function BattleScreen({
   const [bookOpen, setBookOpen] = useState(false);
   const [unavailableOnly, setUnavailableOnly] = useState(false);
   const [hintedAttack, setHintedAttack] = useState<string | null>(null);
-  const hintedPlan = !locked && hintedAttack ? spells.find((s) => s.attack.id === hintedAttack)?.plan : undefined;
+
+  // Craftable now or after mixing; spells out of reach stay in the Spellbook.
+  const craftable = [...spells.filter((s) => s.status === 'ready'), ...spells.filter((s) => s.status === 'craftable')];
+  const lockedCount = spells.length - craftable.length;
+  // The card the keyboard is on (DESIGN.md §6.7), once an arrow key is used; a click or tap hides it.
+  // It's saved back only between actions, since the list jumps around while beats play.
+  const craftableIds = craftable.map((s) => s.attack.id);
+  const [savedCursor, setCursor] = useState<SpellCursor | null>(null);
+  const cursor = resolveCursor(savedCursor, craftableIds);
+  if (!playing && cursor && (cursor.id !== savedCursor?.id || cursor.index !== savedCursor.index)) setCursor(cursor);
+  const hintedId = hintedAttack ?? cursor?.id;
+  const hintedPlan = !locked && hintedId ? spells.find((s) => s.attack.id === hintedId)?.plan : undefined;
 
   const closeBook = useCallback(() => {
     setBookOpen(false);
@@ -436,6 +452,21 @@ export function BattleScreen({
     }
     return null;
   };
+  /** Casts a spell the pool can pay for, at the target; the rest of the workbench stays as it was. */
+  function castSpell(attackId: string) {
+    const attack = config.attacks.find((a) => a.id === attackId);
+    const after = attack && spendColors(pool, attack.cost);
+    if (!after) return;
+    // A spell the engine would refuse (Hush on an immune target, anything aimed at a Scared one); the card says why.
+    if (castCheck(attack)?.kind === 'blocked') {
+      setReject((r) => ({ target: `spell:${attackId}`, n: (r?.n ?? 0) + 1 }));
+      return;
+    }
+    closeBook();
+    act({ type: 'trigger', attackId, target });
+    carryOver(carryStaging(staging, pool, attack.cost, after, { kind: 'spell', attackId }), after);
+  }
+
   const workbench: Workbench = {
     pool,
     staging,
@@ -467,14 +498,7 @@ export function BattleScreen({
     mix: () => mixInto('pool'),
     cast: (attackId) => {
       const cost = costs[attackId];
-      if (!cost || !spellReady(staging, attackId, cost, pool)) return;
-      // A spell the engine would refuse (Hush on an immune target, anything aimed at a Scared one); the card says why.
-      const attack = config.attacks.find((a) => a.id === attackId);
-      if (attack && castCheck(attack)?.kind === 'blocked') return;
-      closeBook();
-      act({ type: 'trigger', attackId, target });
-      const after = spendColors(pool, cost);
-      if (after) carryOver(carryStaging(staging, pool, cost, after, { kind: 'spell', attackId }), after);
+      if (cost && spellReady(staging, attackId, cost, pool)) castSpell(attackId);
     },
     castCheck,
     prepareMix,
@@ -497,9 +521,60 @@ export function BattleScreen({
     workbench.cast(autoReady);
   });
 
-  // Craftable now or after mixing; spells out of reach stay in the Spellbook.
-  const craftable = [...spells.filter((s) => s.status === 'ready'), ...spells.filter((s) => s.status === 'craftable')];
-  const lockedCount = spells.length - craftable.length;
+  // What the keyboard just moved to, for screen readers.
+  const [announced, setAnnounced] = useState('');
+  function moveCursor(step: 1 | -1) {
+    const next = stepCursor(cursor, craftableIds, step);
+    const spell = next && craftable[next.index];
+    setCursor(next);
+    if (!spell) return;
+    const name = spellName(spell.attack);
+    setAnnounced(
+      spell.plan ? t('battle.cursorMix', { name, mixes: t('spell.mixes', { count: spell.plan.length }) }) : t('battle.cursorReady', { name }),
+    );
+  }
+  function moveTarget(step: 1 | -1) {
+    const next = stepTarget(target, state.enemies.map(isTouchable), step);
+    if (next === target) return;
+    setPicked(next);
+    setAnnounced(t('battle.target', { name: labels[next] ?? '' }));
+  }
+  /** Enter: casts the spell under the cursor, or takes its next mix step. With no cursor yet, shows it. */
+  function playCursor() {
+    const spell = cursor && craftable[cursor.index];
+    if (!spell) moveCursor(1);
+    else if (spell.plan) prepareMix(spell.plan, spell.attack.id);
+    else castSpell(spell.attack.id);
+  }
+  const runShortcut: Record<Shortcut, () => void> = {
+    spellPrev: () => moveCursor(-1),
+    spellNext: () => moveCursor(1),
+    targetPrev: () => moveTarget(-1),
+    targetNext: () => moveTarget(1),
+    spell: playCursor,
+    endTurn: () => act({ type: 'endTurn' }),
+    book: () => setBookOpen(true),
+    armPet: () => {
+      if (pet?.id === 'scrape') act({ type: 'armPet', target });
+    },
+  };
+  const resultOpen = isOver && !playing;
+  useShortcuts(keyboard, {
+    paused,
+    dialogOpen: bookOpen || resultOpen,
+    locked,
+    run: (shortcut) => runShortcut[shortcut](),
+    onPointer: () => setCursor(null),
+  });
+  // Key tags show where there's likely a keyboard; a touch screen has no use for them.
+  const keyHints = useMediaQuery('(hover: hover) and (pointer: fine)') && keyboard;
+
+  // The result popup takes focus, so Enter goes on from there (not while Settings is over it).
+  const resultButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (resultOpen && !paused) resultButton.current?.focus();
+  }, [resultOpen, paused]);
+
   const draggedColor =
     drag === null ? undefined : drag.chip === BOWL_RESULT ? (bowl.kind === 'mix' ? bowl.recipe.output : undefined) : pool[drag.chip];
 
@@ -702,7 +777,7 @@ export function BattleScreen({
                 pose={petPose(pet, step.pet)}
               />
             );
-            const tip = petTip(pet, config, step.pet, labels);
+            const tip = petTip(pet, config, step.pet, labels, keyHints);
             if (pet.id !== 'scrape') {
               return (
                 <Tip text={tip} focusable className="pet-tip">
@@ -783,6 +858,7 @@ export function BattleScreen({
             aria-label={lockedCount ? t('battle.openBookMore', { count: lockedCount }) : t('battle.openBook')}
           >
             <span aria-hidden="true">📖</span> {t('battle.spellbook')}
+            {keyHints && <KeyHint label={t('key.tab')} />}
           </button>
         </div>
         {craftable.length === 0 ? (
@@ -790,7 +866,7 @@ export function BattleScreen({
         ) : (
           <div className="attacks">
             {craftable.map((spell) => (
-              <SpellCard key={spell.attack.id} spell={spell} />
+              <SpellCard key={spell.attack.id} spell={spell} cursorAt={spell.attack.id === cursor?.id ? cursor.index : null} />
             ))}
           </div>
         )}
@@ -807,6 +883,7 @@ export function BattleScreen({
           disabled={locked}
         >
           {t('battle.endTurn')}
+          {keyHints && <KeyHint label={t('key.space')} />}
         </button>
       )}
       </div>
@@ -882,7 +959,11 @@ export function BattleScreen({
 
       {playing && <button type="button" className="skip-layer" aria-label={t('battle.skip')} onClick={skip} />}
 
-      {isOver && !playing && (
+      <div className="sr-only" aria-live="polite">
+        {announced}
+      </div>
+
+      {resultOpen && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
           <div className={`result ornate-frame${arena === 2 && state.phase === 'victory' ? ' result-arena-2' : ''}`}>
             <FrameGems />
@@ -896,7 +977,7 @@ export function BattleScreen({
             </p>
             {state.phase === 'victory' && medal && <MedalAward {...medal} />}
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
-            <button type="button" className="btn btn-primary" onClick={onContinue}>
+            <button type="button" className="btn btn-primary" ref={resultButton} onClick={onContinue}>
               {continueLabel ?? (state.phase === 'defeat' ? t('battle.seeResults') : isFinalFight ? t('battle.finishRun') : t('battle.continue'))}
             </button>
           </div>
@@ -1077,7 +1158,7 @@ function defeatLine(state: BattleState, labels: readonly string[]): string {
 }
 
 /** The pet's tooltip: its name and kind, what it does and costs, and Hum's meter or Scrape's guard right now. */
-function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, labels: readonly string[]): TipLine[] {
+function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, labels: readonly string[], keyHints: boolean): TipLine[] {
   const name = petName(pet.id);
   const effect = petDescription(pet.id);
   const drawback = petCost(pet.id);
@@ -1113,8 +1194,10 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
   }
   if (pet.id === 'scrape') {
     if (shown.guarding !== null) lines.push(t('tip.petScrapeGuarding', { name: labels[shown.guarding] ?? '' }));
-    else if (shown.uses > 0) lines.push(t('tip.petScrapeReady', { count: pet.numbers.dropsEaten }));
-    else lines.push(t('tip.petScrapeUsed'));
+    else if (shown.uses > 0) {
+      lines.push(t('tip.petScrapeReady', { count: pet.numbers.dropsEaten }));
+      if (keyHints) lines.push(t('tip.petScrapeKey', { key: 'P' }));
+    } else lines.push(t('tip.petScrapeUsed'));
   }
   return lines;
 }

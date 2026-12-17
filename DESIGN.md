@@ -304,6 +304,12 @@ An upgraded spell must read as empowered at a glance, in the Workbench, Spellboo
 - Token names: `--chroma-magenta`, `--chroma-cyan`, `--chroma-gold`, `--chroma-emerald`, plus `--chroma-gradient` (the four hues as a loop), defined on `:root` in `global.css`; dark mode defines the same values.
 - Classes (`global.css`, `fx.css`): `.chroma-aura` (border and glow, on spell cards and the `+` row of an upgrade preview), `.plus-badge` (the `+`), `.stat-up` (changed numbers), `.projectile-prismatic` (the bolt), and `.cast-upgraded` on the arena while a `+` spell's action plays (gradient floats). Components: `SpellName`, `EffectLine`, `UpgradePreview` in `src/ui/SpellUpgrade.tsx`.
 
+### 6.7 Keyboard (Milestone 19)
+The keys live in `shortcuts.ts` (the rules) and `useShortcuts.ts` (the listener); `BattleScreen` plays them. `↑`/`↓` pick a spell, `←`/`→` pick a target, `Enter` casts or takes the next ⚗ step, `Space` ends the turn, `Tab` opens and closes the Spellbook, `P` arms Scrape.
+- **Cursor** (`.attack-selected`): a 3px `--frame-light` outline over the spell card's frame and a `--surface-3` fill, so it stands apart from a castable card's cyan frame and a full card's `--charged` glow (which can show with it). It's drawn inside the card, so the scrolling list never clips it. It's hidden until an arrow or `Enter` is pressed, and a click or tap hides it again. It stays on its spell when a mix moves the card, and pulses the drops that spell's mix would use, like hovering its ⚗ tag. The list scrolls to it, and screen readers hear the spell or the target it moved to.
+- **Key tags** (`KeyHint`, `.key-hint`): a small body-font tag with a 1px border in the text's own color, on End turn (`Space`, desktop layout only), the Spellbook button (`Tab`), and the card under the cursor (`Enter`). Only with a mouse (`(hover: hover) and (pointer: fine)`), never on touch screens; `aria-hidden`.
+- The result popup's button takes focus when it opens, so `Enter` goes on.
+
 ## 7. Consistency Across Screens
 
 Every screen shares the same backdrop (nebula + stars, without the floor), frames, buttons, and type:

@@ -284,6 +284,8 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             gold={run.gold}
             interest={config.economy.interest}
             paused={finished}
+            // The fight's keys don't know the script yet (PLAN.md, Milestone 19, Stage 2).
+            keyboard={false}
             reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
             heroSprite={HERO_SPRITE}
             continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
