@@ -84,6 +84,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | achievement | logro | conquista | достижение | 成就 |
 | Achievement unlocked! | ¡Logro desbloqueado! | Conquista desbloqueada! | Достижение получено! | 成就已解锁！ |
 | Codex / Alchemist's Codex (Milestone 21; a different word from the Spellbook) | Códice / Códice del alquimista | Códice / Códice do alquimista | Кодекс / Кодекс алхимика | 图鉴 / 炼金师图鉴 |
+| Bestiary (Codex tab; its Spellbook tab uses the Spellbook's word) | Bestiario | Bestiário | Бестиарий | 怪物图鉴 |
+| met (an enemy, Codex) | visto / Encuentros (count) | visto / Encontros (count) | встречен / Встреч (count) | 遇见 |
 | Career (Codex tab) | Trayectoria | Carreira | Карьера | 生涯 |
 | win rate | % de victorias | % de vitórias | % побед | 胜率 |
 | Extreme (achievement tag) | Extremo | Extrema | Экстрим | 极限 |

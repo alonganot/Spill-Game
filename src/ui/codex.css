@@ -1,4 +1,4 @@
-/* The Alchemist's Codex (Milestone 21, DESIGN.md §7): its tabs and the Career tab. */
+/* The Alchemist's Codex (Milestone 21, DESIGN.md §7): its tabs, the Bestiary and Spellbook cards, and the Career tab. */
 
 /* Tabs: tags standing on a rule; the selected one is charged and open at the bottom, onto its panel. */
 .tabs {
@@ -49,6 +49,24 @@
   gap: 14px;
 }
 
+/* Phones: four tabs don't fit one line, so they stand two by two, each framed whole. */
+@media (max-width: 599px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 0;
+  }
+
+  .tab {
+    margin-bottom: 0;
+    padding-inline: 8px;
+  }
+
+  .tab.selected {
+    border-bottom-color: var(--charged);
+  }
+}
+
 /* A Codex panel: framed like an achievement card. */
 .codex-panel {
   padding: 10px 12px 12px;
@@ -68,6 +86,159 @@
 .codex-panel h3 {
   margin: 0;
   font-size: 16px;
+}
+
+/* A tab's opening note, straight on the sky, with a count at its right. */
+.codex-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-body);
+  text-shadow: 0 1px 0 var(--bg-deep), 0 0 4px var(--bg-deep);
+}
+
+.codex-intro p {
+  margin: 0;
+}
+
+@media (max-width: 599px) {
+  .codex-intro {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+/* Cards in a panel (enemies, spells, mixes): as many columns as fit. */
+.codex-grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 8px;
+}
+
+.codex-card {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--border);
+  background: var(--recess);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.codex-card h4 {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* The name, with the HP or cost at its right. */
+.codex-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.codex-card-head > :last-child {
+  flex: none;
+}
+
+/* The counts (and the Floor needed) along the bottom, level across a row. */
+.codex-card-foot {
+  margin: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.codex-open {
+  color: var(--accent);
+}
+
+/* Bestiary: two a row, since most Floors bring four enemies. */
+.bestiary-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+
+.bestiary-card {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.bestiary-sprite {
+  flex: none;
+  width: 66px;
+  min-height: 66px;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  line-height: 0;
+}
+
+.bestiary-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bestiary-hp {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.bestiary-intents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bestiary-intents .intent {
+  padding: 1px 6px;
+  border-radius: 0;
+  font-size: 13px;
+}
+
+.bestiary-card.unmet {
+  border-style: dashed;
+}
+
+.bestiary-card.unmet h4 {
+  color: var(--muted);
+}
+
+/* Spellbook */
+.spell-entry-plus {
+  display: flex;
+  gap: 6px;
+}
+
+/* 40 shimmering badges at once would be noise: here the + holds still. */
+.spell-entry-plus .plus-badge {
+  animation: none;
+}
+
+.codex-recipe-text {
+  color: var(--text);
 }
 
 /* Career totals: one tile per number, two a row on phones. */

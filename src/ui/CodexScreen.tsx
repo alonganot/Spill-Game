@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { ArenaId } from '../data/floors';
 import { t } from '../i18n';
 import { AchievementsTab } from './AchievementsTab';
+import { BestiaryTab } from './BestiaryTab';
 import { CareerTab } from './CareerTab';
 import type { Codex, MetaSave } from './metaSave';
+import { SpellbookTab } from './SpellbookTab';
 import { Tabs, type TabItem } from './Tabs';
 
 interface CodexScreenProps {
@@ -15,13 +17,15 @@ interface CodexScreenProps {
   onBack: () => void;
 }
 
-export type CodexTab = 'achievements' | 'career';
+export type CodexTab = 'achievements' | 'bestiary' | 'spellbook' | 'career';
 
 /** The Alchemist's Codex (RULES.md §4, Codex; DESIGN.md §7): the player's history, one tab per kind. */
 export function CodexScreen({ meta, codex, arena = 1, onBack }: CodexScreenProps) {
   const [tab, setTab] = useState<CodexTab>('achievements');
   const tabs: TabItem<CodexTab>[] = [
     { id: 'achievements', label: t('achievements.title') },
+    { id: 'bestiary', label: t('bestiary.title') },
+    { id: 'spellbook', label: t('book.title') },
     { id: 'career', label: t('career.title') },
   ];
 
@@ -35,6 +39,10 @@ export function CodexScreen({ meta, codex, arena = 1, onBack }: CodexScreenProps
       </header>
       <Tabs label={t('codex.title')} tabs={tabs} selected={tab} onSelect={setTab}>
         {tab === 'achievements' && <AchievementsTab meta={meta} />}
+        {tab === 'bestiary' && <BestiaryTab met={codex.totals.met} defeated={codex.totals.defeated} />}
+        {tab === 'spellbook' && (
+          <SpellbookTab casts={codex.totals.casts} mixes={codex.totals.mixes} highestFloorCleared={meta.highestFloorCleared} />
+        )}
         {tab === 'career' && <CareerTab codex={codex} bestEndless={meta.bestEndless} dailiesWon={meta.daily.daysWon} />}
       </Tabs>
     </main>

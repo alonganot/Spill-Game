@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is under way on branch `milestone-21`: Stage 1 (Codex tracking and saving) and Stage 2 (Codex shell, Achievements and Career tabs) are done. Next: its Stage 3 (Bestiary and Spellbook tabs).
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Codex and new pets) is under way on branch `milestone-21`: Stage 1 (Codex tracking and saving), Stage 2 (Codex shell, Achievements and Career tabs), and Stage 3 (Bestiary and Spellbook tabs) are done. Next: its Stage 4 (the new pets' rules, engine, and balance).
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -187,11 +187,12 @@ Branch `milestone-21`. The **Vault stays separate**: it's where Essence is spent
   - **Done when:** tabs work by mouse, arrow keys, and screen reader; Escape goes back; the menu doesn't scroll at 1280×768 or 960×640; and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.
 
-- [ ] **21.2 — Stage 3: Bestiary & Spellbook Tabs**
+- [x] **21.2 — Stage 3: Bestiary & Spellbook Tabs**
   - **Goal:** the last two tabs.
   - **What:**
     - **Bestiary:** enemies grouped by the first Floor whose `FLOOR_ENCOUNTERS` has them (so the tutorial's are left out), with a "met X / Y" count. Each card has the sprite, base HP, intents (`describeIntent`), encounters, and defeats, with a note that later fights toughen them.
     - **Spellbook:** all 40 spells with cost, effect, `+` form, the Floor needed, and times cast; recipes (`groupRecipes`, `recipeText`) with times mixed; and the paint collection. It needs its own read-only card, since `SpellCard` depends on the fight's workbench.
+  - **How it was built:** the grouping lives in `src/ui/codexGroups.ts`. Each tab's note says its counts start with the version that added the Codex. The fight's intent icons moved to `intentIcon.tsx`, so the Bestiary shares them. The translations are drafts, like the rest.
   - **Files:** new `src/ui/BestiaryTab.tsx`, `SpellbookTab.tsx`, and a tested grouping helper; `PaintCollection.tsx`, `CodexScreen.tsx`, `codex.css`; `src/i18n/`; `DESIGN.md`.
   - **Done when:** every enemy in the encounter tables appears once; silhouettes give nothing away, to screen readers either; and an empty save and a full one both look right.
   - **Code review:** yes. **Balance check:** none.

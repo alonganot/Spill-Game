@@ -361,7 +361,9 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - Earning an achievement again changes nothing. An achievement can be earned in a fight that's later lost: it was still done.
 
 ### Codex (Milestone 21)
-- The main menu's **Codex** button opens the **Alchemist's Codex**: the **Achievements** tab (above) and the **Career** tab (runs, wins, and win rate per character; total gold, damage, and Poison; Endless bests; dailies cleared).
+- The main menu's **Codex** button opens the **Alchemist's Codex**: the **Achievements** tab (above), the **Bestiary**, the **Spellbook**, and the **Career** tab (runs, wins, and win rate per character; total gold, damage, and Poison; Endless bests; dailies cleared).
+- **Bestiary:** every enemy once, under the first Floor whose fights have it (the tutorial's are left out), with its base HP and actions and how often it was met and defeated. Later fights, higher Floors, and Endless toughen those numbers. An enemy not met yet is a silhouette named `???` that says nothing else.
+- **Spellbook:** every spell (cost, effect, `+` form) and every mix, readable from the start, each with the Floor to clear before a run can have it and how often it was cast or mixed; then the paint collection (which paints are unlocked, and by which Floor). A character's own starting dice can still bring a spell or mix into its runs earlier (Floors, above).
 - The **Codex** counts what every run has done, in `spill.meta.v1` (`codex`). **Random and daily runs count**, every daily retry included; runs on a typed seed and the tutorial don't, as with achievements.
 - **Totals:**
   - **Enemies met and defeated,** by enemy: each enemy of a fight is met as the fight starts, and defeated by anything that takes it to 0 HP (a spell, Poison, Burn, Spikes, or another enemy's hit).
