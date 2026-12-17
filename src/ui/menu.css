@@ -476,9 +476,9 @@
   image-rendering: pixelated;
 }
 
-/* New run: Campaign and the Daily Challenge, side by side where they fit. */
+/* New run: Campaign and the Daily Challenge, stacked, so each is only as tall as what it says. */
 .confirm:has(.new-run-options) {
-  max-width: 640px;
+  max-width: 460px;
 }
 
 .new-run-options {
@@ -562,12 +562,6 @@
 
 .daily-status.cleared {
   color: var(--hp);
-}
-
-@media (min-width: 600px) {
-  .new-run-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Run End: the day's modifier and the dailies won. */
