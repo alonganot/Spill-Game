@@ -1204,6 +1204,11 @@ export const en = {
   // ---------- Journal (Milestone 21) ----------
   'menu.journal': 'Journal',
   'menu.journalLabel': 'Journal, {done} of {total} achievements unlocked',
+  'pages.previous': 'Previous page',
+  'pages.next': 'Next page',
+  'pages.spread': 'Pages {from}–{to} of {total}',
+  'pages.single': 'Page {page} of {total}',
+  'pages.number': '{page} / {total}',
   'journal.title': "Alchemist's Journal",
   'bestiary.title': 'Bestiary',
   'bestiary.note': "An enemy's numbers here are its base ones. Later fights, higher Floors, and Endless toughen it. Enemies are counted from the version that added the Journal.",

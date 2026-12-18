@@ -1298,6 +1298,11 @@ export const ru: Catalog = {
   // ---------- Journal (Milestone 21) ----------
   'menu.journal': 'Дневник',
   'menu.journalLabel': 'Дневник, открыто достижений: {done} из {total}',
+  'pages.previous': 'Предыдущая страница',
+  'pages.next': 'Следующая страница',
+  'pages.spread': 'Страницы {from}–{to} из {total}',
+  'pages.single': 'Страница {page} из {total}',
+  'pages.number': '{page} / {total}',
   'journal.title': 'Дневник алхимика',
   'bestiary.title': 'Бестиарий',
   'bestiary.note': 'Здесь указаны базовые значения врага. В поздних боях, на высоких этажах и в бесконечном режиме он сильнее. Враги считаются с версии, в которой появился Дневник.',

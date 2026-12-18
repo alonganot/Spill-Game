@@ -2,12 +2,13 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_ORDER, type CharacterId } from '../data/characters';
-import { CareerTab } from './CareerTab';
+import { BookFlat } from './Book';
+import { careerBlocks } from './CareerTab';
 import { DEFAULT_META, type Journal } from './metaSave';
 
-describe('CareerTab', () => {
+describe('careerBlocks', () => {
   const render = (journal: Journal, unlocked: readonly CharacterId[] = CHARACTER_ORDER) =>
-    renderToStaticMarkup(createElement(CareerTab, { journal, bestEndless: {}, unlocked }));
+    renderToStaticMarkup(createElement(BookFlat, { blocks: careerBlocks({ journal, bestEndless: {}, unlocked }) }));
   const rows = (html: string) => html.match(/<tbody>.*<\/tbody>/s)![0].split('</tr>').slice(0, -1);
 
   it('shows every character, with a dash for the win rate before their first run', () => {

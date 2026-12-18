@@ -1,0 +1,135 @@
+/**
+ * Pages for the book (DESIGN.md §7, Book): a list of blocks laid out page after page, never scrolling.
+ * Pure, so the packing is tested without a browser; `useBookPages.ts` measures and `Book.tsx` draws.
+ */
+
+/** Space between two blocks on a page, in px. */
+export const BLOCK_GAP = 12;
+/** Space between two rows of one grid, in px. */
+export const GRID_GAP = 8;
+
+/** One child of a grid or a table. */
+export interface BookEntry<N> {
+  key: string;
+  node: N;
+}
+
+/**
+ * What a book page holds, top to bottom:
+ * - `item`: one piece kept whole (a heading, a note, a panel). A heading sets `keepWithNext`, so it never ends a page.
+ * - `grid`: cards in as many columns as fit the page (`minWidth` each, at most `maxColumns`), cut into rows.
+ * - `table`: rows under a head row, which each page repeats.
+ */
+export type BookBlock<N> =
+  | { kind: 'item'; key: string; node: N; keepWithNext?: boolean }
+  | { kind: 'grid'; key: string; items: readonly BookEntry<N>[]; minWidth: number; maxColumns?: number; className?: string; label?: string }
+  | { kind: 'table'; key: string; head: N; rows: readonly BookEntry<N>[]; className?: string; label?: string };
+
+/** One piece of a page: an item, a grid row, or a table row. */
+export interface BookUnit<N> {
+  /** Unique across the book; the measured heights are kept by it. */
+  key: string;
+  /** The block it came from. Neighbors from one block share its container on a page. */
+  block: number;
+  entries: readonly BookEntry<N>[];
+  /** A grid row's column count. */
+  columns?: number;
+  keepWithNext?: boolean;
+}
+
+/** How many columns of `minWidth` fit `width`, with `GRID_GAP` between them. */
+export function gridColumns(width: number, minWidth: number, maxColumns = Infinity): number {
+  const fit = Math.floor((width + GRID_GAP) / (minWidth + GRID_GAP));
+  return Math.max(1, Math.min(maxColumns, fit));
+}
+
+/** The blocks cut into units for a page `width` px wide. */
+export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number): BookUnit<N>[] {
+  return blocks.flatMap((block, index): BookUnit<N>[] => {
+    switch (block.kind) {
+      case 'item':
+        return [{ key: block.key, block: index, entries: [{ key: block.key, node: block.node }], keepWithNext: block.keepWithNext }];
+      case 'grid': {
+        const columns = gridColumns(width, block.minWidth, block.maxColumns);
+        const rows: BookUnit<N>[] = [];
+        for (let i = 0; i < block.items.length; i += columns) {
+          rows.push({ key: `${block.key}:${columns}:${i}`, block: index, entries: block.items.slice(i, i + columns), columns });
+        }
+        return rows;
+      }
+      case 'table':
+        return block.rows.map((row) => ({ key: `${block.key}:${row.key}`, block: index, entries: [row] }));
+    }
+  });
+}
+
+/** A unit's size, as measured. */
+export interface UnitSize {
+  height: number;
+  keepWithNext?: boolean;
+  /** Units of one block, side by side on a page, are `groupGap` apart instead of `BLOCK_GAP`. */
+  block: number;
+  groupGap: number;
+  /** Added once per page for the block's first unit there (a table's head row). */
+  headHeight: number;
+}
+
+/**
+ * Packs units into pages of `pageHeight` px, greedily and in order. A unit marked `keepWithNext`
+ * (and any run of them) moves to the next page rather than end one. A unit taller than a page gets
+ * a page of its own, where it is clipped.
+ */
+export function paginate(units: readonly UnitSize[], pageHeight: number): number[][] {
+  const pages: number[][] = [];
+  let page: number[] = [];
+  let used = 0;
+
+  /** What placing unit `i` costs after the units already on `onPage`. */
+  const cost = (i: number, onPage: readonly number[]) => {
+    const unit = units[i]!;
+    const last = onPage.at(-1);
+    const sameBlock = last !== undefined && units[last]!.block === unit.block;
+    const gap = last === undefined ? 0 : sameBlock ? unit.groupGap : BLOCK_GAP;
+    return gap + unit.height + (sameBlock ? 0 : unit.headHeight);
+  };
+
+  units.forEach((_, i) => {
+    // A heading needs room for what it heads: check the run of kept units and the one after it.
+    let end = i;
+    while (units[end]?.keepWithNext && end + 1 < units.length) end++;
+    let need = 0;
+    const trial = [...page];
+    for (let j = i; j <= end; j++) {
+      need += cost(j, trial);
+      trial.push(j);
+    }
+    if (page.length > 0 && used + need > pageHeight) {
+      pages.push(page);
+      page = [];
+      used = 0;
+    }
+    used += cost(i, page);
+    page.push(i);
+  });
+  if (page.length > 0 || pages.length === 0) pages.push(page);
+  return pages;
+}
+
+/** The page holding unit `unit` (0 when none does). */
+export function pageOfUnit(pages: readonly (readonly number[])[], unit: number): number {
+  const found = pages.findIndex((page) => page.includes(unit));
+  return Math.max(0, found);
+}
+
+/** How many spreads `pageCount` pages make, `perSpread` pages each (at least one). */
+export function spreadCount(pageCount: number, perSpread: number): number {
+  return Math.max(1, Math.ceil(pageCount / perSpread));
+}
+
+/** The page numbers a spread shows, counted from 1: `{ from: 3, to: 4, total: 8 }`. */
+export function spreadPages(spread: number, perSpread: number, pageCount: number): { from: number; to: number; total: number } {
+  const total = Math.max(1, pageCount);
+  const from = Math.min(total, spread * perSpread + 1);
+  const to = Math.min(total, from + perSpread - 1);
+  return { from, to, total };
+}

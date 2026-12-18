@@ -1246,6 +1246,11 @@ export const es: Catalog = {
   // ---------- Journal (Milestone 21) ----------
   'menu.journal': 'Bitácora',
   'menu.journalLabel': 'Bitácora, {done} de {total} logros desbloqueados',
+  'pages.previous': 'Página anterior',
+  'pages.next': 'Página siguiente',
+  'pages.spread': 'Páginas {from}–{to} de {total}',
+  'pages.single': 'Página {page} de {total}',
+  'pages.number': '{page} / {total}',
   'journal.title': 'Bitácora del alquimista',
   'bestiary.title': 'Bestiario',
   'bestiary.note': 'Estos son los valores base de cada enemigo. Los combates avanzados, los Pisos superiores y el modo Infinito lo refuerzan. Los enemigos se cuentan desde la versión que añadió la Bitácora.',

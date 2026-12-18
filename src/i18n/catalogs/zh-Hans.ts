@@ -1170,6 +1170,11 @@ export const zhHans: Catalog = {
   // ---------- Journal (Milestone 21) ----------
   'menu.journal': '手记',
   'menu.journalLabel': '手记，已解锁成就 {done}/{total}',
+  'pages.previous': '上一页',
+  'pages.next': '下一页',
+  'pages.spread': '第 {from}–{to} 页，共 {total} 页',
+  'pages.single': '第 {page} 页，共 {total} 页',
+  'pages.number': '{page} / {total}',
   'journal.title': '炼金师手记',
   'bestiary.title': '怪物图鉴',
   'bestiary.note': '这里显示敌人的基础数值。后期战斗、更高楼层和无尽模式会使其变强。敌人从加入手记的版本开始统计。',

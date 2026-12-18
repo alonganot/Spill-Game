@@ -1246,6 +1246,11 @@ export const ptBR: Catalog = {
   // ---------- Journal (Milestone 21) ----------
   'menu.journal': 'Caderno',
   'menu.journalLabel': 'Caderno, {done} de {total} conquistas desbloqueadas',
+  'pages.previous': 'Página anterior',
+  'pages.next': 'Próxima página',
+  'pages.spread': 'Páginas {from}–{to} de {total}',
+  'pages.single': 'Página {page} de {total}',
+  'pages.number': '{page} / {total}',
   'journal.title': 'Caderno do alquimista',
   'bestiary.title': 'Bestiário',
   'bestiary.note': 'Estes são os valores base de cada inimigo. Combates avançados, Andares mais altos e o modo Infinito o fortalecem. Os inimigos são contados a partir da versão que trouxe o Caderno.',

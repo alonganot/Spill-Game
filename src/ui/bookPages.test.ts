@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, spreadCount, spreadPages, toUnits, type BookBlock, type UnitSize } from './bookPages';
+
+const unit = (height: number, extra: Partial<UnitSize> = {}, block = Math.random()): UnitSize => ({
+  height,
+  block,
+  groupGap: GRID_GAP,
+  headHeight: 0,
+  ...extra,
+});
+
+describe('gridColumns', () => {
+  it('fits as many columns as the width allows, at least one and at most the cap', () => {
+    expect(gridColumns(560, 230)).toBe(2);
+    expect(gridColumns(468, 230)).toBe(2);
+    expect(gridColumns(467, 230)).toBe(1);
+    expect(gridColumns(100, 230)).toBe(1);
+    expect(gridColumns(2000, 230, 3)).toBe(3);
+  });
+});
+
+describe('toUnits', () => {
+  const blocks: BookBlock<string>[] = [
+    { kind: 'item', key: 'title', node: 'Title', keepWithNext: true },
+    { kind: 'grid', key: 'cards', minWidth: 200, items: ['a', 'b', 'c', 'd', 'e'].map((k) => ({ key: k, node: k })) },
+    { kind: 'table', key: 'table', head: 'head', rows: ['x', 'y'].map((k) => ({ key: k, node: k })) },
+  ];
+
+  it('cuts grids into rows of the columns that fit, and tables into rows', () => {
+    const units = toUnits(blocks, 420);
+    expect(units.map((u) => u.entries.map((e) => e.node).join(''))).toEqual(['Title', 'ab', 'cd', 'e', 'x', 'y']);
+    expect(units.map((u) => u.block)).toEqual([0, 1, 1, 1, 2, 2]);
+    expect(units[0]!.keepWithNext).toBe(true);
+    expect(units[1]!.columns).toBe(2);
+  });
+
+  it('gives every unit its own key, and new ones when the columns change', () => {
+    const wide = toUnits(blocks, 420).map((u) => u.key);
+    const narrow = toUnits(blocks, 300).map((u) => u.key);
+    expect(new Set(wide).size).toBe(wide.length);
+    expect(narrow).toHaveLength(8);
+    expect(narrow.filter((k) => wide.includes(k))).toEqual(['title', 'table:x', 'table:y']);
+  });
+});
+
+describe('paginate', () => {
+  it('fills a page before starting the next, counting the gaps between blocks', () => {
+    // 100 + 12 + 100 + 12 + 100 = 324: three fit 330, a fourth doesn't.
+    expect(paginate([unit(100), unit(100), unit(100), unit(100)], 330)).toEqual([[0, 1, 2], [3]]);
+    expect(paginate([unit(100), unit(100), unit(100)], 100 * 3 + BLOCK_GAP * 2 - 1)).toEqual([[0, 1], [2]]);
+  });
+
+  it('uses the grid gap between rows of one block', () => {
+    const rows = [unit(100, {}, 1), unit(100, {}, 1), unit(100, {}, 1)];
+    expect(paginate(rows, 100 * 3 + GRID_GAP * 2)).toEqual([[0, 1, 2]]);
+  });
+
+  it("repeats a table's head on each page it reaches", () => {
+    const rows = Array.from({ length: 6 }, () => unit(50, { groupGap: 0, headHeight: 30 }, 1));
+    // 30 + 50 × 4 = 230 on a page of 240: four rows a page, the head again on the second.
+    expect(paginate(rows, 240)).toEqual([[0, 1, 2, 3], [4, 5]]);
+  });
+
+  it('never ends a page on a heading, even a run of them', () => {
+    const units = [unit(200), unit(30, { keepWithNext: true }), unit(30, { keepWithNext: true }), unit(100)];
+    const pages = paginate(units, 300);
+    expect(pages).toEqual([[0], [1, 2, 3]]);
+    for (const page of pages.slice(0, -1)) expect(units[page.at(-1)!]!.keepWithNext).toBeFalsy();
+  });
+
+  it('places every unit exactly once, in order, a too-tall one on a page of its own', () => {
+    const units = [unit(80), unit(500), unit(80), unit(80, { keepWithNext: true }), unit(80), unit(10)];
+    const pages = paginate(units, 200);
+    expect(pages.flat()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(pages).toContainEqual([1]);
+  });
+
+  it('gives one empty page for no content', () => {
+    expect(paginate([], 300)).toEqual([[]]);
+  });
+});
+
+describe('spreads', () => {
+  it("keeps the reader's place: the page holding the first unit they were on", () => {
+    const before = paginate(Array.from({ length: 10 }, () => unit(100)), 230);
+    const anchor = before[3]![0]!;
+    const after = paginate(Array.from({ length: 10 }, () => unit(100)), 450);
+    expect(after[pageOfUnit(after, anchor)]).toContain(anchor);
+    expect(pageOfUnit(after, 99)).toBe(0);
+  });
+
+  it('counts spreads and names their pages', () => {
+    expect(spreadCount(0, 2)).toBe(1);
+    expect(spreadCount(7, 2)).toBe(4);
+    expect(spreadCount(7, 1)).toBe(7);
+    expect(spreadPages(1, 2, 8)).toEqual({ from: 3, to: 4, total: 8 });
+    expect(spreadPages(3, 2, 7)).toEqual({ from: 7, to: 7, total: 7 });
+    expect(spreadPages(0, 1, 0)).toEqual({ from: 1, to: 1, total: 1 });
+  });
+});
