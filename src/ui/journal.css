@@ -390,6 +390,29 @@
   color: var(--accent);
 }
 
+/* Phones: a name that opens its medals (CareerTab.tsx), looking like the name it replaces. */
+.career-name-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* The popup's medals, centered under the name. */
+.career-medals-dialog {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 2px;
+}
+
 /* No run played yet: the row in grey, so the played ones stand out. */
 .career-table .unplayed :is(th, td) {
   color: var(--muted);

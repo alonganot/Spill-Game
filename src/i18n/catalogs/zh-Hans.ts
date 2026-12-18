@@ -1206,6 +1206,7 @@ export const zhHans: Catalog = {
   'career.runs': '冒险',
   'career.wins': '胜利',
   'career.winRate': '胜率',
+  'career.medals': '奖章',
   'career.noRuns': '尚无冒险',
   'career.locked': '未解锁的角色',
   'career.endless': '无尽模式最佳纪录',

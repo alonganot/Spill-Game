@@ -1240,6 +1240,7 @@ export const en = {
   'career.runs': 'Runs',
   'career.wins': 'Wins',
   'career.winRate': 'Win rate',
+  'career.medals': 'Medals',
   'career.noRuns': 'No runs yet',
   'career.locked': 'Locked character',
   'career.endless': 'Endless bests',

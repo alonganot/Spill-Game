@@ -1282,6 +1282,7 @@ export const ptBR: Catalog = {
   'career.runs': 'Partidas',
   'career.wins': 'Vitórias',
   'career.winRate': '% de vitórias',
+  'career.medals': 'Medalhas',
   'career.noRuns': 'Nenhuma partida ainda',
   'career.locked': 'Personagem bloqueado',
   'career.endless': 'Recordes do Infinito',
