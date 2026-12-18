@@ -63,6 +63,8 @@ export function useAchievementsBlocks(meta: MetaSave): { blocks: BookBlock<React
         label: t('achievements.title'),
         minWidth: 250,
         maxColumns: 2,
+        // Every card the same height, the tallest one's.
+        uniform: true,
         items: shown.map((id) => ({ key: id, node: <AchievementCard id={id} unlockedAt={meta.achievements[id]} /> })),
       },
     ],
@@ -77,7 +79,15 @@ function AchievementCard({ id, unlockedAt }: { id: AchievementId; unlockedAt: nu
   const classes = ['achievement-card', unlocked ? 'unlocked' : 'locked', extreme ? 'extreme' : ''].filter(Boolean).join(' ');
   return (
     <article className={classes} aria-label={achievementName(id)}>
-      <AchievementIcon id={id} unlocked={unlocked} size={64} />
+      {/* The icon, with the pet it unlocks under it, so the card stays short (three rows a page). */}
+      <span className="achievement-side">
+        <AchievementIcon id={id} unlocked={unlocked} size={64} />
+        {pet && (
+          <span className="achievement-pet-sprite" aria-hidden="true">
+            <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+          </span>
+        )}
+      </span>
       <div className="achievement-info">
         <h3 className="achievement-name">{achievementName(id)}</h3>
         <p className="achievement-desc">{coinText(achievementDescription(id))}</p>
@@ -85,13 +95,8 @@ function AchievementCard({ id, unlockedAt }: { id: AchievementId; unlockedAt: nu
           {extreme && <span className="achievement-tag">{t('achievements.extreme')}</span>}
           {unlocked ? t('achievements.unlockedOn', { date: unlockDate(unlockedAt) }) : t('achievements.locked')}
         </p>
+        {pet && <p className="achievement-pet small">{t('achievements.unlocksPet', { pet: petName(pet) })}</p>}
       </div>
-      {pet && (
-        <p className="achievement-pet small">
-          <span>{t('achievements.unlocksPet', { pet: petName(pet) })}</span>
-          <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
-        </p>
-      )}
     </article>
   );
 }

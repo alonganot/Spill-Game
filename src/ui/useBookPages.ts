@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { GRID_GAP, paginate, toUnits, type BookBlock, type BookUnit, type UnitSize } from './bookPages';
+import { GRID_GAP, paginate, toUnits, uniformRowHeights, type BookBlock, type BookUnit, type UnitSize } from './bookPages';
 
 /** The `data-measure` key of a table's head row, measured on its own. */
 export const headKey = (blockKey: string) => `${blockKey}:head`;
@@ -14,6 +14,8 @@ export interface BookPagesResult<N> {
   measureRef: RefObject<HTMLDivElement | null>;
   /** The page body's width, which the measuring layer takes too. */
   width: number;
+  /** Each `uniform` grid's row height, by block index: every row of it is drawn this tall. */
+  rowHeights: ReadonlyMap<number, number>;
 }
 
 /**
@@ -64,6 +66,8 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[]): BookPagesResul
     return () => observer.disconnect();
   }, []);
 
+  const rowHeights = useMemo(() => uniformRowHeights(blocks, units, heights), [blocks, units, heights]);
+
   const pages = useMemo(() => {
     if (size.height <= 0) return null;
     const sizes: UnitSize[] = [];
@@ -74,7 +78,7 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[]): BookPagesResul
       const head = block.kind === 'table' ? heights.get(headKey(block.key)) : 0;
       if (head === undefined) return null;
       sizes.push({
-        height: block.kind === 'table' ? height - head : height,
+        height: block.kind === 'table' ? height - head : (rowHeights.get(unit.block) ?? height),
         keepWithNext: unit.keepWithNext,
         block: unit.block,
         groupGap: block.kind === 'grid' ? GRID_GAP : 0,
@@ -83,9 +87,9 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[]): BookPagesResul
       });
     }
     return paginate(sizes, size.height);
-  }, [units, heights, blocks, size.height]);
+  }, [units, heights, blocks, size.height, rowHeights]);
 
-  return { units, pages, bodyRef, measureRef, width: size.width };
+  return { units, pages, bodyRef, measureRef, width: size.width, rowHeights };
 }
 
 function sameHeights(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean {

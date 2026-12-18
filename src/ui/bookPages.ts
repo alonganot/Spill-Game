@@ -19,6 +19,7 @@ export interface BookEntry<N> {
  * - `item`: one piece kept whole (a heading, a note, a panel). A heading sets `keepWithNext`, so it never ends a page.
  * - `grid`: cards in as many columns as fit the page (`minWidth` each, at most `maxColumns`), cut into rows.
  *   `keepTogether` keeps its rows on one page when they fit one (a Bestiary Floor), else they run on.
+ *   `uniform` makes every row as tall as its tallest (the achievement cards), so the cards all match.
  * - `table`: rows under a head row, which each page repeats.
  */
 export type BookBlock<N> =
@@ -30,6 +31,7 @@ export type BookBlock<N> =
       minWidth: number;
       maxColumns?: number;
       keepTogether?: boolean;
+      uniform?: boolean;
       className?: string;
       label?: string;
     }
@@ -142,6 +144,28 @@ export function paginate(units: readonly UnitSize[], pageHeight: number): number
   });
   if (page.length > 0 || pages.length === 0) pages.push(page);
   return pages;
+}
+
+/**
+ * The row height of each `uniform` grid, by block index: the tallest of its rows as measured.
+ * A grid with a row not measured yet is left out.
+ */
+export function uniformRowHeights<N>(
+  blocks: readonly BookBlock<N>[],
+  units: readonly BookUnit<N>[],
+  heights: ReadonlyMap<string, number>,
+): Map<number, number> {
+  const rows = new Map<number, number>();
+  const missing = new Set<number>();
+  for (const unit of units) {
+    const block = blocks[unit.block];
+    if (block?.kind !== 'grid' || !block.uniform) continue;
+    const height = heights.get(unit.key);
+    if (height === undefined) missing.add(unit.block);
+    else rows.set(unit.block, Math.max(rows.get(unit.block) ?? 0, height));
+  }
+  for (const block of missing) rows.delete(block);
+  return rows;
 }
 
 /** The page holding unit `unit` (0 when none does). */

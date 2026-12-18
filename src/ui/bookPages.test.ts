@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, type BookBlock, type UnitSize } from './bookPages';
+import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, uniformRowHeights, type BookBlock, type UnitSize } from './bookPages';
 
 const unit = (height: number, extra: Partial<UnitSize> = {}, block = Math.random()): UnitSize => ({
   height,
@@ -45,6 +45,24 @@ describe('toUnits', () => {
     expect(new Set(wide).size).toBe(wide.length);
     expect(narrow).toHaveLength(8);
     expect(narrow.filter((k) => wide.includes(k))).toEqual(['title', 'table:x', 'table:y']);
+  });
+});
+
+describe('uniformRowHeights', () => {
+  const items = (keys: string[]) => keys.map((k) => ({ key: k, node: k }));
+  const blocks: BookBlock<string>[] = [
+    { kind: 'grid', key: 'even', minWidth: 200, uniform: true, items: items(['a', 'b', 'c', 'd']) },
+    { kind: 'grid', key: 'free', minWidth: 200, items: items(['e', 'f']) },
+  ];
+  const units = toUnits(blocks, 420);
+
+  it("gives a uniform grid's rows its tallest row's height, and leaves other grids alone", () => {
+    const heights = new Map(units.map((u, i) => [u.key, [90, 130, 70][i]!]));
+    expect(uniformRowHeights(blocks, units, heights)).toEqual(new Map([[0, 130]]));
+  });
+
+  it('waits until every row of the grid is measured', () => {
+    expect(uniformRowHeights(blocks, units, new Map([[units[0]!.key, 90]]))).toEqual(new Map());
   });
 });
 

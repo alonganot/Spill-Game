@@ -70,7 +70,7 @@ let nextFlipId = 1;
 export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, rightHead, className }: BookProps<Id>) {
   const perSpread = useDesktop() ? 2 : 1;
   const reduced = useReducedMotion();
-  const { units, pages, bodyRef, measureRef, width } = useBookPages(blocks);
+  const { units, pages, bodyRef, measureRef, width, rowHeights: uniformRows } = useBookPages(blocks);
   const coverRef = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [flip, setFlip] = useState<Flip | null>(null);
@@ -98,7 +98,7 @@ export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, righ
     return () => clearTimeout(timer);
   }, [flip]);
 
-  const body = (page: number | null) => (page !== null && pages ? <PageContent blocks={blocks} units={units} ids={pages[page] ?? []} /> : null);
+  const body = (page: number | null) => (page !== null && pages ? <PageContent blocks={blocks} units={units} ids={pages[page] ?? []} rowHeights={uniformRows} /> : null);
   const number = (page: number | null) => (page !== null && pages && page < pages.length ? t('pages.number', { page: page + 1, total: pages.length }) : '');
   const face = (page: number | null, side: Side) => (
     <PageFace head={side === 'left' || perSpread === 1 ? leftHead : rightHead} extraHead={perSpread === 1 ? rightHead : undefined} number={number(page)}>
@@ -426,7 +426,18 @@ function Flourishes() {
 }
 
 /** A page's content: its units, neighbors from one block sharing that block's container. */
-function PageContent({ blocks, units, ids }: { blocks: readonly BookBlock<ReactNode>[]; units: readonly BookUnit<ReactNode>[]; ids: readonly number[] }) {
+function PageContent({
+  blocks,
+  units,
+  ids,
+  rowHeights,
+}: {
+  blocks: readonly BookBlock<ReactNode>[];
+  units: readonly BookUnit<ReactNode>[];
+  ids: readonly number[];
+  /** A `uniform` grid's row height, by block index (none when unmeasured: rows keep their own height). */
+  rowHeights?: ReadonlyMap<number, number>;
+}) {
   const groups: BookUnit<ReactNode>[][] = [];
   for (const id of ids) {
     const unit = units[id];
@@ -438,13 +449,13 @@ function PageContent({ blocks, units, ids }: { blocks: readonly BookBlock<ReactN
   return (
     <>
       {groups.map((group) => (
-        <BlockGroup key={group[0]!.key} block={blocks[group[0]!.block]!} units={group} />
+        <BlockGroup key={group[0]!.key} block={blocks[group[0]!.block]!} units={group} rowHeight={rowHeights?.get(group[0]!.block)} />
       ))}
     </>
   );
 }
 
-function BlockGroup({ block, units }: { block: BookBlock<ReactNode>; units: readonly BookUnit<ReactNode>[] }) {
+function BlockGroup({ block, units, rowHeight }: { block: BookBlock<ReactNode>; units: readonly BookUnit<ReactNode>[]; rowHeight?: number }) {
   switch (block.kind) {
     case 'item':
       return <div className="book-block">{block.node}</div>;
@@ -453,7 +464,10 @@ function BlockGroup({ block, units }: { block: BookBlock<ReactNode>; units: read
         <ul
           className={`book-grid${block.className ? ` ${block.className}` : ''}`}
           aria-label={block.label}
-          style={{ gridTemplateColumns: `repeat(${units[0]?.columns ?? 1}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `repeat(${units[0]?.columns ?? 1}, minmax(0, 1fr))`,
+            gridAutoRows: rowHeight === undefined ? undefined : `${rowHeight}px`,
+          }}
         >
           {units.flatMap((unit) => unit.entries.map((entry) => <li key={entry.key}>{entry.node}</li>))}
         </ul>
