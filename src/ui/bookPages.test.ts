@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, spreadCount, spreadPages, toUnits, type BookBlock, type UnitSize } from './bookPages';
+import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, type BookBlock, type UnitSize } from './bookPages';
 
 const unit = (height: number, extra: Partial<UnitSize> = {}, block = Math.random()): UnitSize => ({
   height,
@@ -96,5 +96,25 @@ describe('spreads', () => {
     expect(spreadPages(1, 2, 8)).toEqual({ from: 3, to: 4, total: 8 });
     expect(spreadPages(3, 2, 7)).toEqual({ from: 7, to: 7, total: 7 });
     expect(spreadPages(0, 1, 0)).toEqual({ from: 1, to: 1, total: 1 });
+  });
+});
+
+describe('readProgress', () => {
+  it('runs through one book from its first spread to its last', () => {
+    expect(readProgress(0, 5)).toBe(0);
+    expect(readProgress(2, 5)).toBe(0.5);
+    expect(readProgress(4, 5)).toBe(1);
+    expect(readProgress(0, 1)).toBe(0);
+  });
+
+  it('gives each section an equal share of the whole book', () => {
+    // Four tabs: the second tab's spreads cover a quarter to a half.
+    expect(readProgress(0, 3, 1, 4)).toBe(0.25);
+    expect(readProgress(2, 3, 1, 4)).toBe(0.5);
+    // The first tab starts the book and the last ends it, even on one spread.
+    expect(readProgress(0, 5, 0, 4)).toBe(0);
+    expect(readProgress(0, 1, 3, 4)).toBe(1);
+    // A one-spread tab in the middle sits at its place.
+    expect(readProgress(0, 1, 2, 4)).toBeCloseTo((2 + 2 / 3) / 4);
   });
 });

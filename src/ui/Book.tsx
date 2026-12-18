@@ -3,7 +3,7 @@ import { BOOK_CORNER_SPRITE, BOOK_FLOURISH_SPRITE } from '../data/sprites';
 import { playSfx } from '../audio/audioEngine';
 import { t } from '../i18n';
 import { useReducedMotion } from './anim';
-import { pageOfUnit, spreadCount, spreadPages, toUnits, type BookBlock, type BookUnit } from './bookPages';
+import { pageOfUnit, readProgress, spreadCount, spreadPages, toUnits, type BookBlock, type BookUnit } from './bookPages';
 import { PixelSprite } from './PixelSprite';
 import { Tabs, type TabItem } from './Tabs';
 import { useDesktop } from './useMediaQuery';
@@ -201,7 +201,9 @@ export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, righ
     : null;
 
   // The pages under the open ones: thick on the side still to read, thin on the side read.
-  const progress = spreads > 1 ? spread / (spreads - 1) : 0;
+  // With bookmarks, the stacks follow the reader through the whole book, not just this tab.
+  const section = tabs ? Math.max(0, tabs.items.findIndex((tab) => tab.id === tabs.selected)) : 0;
+  const progress = readProgress(spread, spreads, section, tabs ? tabs.items.length : 1);
   const stackLeft = 1 + Math.round((MAX_STACK - 1) * progress);
   const stackRight = 1 + Math.round((MAX_STACK - 1) * (1 - progress));
 

@@ -133,3 +133,14 @@ export function spreadPages(spread: number, perSpread: number, pageCount: number
   const to = Math.min(total, from + perSpread - 1);
   return { from, to, total };
 }
+
+/**
+ * How far through the whole book the reader is, 0 (first page) to 1 (last), for the stacks of sheets
+ * under the open pages. A book of several sections (the Journal's tabs) gives each an equal share,
+ * since only the open one is laid out; the spreads move the reader through its share. A section that
+ * fits one spread sits at its place among the sections, so the first starts the book and the last ends it.
+ */
+export function readProgress(spread: number, spreads: number, section = 0, sections = 1): number {
+  const within = spreads > 1 ? spread / (spreads - 1) : sections > 1 ? section / (sections - 1) : 0;
+  return Math.min(1, Math.max(0, (section + within) / sections));
+}
