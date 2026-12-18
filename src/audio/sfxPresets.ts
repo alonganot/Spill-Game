@@ -87,7 +87,10 @@ export type SfxId =
   | 'buy'
   | 'error'
   | 'reward'
-  | 'unlock';
+  | 'unlock'
+  // The book (Journal, Spellbook): one page turned, or a few riffled past
+  | 'pageFlip'
+  | 'pageRiffle';
 
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
@@ -97,6 +100,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'slow', 'scare', 'confuse', 'scapegoat', 'amp', 'spikes', 'echo', 'recycle', 'redirect', 'forge',
   'drag', 'hide', 'scramble', 'thorns', 'prick', 'fizzle', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
+  'pageFlip', 'pageRiffle',
 ];
 
 /** Damage at or above this plays the heavier hit. */
@@ -291,6 +295,20 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
   unlock: [
     { wave: 'square', freq: 523, arp: [0, 4, 7, 12, 16], attack: 0.005, sustain: 0.4, decay: 0.05, volume: 0.1, lowpass: 3000 },
     { wave: 'triangle', freq: 1047, attack: 0.01, sustain: 0.2, decay: 0.4, volume: 0.18, delay: 0.42, vibrato: { rate: 6, depth: 0.01 } },
+  ],
+  // The book: a paper whoosh swept from bright to dull as the page lifts and falls, then a soft thump as
+  // it lands. A riffle is three quick swishes past and the same landing.
+  pageFlip: [
+    { wave: 'noise', freq: 5200, slideTo: 1100, attack: 0.04, sustain: 0.1, decay: 0.12, volume: 0.13 },
+    { wave: 'noise', freq: 900, slideTo: 300, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.1, delay: 0.24 },
+    { wave: 'triangle', freq: 150, slideTo: 90, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.07, delay: 0.25 },
+  ],
+  pageRiffle: [
+    { wave: 'noise', freq: 5600, slideTo: 1800, attack: 0.02, sustain: 0.05, decay: 0.07, volume: 0.1 },
+    { wave: 'noise', freq: 5000, slideTo: 1500, attack: 0.02, sustain: 0.05, decay: 0.07, volume: 0.1, delay: 0.09 },
+    { wave: 'noise', freq: 4600, slideTo: 1100, attack: 0.03, sustain: 0.08, decay: 0.1, volume: 0.12, delay: 0.18 },
+    { wave: 'noise', freq: 900, slideTo: 300, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.1, delay: 0.44 },
+    { wave: 'triangle', freq: 150, slideTo: 90, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.07, delay: 0.45 },
   ],
 };
 

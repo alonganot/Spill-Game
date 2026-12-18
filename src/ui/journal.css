@@ -110,16 +110,7 @@
   }
 }
 
-/* Cards in a panel (enemies, spells, mixes): as many columns as fit. */
-.journal-grid {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 8px;
-}
-
+/* A card in the book's grids (enemies, spells, mixes): the book sets the columns. */
 .journal-card {
   box-sizing: border-box;
   height: 100%;
@@ -170,23 +161,19 @@
   color: var(--accent);
 }
 
-/* Bestiary: two a row, since most Floors bring four enemies. */
-.bestiary-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-}
-
+/* Bestiary: the book sets the columns (two a page row on desktop). A compact card, so two whole
+   Floors fit a page at 1280×768: the 2x sprite, the name and HP, the actions as small chips, and the counts. */
 .bestiary-card {
   flex-direction: row;
-  gap: 10px;
+  gap: 6px;
+  padding: 6px;
 }
 
 .bestiary-sprite {
-  flex: none;
-  width: 66px;
-  min-height: 66px;
+  width: 44px;
+  min-height: 44px;
   display: grid;
   place-items: center;
-  align-self: center;
   line-height: 0;
 }
 
@@ -195,11 +182,26 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
+}
+
+/* The sprite with the HP under it. */
+.bestiary-side {
+  flex: none;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
 }
 
 .bestiary-hp {
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--danger);
 }
 
@@ -209,13 +211,19 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
 }
 
 .bestiary-intents .intent {
-  padding: 1px 6px;
+  padding: 0 3px;
   border-radius: 0;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.bestiary-card .journal-card-foot {
+  justify-content: flex-start;
+  font-size: 12px;
 }
 
 .bestiary-card.unmet {
@@ -226,7 +234,39 @@
   color: var(--muted);
 }
 
-/* Spellbook */
+/* Spellbook: the mockup's compact spell card. Name and effects on the left, the cost drops on the
+   right, then the + form and the foot across the whole card. Tight gaps, so three rows fit a page at 960×640. */
+.spell-entry {
+  gap: 4px;
+}
+
+.spell-entry-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spell-entry-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The cost drops at 2x (24px, crisp on the sprite's 12px grid). A drop fills only the middle of its
+   box: trim part of the empty sides (leaving a small gap between drops) and the empty top and bottom. */
+.spell-entry .upgrade-cost {
+  flex: none;
+  gap: 0;
+  margin: -4px 0 -5px;
+}
+
+.spell-entry .upgrade-cost .paint-drop {
+  margin: 0 -2px;
+}
+
 .spell-entry-plus {
   display: flex;
   gap: 6px;
@@ -411,4 +451,22 @@
   font-size: 28px;
   line-height: 1;
   opacity: 0.7;
+}
+
+/* The Journal is a book (Milestone 21.5): exactly the window's height, the book taking what the header leaves. */
+.journal.screen {
+  height: 100dvh;
+  min-height: 0;
+  /* The turning leaf lifts toward you: clip it here so it never adds a scrollbar. */
+  overflow: clip;
+}
+
+.journal .book {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 900px) {
+  .journal.character-select {
+    max-width: 1320px;
+  }
 }

@@ -1,0 +1,771 @@
+/*
+ * The book (DESIGN.md §7, Book): the Journal and, from Milestone 21.5's Stage 3, the fight's Spellbook.
+ * A framed cover with a gem on each corner, two pages on a spine (one on phones), page edges at its
+ * foot, and leaves that turn in 3D. Every color is a token, so Arena 2 warms it with the rest (§2.6).
+ * Content inside is styled by `.book`, never by `.book-body`, so the hidden measuring layer matches.
+ */
+
+.book {
+  /* The pages meet at the fold: no spine strip between them, only the crease drawn over the seam. */
+  --spine: 0px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The tab panel (Journal) passes the height on to the cover. */
+.tab-panel-book {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.tab-panel-book:focus-visible {
+  outline: none;
+}
+
+.tab-panel-book:focus-visible .book-cover {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* ---------- Cover ---------- */
+.book-cover {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 22px;
+  border: 4px solid var(--frame);
+  border-top-color: var(--frame-light);
+  border-bottom-color: color-mix(in srgb, var(--frame) 70%, var(--frame-dark));
+  background: var(--stone-dark);
+  box-shadow:
+    0 0 0 2px var(--frame-dark),
+    inset 0 0 0 2px var(--frame-dark),
+    inset 0 0 0 6px color-mix(in srgb, var(--stone-dark) 70%, var(--bg-deep)),
+    /* The boards' thickness, then the book's shadow on the table. */
+    0 6px 0 2px color-mix(in srgb, var(--frame-dark) 80%, var(--bg-deep)),
+    0 16px 0 -2px rgb(0 0 0 / 0.4),
+    0 0 28px color-mix(in srgb, var(--gem) 14%, transparent);
+}
+
+.book-cover:focus {
+  outline: none;
+}
+
+/* A gem-capped metal plate on each corner (BOOK_CORNER_SPRITE, mirrored). */
+.book-corner {
+  position: absolute;
+  z-index: 30;
+  line-height: 0;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gem) 55%, transparent));
+  pointer-events: none;
+}
+
+.book-corner-tl { top: -12px; left: -12px; }
+.book-corner-tr { top: -12px; right: -12px; transform: scaleX(-1); }
+.book-corner-bl { bottom: -12px; left: -12px; transform: scaleY(-1); }
+.book-corner-br { bottom: -12px; right: -12px; transform: scale(-1); }
+
+/* The ribbon bookmark, hanging from the spine past the cover's foot, its end notched. */
+.book-ribbon {
+  position: absolute;
+  z-index: 25;
+  left: 50%;
+  bottom: -20px;
+  width: 12px;
+  height: 44px;
+  margin-left: -6px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, var(--bg-deep)) 0 3px, var(--accent) 3px 9px, color-mix(in srgb, var(--accent) 70%, var(--frame-light)) 9px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+  pointer-events: none;
+}
+
+.book-single .book-ribbon {
+  left: auto;
+  right: 28px;
+}
+
+/* ---------- Spread: paper, spine, and the cells on it ---------- */
+.book-spread {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.book-single .book-spread {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
+ * A page's paper: the edges of the pages under it, then the sheet. Their outline is drawn around the
+ * whole pile (the drop shadows follow the stepped edges, which a border can't).
+ */
+.book-paper {
+  position: relative;
+  grid-row: 1 / -1;
+  filter:
+    drop-shadow(1px 0 0 var(--frame-dark))
+    drop-shadow(-1px 0 0 var(--frame-dark))
+    drop-shadow(0 1px 0 var(--frame-dark))
+    drop-shadow(0 -1px 0 var(--frame-dark));
+}
+
+.book-paper-left { grid-column: 1; }
+.book-paper-right { grid-column: 3; }
+
+/*
+ * The page angles: an open book's pages bow up from the outer edge (the top and bottom edges step 6px
+ * toward the fold in 2px pixels), then the paper bends down into the fold: the inner top corner rounds
+ * down 10px in pixel steps and runs right to the middle, with nothing between the two pages.
+ */
+.book-shape-left {
+  clip-path: polygon(
+    0 6px, 33% 6px, 33% 4px, 66% 4px, 66% 2px, 88% 2px, 88% 0,
+    calc(100% - 12px) 0, calc(100% - 12px) 1px, calc(100% - 7px) 1px, calc(100% - 7px) 3px, calc(100% - 4px) 3px,
+    calc(100% - 4px) 6px, calc(100% - 2px) 6px, calc(100% - 2px) 10px, 100% 10px,
+    100% 100%, 88% 100%, 88% calc(100% - 2px), 66% calc(100% - 2px), 66% calc(100% - 4px), 33% calc(100% - 4px), 33% calc(100% - 6px), 0 calc(100% - 6px)
+  );
+}
+
+.book-shape-right {
+  clip-path: polygon(
+    0 10px, 2px 10px, 2px 6px, 4px 6px, 4px 3px, 7px 3px, 7px 1px, 12px 1px, 12px 0,
+    12% 0, 12% 2px, 34% 2px, 34% 4px, 67% 4px, 67% 6px, 100% 6px,
+    100% calc(100% - 6px), 67% calc(100% - 6px), 67% calc(100% - 4px), 34% calc(100% - 4px), 34% calc(100% - 2px), 12% calc(100% - 2px), 12% 100%, 0 100%
+  );
+}
+
+/* The sheet, and a turning leaf's page: paper with a thin rule inside, darkening into the gutter. */
+.book-sheet,
+.book-strip-page {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.book-sheet {
+  position: absolute;
+  inset: 0;
+}
+
+/* The gutter: hard-stepped bands of shadow where the page dips into the spine, a lit outer edge. */
+.book-sheet.book-shape-left,
+.book-strip-page.book-shape-left {
+  box-shadow:
+    inset -2px 0 0 rgb(0 0 0 / 0.55),
+    inset -5px 0 0 rgb(0 0 0 / 0.38),
+    inset -10px 0 0 rgb(0 0 0 / 0.26),
+    inset -17px 0 0 rgb(0 0 0 / 0.17),
+    inset -27px 0 0 rgb(0 0 0 / 0.1),
+    inset -42px 0 0 rgb(0 0 0 / 0.05),
+    inset 2px 0 0 color-mix(in srgb, var(--frame-light) 12%, transparent),
+    inset 0 0 0 5px var(--surface),
+    inset 0 0 0 6px color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.book-sheet.book-shape-right,
+.book-strip-page.book-shape-right {
+  box-shadow:
+    inset 2px 0 0 rgb(0 0 0 / 0.55),
+    inset 5px 0 0 rgb(0 0 0 / 0.38),
+    inset 10px 0 0 rgb(0 0 0 / 0.26),
+    inset 17px 0 0 rgb(0 0 0 / 0.17),
+    inset 27px 0 0 rgb(0 0 0 / 0.1),
+    inset 42px 0 0 rgb(0 0 0 / 0.05),
+    inset -2px 0 0 color-mix(in srgb, var(--frame-light) 12%, transparent),
+    inset 0 0 0 5px var(--surface),
+    inset 0 0 0 6px color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+/*
+ * The pages under the open one: each 3px further out and down, its edge a lighter line, all bound flush
+ * at the fold, so their bottom edges run down into the middle. Thick on the side still to read.
+ */
+.book-stack {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--surface-2) 50%, var(--frame-light) 50%);
+  box-shadow: inset 0 -1px 0 var(--frame-dark), inset 0 1px 0 var(--frame-dark);
+}
+
+.book-paper-left .book-stack {
+  inset: calc(var(--n) * 3px) 0 calc(var(--n) * -3px) calc(var(--n) * -3px);
+  box-shadow: inset 0 -1px 0 var(--frame-dark), inset 1px 0 0 var(--frame-dark);
+}
+
+.book-paper-right .book-stack {
+  inset: calc(var(--n) * 3px) calc(var(--n) * -3px) calc(var(--n) * -3px) 0;
+  box-shadow: inset 0 -1px 0 var(--frame-dark), inset -1px 0 0 var(--frame-dark);
+}
+
+/*
+ * The fold where the two pages meet: a narrow dark crease over the seam, from where the pages dip into
+ * it down through the sheets under them.
+ */
+.book-spine {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  pointer-events: none;
+}
+
+.book-spine::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: -2px;
+  left: -3px;
+  width: 6px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.4) 0 1px, var(--bg-deep) 1px 5px, rgb(0 0 0 / 0.4) 5px);
+}
+
+/* Small scrolls in the page corners (BOOK_FLOURISH_SPRITE, mirrored). */
+.book-flourish {
+  position: absolute;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.book-flourish-tl { top: 11px; left: 11px; }
+.book-flourish-tr { top: 11px; right: 11px; transform: scaleX(-1); }
+.book-flourish-bl { bottom: 11px; left: 11px; transform: scaleY(-1); }
+.book-flourish-br { bottom: 11px; right: 11px; transform: scale(-1); }
+
+/*
+ * A dog-ear: pointing at a turn arrow lifts that page's outer bottom corner, showing the page under it
+ * and the flap's paler back.
+ */
+.book-peel {
+  --size: 0px;
+  position: absolute;
+  bottom: var(--peel-bottom, 6px);
+  z-index: 3;
+  width: var(--size);
+  height: var(--size);
+  transition: width 0.16s ease-out, height 0.16s ease-out;
+}
+
+.book-single .book-peel {
+  --peel-bottom: 0px;
+}
+
+.book-peel-next { right: 0; }
+.book-peel-prev { left: 0; }
+
+.book-peel::before,
+.book-peel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* The page under it, in the corner. */
+.book-peel::before {
+  background: color-mix(in srgb, var(--surface-2) 80%, var(--frame) 20%);
+  box-shadow: inset 0 -1px 0 var(--frame-dark);
+}
+
+/* The flap, folded over the page, shaded where it bends. */
+.book-peel::after {
+  background: linear-gradient(var(--fold), color-mix(in srgb, var(--surface-3) 70%, var(--frame-light) 30%) 0 62%, var(--surface-3) 62% 82%, rgb(0 0 0 / 0.35) 82%);
+}
+
+.book-peel-next::before { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.book-peel-next::after { --fold: 315deg; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.book-peel-prev::before { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.book-peel-prev::after { --fold: 45deg; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+
+.book-spread:has(.book-turn-next:not(:disabled):is(:hover, :focus-visible)) .book-peel-next,
+.book-spread:has(.book-turn-prev:not(:disabled):is(:hover, :focus-visible)) .book-peel-prev {
+  --size: 30px;
+}
+
+.book-head,
+.book-body,
+.book-foot {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.book-head {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 24px 0;
+}
+
+.book-head-left { grid-column: 1; }
+.book-head-right { grid-column: 3; justify-content: flex-end; }
+
+/* The content: blocks top to bottom, never scrolling (the pages are cut to fit). */
+.book-body {
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* BLOCK_GAP in bookPages.ts */
+  margin: 18px 24px 0;
+  overflow: hidden;
+}
+
+.book-body-left { grid-column: 1; }
+.book-body-right { grid-column: 3; }
+
+/* The foot: the turn arrows at the outer corners and the page number centered under the page. */
+.book-foot {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 0 10px 6px;
+}
+
+.book-foot-left { grid-column: 1; }
+.book-foot-right { grid-column: 3; }
+
+.book-number {
+  grid-column: 2;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.book-foot-right .book-turn {
+  grid-column: 3;
+}
+
+.book-turn {
+  height: 44px;
+}
+
+.book-turn .carousel-arrow-icon {
+  width: 10px;
+  height: 18px;
+}
+
+.book-turn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ---------- Turning leaves (DESIGN.md §9, Page flip) ---------- */
+
+/* The layer the leaves turn in, over the whole spread; on one page it clips a leaf turning away. */
+.book-leaves {
+  --dur: 760ms; /* FLIP_MS in Book.tsx */
+  grid-row: 1 / -1;
+  grid-column: 1 / -1;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  perspective: 2200px;
+  perspective-origin: 50% 35%;
+  pointer-events: none;
+}
+
+.book-single .book-leaves {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.book-leaves:has(.book-leaf-riffle) {
+  --dur: 520ms;
+}
+
+.book-leaf {
+  position: relative;
+  grid-row: 1;
+  transform-style: preserve-3d;
+  animation-duration: var(--dur);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-delay: calc(var(--leaf) * 90ms);
+}
+
+.book-leaves-forward .book-leaf {
+  grid-column: 3;
+  transform-origin: calc(var(--spine) / -2) 50%;
+  animation-name: book-turn-forward, book-leaf-z;
+}
+
+.book-leaves-back .book-leaf {
+  grid-column: 1;
+  transform-origin: calc(100% + var(--spine) / 2) 50%;
+  animation-name: book-turn-back, book-leaf-z;
+}
+
+.book-single .book-leaf {
+  grid-column: 1;
+  transform-origin: 0 50%;
+}
+
+.book-single .book-leaves-back .book-leaf {
+  animation-name: book-turn-in, book-leaf-z;
+}
+
+/*
+ * The leaf is six strips, each hinged on the outer edge of the one before. The hinges bend as it turns:
+ * the outer edge leads as the page is lifted, then trails as it falls, so the page curls.
+ */
+.book-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 6); /* STRIPS in Book.tsx */
+  transform-style: preserve-3d;
+}
+
+.book-strip-joint {
+  left: 100%;
+  width: 100%;
+  transform-origin: 0 50%;
+  animation: book-curl-lead var(--dur) linear both;
+  animation-delay: calc(var(--leaf) * 90ms);
+}
+
+/* A left page turning back: the strips run from the spine leftward. */
+.book-spread:not(.book-single *) .book-leaves-back .book-leaf > .book-strip {
+  left: auto;
+  right: 0;
+}
+
+.book-spread:not(.book-single *) .book-leaves-back .book-strip-joint {
+  left: auto;
+  right: 100%;
+  transform-origin: 100% 50%;
+}
+
+/* Turning toward the right, the curl leads the other way. */
+.book-leaves-back .book-strip-joint {
+  animation-name: book-curl-trail;
+}
+
+.book-strip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.book-face-back {
+  transform: rotateY(180deg);
+}
+
+/* The whole page, six strips wide, slid so this strip shows its own slice. */
+.book-strip-page {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--slice) * -100%);
+  width: 600%;
+  display: grid;
+  grid-template-rows: var(--head-row, 0px) minmax(0, 1fr) var(--foot-row, 0px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.book-strip-page > .book-head { grid-row: 1; }
+.book-strip-page > .book-body { grid-row: 2; }
+.book-strip-page > .book-foot { grid-row: 3; }
+
+/* Light: a strip darkens as it tilts away, the outer ones (bent furthest) most. */
+.book-strip-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--bg-deep);
+  opacity: 0;
+  animation: book-shade var(--dur) linear both;
+  animation-delay: calc(var(--leaf) * 90ms);
+}
+
+.book-face-front::after { --shade: calc(0.12 + var(--i) * 0.06); }
+.book-face-back::after { --shade: calc(0.42 - var(--i) * 0.05); }
+
+/* The shadow the lifted leaf casts: shrinking off the page it uncovers, then growing on the one it lands on. */
+.book-cast {
+  grid-row: 1;
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  opacity: 0;
+  animation: var(--dur) linear both;
+}
+
+.book-cast-reveal { animation-name: book-cast-reveal; }
+.book-cast-land { animation-name: book-cast-land; }
+
+/* Bands from the hinge outward, darkest at the hinge. */
+.book-leaves-forward .book-cast-reveal,
+.book-leaves-back .book-cast-land,
+.book-single .book-cast {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.5) 0 18%, rgb(0 0 0 / 0.3) 18% 45%, rgb(0 0 0 / 0.12) 45% 75%, transparent 75%);
+}
+
+.book-leaves-forward .book-cast-land,
+.book-leaves-back .book-cast-reveal {
+  background: linear-gradient(270deg, rgb(0 0 0 / 0.5) 0 18%, rgb(0 0 0 / 0.3) 18% 45%, rgb(0 0 0 / 0.12) 45% 75%, transparent 75%);
+}
+
+.book-leaves-forward .book-cast-reveal { grid-column: 3; justify-self: start; }
+.book-leaves-forward .book-cast-land { grid-column: 1; justify-self: end; }
+.book-leaves-back .book-cast-reveal { grid-column: 1; justify-self: end; }
+.book-leaves-back .book-cast-land { grid-column: 3; justify-self: start; }
+
+/* One page: only the side the leaf leaves from (forward) or lands on (back). */
+.book-single .book-cast { grid-column: 1; justify-self: start; }
+.book-single .book-leaves-forward .book-cast-land,
+.book-single .book-leaves-back .book-cast-reveal {
+  display: none;
+}
+
+/* Lifted at the corner, swung up off the page, over the spine, a little past where it lands, then settled. */
+@keyframes book-turn-forward {
+  0% { transform: rotateY(0deg); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  14% { transform: translateZ(8px) rotateY(-12deg); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  58% { transform: translateZ(30px) rotateY(-112deg); animation-timing-function: cubic-bezier(0.5, 0, 0.7, 1); }
+  86% { transform: translateZ(2px) rotateY(-185deg); animation-timing-function: ease-out; }
+  100% { transform: rotateY(-180deg); }
+}
+
+@keyframes book-turn-back {
+  0% { transform: rotateY(0deg); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  14% { transform: translateZ(8px) rotateY(12deg); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  58% { transform: translateZ(30px) rotateY(112deg); animation-timing-function: cubic-bezier(0.5, 0, 0.7, 1); }
+  86% { transform: translateZ(2px) rotateY(185deg); animation-timing-function: ease-out; }
+  100% { transform: rotateY(180deg); }
+}
+
+/* One page, back: the earlier page swings in from past the left edge and settles over this one. */
+@keyframes book-turn-in {
+  0% { transform: rotateY(-180deg); animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1); }
+  14% { transform: translateZ(8px) rotateY(-168deg); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  58% { transform: translateZ(30px) rotateY(-68deg); animation-timing-function: cubic-bezier(0.5, 0, 0.7, 1); }
+  86% { transform: translateZ(2px) rotateY(5deg); animation-timing-function: ease-out; }
+  100% { transform: rotateY(0deg); }
+}
+
+/* Each hinge: leading while lifted, trailing as it falls, a small flutter as it lands. */
+@keyframes book-curl-lead {
+  0% { transform: rotateY(0deg); }
+  10% { transform: rotateY(-4deg); }
+  34% { transform: rotateY(-8deg); }
+  70% { transform: rotateY(6deg); }
+  88% { transform: rotateY(-2deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+@keyframes book-curl-trail {
+  0% { transform: rotateY(0deg); }
+  10% { transform: rotateY(4deg); }
+  34% { transform: rotateY(8deg); }
+  70% { transform: rotateY(-6deg); }
+  88% { transform: rotateY(2deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+/* The first leaf is on top while the pile waits; once over, the latest one lands on top. */
+@keyframes book-leaf-z {
+  0% { z-index: calc(20 - var(--leaf)); }
+  50%, 100% { z-index: calc(20 + var(--leaf)); }
+}
+
+@keyframes book-shade {
+  0%, 100% { opacity: 0; }
+  50% { opacity: var(--shade); }
+}
+
+@keyframes book-cast-reveal {
+  0% { width: 100%; opacity: 0; }
+  12% { width: 100%; opacity: 1; }
+  60% { width: 0%; opacity: 0.6; }
+  100% { width: 0%; opacity: 0; }
+}
+
+@keyframes book-cast-land {
+  0%, 45% { width: 0%; opacity: 0; }
+  84% { width: 100%; opacity: 1; }
+  100% { width: 100%; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-leaves {
+    display: none;
+  }
+
+  .book-peel {
+    transition: none;
+  }
+}
+
+/* ---------- Measuring layer and content ---------- */
+.book-measure {
+  /* Fixed, so its height never makes the page scroll. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.book-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px; /* GRID_GAP in bookPages.ts */
+}
+
+.book-grid > li {
+  min-width: 0;
+}
+
+/* Bookmarks: tags on the cover's top edge, two over each page. */
+.tabs-book {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 48px repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+  margin-bottom: -4px;
+  padding: 0 48px;
+  border-bottom: 0;
+}
+
+.tabs-book .tab:nth-child(3) {
+  grid-column: 4;
+}
+
+.tabs-book .tab {
+  position: relative;
+  margin-bottom: 0;
+  min-height: 50px;
+  border: 3px solid var(--frame);
+  border-bottom: 0;
+  background: var(--stone-dark);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--frame-dark);
+  font-size: 20px;
+}
+
+.tabs-book .tab:hover {
+  background: var(--surface-3);
+}
+
+.tabs-book .tab.selected {
+  top: -6px;
+  border-color: var(--charged);
+  background: color-mix(in srgb, var(--charged) 26%, var(--surface-2));
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 2px var(--frame-dark),
+    inset 0 4px 0 color-mix(in srgb, var(--charged) 45%, transparent),
+    0 0 12px color-mix(in srgb, var(--charged) 40%, transparent);
+}
+
+/* The open bookmark's count beside its title (achievements earned, enemies met). */
+.tab-note {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A gem on each top corner of a bookmark. */
+.tabs-book .tab::before,
+.tabs-book .tab::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--gem);
+  border: 1px solid var(--frame-light);
+  transform: rotate(45deg);
+}
+
+.tabs-book .tab::before { left: -5px; }
+.tabs-book .tab::after { right: -5px; }
+
+/* The achievement grid's own bottom padding would count once per row as the rows are measured. */
+.book .achievements-grid {
+  padding: 0;
+}
+
+/* Inside a page, panels drop their own frame: the page is the frame. */
+.book .journal-panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Phones: one page, the four bookmarks two by two over it. */
+@media (max-width: 899px) {
+  .book-cover {
+    padding: 10px 14px 20px 10px;
+  }
+
+  .book-head,
+  .book-body {
+    margin: 14px 14px 0;
+  }
+
+  .tabs-book {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 4px;
+    padding: 0 6px;
+  }
+
+  .tabs-book .tab:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .tabs-book .tab {
+    border-bottom: 3px solid var(--frame);
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .tabs-book .tab.selected {
+    top: 0;
+  }
+}
+
+.book-heading {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* Achievement cards on a page: tight, so three rows fit a page (the first one under the filters too). */
+.book .achievement-card {
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.book .achievement-desc {
+  line-height: 1.3;
+}
+
+.book .achievement-status {
+  margin-top: 0;
+}

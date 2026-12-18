@@ -12,7 +12,7 @@ Spill has no controller support of its own. A whole fight can be played from the
 | D-pad left / right | `←` / `→` | Pick a target |
 | A | `Enter` | Cast the spell, or do its next mix step |
 | X | `Space` | End turn |
-| Y | `Tab` | Open or close the Spellbook (D-pad up / down scrolls it) |
+| Y | `Tab` | Open or close the Spellbook (D-pad left / right turns its pages) |
 | B | `Esc` | Close what's open, or go back |
 | LB | `P` | Arm Scrape, if it's your pet |
 

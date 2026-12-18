@@ -183,8 +183,8 @@ export function useDock(root: RefObject<HTMLElement | null>, anchors: readonly s
     };
     place();
     // Also once the page settles after scrolling: bringing a target into view (phones) moves it under
-    // where the bubble was placed. Only the page's own scroll counts (not the battle log or Spellbook
-    // scrolling inside), and only after it stops, so the bubble doesn't flip under a moving finger.
+    // where the bubble was placed. Only the page's own scroll counts (not the battle log scrolling
+    // inside), and only after it stops, so the bubble doesn't flip under a moving finger.
     let settle = 0;
     const onScroll = () => {
       clearTimeout(settle);

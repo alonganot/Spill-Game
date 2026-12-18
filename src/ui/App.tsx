@@ -41,6 +41,7 @@ import './run.css';
 import './menu.css';
 import './achievements.css';
 import './journal.css';
+import './book.css';
 
 /** What a player was starting when the tutorial was offered: New run, or a run on a typed seed. */
 type NewRunIntent = { kind: 'newRun' } | { kind: 'seeded'; seed: number };

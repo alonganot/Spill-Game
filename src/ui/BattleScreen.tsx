@@ -127,7 +127,7 @@ export interface WorkbenchSnapshot {
   autoCast: boolean;
   /** An action's beats are still playing (input locked until they finish or are skipped). */
   playing: boolean;
-  /** The Spellbook sheet is open. */
+  /** The Spellbook is open. */
   bookOpen: boolean;
   /** The enemy single-target spells are aimed at. */
   target: number;

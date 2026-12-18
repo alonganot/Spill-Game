@@ -136,7 +136,6 @@ h3,
 .seed-copy,
 .side-panel > section,
 .log-panel,
-.spellbook,
 .tip,
 .tray-tip,
 .rack-die {
@@ -895,16 +894,18 @@ button.attack-mix-tag:focus-visible {
 /* The key list in Settings: a key, then what it does. */
 .key-list {
   display: grid;
-  gap: 8px;
+  /* The keys' column as wide as the widest key (← → PgUp PgDn), at least 80px. */
+  grid-template-columns: minmax(80px, max-content) 1fr;
+  gap: 8px 12px;
   margin: 0;
   text-align: left;
 }
 
 .key-row {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 80px 1fr;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
 }
 
 .key-row dd {
@@ -1170,13 +1171,12 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
   transform: scaleX(-1);
 }
 
-/* ---------- Ornate panels: reward cards, Run End, dialogs, Spellbook, the hero carousel ---------- */
+/* ---------- Ornate panels: reward cards, Run End, dialogs, the hero carousel ---------- */
 
 .choice.ornate-frame,
 .run-end.ornate-frame,
 .result.ornate-frame,
-.hero-carousel.ornate-frame,
-.spellbook.ornate-frame {
+.hero-carousel.ornate-frame {
   border-radius: 0;
   background: color-mix(in srgb, var(--surface) 96%, transparent);
 }
@@ -1227,17 +1227,6 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
 .choice-title {
   font-family: var(--font-pixel);
 }
-
-/* .ornate-frame sets position: relative; the Spellbook is a fixed sheet over the screen and stays one. */
-.spellbook.ornate-frame {
-  position: fixed;
-}
-
-/* The Spellbook clips its edges (it slides up), so its gems sit just inside the corners. */
-.spellbook.ornate-frame .frame-gem-tl { top: 4px; left: 4px; }
-.spellbook.ornate-frame .frame-gem-tr { top: 4px; right: 4px; }
-.spellbook.ornate-frame .frame-gem-bl { bottom: 4px; left: 4px; }
-.spellbook.ornate-frame .frame-gem-br { bottom: 4px; right: 4px; }
 
 /* Overlays dim to the deep background, not a flat grey. */
 .overlay {

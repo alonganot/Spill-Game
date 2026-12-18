@@ -2871,3 +2871,42 @@ export function petSprite(id: PetId, favorite?: string | null): SpriteSheet<PetF
   if (id !== 'hum' || !favorite) return sheet;
   return { ...sheet, palette: { ...sheet.palette, F: favorite } };
 }
+
+/**
+ * The book's corner (DESIGN.md §7, Book): an 11×11 plate in the frame's metal with a `--gem` crystal in
+ * its middle, drawn top left and mirrored by CSS for the other corners. Every color is a token, so
+ * Arena 2's warm retune recolors it (§2.6).
+ */
+export const BOOK_CORNER_SPRITE: SpriteSheet<'corner'> = {
+  palette: {
+    k: 'var(--frame-dark)',
+    L: 'var(--frame-light)',
+    f: 'var(--frame)',
+    d: 'var(--stone-dark)',
+    G: 'var(--gem)',
+    W: 'var(--frame-light)',
+  },
+  frames: {
+    corner: [
+      'kkkkkkkkkkk',
+      'kLLLLLLLLLk',
+      'kLfffkfffdk',
+      'kLffkGkffdk',
+      'kLfkGWGkfdk',
+      'kLkGWGGGkdk',
+      'kLfkGGGkfdk',
+      'kLffkGkffdk',
+      'kLfffkfffdk',
+      'kLddddddddk',
+      'kkkkkkkkkkk',
+    ],
+  },
+};
+
+/** A page's corner flourish (7×7, top left, mirrored by CSS): a thin scroll in `--border`. */
+export const BOOK_FLOURISH_SPRITE: SpriteSheet<'flourish'> = {
+  palette: { b: 'var(--border)' },
+  frames: {
+    flourish: ['bbbbbbb', 'b......', 'b.bbb..', 'b.b....', 'b.b.b..', 'b......', 'b......'],
+  },
+};

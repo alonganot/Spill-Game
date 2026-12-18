@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { AttackDefinition, Color, MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { t } from '../i18n';
@@ -6,7 +6,9 @@ import { castNote, groupRecipes, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
-import { FrameGems, KeyHint } from './components';
+import { KeyHint } from './components';
+import { Book } from './Book';
+import type { BookBlock } from './bookPages';
 import { Tip } from './Tooltip';
 import { costSlots } from './staging';
 import { SlotChip, useWorkbench } from './workbench';
@@ -28,6 +30,11 @@ interface SpellCardProps {
    * next mix step); null when it isn't.
    */
   cursorAt?: number | null;
+  /**
+   * The Spellbook's compact card (DESIGN.md §7, Spellbook), like the Journal's: the name with the cost
+   * sockets at its right, then the effects with the ⚗ tag and Cast at their right.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -35,7 +42,7 @@ interface SpellCardProps {
  * empty slot to fill it from the bowl or pool), then Cast once every slot is
  * full. With Auto-cast on there's no Cast button: it casts itself when full.
  */
-export function SpellCard({ spell, cursorAt = null }: SpellCardProps) {
+export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCardProps) {
   const wb = useWorkbench();
   const selected = cursorAt !== null;
   const cardRef = useRef<HTMLDivElement>(null);
@@ -55,10 +62,86 @@ export function SpellCard({ spell, cursorAt = null }: SpellCardProps) {
   // Only on castable cards: a locked spell in the Spellbook needs no warning yet.
   const check = locked ? null : wb.castCheck(attack);
 
+  const nameTip = (
+    <Tip text={spellTip(attack, status, wb.status, plan)} className="attack-name-tip" focusable>
+      <SpellName attack={attack} />
+    </Tip>
+  );
+  const mixTag = status === 'craftable' && plan && (
+    <button
+      type="button"
+      className="attack-mix-tag"
+      data-tutorial={`mix-tag:${attack.id}`}
+      disabled={wb.locked}
+      onClick={(e) => {
+        e.stopPropagation();
+        wb.prepareMix(plan, attack.id);
+      }}
+      onFocus={hint}
+      onBlur={() => wb.hint(null)}
+      aria-label={t('spell.needsMix', { name, mixes })}
+    >
+      ⚗ {mixes}
+    </button>
+  );
+  const effects = <EffectLine effects={attack.effects} base={attack.baseEffects} />;
+  const note = check && (
+    <p className={`attack-note attack-note-${check.kind}`} role="note">
+      {castNote(check)}
+    </p>
+  );
+  const sockets = (
+    <span className="cost-slots" role="group" aria-label={t('spell.costGroup', { name })}>
+      {slots.map((slot, i) =>
+        slot.chip !== undefined ? (
+          // A book card's 22px socket holds the drop at 18px, like its faded one; 26px would spill out.
+          <SlotChip key={i} chip={slot.chip} where={name} size={compact ? 18 : undefined} />
+        ) : (
+          <button
+            key={i}
+            type="button"
+            className={`slot slot-empty slot-${slot.color}`}
+            data-tutorial={`slot:${attack.id}:${i}`}
+            disabled={wb.locked || locked}
+            onClick={(e) => {
+              e.stopPropagation();
+              wb.fillSlot(attack.id, slot.color);
+            }}
+            aria-label={
+              wb.pool.includes(slot.color)
+                ? t('spell.emptySlot', { color: colorName(slot.color) })
+                : t('spell.emptySlotMix', { color: colorName(slot.color) })
+            }
+            title={wb.pool.includes(slot.color) ? undefined : t('spell.mixColorFirst', { color: colorName(slot.color) })}
+          >
+            {/* A faded drop of the color this slot wants. */}
+            <span className="slot-ghost" aria-hidden="true">
+              <PaintDrop color={slot.color} size={18} />
+            </span>
+          </button>
+        ),
+      )}
+    </span>
+  );
+  const castButton = !wb.autoCast && (
+    <button
+      type="button"
+      className="btn attack-cast"
+      data-tutorial={`cast:${attack.id}`}
+      disabled={wb.locked || !ready || check?.kind === 'blocked'}
+      onClick={(e) => {
+        e.stopPropagation();
+        wb.cast(attack.id);
+      }}
+    >
+      {t('spell.cast')}
+    </button>
+  );
+
   return (
     <div
       ref={cardRef}
-      className={`attack attack-${status}${selected ? ' attack-selected' : ''}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
+      className={`attack attack-${status}${compact ? ' attack-compact' : ''}${selected ? ' attack-selected' : ''}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
       data-drop={locked ? undefined : target}
       data-tutorial={`spell:${attack.id}`}
       onPointerEnter={hint}
@@ -68,81 +151,39 @@ export function SpellCard({ spell, cursorAt = null }: SpellCardProps) {
         if (wb.selectedChip !== null && !locked) wb.placeSelected({ kind: 'spell', attackId: attack.id });
       }}
     >
-      <div className="attack-head">
-        <Tip text={spellTip(attack, status, wb.status, plan)} className="attack-name-tip" focusable>
-          <SpellName attack={attack} />
-        </Tip>
-        {status === 'craftable' && plan && (
-          <button
-            type="button"
-            className="attack-mix-tag"
-            data-tutorial={`mix-tag:${attack.id}`}
-            disabled={wb.locked}
-            onClick={(e) => {
-              e.stopPropagation();
-              wb.prepareMix(plan, attack.id);
-            }}
-            onFocus={hint}
-            onBlur={() => wb.hint(null)}
-            aria-label={t('spell.needsMix', { name, mixes })}
-          >
-            ⚗ {mixes}
-          </button>
-        )}
-      </div>
-      <EffectLine effects={attack.effects} base={attack.baseEffects} />
-      {check && (
-        <p className={`attack-note attack-note-${check.kind}`} role="note">
-          {castNote(check)}
-        </p>
+      {compact ? (
+        <>
+          {/* Two rows, so three cards fit a page row: the name and the sockets, then the effects and ⚗ / Cast. */}
+          <div className="attack-compact-row">
+            <div className="attack-head">{nameTip}</div>
+            {sockets}
+          </div>
+          <div className="attack-compact-row">
+            {effects}
+            {(mixTag || castButton) && (
+              <div className="attack-compact-actions">
+                {mixTag}
+                {castButton}
+              </div>
+            )}
+          </div>
+          {note}
+        </>
+      ) : (
+        <>
+          <div className="attack-head">
+            {nameTip}
+            {mixTag}
+          </div>
+          {effects}
+          {note}
+          <div className="attack-foot">
+            {sockets}
+            {selected && <KeyHint label={t('key.enter')} />}
+            {castButton}
+          </div>
+        </>
       )}
-      <div className="attack-foot">
-        <span className="cost-slots" role="group" aria-label={t('spell.costGroup', { name })}>
-          {slots.map((slot, i) =>
-            slot.chip !== undefined ? (
-              <SlotChip key={i} chip={slot.chip} where={name} />
-            ) : (
-              <button
-                key={i}
-                type="button"
-                className={`slot slot-empty slot-${slot.color}`}
-                data-tutorial={`slot:${attack.id}:${i}`}
-                disabled={wb.locked || locked}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  wb.fillSlot(attack.id, slot.color);
-                }}
-                aria-label={
-                  wb.pool.includes(slot.color)
-                    ? t('spell.emptySlot', { color: colorName(slot.color) })
-                    : t('spell.emptySlotMix', { color: colorName(slot.color) })
-                }
-                title={wb.pool.includes(slot.color) ? undefined : t('spell.mixColorFirst', { color: colorName(slot.color) })}
-              >
-                {/* A faded drop of the color this slot wants. */}
-                <span className="slot-ghost" aria-hidden="true">
-                  <PaintDrop color={slot.color} size={18} />
-                </span>
-              </button>
-            ),
-          )}
-        </span>
-        {selected && <KeyHint label={t('key.enter')} />}
-        {!wb.autoCast && (
-          <button
-            type="button"
-            className="btn attack-cast"
-            data-tutorial={`cast:${attack.id}`}
-            disabled={wb.locked || !ready || check?.kind === 'blocked'}
-            onClick={(e) => {
-              e.stopPropagation();
-              wb.cast(attack.id);
-            }}
-          >
-            {t('spell.cast')}
-          </button>
-        )}
-      </div>
     </div>
   );
 }
@@ -160,17 +201,27 @@ function fillSlots(colors: readonly Color[], staged: readonly number[], pool: re
 
 interface SpellbookProps {
   spells: readonly Spell[];
-  /** Every mix recipe, listed under the spells. */
+  /** Every mix recipe, listed after the spells. */
   recipes: readonly MixRecipe[];
   unavailableOnly: boolean;
   onToggleUnavailableOnly: () => void;
   onClose: () => void;
 }
 
-/** How far an arrow key scrolls the Spellbook, in px. */
-const SCROLL_STEP = 80;
+/**
+ * A spell card's narrowest width on a page, and the most a page row holds: three at 1280×768, so every
+ * spell, mix, and the legend fit one spread there. Fewer spells take fewer, wider columns (`fit`).
+ */
+const CARD_MIN_WIDTH = 165;
+const MAX_COLUMNS = 3;
+/** A mix recipe's narrowest width on a page: four a row on a wide page. */
+const RECIPE_MIN_WIDTH = 125;
 
-/** Every spell, ready or not, in a sheet that slides up over the spell area. */
+/**
+ * Every spell, ready or not, as an open book over the fight (DESIGN.md §7, Spellbook): compact cards
+ * that still take paint and cast, then every mix recipe and the legend, page after page. ← → and
+ * PageUp PageDown turn the pages; Tab and Escape close it.
+ */
 export function Spellbook({
   spells,
   recipes,
@@ -180,12 +231,11 @@ export function Spellbook({
 }: SpellbookProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const shown = unavailableOnly ? spells.filter((s) => s.status !== 'ready') : spells;
   const { autoCast } = useWorkbench();
 
-  // Move focus into the sheet, keep Shift+Tab inside it, and hand focus back on close.
-  // Tab closes the book, as it opens it in a fight, and the arrows scroll it (DESIGN.md §6.7).
+  // Move focus into the book, keep Shift+Tab inside it, and hand focus back on close.
+  // Tab closes the book, as it opens it in a fight (DESIGN.md §6.7); the book turns its own pages.
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     sheetRef.current?.focus();
@@ -197,11 +247,6 @@ export function Spellbook({
         return;
       }
       if (e.ctrlKey || e.altKey || e.metaKey) return;
-      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey) {
-        e.preventDefault();
-        bodyRef.current?.scrollBy({ top: e.key === 'ArrowDown' ? SCROLL_STEP : -SCROLL_STEP });
-        return;
-      }
       if (e.key !== 'Tab' || !sheetRef.current) return;
       if (!e.shiftKey) {
         e.preventDefault();
@@ -209,7 +254,10 @@ export function Spellbook({
         if (!e.repeat) onClose();
         return;
       }
-      const focusable = [...sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled)')];
+      // Only the open pages: a turning leaf and the measuring layer are inert.
+      const focusable = [...sheetRef.current.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(
+        (el) => !el.closest('[inert]'),
+      );
       const first = focusable[0];
       const last = focusable.at(-1);
       if (!first || !last) return;
@@ -226,64 +274,93 @@ export function Spellbook({
     };
   }, [onClose]);
 
+  const blocks: BookBlock<ReactNode>[] = [];
+  if (shown.length === 0) {
+    blocks.push({ kind: 'item', key: 'all-ready', node: <p className="muted spellbook-empty">{t('book.allReady')}</p> });
+  } else {
+    blocks.push({
+      kind: 'grid',
+      key: 'spells',
+      className: 'spellbook-grid',
+      label: t('book.title'),
+      minWidth: CARD_MIN_WIDTH,
+      maxColumns: MAX_COLUMNS,
+      // The fewest columns that keep it all on one spread, so a short book fills both pages.
+      fit: true,
+      items: shown.map((spell) => ({ key: spell.attack.id, node: <SpellCard spell={spell} compact /> })),
+    });
+  }
+  blocks.push({ kind: 'item', key: 'mixes', keepWithNext: true, node: <h4 className="book-heading">{t('book.mixes')}</h4> });
+  // Primary mixes, then White/Black/Gold mixes, then the Tertiary ones, a hairline between groups.
+  groupRecipes(recipes).forEach((group, i) => {
+    if (i > 0) blocks.push({ kind: 'item', key: `rule-${i}`, keepWithNext: true, node: <hr className="recipe-rule" /> });
+    blocks.push({
+      kind: 'grid',
+      key: `mixes-${i}`,
+      className: 'recipe-list',
+      label: t('book.mixes'),
+      minWidth: RECIPE_MIN_WIDTH,
+      items: group.map(({ inputs: [a, b], output }) => {
+        const text = recipeText({ inputs: [a, b], output });
+        return {
+          key: `${a}+${b}`,
+          // The two paints as drops, then what they make by name; the whole recipe in words for screen
+          // readers and on hover. Short, so four fit a page row.
+          node: (
+            <span className="recipe" title={text}>
+              <span className="recipe-drops" aria-hidden="true">
+                <PaintDrop color={a} size={16} /> + <PaintDrop color={b} size={16} /> → <PaintDrop color={output} size={16} />
+              </span>
+              <span className="recipe-text" aria-hidden="true">
+                {colorName(output)}
+              </span>
+              <span className="sr-only">{text}</span>
+            </span>
+          ),
+        };
+      }),
+    });
+  });
+  blocks.push({
+    kind: 'item',
+    key: 'legend',
+    node: (
+      <p className="spellbook-legend muted">
+        {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
+        {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}
+      </p>
+    ),
+  });
+
   return (
     <>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
-      <section
-        className="spellbook ornate-frame"
-        ref={sheetRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <FrameGems />
-        <div className="spellbook-head">
-          <h3 id={titleId}>
-            <span aria-hidden="true">📖</span> {t('book.title')}
-          </h3>
-          <button
-            type="button"
-            className={`toggle${unavailableOnly ? ' on' : ''}`}
-            aria-pressed={unavailableOnly}
-            onClick={onToggleUnavailableOnly}
-          >
-            {t('book.unavailableOnly')}
-          </button>
-          <button type="button" className="icon-btn" aria-label={t('book.close')} onClick={onClose}>
-            ✕
-          </button>
-        </div>
-        {/* Only the spells, mixes, and legend scroll; the title and buttons above stay put. */}
-        <div className="spellbook-body" ref={bodyRef}>
-        {shown.length === 0 ? (
-          <p className="muted spellbook-empty">{t('book.allReady')}</p>
-        ) : (
-          <div className="attacks spellbook-grid">
-            {shown.map((spell) => (
-              <SpellCard key={spell.attack.id} spell={spell} />
-            ))}
-          </div>
-        )}
-        <h4 className="recipe-head">{t('book.mixes')}</h4>
-        {/* Primary mixes, then White/Black/Gold mixes, then the Tertiary ones, each its own list. */}
-        {groupRecipes(recipes).map((group) => (
-          <ul key={group[0]!.output} className="recipe-list">
-            {group.map(({ inputs: [a, b], output }) => (
-              <li key={`${a}+${b}`} className="recipe">
-                <span className="recipe-drops" aria-hidden="true">
-                  <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
-                </span>
-                <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
-              </li>
-            ))}
-          </ul>
-        ))}
-        <p className="spellbook-legend muted">
-          {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
-          {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}
-        </p>
-        </div>
+      <section className="spellbook" ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <Book
+          blocks={blocks}
+          resetKey={unavailableOnly ? 'unavailable' : 'all'}
+          documentKeys
+          leftHead={
+            <h3 id={titleId} className="spellbook-title">
+              <span aria-hidden="true">📖</span> {t('book.title')}
+            </h3>
+          }
+          rightHead={
+            <div className="spellbook-tools">
+              <button
+                type="button"
+                className={`toggle${unavailableOnly ? ' on' : ''}`}
+                aria-pressed={unavailableOnly}
+                onClick={onToggleUnavailableOnly}
+              >
+                {t('book.unavailableOnly')}
+              </button>
+              <button type="button" className="icon-btn" aria-label={t('book.close')} onClick={onClose}>
+                ✕
+              </button>
+            </div>
+          }
+        />
       </section>
     </>
   );

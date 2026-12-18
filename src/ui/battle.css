@@ -1068,69 +1068,158 @@
   position: fixed;
   inset: 0;
   z-index: 11;
-  background: rgb(10 8 14 / 0.35);
+  /* Like the overlays (DESIGN.md §7): the deep background at 72%, so the book reads over the fight. */
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   animation: fadein 0.2s ease both;
 }
 
 /*
- * Slides up and takes the whole window height. The title and buttons stay put;
- * only the body (spells, mixes, legend) scrolls.
+ * The Spellbook: an open book over the fight (DESIGN.md §7, Spellbook), the whole window height but a
+ * margin. Its pages never scroll; ← → turn them. The book itself is in book.css.
  */
 .spellbook {
   position: fixed;
-  left: 50%;
-  top: max(12px, env(safe-area-inset-top));
-  bottom: 0;
   z-index: 12;
-  width: min(480px, 100%);
-  overflow: hidden;
+  top: max(14px, env(safe-area-inset-top));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(1240px, calc(100% - 48px));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px max(14px, env(safe-area-inset-bottom));
-  border-radius: 18px 18px 0 0;
-  border: 1px solid var(--border);
-  border-bottom: none;
-  background: var(--surface);
-  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.5);
-  animation: sheet-up 0.22s ease-out both;
+  animation: book-rise 0.22s ease-out both;
 }
 
-/* The sheet takes focus on open; its buttons show the focus ring instead. */
+.spellbook > .book {
+  flex: 1 1 auto;
+}
+
+/* The dialog takes focus on open; its buttons show the focus ring instead. */
 .spellbook:focus {
   outline: none;
 }
 
-@keyframes sheet-up {
+/* Phones: a narrower margin, room for the corner plates and the ribbon. */
+@media (max-width: 899px) {
+  .spellbook {
+    top: max(14px, env(safe-area-inset-top));
+    bottom: max(24px, env(safe-area-inset-bottom));
+    width: calc(100% - 28px);
+  }
+}
+
+@keyframes book-rise {
   from { transform: translate(-50%, 40px); opacity: 0; }
 }
 
-.spellbook-head {
+.spellbook-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Unavailable only and ✕, at the right page's head (on phones after the title). */
+.spellbook-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -8px -10px -8px 0;
+}
+
+/* The compact card on a book page, three to a page row at 1280×768: the name with the cost sockets at
+   its right, then the effects with ⚗ and Cast at theirs. The Journal's spell card (.spell-entry), castable. */
+.attack.attack-compact {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  gap: 1px;
+  padding: 3px 6px;
+  /* A row grown to fill the spread: the name at the top, the effects and Cast at the foot. */
+  justify-content: space-between;
+}
+
+/* The card fills its grid cell, which grows when the rows fill the spread. */
+.spellbook-grid > li {
+  display: flex;
+  flex-direction: column;
+}
+
+.spellbook-grid > li > .attack-compact {
+  flex: 1 1 auto;
+}
+
+.attack-compact-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.attack-compact-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attack-compact .attack-head {
+  justify-content: flex-start;
+}
+
+.attack-compact .attack-name {
+  font-size: 14px;
+}
+
+.attack-compact .attack-fx {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.attack-compact .cost-slots {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.attack-compact .slot,
+.attack-compact .chip.slot-chip {
+  width: 22px;
+  height: 22px;
+}
+
+.attack-compact-actions {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
 }
 
-.spellbook-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  /* Keeps absolutely placed bits (screen-reader labels) inside the scrolling list. */
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  /* Room for focus rings and card glows at the scroll edges. */
-  margin: 0 -6px;
-  padding: 2px 6px;
+.attack-compact .btn.attack-cast {
+  min-height: 22px;
+  padding: 0 6px;
+  font-size: 0.68rem;
 }
 
-.spellbook-head h3 {
-  flex: 1;
-  font-size: 1rem;
+.attack-compact button.attack-mix-tag {
+  padding: 2px 4px;
 }
+
+/* The Spellbook's pages hold everything on one spread at 1280×768: a slimmer cover, margins, and head. */
+@media (min-width: 900px) {
+  .spellbook .book-cover {
+    padding: 10px 12px 14px;
+  }
+
+  .spellbook .book-head,
+  .spellbook .book-body {
+    margin: 10px 14px 0;
+  }
+}
+
+.spellbook .recipe {
+  font-size: 0.72rem;
+}
+
 
 .toggle {
   min-height: 36px;
@@ -1163,32 +1252,20 @@
 }
 
 .spellbook-empty {
+  margin: 0;
   text-align: center;
   padding: 16px 0;
 }
 
 .spellbook-legend {
-  font-size: 0.72rem;
-}
-
-.recipe-head {
-  margin: 12px 0 6px;
-  font-size: 0.85rem;
-}
-
-.recipe-list {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 6px 12px;
+  font-size: 0.78rem;
 }
 
 /* The mix groups (primary, White/Black/Gold, Tertiary) are split by a hairline. */
-.recipe-list + .recipe-list {
-  margin-top: 8px;
-  padding-top: 8px;
+.recipe-rule {
+  margin: 0;
+  border: 0;
   border-top: 1px solid var(--border);
 }
 
@@ -1414,18 +1491,6 @@
 
   .roll-stage-dice { gap: 14px; }
 
-  /* The Spellbook becomes a wide panel; four spells per row. */
-  .spellbook {
-    width: min(760px, calc(100% - 48px));
-    border-bottom: 1px solid var(--border);
-    top: 24px;
-    bottom: 24px;
-    border-radius: 18px;
-  }
-
-  .spellbook-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /*
@@ -1433,10 +1498,6 @@
  * drops (up to three) stay in one row beside Cast.
  */
 @media (max-width: 599px) {
-  .spellbook-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .attacks .attack {
     padding-left: 6px;
     padding-right: 6px;

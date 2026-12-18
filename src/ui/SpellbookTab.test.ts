@@ -2,38 +2,69 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { STARTING_ATTACKS } from '../data/attacks';
-import { MIX_RECIPES } from '../data/colors';
+import { BASE_COLORS, MIX_RECIPES, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
+import { BookFlat } from './Book';
+import { toUnits } from './bookPages';
 import { recipeText } from './format';
-import { spellName } from './names';
-import { SpellbookTab } from './SpellbookTab';
+import { colorName, spellName } from './names';
+import { spellbookBlocks } from './SpellbookTab';
 
-describe('SpellbookTab', () => {
+describe('spellbookBlocks', () => {
+  const blocks = (highestFloorCleared = 0, casts = {}, mixes = {}) => spellbookBlocks({ casts, mixes, highestFloorCleared });
   const render = (highestFloorCleared = 0, casts = {}, mixes = {}) =>
-    renderToStaticMarkup(createElement(SpellbookTab, { casts, mixes, highestFloorCleared }));
+    renderToStaticMarkup(createElement(BookFlat, { blocks: blocks(highestFloorCleared, casts, mixes) }));
   const card = (html: string, text: string) => html.match(/<li>.*?<\/li>/gs)!.find((li) => li.includes(text))!;
+  const paints = [...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS];
 
   it('shows the paints, then the mixes, then the spells', () => {
-    const html = render();
-    const at = (id: string) => html.indexOf(`id="${id}"`);
-    expect(at('paint-collection-title')).toBeGreaterThan(-1);
-    expect(at('paint-collection-title')).toBeLessThan(at('journal-mixes-title'));
-    expect(at('journal-mixes-title')).toBeLessThan(at('journal-spells-title'));
+    const keys = blocks().map((b) => b.key);
+    expect(keys.indexOf('paints')).toBeLessThan(keys.indexOf('mixes'));
+    expect(keys.indexOf('mixes')).toBeLessThan(keys.indexOf('spells'));
+    for (const key of ['paints', 'mixes', 'spells']) expect(blocks().find((b) => b.key === key)).toMatchObject({ keepWithNext: true });
+  });
+
+  it('pages every spell, mix, and paint exactly once, at any page width, for an empty and a full save', () => {
+    for (const floor of [0, 10]) {
+      for (const width of [300, 560, 1000]) {
+        const units = toUnits(blocks(floor), width);
+        const entries = units.flatMap((unit) => unit.entries.map((e) => e.key));
+        expect(new Set(units.map((u) => u.key)).size).toBe(units.length);
+        const spellKeys = units.filter((u) => u.key.startsWith('spells:')).flatMap((u) => u.entries.map((e) => e.key));
+        expect(spellKeys.sort()).toEqual(STARTING_ATTACKS.map((a) => a.id).sort());
+        const mixKeys = units.filter((u) => u.key.startsWith('mixes-')).flatMap((u) => u.entries.map((e) => e.key));
+        expect(mixKeys.sort()).toEqual(MIX_RECIPES.map((r) => r.output).sort());
+        expect(new Set(entries).size).toBe(entries.length);
+      }
+      const html = render(floor);
+      expect(html.match(/<li>/g)).toHaveLength(STARTING_ATTACKS.length + MIX_RECIPES.length);
+      expect(html.match(/<li class="paint-item/g)).toHaveLength(paints.length);
+      for (const color of paints) expect(html.split(`>${colorName(color)}</span>`)).toHaveLength(2);
+    }
   });
 
   it('lists every spell and mix once Floor 10 is cleared', () => {
     const html = render(10);
     expect(html.match(/<article/g)).toHaveLength(STARTING_ATTACKS.length);
-    for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="journal-card" aria-label="${spellName(attack)}"`);
+    for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="journal-card spell-entry" aria-label="${spellName(attack)}"`);
     for (const recipe of MIX_RECIPES) expect(html).toContain(recipeText(recipe));
     expect(html).not.toContain('journal-locked');
+    expect(html).not.toContain(' id="');
   });
 
-  it('shows a spell or mix still locked as a blank card with a lock, naming its Floor only to screen readers', () => {
+  it('lays a spell card out compactly: name and effects left, cost right, then the + line and the foot', () => {
+    const ember = card(render(0), 'aria-label="Ember"');
+    expect(ember).toMatch(/<div class="spell-entry-top"><div class="spell-entry-main"><h4>.*Ember.*<\/h4><span class="spell-entry-fx">.*<\/div><span class="upgrade-cost" role="img"/s);
+    expect(ember.indexOf('spell-entry-top')).toBeLessThan(ember.indexOf('spell-entry-plus'));
+    expect(ember.indexOf('spell-entry-plus')).toBeLessThan(ember.indexOf('journal-card-foot'));
+  });
+
+  it('shows a spell or mix still locked as a blank card with a lock, naming only its Floor to screen readers', () => {
     const html = render(0);
     const locked = html.match(/<article class="journal-card journal-locked"[^>]*>.*?<\/article>/gs)!;
     expect(locked.length).toBeGreaterThan(0);
-    expect(html).toContain('<article class="journal-card journal-locked" aria-label="Locked: clear Floor 8 to unlock"><span class="journal-lock" aria-hidden="true">🔒</span></article>');
-    expect(html).not.toContain('aria-label="Echo Cast"');
+    for (const one of locked) expect(one).toMatch(/^<article class="journal-card journal-locked" aria-label="Locked: clear Floor \d+ to unlock"><span class="journal-lock" aria-hidden="true">🔒<\/span><\/article>$/);
+    expect(html).toContain('aria-label="Locked: clear Floor 8 to unlock"');
+    expect(html).not.toContain('Echo Cast');
     expect(html).not.toContain('White + Black → Grey');
     // Every card is there, locked or not.
     expect(html.match(/<li>/g)).toHaveLength(STARTING_ATTACKS.length + MIX_RECIPES.length);
