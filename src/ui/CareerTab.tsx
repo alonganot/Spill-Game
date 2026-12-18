@@ -21,7 +21,8 @@ interface CareerTabProps {
 const HERO_SILHOUETTES = new Map(CHARACTER_ORDER.map((id) => [id, silhouette(HERO_SPRITES[id])] as const));
 
 /**
- * The Journal's Career tab (RULES.md §4, Journal): totals over every run, each character's record, and the Endless bests.
+ * The Journal's Career tab (RULES.md §4, Journal): each character's record (first, so every character fits the
+ * first page), totals over every run, and the Endless bests.
  * A character still locked and never played (a daily can bring a locked one) is a nameless silhouette, like an
  * unmet enemy in the Bestiary. Book blocks: the table's rows can run on to the next page, under its head again.
  */
@@ -82,6 +83,8 @@ export function careerBlocks({ journal, bestEndless, unlocked }: CareerTabProps)
   });
 
   return [
+    { kind: 'item', key: 'characters', keepWithNext: true, node: <h3 className="book-heading">{t('career.characters')}</h3> },
+    { kind: 'table', key: 'table', className: 'career-table', label: t('career.characters'), head, rows },
     {
       kind: 'item',
       key: 'totals',
@@ -97,8 +100,6 @@ export function careerBlocks({ journal, bestEndless, unlocked }: CareerTabProps)
       ),
     },
     { kind: 'item', key: 'note', node: <p className="muted career-note">{t('career.since')}</p> },
-    { kind: 'item', key: 'characters', keepWithNext: true, node: <h3 className="book-heading">{t('career.characters')}</h3> },
-    { kind: 'table', key: 'table', className: 'career-table', label: t('career.characters'), head, rows },
     { kind: 'item', key: 'endless', node: <EndlessBests bestEndless={bestEndless} /> },
   ];
 }

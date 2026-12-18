@@ -20,6 +20,11 @@ describe('careerBlocks', () => {
     }
   });
 
+  it('starts with the characters, so they all fit the first page, then the totals', () => {
+    const keys = careerBlocks({ journal: DEFAULT_META.journal, bestEndless: {}, unlocked: CHARACTER_ORDER }).map((b) => b.key);
+    expect(keys).toEqual(['characters', 'table', 'totals', 'note', 'endless']);
+  });
+
   it('shows runs, wins, and the win rate, and the totals', () => {
     const { totals } = DEFAULT_META.journal;
     const html = render({ totals: { ...totals, gold: 12345, damage: 678, poison: 90, defeated: { inkBlob: 3, puddleSlime: 1 } }, runs: { tank: 3, venom: 2 }, wins: { tank: 1 } });

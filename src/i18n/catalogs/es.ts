@@ -1253,7 +1253,6 @@ export const es: Catalog = {
   'pages.number': '{page} / {total}',
   'journal.title': 'Bitácora del alquimista',
   'bestiary.title': 'Bestiario',
-  'bestiary.note': 'Estos son los valores base de cada enemigo. Los combates avanzados, los Pisos superiores y el modo Infinito lo refuerzan. Los enemigos se cuentan desde la versión que añadió la Bitácora.',
   'bestiary.count': 'Vistos: {done} / {total}',
   'bestiary.countLabel': '{done} de {total} enemigos vistos',
   'bestiary.hp': '{hp} PV',

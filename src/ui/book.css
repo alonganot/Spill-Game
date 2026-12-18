@@ -679,6 +679,16 @@
     0 0 12px color-mix(in srgb, var(--charged) 40%, transparent);
 }
 
+/* The open bookmark's count beside its title (achievements earned, enemies met). */
+.tab-note {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* A gem on each top corner of a bookmark. */
 .tabs-book .tab::before,
 .tabs-book .tab::after {
@@ -744,24 +754,6 @@
 .book-heading {
   margin: 0;
   font-size: 16px;
-}
-
-/* Milestone 21.5 Stage 1 only: a tab not yet paged keeps its old content on one page that scrolls. */
-.book-block:has(> .book-stopgap) {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.book-stopgap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.book-measure .book-stopgap {
-  height: 1px;
-  overflow: hidden;
 }
 
 /* Achievement cards on a page: the pet line goes under the goal, its sprite at the right, so the

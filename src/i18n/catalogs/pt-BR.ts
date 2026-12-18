@@ -1253,7 +1253,6 @@ export const ptBR: Catalog = {
   'pages.number': '{page} / {total}',
   'journal.title': 'Caderno do alquimista',
   'bestiary.title': 'Bestiário',
-  'bestiary.note': 'Estes são os valores base de cada inimigo. Combates avançados, Andares mais altos e o modo Infinito o fortalecem. Os inimigos são contados a partir da versão que trouxe o Caderno.',
   'bestiary.count': 'Vistos: {done} / {total}',
   'bestiary.countLabel': '{done} de {total} inimigos vistos',
   'bestiary.hp': '{hp} PV',

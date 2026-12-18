@@ -21,10 +21,11 @@ function unlockDate(at: number): string {
 /**
  * The Journal's Achievements tab, the Trophy Room (RULES.md §4, Achievements; DESIGN.md §7): every
  * achievement, locked or not, with its goal always shown, filtered by category. Extreme feats carry
- * their own accent. Book blocks: the filters and count, then the cards two to a page row.
+ * their own accent. Book blocks: the filters, then the cards two to a page row; the count (`done / total`)
+ * goes on the tab's bookmark.
  * `resetKey` changes with the filter, so the book goes back to its first page.
  */
-export function useAchievementsBlocks(meta: MetaSave): { blocks: BookBlock<ReactNode>[]; resetKey: string } {
+export function useAchievementsBlocks(meta: MetaSave): { blocks: BookBlock<ReactNode>[]; resetKey: string; done: number; total: number } {
   const [filter, setFilter] = useState<Filter>('all');
   const done = earnedAchievements(meta).length;
   const total = ACHIEVEMENT_ORDER.length;
@@ -46,15 +47,13 @@ export function useAchievementsBlocks(meta: MetaSave): { blocks: BookBlock<React
           </button>
         ))}
       </div>
-      <span className="achievements-count">
-        <span aria-hidden="true">{t('achievements.count', { done, total })}</span>
-        <span className="sr-only">{t('achievements.countLabel', { done, total })}</span>
-      </span>
     </div>
   );
 
   return {
     resetKey: filter,
+    done,
+    total,
     blocks: [
       { kind: 'item', key: 'filters', node: bar },
       {

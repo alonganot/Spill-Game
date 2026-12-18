@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { BASE_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { paintUnlockFloor, type CollectablePaint } from '../data/floors';
 import { t, tId } from '../i18n';
+import type { BookBlock } from './bookPages';
 import { colorName } from './names';
 import { PaintDrop } from './PaintDrop';
 
@@ -15,33 +17,46 @@ const ALL: readonly CollectablePaint[] = GROUPS.flatMap((g) => g.colors);
 /**
  * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Journal): an
  * unlocked one in full color with the Floor that opened it, a locked one dimmed with a lock and the
- * Floor to clear. Screen readers get one sentence per paint.
+ * Floor to clear. Screen readers get one sentence per paint. Book blocks: the heading and count, then
+ * each group (its label and its row of drops) kept whole.
  */
-export function PaintCollection({ highestFloorCleared }: { highestFloorCleared: number }) {
+export function paintCollectionBlocks(highestFloorCleared: number): BookBlock<ReactNode>[] {
   const done = ALL.filter((c) => paintUnlockFloor(c) <= highestFloorCleared).length;
   const total = ALL.length;
-  return (
-    <section className="journal-panel" aria-labelledby="paint-collection-title">
-      <div className="journal-panel-title">
-        <h3 id="paint-collection-title">{t('achievements.paints')}</h3>
-        <span className="achievements-count" aria-label={t('achievements.countLabel', { done, total })}>
-          {t('achievements.count', { done, total })}
-        </span>
-      </div>
-      {GROUPS.map((group) => (
-        <div key={group.id} className="paint-group">
-          <p className="paint-group-label small" id={`paint-group-${group.id}`}>
-            {tId(`achievements.paintGroup.${group.id}`)}
-          </p>
-          <ul className="paint-row" aria-labelledby={`paint-group-${group.id}`}>
-            {group.colors.map((color) => (
-              <PaintItem key={color} color={color} highestFloorCleared={highestFloorCleared} />
-            ))}
-          </ul>
+  return [
+    {
+      kind: 'item',
+      key: 'paints',
+      keepWithNext: true,
+      node: (
+        <div className="journal-panel-title">
+          <h3 className="book-heading">{t('achievements.paints')}</h3>
+          <span className="achievements-count">
+            <span aria-hidden="true">{t('achievements.count', { done, total })}</span>
+            <span className="sr-only">{t('achievements.countLabel', { done, total })}</span>
+          </span>
         </div>
-      ))}
-    </section>
-  );
+      ),
+    },
+    ...GROUPS.map(
+      (group): BookBlock<ReactNode> => ({
+        kind: 'item',
+        key: `paints-${group.id}`,
+        node: (
+          <div className="paint-group">
+            <p className="paint-group-label small" aria-hidden="true">
+              {tId(`achievements.paintGroup.${group.id}`)}
+            </p>
+            <ul className="paint-row" aria-label={tId(`achievements.paintGroup.${group.id}`)}>
+              {group.colors.map((color) => (
+                <PaintItem key={color} color={color} highestFloorCleared={highestFloorCleared} />
+              ))}
+            </ul>
+          </div>
+        ),
+      }),
+    ),
+  ];
 }
 
 function PaintItem({ color, highestFloorCleared }: { color: CollectablePaint; highestFloorCleared: number }) {

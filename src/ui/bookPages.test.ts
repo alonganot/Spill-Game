@@ -34,6 +34,11 @@ describe('toUnits', () => {
     expect(units[1]!.columns).toBe(2);
   });
 
+  it('marks the first row of a grid kept together with its row count', () => {
+    const units = toUnits([{ kind: 'grid', key: 'g', minWidth: 200, keepTogether: true, items: ['a', 'b', 'c'].map((k) => ({ key: k, node: k })) }], 420);
+    expect(units.map((u) => u.together)).toEqual([2, undefined]);
+  });
+
   it('gives every unit its own key, and new ones when the columns change', () => {
     const wide = toUnits(blocks, 420).map((u) => u.key);
     const narrow = toUnits(blocks, 300).map((u) => u.key);
@@ -73,6 +78,29 @@ describe('paginate', () => {
     const pages = paginate(units, 200);
     expect(pages.flat()).toEqual([0, 1, 2, 3, 4, 5]);
     expect(pages).toContainEqual([1]);
+  });
+
+  it('keeps a grid kept together on one page, with its heading, when it fits one', () => {
+    const heading = unit(20, { keepWithNext: true }, 1);
+    const rows = [unit(100, { together: 3 }, 2), unit(100, {}, 2), unit(100, {}, 2)];
+    // 20 + 12 + 100 × 3 + 8 × 2 = 348: after a 100 unit (460) it moves on whole, heading too.
+    expect(paginate([unit(100, {}, 0), heading, ...rows], 400)).toEqual([[0], [1, 2, 3, 4]]);
+    // Room for it all: it stays.
+    expect(paginate([unit(40, {}, 0), heading, ...rows], 400)).toEqual([[0, 1, 2, 3, 4]]);
+  });
+
+  it('never leaves a heading behind when only its grid, without it, would fit a page', () => {
+    const heading = unit(30, { keepWithNext: true }, 1);
+    const rows = [unit(88, { together: 3 }, 2), unit(88, {}, 2), unit(88, {}, 2)];
+    // The grid alone is 280; with its heading 322, over the 300 page: they run on together.
+    const pages = paginate([unit(100, {}, 0), heading, ...rows], 300);
+    expect(pages.flat()).toEqual([0, 1, 2, 3, 4]);
+    for (const page of pages.slice(0, -1)) expect(page.at(-1)).not.toBe(1);
+  });
+
+  it('lets a grid kept together run on when it is taller than a page', () => {
+    const rows = [unit(100, { together: 4 }, 2), unit(100, {}, 2), unit(100, {}, 2), unit(100, {}, 2)];
+    expect(paginate([unit(100, {}, 0), ...rows], 330)).toEqual([[0, 1, 2], [3, 4]]);
   });
 
   it('gives one empty page for no content', () => {

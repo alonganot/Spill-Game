@@ -18,11 +18,21 @@ export interface BookEntry<N> {
  * What a book page holds, top to bottom:
  * - `item`: one piece kept whole (a heading, a note, a panel). A heading sets `keepWithNext`, so it never ends a page.
  * - `grid`: cards in as many columns as fit the page (`minWidth` each, at most `maxColumns`), cut into rows.
+ *   `keepTogether` keeps its rows on one page when they fit one (a Bestiary Floor), else they run on.
  * - `table`: rows under a head row, which each page repeats.
  */
 export type BookBlock<N> =
   | { kind: 'item'; key: string; node: N; keepWithNext?: boolean }
-  | { kind: 'grid'; key: string; items: readonly BookEntry<N>[]; minWidth: number; maxColumns?: number; className?: string; label?: string }
+  | {
+      kind: 'grid';
+      key: string;
+      items: readonly BookEntry<N>[];
+      minWidth: number;
+      maxColumns?: number;
+      keepTogether?: boolean;
+      className?: string;
+      label?: string;
+    }
   | { kind: 'table'; key: string; head: N; rows: readonly BookEntry<N>[]; className?: string; label?: string };
 
 /** One piece of a page: an item, a grid row, or a table row. */
@@ -35,6 +45,8 @@ export interface BookUnit<N> {
   /** A grid row's column count. */
   columns?: number;
   keepWithNext?: boolean;
+  /** On a `keepTogether` grid's first row: how many rows the grid has, to keep on one page. */
+  together?: number;
 }
 
 /** How many columns of `minWidth` fit `width`, with `GRID_GAP` between them. */
@@ -55,6 +67,7 @@ export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number): Book
         for (let i = 0; i < block.items.length; i += columns) {
           rows.push({ key: `${block.key}:${columns}:${i}`, block: index, entries: block.items.slice(i, i + columns), columns });
         }
+        if (block.keepTogether && rows.length > 1) rows[0]!.together = rows.length;
         return rows;
       }
       case 'table':
@@ -72,12 +85,15 @@ export interface UnitSize {
   groupGap: number;
   /** Added once per page for the block's first unit there (a table's head row). */
   headHeight: number;
+  /** This unit and the next `together - 1` go on one page when they fit one. */
+  together?: number;
 }
 
 /**
  * Packs units into pages of `pageHeight` px, greedily and in order. A unit marked `keepWithNext`
- * (and any run of them) moves to the next page rather than end one. A unit taller than a page gets
- * a page of its own, where it is clipped.
+ * (and any run of them) moves to the next page rather than end one. A run of units marked `together`
+ * (and the headings before it) moves on whole when it fits a page; one taller than a page runs on.
+ * A unit taller than a page gets a page of its own, where it is clipped.
  */
 export function paginate(units: readonly UnitSize[], pageHeight: number): number[][] {
   const pages: number[][] = [];
@@ -97,12 +113,25 @@ export function paginate(units: readonly UnitSize[], pageHeight: number): number
     // A heading needs room for what it heads: check the run of kept units and the one after it.
     let end = i;
     while (units[end]?.keepWithNext && end + 1 < units.length) end++;
-    let need = 0;
-    const trial = [...page];
-    for (let j = i; j <= end; j++) {
-      need += cost(j, trial);
-      trial.push(j);
+    /** What units `i` to `last` cost after the units on `onPage`. */
+    const span = (last: number, onPage: readonly number[]) => {
+      let sum = 0;
+      const trial = [...onPage];
+      for (let j = i; j <= last; j++) {
+        sum += cost(j, trial);
+        trial.push(j);
+      }
+      return sum;
+    };
+    // A run kept together, when it would fit a page of its own. Right after its heading, the heading's
+    // own check already decided where the run starts: moving it now would leave the heading behind.
+    const together = units[end]?.together;
+    const afterHeading = page.length > 0 && units[page.at(-1)!]!.keepWithNext;
+    if (together !== undefined && !afterHeading) {
+      const last = Math.min(units.length - 1, end + together - 1);
+      if (span(last, []) <= pageHeight) end = last;
     }
+    const need = span(end, page);
     if (page.length > 0 && used + need > pageHeight) {
       pages.push(page);
       page = [];

@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react';
 import type { ArenaId } from '../data/floors';
 import { t } from '../i18n';
 import { useAchievementsBlocks } from './AchievementsTab';
-import { BestiaryTab } from './BestiaryTab';
+import { bestiaryBlocks, bestiaryCount } from './BestiaryTab';
 import { Book } from './Book';
 import type { BookBlock } from './bookPages';
 import { careerBlocks } from './CareerTab';
 import type { Journal, MetaSave } from './metaSave';
-import { SpellbookTab } from './SpellbookTab';
+import { spellbookBlocks } from './SpellbookTab';
 import type { TabItem } from './Tabs';
 
 interface JournalScreenProps {
@@ -21,25 +21,31 @@ interface JournalScreenProps {
 
 export type JournalTab = 'achievements' | 'bestiary' | 'spellbook' | 'career';
 
-/** Until Milestone 21.5's Stage 2 pages them, a tab's old content on one page that scrolls. */
-function scrollingPage(key: string, content: ReactNode): BookBlock<ReactNode>[] {
-  return [{ kind: 'item', key, node: <div className="book-stopgap">{content}</div> }];
-}
-
 /**
  * The Alchemist's Journal (RULES.md §4, Journal; DESIGN.md §7): the player's history as an open book,
  * one bookmark per kind.
  */
 export function JournalScreen({ meta, journal, arena = 1, onBack }: JournalScreenProps) {
   const [tab, setTab] = useState<JournalTab>('achievements');
+  // Always called (it's a hook): its filter outlives a trip to another tab.
+  const achievements = useAchievementsBlocks(meta);
+  const earned = { done: achievements.done, total: achievements.total };
+  const bestiary = bestiaryCount(journal.totals.met);
   const tabs: TabItem<JournalTab>[] = [
-    { id: 'achievements', label: t('achievements.title') },
-    { id: 'bestiary', label: t('bestiary.title') },
+    {
+      id: 'achievements',
+      label: t('achievements.title'),
+      note: { text: t('achievements.count', earned), label: t('achievements.countLabel', earned) },
+    },
+    {
+      id: 'bestiary',
+      label: t('bestiary.title'),
+      // The bare count, like the Achievements one: the bookmark already says what it counts.
+      note: { text: t('achievements.count', bestiary), label: t('bestiary.countLabel', bestiary) },
+    },
     { id: 'spellbook', label: t('book.title') },
     { id: 'career', label: t('career.title') },
   ];
-  // Always called (it's a hook): its filter outlives a trip to another tab.
-  const achievements = useAchievementsBlocks(meta);
 
   let blocks: BookBlock<ReactNode>[];
   switch (tab) {
@@ -47,13 +53,10 @@ export function JournalScreen({ meta, journal, arena = 1, onBack }: JournalScree
       blocks = achievements.blocks;
       break;
     case 'bestiary':
-      blocks = scrollingPage('bestiary', <BestiaryTab met={journal.totals.met} defeated={journal.totals.defeated} />);
+      blocks = bestiaryBlocks({ met: journal.totals.met, defeated: journal.totals.defeated });
       break;
     case 'spellbook':
-      blocks = scrollingPage(
-        'spellbook',
-        <SpellbookTab casts={journal.totals.casts} mixes={journal.totals.mixes} highestFloorCleared={meta.highestFloorCleared} />,
-      );
+      blocks = spellbookBlocks({ casts: journal.totals.casts, mixes: journal.totals.mixes, highestFloorCleared: meta.highestFloorCleared });
       break;
     case 'career':
       blocks = careerBlocks({ journal, bestEndless: meta.bestEndless, unlocked: meta.unlocked });

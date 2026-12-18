@@ -42,3 +42,16 @@ describe('Tabs', () => {
     expect(attr(tag('First'), 'aria-controls')).toBeUndefined();
   });
 });
+
+describe('Tabs notes', () => {
+  it("shows a tab's count beside its label only while it is open, with its own words for screen readers", () => {
+    const tabs = [
+      { id: 'a', label: 'First', note: { text: '3 / 9', label: '3 of 9 found' } },
+      { id: 'b', label: 'Second', note: { text: '1 / 2', label: '1 of 2 found' } },
+    ];
+    const html = renderToStaticMarkup(createElement(Tabs, { label: 'Things', tabs, selected: 'a', onSelect: () => {}, children: 'content' }));
+    expect(html).toContain('First <span class="tab-note" aria-hidden="true">3 / 9</span><span class="sr-only">3 of 9 found</span></button>');
+    expect(html).not.toContain('1 / 2');
+    expect(html).not.toContain('1 of 2 found');
+  });
+});

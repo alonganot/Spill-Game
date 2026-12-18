@@ -1305,7 +1305,6 @@ export const ru: Catalog = {
   'pages.number': '{page} / {total}',
   'journal.title': 'Дневник алхимика',
   'bestiary.title': 'Бестиарий',
-  'bestiary.note': 'Здесь указаны базовые значения врага. В поздних боях, на высоких этажах и в бесконечном режиме он сильнее. Враги считаются с версии, в которой появился Дневник.',
   'bestiary.count': 'Встречено: {done} / {total}',
   'bestiary.countLabel': 'Встречено врагов: {done} из {total}',
   'bestiary.hp': 'ОЗ: {hp}',

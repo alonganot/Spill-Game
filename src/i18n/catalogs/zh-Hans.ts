@@ -1177,7 +1177,6 @@ export const zhHans: Catalog = {
   'pages.number': '{page} / {total}',
   'journal.title': '炼金师手记',
   'bestiary.title': '怪物图鉴',
-  'bestiary.note': '这里显示敌人的基础数值。后期战斗、更高楼层和无尽模式会使其变强。敌人从加入手记的版本开始统计。',
   'bestiary.count': '已遇见 {done} / {total}',
   'bestiary.countLabel': '已遇见 {done}/{total} 种敌人',
   'bestiary.hp': '{hp} 生命',

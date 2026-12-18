@@ -79,6 +79,7 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[]): BookPagesResul
         block: unit.block,
         groupGap: block.kind === 'grid' ? GRID_GAP : 0,
         headHeight: head,
+        together: unit.together,
       });
     }
     return paginate(sizes, size.height);

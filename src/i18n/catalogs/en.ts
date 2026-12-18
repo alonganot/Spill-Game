@@ -1211,7 +1211,6 @@ export const en = {
   'pages.number': '{page} / {total}',
   'journal.title': "Alchemist's Journal",
   'bestiary.title': 'Bestiary',
-  'bestiary.note': "An enemy's numbers here are its base ones. Later fights, higher Floors, and Endless toughen it. Enemies are counted from the version that added the Journal.",
   'bestiary.count': 'Met {done} / {total}',
   'bestiary.countLabel': 'Met {done} of {total} enemies',
   'bestiary.hp': '{hp} HP',

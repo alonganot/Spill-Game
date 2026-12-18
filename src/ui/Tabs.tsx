@@ -3,6 +3,8 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 export interface TabItem<Id extends string> {
   id: Id;
   label: string;
+  /** A count beside the label while the tab is open (`3 / 29`), and what screen readers hear for it. */
+  note?: { text: string; label: string };
 }
 
 /** The tab a key moves to from tab `index` of `count`: arrows wrap around, Home and End jump. Null leaves the key alone. */
@@ -57,7 +59,7 @@ export function Tabs<Id extends string>({ label, tabs, selected, onSelect, child
   return (
     <>
       <div className={variant === 'book' ? 'tabs tabs-book' : 'tabs'} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
-        {tabs.map(({ id, label: text }) => (
+        {tabs.map(({ id, label: text, note }) => (
           <button
             key={id}
             ref={(el) => {
@@ -75,6 +77,15 @@ export function Tabs<Id extends string>({ label, tabs, selected, onSelect, child
             onClick={() => onSelect(id)}
           >
             {text}
+            {note && id === selected && (
+              <>
+                {' '}
+                <span className="tab-note" aria-hidden="true">
+                  {note.text}
+                </span>
+                <span className="sr-only">{note.label}</span>
+              </>
+            )}
           </button>
         ))}
       </div>
