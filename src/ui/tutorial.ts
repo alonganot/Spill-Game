@@ -141,7 +141,7 @@ export interface Bench {
   autoCast: boolean;
   /** An action's beats are still playing. */
   playing: boolean;
-  /** The Spellbook sheet is open. */
+  /** The Spellbook is open. */
   bookOpen: boolean;
   /** The enemy single-target spells are aimed at. */
   target: number;

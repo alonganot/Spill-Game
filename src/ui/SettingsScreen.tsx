@@ -287,6 +287,7 @@ const KEY_LIST: readonly { key: MessageKey | { text: string; spoken?: MessageKey
   { key: 'key.enter', does: 'settings.keyCast' },
   { key: 'key.space', does: 'settings.keyEnd' },
   { key: 'key.tab', does: 'settings.keyBook' },
+  { key: { text: '← → PgUp PgDn', spoken: 'key.pageTurn' }, does: 'settings.keyPages' },
   { key: { text: 'P' }, does: 'settings.keyPet' },
   { key: 'key.esc', does: 'settings.keyBack' },
 ];

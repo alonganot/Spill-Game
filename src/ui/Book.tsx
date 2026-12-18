@@ -37,6 +37,11 @@ interface BookProps<Id extends string> {
   leftHead?: ReactNode;
   rightHead?: ReactNode;
   className?: string;
+  /**
+   * Turn pages by keys pressed anywhere, not only inside the book: for a book that is a modal dialog
+   * (the fight's Spellbook), whose focus starts on the dialog around it.
+   */
+  documentKeys?: boolean;
 }
 
 type Side = 'left' | 'right';
@@ -67,7 +72,7 @@ let nextFlipId = 1;
  * content laid out page after page, never scrolling. Turning a page, by the corner arrows, ← → /
  * PageUp PageDown / Home End, or a bookmark, flips a leaf over with a paper sound.
  */
-export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, rightHead, className }: BookProps<Id>) {
+export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, rightHead, className, documentKeys = false }: BookProps<Id>) {
   const perSpread = useDesktop() ? 2 : 1;
   const reduced = useReducedMotion();
   const { units, pages, bodyRef, measureRef, width, rowHeights: uniformRows } = useBookPages(blocks);
@@ -151,15 +156,24 @@ export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, righ
     tabs.onSelect(id);
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('[role="tablist"], input, select, textarea')) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('[role="tablist"], input, select, textarea')) return;
     const next = { ArrowRight: spread + 1, PageDown: spread + 1, ArrowLeft: spread - 1, PageUp: spread - 1, Home: 0, End: spreads - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
     turnTo(next);
   };
+  // The latest handler, for the document listener (keys pressed inside the book reach it first).
+  const keyHandler = useRef(onKeyDown);
+  keyHandler.current = onKeyDown;
+  useEffect(() => {
+    if (!documentKeys) return;
+    const onDocumentKey = (e: globalThis.KeyboardEvent) => keyHandler.current(e);
+    document.addEventListener('keydown', onDocumentKey);
+    return () => document.removeEventListener('keydown', onDocumentKey);
+  }, [documentKeys]);
 
   const dir = flip?.dir;
   const single = perSpread === 1;
