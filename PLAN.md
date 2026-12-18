@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21** (the Journal and new pets) is under way on branch `milestone-21`: Stage 1 (Journal tracking and saving), Stage 2 (Journal shell, Achievements and Career tabs), Stage 3 (Bestiary and Spellbook tabs), Stage 4 (the new pets' rules, engine, and balance), and Stage 5 (the new pets' UI and finish) are done; its PR to `main` is open.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done on branch `books`: all three stages, the Journal and the fight's Spellbook as an open book; its PR to `main` is open ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). Next is Milestone 22.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
