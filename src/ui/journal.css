@@ -255,13 +255,16 @@
   gap: 2px;
 }
 
-/* Up to two drops a line, so a long cost never squeezes the name. */
+/* The cost drops at 2x (24px, crisp on the sprite's 12px grid). A drop fills only the middle of its
+   box: trim part of the empty sides (leaving a small gap between drops) and the empty top and bottom. */
 .spell-entry .upgrade-cost {
   flex: none;
-  max-width: 42px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 2px 1px;
+  gap: 0;
+  margin: -4px 0 -5px;
+}
+
+.spell-entry .upgrade-cost .paint-drop {
+  margin: 0 -2px;
 }
 
 .spell-entry-plus {

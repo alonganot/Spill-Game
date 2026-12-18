@@ -115,7 +115,7 @@ function SpellEntry({ attack, casts, highestFloorCleared }: { attack: AttackDefi
           </h4>
           <EffectLine effects={attack.effects} className="spell-entry-fx" />
         </div>
-        <CostDrops cost={attack.cost} size={20} />
+        <CostDrops cost={attack.cost} size={24} />
       </div>
       <span className="spell-entry-plus">
         <span className="plus-badge" aria-hidden="true">
