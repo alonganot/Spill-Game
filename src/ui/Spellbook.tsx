@@ -94,7 +94,8 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
     <span className="cost-slots" role="group" aria-label={t('spell.costGroup', { name })}>
       {slots.map((slot, i) =>
         slot.chip !== undefined ? (
-          <SlotChip key={i} chip={slot.chip} where={name} />
+          // A book card's 22px socket holds the drop at 18px, like its faded one; 26px would spill out.
+          <SlotChip key={i} chip={slot.chip} where={name} size={compact ? 18 : undefined} />
         ) : (
           <button
             key={i}
