@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_GAP, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, uniformRowHeights, type BookBlock, type UnitSize } from './bookPages';
+import { BLOCK_GAP, fillExtra, fitCaps, MAX_FILL, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, uniformRowHeights, type BookBlock, type UnitSize } from './bookPages';
 
 const unit = (height: number, extra: Partial<UnitSize> = {}, block = Math.random()): UnitSize => ({
   height,
@@ -16,6 +16,38 @@ describe('gridColumns', () => {
     expect(gridColumns(467, 230)).toBe(1);
     expect(gridColumns(100, 230)).toBe(1);
     expect(gridColumns(2000, 230, 3)).toBe(3);
+  });
+});
+
+describe('fit grids', () => {
+  const fit: BookBlock<string>[] = [
+    { kind: 'item', key: 'title', node: 'Title' },
+    { kind: 'grid', key: 'cards', minWidth: 160, maxColumns: 3, fit: true, items: ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => ({ key: k, node: k })) },
+    { kind: 'grid', key: 'other', minWidth: 160, items: ['x', 'y', 'z'].map((k) => ({ key: k, node: k })) },
+  ];
+
+  it('tries every column count up to the most a fit grid takes, fewest first', () => {
+    expect(fitCaps(fit, 600)).toEqual([1, 2, 3]);
+    expect(fitCaps(fit, 340)).toEqual([1, 2]);
+    expect(fitCaps(fit.filter((b) => !(b.kind === 'grid' && b.fit)), 600)).toEqual([Infinity]);
+  });
+
+  it('grows the marked units by the most that keeps the book in its pages', () => {
+    // Two 100px rows of one grid (8px apart) and a 50px item (12px after): 270px, on a 300px page.
+    const sizes = [unit(100, {}, 1), unit(100, {}, 1), unit(50, {}, 2)];
+    expect(fillExtra(sizes, [true, true, false], 300, 1)).toBe(15);
+    // Room for more than the cap: it stops at MAX_FILL.
+    expect(fillExtra(sizes, [true, true, false], 1000, 1)).toBe(MAX_FILL);
+    // Doesn't fit as it is, or nothing grows: no extra.
+    expect(fillExtra(sizes, [true, true, false], 200, 1)).toBe(0);
+    expect(fillExtra(sizes, [false, false, false], 300, 1)).toBe(0);
+  });
+
+  it('caps only the fit grids', () => {
+    const units = toUnits(fit, 600, 2);
+    expect(units.filter((u) => u.block === 1).map((u) => u.columns)).toEqual([2, 2, 2]);
+    expect(units.filter((u) => u.block === 2).map((u) => u.columns)).toEqual([3]);
+    expect(toUnits(fit, 600).filter((u) => u.block === 1)).toHaveLength(2);
   });
 });
 

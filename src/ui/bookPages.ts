@@ -20,6 +20,9 @@ export interface BookEntry<N> {
  * - `grid`: cards in as many columns as fit the page (`minWidth` each, at most `maxColumns`), cut into rows.
  *   `keepTogether` keeps its rows on one page when they fit one (a Bestiary Floor), else they run on.
  *   `uniform` makes every row as tall as its tallest (the achievement cards), so the cards all match.
+ *   `fit` takes the fewest columns that still keep the whole book on one spread (the fight's Spellbook),
+ *   so a short book spreads over both pages in wider cards; when no count fits, as many as fit the width.
+ *   Its rows then grow by the most that still fits the spread (`fillExtra`), so both pages are used.
  * - `table`: rows under a head row, which each page repeats.
  */
 export type BookBlock<N> =
@@ -32,6 +35,7 @@ export type BookBlock<N> =
       maxColumns?: number;
       keepTogether?: boolean;
       uniform?: boolean;
+      fit?: boolean;
       className?: string;
       label?: string;
     }
@@ -57,14 +61,27 @@ export function gridColumns(width: number, minWidth: number, maxColumns = Infini
   return Math.max(1, Math.min(maxColumns, fit));
 }
 
-/** The blocks cut into units for a page `width` px wide. */
-export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number): BookUnit<N>[] {
+/**
+ * The column caps to try for the `fit` grids, fewest first: 1 up to the most any of them fits at
+ * `width`. A book with no `fit` grid has one layout, uncapped.
+ */
+export function fitCaps<N>(blocks: readonly BookBlock<N>[], width: number): number[] {
+  let most = 0;
+  for (const block of blocks) {
+    if (block.kind === 'grid' && block.fit) most = Math.max(most, gridColumns(width, block.minWidth, block.maxColumns));
+  }
+  return most === 0 ? [Infinity] : Array.from({ length: most }, (_, i) => i + 1);
+}
+
+/** The blocks cut into units for a page `width` px wide; `fit` grids take at most `columnCap` columns. */
+export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number, columnCap = Infinity): BookUnit<N>[] {
   return blocks.flatMap((block, index): BookUnit<N>[] => {
     switch (block.kind) {
       case 'item':
         return [{ key: block.key, block: index, entries: [{ key: block.key, node: block.node }], keepWithNext: block.keepWithNext }];
       case 'grid': {
-        const columns = gridColumns(width, block.minWidth, block.maxColumns);
+        const widest = gridColumns(width, block.minWidth, block.maxColumns);
+        const columns = block.fit ? Math.min(widest, columnCap) : widest;
         const rows: BookUnit<N>[] = [];
         for (let i = 0; i < block.items.length; i += columns) {
           rows.push({ key: `${block.key}:${columns}:${i}`, block: index, entries: block.items.slice(i, i + columns), columns });
@@ -144,6 +161,30 @@ export function paginate(units: readonly UnitSize[], pageHeight: number): number
   });
   if (page.length > 0 || pages.length === 0) pages.push(page);
   return pages;
+}
+
+/** The most a `fit` grid's rows grow to fill a spread, in px. */
+export const MAX_FILL = 48;
+
+/**
+ * How many px every unit marked in `grows` can be made taller with the book still in `maxPages` pages
+ * (0 when it doesn't fit even as it is), at most `MAX_FILL`.
+ */
+export function fillExtra(units: readonly UnitSize[], grows: readonly boolean[], pageHeight: number, maxPages: number): number {
+  const fits = (extra: number) =>
+    paginate(
+      units.map((u, i) => (grows[i] ? { ...u, height: u.height + extra } : u)),
+      pageHeight,
+    ).length <= maxPages;
+  if (!grows.some(Boolean) || !fits(0)) return 0;
+  let low = 0;
+  let high = MAX_FILL;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
 }
 
 /**

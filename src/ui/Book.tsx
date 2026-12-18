@@ -75,7 +75,7 @@ let nextFlipId = 1;
 export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, rightHead, className, documentKeys = false }: BookProps<Id>) {
   const perSpread = useDesktop() ? 2 : 1;
   const reduced = useReducedMotion();
-  const { units, pages, bodyRef, measureRef, width, rowHeights: uniformRows } = useBookPages(blocks);
+  const { units, measureUnits, pages, bodyRef, measureRef, width, rowHeights: uniformRows, rowMinHeights } = useBookPages(blocks, perSpread);
   const coverRef = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [flip, setFlip] = useState<Flip | null>(null);
@@ -103,7 +103,7 @@ export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, righ
     return () => clearTimeout(timer);
   }, [flip]);
 
-  const body = (page: number | null) => (page !== null && pages ? <PageContent blocks={blocks} units={units} ids={pages[page] ?? []} rowHeights={uniformRows} /> : null);
+  const body = (page: number | null) => (page !== null && pages ? <PageContent blocks={blocks} units={units} ids={pages[page] ?? []} rowHeights={uniformRows} rowMinHeights={rowMinHeights} /> : null);
   const number = (page: number | null) => (page !== null && pages && page < pages.length ? t('pages.number', { page: page + 1, total: pages.length }) : '');
   const face = (page: number | null, side: Side) => (
     <PageFace head={side === 'left' || perSpread === 1 ? leftHead : rightHead} extraHead={perSpread === 1 ? rightHead : undefined} number={number(page)}>
@@ -300,7 +300,7 @@ export function Book<Id extends string>({ blocks, tabs, resetKey, leftHead, righ
       </p>
       {/* Every piece once, out of sight, to measure it at the page's width. */}
       <div className="book-measure" ref={measureRef} style={{ width }} aria-hidden="true" inert>
-        {units.map((unit) => (
+        {measureUnits.map((unit) => (
           <div key={unit.key} data-measure={unit.key}>
             <BlockGroup block={blocks[unit.block]!} units={[unit]} />
           </div>
@@ -445,12 +445,15 @@ function PageContent({
   units,
   ids,
   rowHeights,
+  rowMinHeights,
 }: {
   blocks: readonly BookBlock<ReactNode>[];
   units: readonly BookUnit<ReactNode>[];
   ids: readonly number[];
   /** A `uniform` grid's row height, by block index (none when unmeasured: rows keep their own height). */
   rowHeights?: ReadonlyMap<number, number>;
+  /** A `fit` grid row's least height, by unit key, when its rows grow to fill the spread. */
+  rowMinHeights?: ReadonlyMap<string, number>;
 }) {
   const groups: BookUnit<ReactNode>[][] = [];
   for (const id of ids) {
@@ -463,13 +466,29 @@ function PageContent({
   return (
     <>
       {groups.map((group) => (
-        <BlockGroup key={group[0]!.key} block={blocks[group[0]!.block]!} units={group} rowHeight={rowHeights?.get(group[0]!.block)} />
+        <BlockGroup
+          key={group[0]!.key}
+          block={blocks[group[0]!.block]!}
+          units={group}
+          rowHeight={rowHeights?.get(group[0]!.block)}
+          rowMinHeights={rowMinHeights}
+        />
       ))}
     </>
   );
 }
 
-function BlockGroup({ block, units, rowHeight }: { block: BookBlock<ReactNode>; units: readonly BookUnit<ReactNode>[]; rowHeight?: number }) {
+function BlockGroup({
+  block,
+  units,
+  rowHeight,
+  rowMinHeights,
+}: {
+  block: BookBlock<ReactNode>;
+  units: readonly BookUnit<ReactNode>[];
+  rowHeight?: number;
+  rowMinHeights?: ReadonlyMap<string, number>;
+}) {
   switch (block.kind) {
     case 'item':
       return <div className="book-block">{block.node}</div>;
@@ -483,7 +502,15 @@ function BlockGroup({ block, units, rowHeight }: { block: BookBlock<ReactNode>; 
             gridAutoRows: rowHeight === undefined ? undefined : `${rowHeight}px`,
           }}
         >
-          {units.flatMap((unit) => unit.entries.map((entry) => <li key={entry.key}>{entry.node}</li>))}
+          {units.flatMap((unit) => {
+            // A row grown to fill the spread: each card in it at least this tall.
+            const minHeight = rowMinHeights?.get(unit.key);
+            return unit.entries.map((entry) => (
+              <li key={entry.key} style={minHeight === undefined ? undefined : { minHeight }}>
+                {entry.node}
+              </li>
+            ));
+          })}
         </ul>
       );
     case 'table':

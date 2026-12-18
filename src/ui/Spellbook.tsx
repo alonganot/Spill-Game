@@ -31,8 +31,8 @@ interface SpellCardProps {
    */
   cursorAt?: number | null;
   /**
-   * The Spellbook's compact card (DESIGN.md §7, Spellbook), like the Journal's: the name and effects
-   * on the left, the cost sockets on the right with the ⚗ tag and Cast under them.
+   * The Spellbook's compact card (DESIGN.md §7, Spellbook), like the Journal's: the name with the cost
+   * sockets at its right, then the effects with the ⚗ tag and Cast at their right.
    */
   compact?: boolean;
 }
@@ -152,20 +152,19 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
     >
       {compact ? (
         <>
-          <div className="attack-compact-top">
-            <div className="attack-compact-main">
-              <div className="attack-head">{nameTip}</div>
-              {effects}
-            </div>
-            <div className="attack-compact-side">
-              {sockets}
-              {(mixTag || castButton) && (
-                <div className="attack-compact-actions">
-                  {mixTag}
-                  {castButton}
-                </div>
-              )}
-            </div>
+          {/* Two rows, so three cards fit a page row: the name and the sockets, then the effects and ⚗ / Cast. */}
+          <div className="attack-compact-row">
+            <div className="attack-head">{nameTip}</div>
+            {sockets}
+          </div>
+          <div className="attack-compact-row">
+            {effects}
+            {(mixTag || castButton) && (
+              <div className="attack-compact-actions">
+                {mixTag}
+                {castButton}
+              </div>
+            )}
           </div>
           {note}
         </>
@@ -208,11 +207,14 @@ interface SpellbookProps {
   onClose: () => void;
 }
 
-/** A spell card's narrowest width on a page, and the most a page row holds: two at 1280×768. */
-const CARD_MIN_WIDTH = 200;
-const MAX_COLUMNS = 2;
-/** A mix recipe's narrowest width on a page: three a row on a wide page. */
-const RECIPE_MIN_WIDTH = 170;
+/**
+ * A spell card's narrowest width on a page, and the most a page row holds: three at 1280×768, so every
+ * spell, mix, and the legend fit one spread there. Fewer spells take fewer, wider columns (`fit`).
+ */
+const CARD_MIN_WIDTH = 165;
+const MAX_COLUMNS = 3;
+/** A mix recipe's narrowest width on a page: four a row on a wide page. */
+const RECIPE_MIN_WIDTH = 125;
 
 /**
  * Every spell, ready or not, as an open book over the fight (DESIGN.md §7, Spellbook): compact cards
@@ -282,10 +284,12 @@ export function Spellbook({
       label: t('book.title'),
       minWidth: CARD_MIN_WIDTH,
       maxColumns: MAX_COLUMNS,
+      // The fewest columns that keep it all on one spread, so a short book fills both pages.
+      fit: true,
       items: shown.map((spell) => ({ key: spell.attack.id, node: <SpellCard spell={spell} compact /> })),
     });
   }
-  blocks.push({ kind: 'item', key: 'mixes', keepWithNext: true, node: <h4 className="book-heading recipe-head">{t('book.mixes')}</h4> });
+  blocks.push({ kind: 'item', key: 'mixes', keepWithNext: true, node: <h4 className="book-heading">{t('book.mixes')}</h4> });
   // Primary mixes, then White/Black/Gold mixes, then the Tertiary ones, a hairline between groups.
   groupRecipes(recipes).forEach((group, i) => {
     if (i > 0) blocks.push({ kind: 'item', key: `rule-${i}`, keepWithNext: true, node: <hr className="recipe-rule" /> });
@@ -295,17 +299,25 @@ export function Spellbook({
       className: 'recipe-list',
       label: t('book.mixes'),
       minWidth: RECIPE_MIN_WIDTH,
-      items: group.map(({ inputs: [a, b], output }) => ({
-        key: `${a}+${b}`,
-        node: (
-          <span className="recipe">
-            <span className="recipe-drops" aria-hidden="true">
-              <PaintDrop color={a} size={20} /> + <PaintDrop color={b} size={20} /> → <PaintDrop color={output} size={20} />
+      items: group.map(({ inputs: [a, b], output }) => {
+        const text = recipeText({ inputs: [a, b], output });
+        return {
+          key: `${a}+${b}`,
+          // The two paints as drops, then what they make by name; the whole recipe in words for screen
+          // readers and on hover. Short, so four fit a page row.
+          node: (
+            <span className="recipe" title={text}>
+              <span className="recipe-drops" aria-hidden="true">
+                <PaintDrop color={a} size={16} /> + <PaintDrop color={b} size={16} /> → <PaintDrop color={output} size={16} />
+              </span>
+              <span className="recipe-text" aria-hidden="true">
+                {colorName(output)}
+              </span>
+              <span className="sr-only">{text}</span>
             </span>
-            <span className="recipe-text">{recipeText({ inputs: [a, b], output })}</span>
-          </span>
-        ),
-      })),
+          ),
+        };
+      }),
     });
   });
   blocks.push({
