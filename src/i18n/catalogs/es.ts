@@ -1282,6 +1282,7 @@ export const es: Catalog = {
   'career.runs': 'Partidas',
   'career.wins': 'Victorias',
   'career.winRate': '% de victorias',
+  'career.medals': 'Medallas',
   'career.noRuns': 'Ninguna partida todavía',
   'career.locked': 'Personaje bloqueado',
   'career.endless': 'Récords de Infinito',

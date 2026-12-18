@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTER_ORDER, type CharacterId } from '../data/characters';
 import { BookFlat } from './Book';
 import { careerBlocks } from './CareerTab';
-import { DEFAULT_META, type Journal } from './metaSave';
+import { DEFAULT_META, type Journal, type MetaSave } from './metaSave';
 
 describe('careerBlocks', () => {
-  const render = (journal: Journal, unlocked: readonly CharacterId[] = CHARACTER_ORDER) =>
-    renderToStaticMarkup(createElement(BookFlat, { blocks: careerBlocks({ journal, bestEndless: {}, unlocked }) }));
+  const render = (journal: Journal, unlocked: readonly CharacterId[] = CHARACTER_ORDER, clears: MetaSave['characterFloorClears'] = {}) =>
+    renderToStaticMarkup(createElement(BookFlat, { blocks: careerBlocks({ journal, bestEndless: {}, unlocked, clears }) }));
   const rows = (html: string) => html.match(/<tbody>.*<\/tbody>/s)![0].split('</tr>').slice(0, -1);
 
   it('shows every character, with a dash for the win rate before their first run', () => {
@@ -21,8 +21,25 @@ describe('careerBlocks', () => {
   });
 
   it('starts with the characters, so they all fit the first page, then the totals', () => {
-    const keys = careerBlocks({ journal: DEFAULT_META.journal, bestEndless: {}, unlocked: CHARACTER_ORDER }).map((b) => b.key);
+    const keys = careerBlocks({ journal: DEFAULT_META.journal, bestEndless: {}, unlocked: CHARACTER_ORDER, clears: {} }).map((b) => b.key);
     expect(keys).toEqual(['characters', 'table', 'totals', 'note', 'endless']);
+  });
+
+  it('shows each character medals in its row: a lit tier per Floor won, sockets for the rest', () => {
+    const html = render(DEFAULT_META.journal, CHARACTER_ORDER, { tank: [1, 3] });
+    const row = (id: CharacterId) => rows(html)[CHARACTER_ORDER.indexOf(id)]!;
+    expect(html).toContain('<span class="sr-only">Medals</span>');
+    expect(row('tank')).toContain('class="floor-medal tier-1 cleared"');
+    expect(row('tank')).toContain('class="floor-medal tier-3 cleared"');
+    expect(row('tank')).toContain('class="floor-medal tier-2"');
+    expect(row('tank')).toContain('<span class="sr-only">Tank medals: Floors 1, 3 cleared, 3 to go');
+    expect(row('venom')).not.toContain('floor-medal tier-1 cleared');
+    expect(row('venom')).toContain('class="floor-medal tier-1"');
+  });
+
+  it('shows no medals for a locked character never played', () => {
+    const html = render({ ...DEFAULT_META.journal, runs: { venom: 1 } }, ['apprentice'], { tank: [1] });
+    expect(rows(html)[CHARACTER_ORDER.indexOf('tank')]).not.toContain('floor-medal');
   });
 
   it('shows runs, wins, and the win rate, and the totals', () => {

@@ -1334,6 +1334,7 @@ export const ru: Catalog = {
   'career.runs': 'Забеги',
   'career.wins': 'Победы',
   'career.winRate': '% побед',
+  'career.medals': 'Медали',
   'career.noRuns': 'Забегов пока нет',
   'career.locked': 'Персонаж ещё не открыт',
   'career.endless': 'Рекорды бесконечного режима',

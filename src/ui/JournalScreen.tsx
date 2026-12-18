@@ -59,7 +59,7 @@ export function JournalScreen({ meta, journal, arena = 1, onBack }: JournalScree
       blocks = spellbookBlocks({ casts: journal.totals.casts, mixes: journal.totals.mixes, highestFloorCleared: meta.highestFloorCleared });
       break;
     case 'career':
-      blocks = careerBlocks({ journal, bestEndless: meta.bestEndless, unlocked: meta.unlocked });
+      blocks = careerBlocks({ journal, bestEndless: meta.bestEndless, unlocked: meta.unlocked, clears: meta.characterFloorClears });
       break;
   }
 
