@@ -83,6 +83,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
         draftChoices: 2,
         targetedPrice: 12,
         targetedPriceStep: 3,
+        brushPrice: 40,
       },
     },
     floor: 1,
@@ -91,6 +92,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
     pet: null,
     secondaryColors: ['purple', 'cyan', 'orange'],
+    brushes: null,
     ...overrides,
   };
 }
@@ -407,6 +409,7 @@ describe('gold interest', () => {
     expect(victoryGold(painted, interestConfig)).toEqual({
       base: 10,
       leftover: 2,
+      brushGold: 0,
       perColor: 2,
       bonus: 4,
       held: 18,

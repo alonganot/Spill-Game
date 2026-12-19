@@ -55,6 +55,7 @@ const config: RunConfig = {
       draftChoices: 2,
       targetedPrice: 12,
       targetedPriceStep: 3,
+      brushPrice: 40,
     },
   },
   floor: 1,
@@ -63,6 +64,7 @@ const config: RunConfig = {
   paintTiers: paintTiersFor(['red', 'blue', 'green']),
   pet: null,
   secondaryColors: [],
+  brushes: null,
 };
 
 /** Applies an action and returns what it earned. */

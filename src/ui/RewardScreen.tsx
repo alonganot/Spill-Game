@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { paintTier, type AttackDefinition, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
 import { t } from '../i18n';
-import { colorName, dieName, spellBaseName } from './names';
+import { brushEffect, brushName, colorName, dieName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
@@ -64,6 +64,9 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
         detail: <UpgradePreview attack={attack} />,
       };
     }
+    case 'brush':
+      // Its pick-up card comes with the Brush sprites (22.4 Stage 2).
+      return { icon: '🖌', title: t('reward.brush', { name: brushName(option.brush) }), detail: brushEffect(option.brush) };
   }
 }
 

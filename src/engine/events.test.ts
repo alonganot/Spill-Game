@@ -135,13 +135,29 @@ const CHOICES: Record<string, () => void> = {
   },
   'abandoned_workshop.rummage': () => {
     expect(take(at('abandoned_workshop'), 'rummage', fixed(0.1)).upgradedSpells).toHaveLength(1);
+    // Weights 3 / 1 / 2: 0.55 of the total lands on the Brush.
+    const found = take(at('abandoned_workshop'), 'rummage', fixed(0.55));
+    expect([resultOf(found).outcome, found.brushes.length, resultOf(found).brush]).toEqual([1, 1, found.brushes[0]]);
     const trapped = take(at('abandoned_workshop', { hp: 4 }), 'rummage', fixed(0.9));
-    expect([resultOf(trapped).outcome, trapped.hp]).toEqual([1, 1]);
+    expect([resultOf(trapped).outcome, trapped.hp]).toEqual([2, 1]);
+    const all = at('abandoned_workshop', { brushes: [...cfg.brushes!.pool] });
+    expect(eventChoiceBlock(all, cfg, choiceIndex('abandoned_workshop', 'rummage'))).toBe('no_brush_left');
   },
   'ink_well.drink': () => {
     const after = take(at('ink_well', { hp: 20 }), 'drink');
     expect([after.maxHp, after.hp]).toEqual([46, 26]);
     expect(dirtyFaces(after)).toBe(1);
+  },
+  'lost_brush.pull': () => {
+    const after = take(at('lost_brush'), 'pull');
+    expect(after.brushes).toHaveLength(1);
+    expect(resultOf(after).brush).toBe(after.brushes[0]);
+    expect(dirtyFaces(after)).toBe(1);
+    // Hake Brush raises max HP and HP as it comes, and the result counts it.
+    const hake = take(at('lost_brush', { hp: 30, brushes: cfg.brushes!.pool.filter((b) => b !== 'hake_brush') }), 'pull');
+    expect([hake.maxHp, hake.hp, resultOf(hake).maxHp, resultOf(hake).hp]).toEqual([48, 38, 8, 8]);
+    const all = at('lost_brush', { brushes: [...cfg.brushes!.pool] });
+    expect(eventChoiceBlock(all, cfg, choiceIndex('lost_brush', 'pull'))).toBe('no_brush_left');
   },
   'mirror_pool.reach': () => {
     const before = at('mirror_pool');

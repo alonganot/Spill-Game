@@ -133,6 +133,7 @@ describe('modifiers', () => {
       draftChoices: 3,
       targetedPrice: 90,
       targetedPriceStep: 15,
+      brushPrice: 90,
     });
     expect(shopDice.map((o) => o.price)).toEqual(base.shopDice.map((o) => Math.round(o.price * 1.5)));
     expect(economy).toMatchObject({ interest: base.economy.interest, leftoverColorGold: base.economy.leftoverColorGold });

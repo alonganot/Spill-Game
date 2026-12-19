@@ -131,6 +131,11 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'petUpgraded':
     case 'petFee':
       return null;
+    // Brushes get their own sounds in 22.4 Stage 2; their results sound as they are (a heal, a status).
+    case 'brushActed':
+    case 'brushDrops':
+    case 'dropsScrubbed':
+      return null;
     case 'victory':
       return 'victory';
     case 'defeat':
@@ -153,6 +158,7 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'buySpotlightUpgrade':
     case 'buyDraftUpgrade':
     case 'buyTargetedUpgrade':
+    case 'buyBrush':
       return 'buy';
     case 'chooseReward':
     case 'pickDraftUpgrade':

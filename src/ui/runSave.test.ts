@@ -63,7 +63,7 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
   return [
     ...battle.map((action): RunAction => ({ type: 'battle', action })),
     { type: 'continue' },
-    { type: 'chooseReward', index: Math.floor(rng() * 3), repaint: { dieIndex: repaint.dieIndex, faceIndex: repaint.faceIndex } },
+    { type: 'chooseReward', index: Math.floor(rng() * 4), repaint: { dieIndex: repaint.dieIndex, faceIndex: repaint.faceIndex } },
     { type: 'buyDie', offerIndex: Math.floor(rng() * 2) },
     { type: 'buySpotlightRepaint', face: { dieIndex: repaint.dieIndex, faceIndex: repaint.faceIndex } },
     { type: 'buyDraftRepaint' },
@@ -71,6 +71,7 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
     { type: 'cancelDraftRepaint' },
     { type: 'buyHeal' },
     { type: 'buyCapUpgrade' },
+    { type: 'buyBrush' },
     { type: 'leaveShop' },
     ...nextNodes(run).map((node): RunAction => ({ type: 'chooseNode', nodeId: node.id })),
     { type: 'chooseNode', nodeId: 'nowhere' },
@@ -98,7 +99,7 @@ describe('replayRun', () => {
       let run = createRun(config, rng, seed).state;
       const actions: RunAction[] = [];
 
-      for (let n = 0; n < 400 && run.phase !== 'victory' && run.phase !== 'defeat'; n++) {
+      for (let n = 0; n < 600 && run.phase !== 'victory' && run.phase !== 'defeat'; n++) {
         const action = pick(candidateActions(run, chooser), chooser);
         const result = applyRunAction(run, action, config, rng);
         // Failed actions are rejected before any roll, so they are never saved.

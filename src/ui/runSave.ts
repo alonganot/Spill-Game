@@ -201,6 +201,7 @@ const ACTION_TYPES = new Set<RunAction['type']>([
   'buyDraftUpgrade',
   'pickDraftUpgrade',
   'buyTargetedUpgrade',
+  'buyBrush',
   'leaveShop',
   'chooseNode',
   'restHeal',

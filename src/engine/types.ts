@@ -195,6 +195,8 @@ export interface BattleConfig {
   stains?: readonly StainRecord[];
   /** The run's unlocked base paints, which a Scramble turns drops into; left out: Red, Blue, and Green. */
   basePaints?: readonly BaseColor[];
+  /** The Brushes the run owns, with their numbers (RULES.md §4, Brushes); left out or null without any. */
+  brushes?: BattleBrushes | null;
 }
 
 export interface Statuses {
@@ -368,6 +370,16 @@ export type BattleEvent =
   | { type: 'redirected'; enemy: number; to: number }
   /** Enemy `enemy`'s Stain turned face `face` of die `die` (until now `from`) Dirty. */
   | { type: 'stained'; enemy: number; die: number; face: number; from: Color }
+  /**
+   * A Brush acts (RULES.md §4, Brushes), at enemy `enemy` when it has one: Palette Knife, Gesso, and Stippling as they
+   * add to a spell, Charcoal on an enemy's Burn tick, Siphon's `healed`, Turpentine Sponge's `dropsScrubbed`, Loaded
+   * Brush's `brushDrops`, and Fresh Bristles' `statusApplied` Amped follow as their own events.
+   */
+  | { type: 'brushActed'; brush: BrushId; enemy?: number }
+  /** Loaded Brush rolled die `die` again (it landed on face `face`): `added` joined the pool, `discarded` didn't fit. */
+  | { type: 'brushDrops'; die: number; face: number; added: readonly Color[]; discarded: readonly Color[] }
+  /** Turpentine Sponge removed `removed` Dirty drops from the pool. */
+  | { type: 'dropsScrubbed'; removed: number }
   /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
   | { type: 'stainFizzled'; enemy: number }
   /**
@@ -533,7 +545,9 @@ export type EventEffect =
   | { type: 'upgrade'; pick: 'choose' | 'random' }
   | { type: 'paint' }
   | { type: 'dirty'; faces: number }
-  | { type: 'cleanAll' };
+  | { type: 'cleanAll' }
+  /** A random Brush the run doesn't have (Milestone 22.4). */
+  | { type: 'brush' };
 
 /** What a choice costs up front: a choice that can't be paid is blocked. */
 export interface EventCost {
@@ -568,7 +582,8 @@ export type EventBlock =
   | 'not_enough_max_hp'
   | 'no_upgradable_spell'
   | 'no_paint'
-  | 'no_dirty_face';
+  | 'no_dirty_face'
+  | 'no_brush_left';
 
 /** What a taken choice did, kept until the event is left so a reload shows the same result. */
 export interface EventResult {
@@ -586,6 +601,8 @@ export interface EventResult {
   /** Faces turned Dirty, and faces cleaned. */
   dirtied: FaceTarget[];
   cleaned: FaceTarget[];
+  /** The Brush gained, if any (Hake Brush's max HP and HP are in `maxHp` and `hp`). */
+  brush: BrushId | null;
 }
 
 /** The Mystery Event a run is at (RULES.md §4, Mystery Events). */
@@ -683,6 +700,8 @@ export interface EconomyConfig {
     targetedPrice: number;
     /** Added to the Targeted price for each upgrade bought earlier in the run. */
     targetedPriceStep: number;
+    /** The Brush for sale each visit (RULES.md §4, Brushes). */
+    brushPrice: number;
   };
 }
 
@@ -768,6 +787,64 @@ export interface RunConfig {
   pet: RunPetConfig | null;
   /** The secondary colors (never base ones): a fed pet's favorite color is drawn among those the run can mix. */
   secondaryColors: readonly SecondaryColor[];
+  /** The Brushes a run can get, with their numbers (RULES.md §4, Brushes); null for a run without any (the tutorial). */
+  brushes: RunBrushConfig | null;
+}
+
+// ---------- Brushes (Milestone 22.4) ----------
+
+/** The Brushes (RULES.md §4, Brushes); their numbers live in `src/data/brushes.ts`. */
+export type BrushId =
+  | 'palette_knife'
+  | 'gesso_brush'
+  | 'stippling_brush'
+  | 'charcoal_brush'
+  | 'siphon_brush'
+  | 'golden_bristle'
+  | 'turpentine_sponge'
+  | 'wide_flat'
+  | 'loaded_brush'
+  | 'hake_brush'
+  | 'hagglers_brush'
+  | 'fresh_bristles';
+
+/** Each Brush's numbers (`BRUSH_NUMBERS` in `src/data/brushes.ts`). Fresh Bristles has none. */
+export interface BrushNumbers {
+  /** Added to each damage effect of your spells. */
+  palette_knife: { damage: number };
+  /** Added to each Block effect of your spells. */
+  gesso_brush: { block: number };
+  /** Added to each Poison effect of your spells. */
+  stippling_brush: { poison: number };
+  /** Added to each enemy Burn tick, per stack. */
+  charcoal_brush: { burnDamage: number };
+  /** HP healed per enemy defeated. */
+  siphon_brush: { healPerKill: number };
+  /** Gold added to each won fight's gold. */
+  golden_bristle: { goldPerWin: number };
+  /** Dirty drops removed at the start of each of your turns. */
+  turpentine_sponge: { dropsPerTurn: number };
+  /** The change to the pool's size. */
+  wide_flat: { poolSizeChange: number };
+  /** Extra dice the first roll of each fight rolls. */
+  loaded_brush: { extraDice: number };
+  /** Max HP (and HP) gained when you get it. */
+  hake_brush: { maxHp: number };
+  /** The share every Shop price is lowered by (rounded down). */
+  hagglers_brush: { discount: number };
+  fresh_bristles: Record<string, never>;
+}
+
+/** The Brushes a run can get: every one in `pool`, each with its numbers. */
+export interface RunBrushConfig {
+  pool: readonly BrushId[];
+  numbers: Readonly<BrushNumbers>;
+}
+
+/** The Brushes a fight sees: the ones the run owns, and their numbers. */
+export interface BattleBrushes {
+  owned: readonly BrushId[];
+  numbers: Readonly<BrushNumbers>;
 }
 
 // ---------- Pets (Milestone 17) ----------
@@ -827,7 +904,9 @@ export type RewardOption =
   /** A paint tube: paints one face to this color for free. */
   | { type: 'repaint'; color: Color }
   /** Upgrades the named spell to its `+` form for free. */
-  | { type: 'upgrade'; attackId: string };
+  | { type: 'upgrade'; attackId: string }
+  /** Gives this Brush (Elite and Boss Rewards, RULES.md §4 Brushes). */
+  | { type: 'brush'; brush: BrushId };
 
 export interface ShopDieOffer extends DieForSale {
   sold: boolean;
@@ -842,6 +921,12 @@ export interface ShopUpgrades {
   targetedSold: boolean;
   /** A bought Draft's drawn spells, waiting for the pick; null when no pick is pending. */
   draftChoices: string[] | null;
+}
+
+/** This shop visit's Brush for sale (RULES.md §4, Brushes), drawn on arrival. */
+export interface ShopBrush {
+  brush: BrushId;
+  sold: boolean;
 }
 
 /** This shop visit's Repaint options (RULES.md §4). Reset on every shop arrival. */
@@ -867,6 +952,8 @@ export interface VictoryGold {
   held: number;
   interest: number;
   interestRule: InterestRule;
+  /** Golden Bristle's gold (RULES.md §4, Brushes); 0 without it. */
+  brushGold: number;
   total: number;
 }
 
@@ -908,6 +995,10 @@ export interface RunState {
   pet: RunPet | null;
   /** Each Dirty face of `dice` with its color before the Stain (RULES.md §2, Sanctuary). */
   stains: StainRecord[];
+  /** The Brushes the run owns, in the order it got them (RULES.md §4, Brushes). */
+  brushes: BrushId[];
+  /** This shop visit's Brush for sale; null outside a shop, or when the run has every Brush. */
+  shopBrush: ShopBrush | null;
 }
 
 // ---------- Achievements ----------
@@ -1051,6 +1142,8 @@ export type RunAction =
   | { type: 'pickDraftUpgrade'; attackId: string }
   /** Upgrades any spell that can still be upgraded. */
   | { type: 'buyTargetedUpgrade'; attackId: string }
+  /** Buys this visit's Brush. */
+  | { type: 'buyBrush' }
   | { type: 'leaveShop' }
   /** On the map: moves to a node of the next row (RULES.md §4, Map). */
   | { type: 'chooseNode'; nodeId: string }

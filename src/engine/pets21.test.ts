@@ -217,6 +217,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
         draftChoices: 2,
         targetedPrice: 12,
         targetedPriceStep: 3,
+        brushPrice: 40,
       },
     },
     floor: 1,
@@ -225,6 +226,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     paintTiers: paintTiersFor(['red', 'blue', 'green']),
     pet: suds,
     secondaryColors: ['purple', 'cyan', 'orange'],
+    brushes: null,
     ...overrides,
   };
 }

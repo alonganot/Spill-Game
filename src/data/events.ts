@@ -5,7 +5,7 @@ import type { EventChoice, EventDefinition, EventOutcome } from '../engine/types
 // costs nothing and can't be blocked, so no event is a trap, and none can knock you out (an HP cost needs
 // more HP than it takes, and an outcome's HP loss stops at 1 HP).
 // Rainbow paint doesn't exist yet (issue 19): `paint` paints a Secondary color drawn on arrival until it lands.
-// Brush rewards come with Brushes (22.4). Numbers are first drafts, tuned in 22.4 Stage 3.
+// Brush rewards (22.4): the Lost Brush, and the Abandoned Workshop's rummage. Numbers are first drafts, tuned in 22.4 Stage 3.
 
 /** A choice with one sure outcome. */
 function sure(id: string, cost: EventChoice['cost'], effects: EventOutcome['effects']): EventChoice {
@@ -98,6 +98,7 @@ export const EVENTS: readonly EventDefinition[] = [
         cost: {},
         outcomes: [
           { id: 'found', weight: 3, effects: [{ type: 'upgrade', pick: 'random' }] },
+          { id: 'brush', weight: 1, effects: [{ type: 'brush' }] },
           { id: 'trapped', weight: 2, effects: [{ type: 'hp', amount: -10 }] },
         ],
       },
@@ -107,4 +108,6 @@ export const EVENTS: readonly EventDefinition[] = [
   { id: 'ink_well', choices: [sure('drink', {}, [{ type: 'maxHp', amount: 6 }, { type: 'dirty', faces: 1 }]), LEAVE] },
   // A mirror pool shows a color you don't have, for a sting.
   { id: 'mirror_pool', choices: [sure('reach', { hp: 7 }, [{ type: 'paint' }]), LEAVE] },
+  // A fine brush stuck in a puddle of ink: pulling it out splashes a face (Milestone 22.4).
+  { id: 'lost_brush', choices: [sure('pull', {}, [{ type: 'brush' }, { type: 'dirty', faces: 1 }]), LEAVE] },
 ];

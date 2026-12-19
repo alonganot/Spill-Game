@@ -85,6 +85,8 @@ export function tutorialRunConfig(): RunConfig {
     startingGold: TUTORIAL_GOLD,
     startingDiceCap: TUTORIAL_DICE.length,
     economy: { ...base.economy, upgradeRewardChance: 1 },
+    // No Brushes in the practice run (RULES.md §4, Brushes): its reward and shop stay the same every time.
+    brushes: null,
   };
 }
 

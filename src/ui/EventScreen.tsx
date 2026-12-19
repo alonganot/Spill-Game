@@ -20,7 +20,7 @@ import { t, tId } from '../i18n';
 import { CoinIcon, coinText } from './CoinIcon';
 import { FrameGems } from './components';
 import { ConfirmDialog } from './ConfirmDialog';
-import { colorName, dieName, spellBaseName, spellName } from './names';
+import { brushEffect, brushName, colorName, dieName, spellBaseName, spellName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 import { RepaintDialog } from './RepaintDialog';
@@ -75,6 +75,8 @@ function effectLine(effect: EventEffect, run: RunState, paint: Color | null): Li
       return { icon: <PaintDrop color="dirty" size={DROP} />, text: t('event.fx.dirty', { count: effect.faces }) };
     case 'cleanAll':
       return { icon: '✨', text: t('event.fx.cleanAll') };
+    case 'brush':
+      return { icon: '🖌', text: t('event.fx.brush') };
   }
 }
 
@@ -205,6 +207,7 @@ function resultLines(result: EventResult, run: RunState, config: RunConfig, pain
       text: t('event.got.cleaned', { die: die(face), color: color ? colorName(color) : '' }),
     });
   }
+  if (result.brush) lines.push({ icon: '🖌', text: t('event.got.brush', { name: brushName(result.brush), effect: brushEffect(result.brush) }) });
   if (lines.length === 0) lines.push({ icon: null, text: t('event.got.nothing') });
   return lines;
 }

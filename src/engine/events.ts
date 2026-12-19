@@ -1,4 +1,5 @@
 import { applyStain, cleanableFaces } from './battle';
+import { brushesLeft, drawBrush, gainBrush } from './brushes';
 import { drawPaints, repaintDice } from './paint';
 import { canUpgrade, drawDistinct, upgradableSpells } from './upgrades';
 import type {
@@ -47,7 +48,7 @@ export function drawEvent(seen: readonly string[], dice: readonly DieDefinition[
 /**
  * Why choice `index` of the run's event can't be taken now, or null when it can: its cost must be paid with
  * something left (gold up to all of it; HP and max HP only while at least 1 is left), and what it may do must be
- * possible (a spell left to upgrade, a paint to paint with, a Dirty face to clean).
+ * possible (a spell left to upgrade, a paint to paint with, a Dirty face to clean, a Brush left to get).
  */
 export function eventChoiceBlock(run: RunState, config: RunConfig, index: number): EventBlock | null {
   const event = run.route?.event;
@@ -62,6 +63,7 @@ export function eventChoiceBlock(run: RunState, config: RunConfig, index: number
   if (effects.some((e) => e.type === 'upgrade') && upgradableSpells(run, config).length === 0) return 'no_upgradable_spell';
   if (effects.some((e) => e.type === 'paint') && !event.paint) return 'no_paint';
   if (effects.some((e) => e.type === 'cleanAll') && cleanableFaces(run.dice, run.stains).length === 0) return 'no_dirty_face';
+  if (effects.some((e) => e.type === 'brush') && brushesLeft(run, config).length === 0) return 'no_brush_left';
   return null;
 }
 
@@ -76,7 +78,7 @@ export type EventChoiceResult = { ok: true; state: RunState } | { ok: false; err
 /**
  * Takes choice `index` of the run's event (RULES.md §4, Mystery Events): pays its cost, draws its outcome by weight
  * (from the run RNG, only when it has more than one), then applies the outcome's effects in order, drawing a random
- * upgrade's spell and Dirty faces from the run RNG as they come. `face` is the face a `paint` effect paints (a face
+ * upgrade's spell, Dirty faces, and a Brush from the run RNG as they come. `face` is the face a `paint` effect paints (a face
  * just painted is never turned Dirty by the same choice); `attackId` the spell a chosen upgrade upgrades. The result
  * stays on the event until it's left.
  */
@@ -101,7 +103,8 @@ export function takeEventChoice(
   let dice = run.dice;
   let stains: StainRecord[] = run.stains;
   let upgradedSpells = run.upgradedSpells;
-  const result: EventResult = { choice: index, outcome: 0, gold: 0, hp: 0, maxHp: 0, upgraded: null, painted: null, dirtied: [], cleaned: [] };
+  let brushes = run.brushes;
+  const result: EventResult = { choice: index, outcome: 0, gold: 0, hp: 0, maxHp: 0, upgraded: null, painted: null, dirtied: [], cleaned: [], brush: null };
 
   if (choice.outcomes.length > 1) {
     const total = choice.outcomes.reduce((sum, o) => sum + o.weight, 0);
@@ -168,6 +171,16 @@ export function takeEventChoice(
         }
         break;
       }
+      case 'brush': {
+        // Hake Brush raises max HP and HP as it comes, so the result counts it.
+        const brush = drawBrush({ brushes }, config, rng);
+        if (brush) {
+          const gained = gainBrush({ ...run, brushes, hp, maxHp }, config, brush);
+          ({ brushes, hp, maxHp } = gained);
+          result.brush = brush;
+        }
+        break;
+      }
     }
   }
 
@@ -175,5 +188,5 @@ export function takeEventChoice(
   result.hp = hp - run.hp;
   result.maxHp = maxHp - run.maxHp;
   const route = { ...run.route!, event: { ...event, result } };
-  return { ok: true, state: { ...run, gold, hp, maxHp, dice, stains, upgradedSpells, route } };
+  return { ok: true, state: { ...run, gold, hp, maxHp, dice, stains, upgradedSpells, brushes, route } };
 }

@@ -8,6 +8,7 @@ import { PLAYER_MAX_HP } from '../data/balance';
 import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
+import { BRUSH_NUMBERS, type BrushId } from '../data/brushes';
 
 // Display names for what the engine and data know only by id. The catalog test checks that every
 // id in `src/data/` has its key; a test fixture's made-up id shows as the id itself.
@@ -188,4 +189,29 @@ export function petCost(id: PetId): string {
 /** A map node kind's name (RULES.md §4, Map): Fight, Elite, Mystery, Shop, Rest, Boss. */
 export function mapNodeName(kind: MapNodeKind): string {
   return tId(`map.kind.${kind}`);
+}
+
+/** A Brush's name (RULES.md §4, Brushes). */
+export function brushName(id: BrushId): string {
+  return named(`brush.${id}.name`, id);
+}
+
+/** What a Brush does, with its number from `src/data/brushes.ts` (Haggler's share as a percent). */
+export function brushEffect(id: BrushId): string {
+  const n = BRUSH_NUMBERS;
+  const amount: Record<BrushId, number> = {
+    palette_knife: n.palette_knife.damage,
+    gesso_brush: n.gesso_brush.block,
+    stippling_brush: n.stippling_brush.poison,
+    charcoal_brush: n.charcoal_brush.burnDamage,
+    siphon_brush: n.siphon_brush.healPerKill,
+    golden_bristle: n.golden_bristle.goldPerWin,
+    turpentine_sponge: n.turpentine_sponge.dropsPerTurn,
+    wide_flat: n.wide_flat.poolSizeChange,
+    loaded_brush: n.loaded_brush.extraDice,
+    hake_brush: n.hake_brush.maxHp,
+    hagglers_brush: Math.round(n.hagglers_brush.discount * 100),
+    fresh_bristles: 0,
+  };
+  return t(`brush.${id}.effect`, { amount: amount[id] });
 }

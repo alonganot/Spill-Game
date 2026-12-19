@@ -3,6 +3,7 @@ import {
   capUpgradePrice,
   draftRepaintPrice,
   paintTier,
+  runShopPrice,
   targetedUpgradePrice,
   upgradableSpells,
   type AttackDefinition,
@@ -29,9 +30,12 @@ interface ShopScreenProps {
 }
 
 export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
-  const { healPrice, healAmount } = config.economy.shop;
+  // Every price as the engine charges it: Haggler's Brush lowers them all (RULES.md §4, Brushes).
+  const price = (base: number) => runShopPrice(run, config, base);
+  const { healAmount, draftRepaintChoices } = config.economy.shop;
+  const healPrice = price(config.economy.shop.healPrice);
   const draftRepaint = draftRepaintPrice(run, config);
-  const { spotlightRepaintPrice, draftRepaintChoices } = config.economy.shop;
+  const spotlightRepaintPrice = price(config.economy.shop.spotlightRepaintPrice);
   const {
     spotlight: spotlightColor,
     spotlightSold: spotlightRepaintSold,
@@ -54,7 +58,8 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const [targeted, setTargeted] = useState<string | null>(null);
   const [drafted, setDrafted] = useState<string | null>(null);
 
-  const { spotlightPrice, draftPrice } = config.economy.shop;
+  const spotlightPrice = price(config.economy.shop.spotlightPrice);
+  const draftPrice = price(config.economy.shop.draftPrice);
   const targetedPrice = targetedUpgradePrice(run, config);
   const upgradable = upgradableSpells(run, config);
   const spell = (id: string | null) => (id === null ? undefined : config.battle.attacks.find((a) => a.id === id));
@@ -88,7 +93,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <h3 className="subhead">{t('shop.diceForSale')}</h3>
         <ul className="shop-list" data-tutorial="shop-dice">
           {run.shopStock.map((offer, i) => {
-            const reason = priceReason(offer.sold, offer.price);
+            const reason = priceReason(offer.sold, price(offer.price));
             return (
               <li key={i} className="shop-item">
                 <span className="item-main">
@@ -96,7 +101,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                   <DieFaces die={offer.die} />
                 </span>
                 <BuyButton
-                  label={offer.sold ? t('shop.sold') : <GoldPrice amount={offer.price} />}
+                  label={offer.sold ? t('shop.sold') : <GoldPrice amount={price(offer.price)} />}
                   reason={reason}
                   note={reason === null && slotsFull ? t('shop.swapDie') : undefined}
                   onClick={() => (slotsFull ? setSwapping(i) : onAction({ type: 'buyDie', offerIndex: i }))}
@@ -233,7 +238,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <ConfirmDialog
           title={t('shop.swapTitle', { name: dieName(swapOffer.die) })}
           body={t('shop.swapBody')}
-          confirmLabel={tRich('shop.replaceButton', { price: <GoldPrice amount={swapOffer.price} /> })}
+          confirmLabel={tRich('shop.replaceButton', { price: <GoldPrice amount={price(swapOffer.price)} /> })}
           confirmDisabled={replaced === null}
           onConfirm={() => {
             if (swapping === null || replaced === null) return;

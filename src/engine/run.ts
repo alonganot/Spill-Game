@@ -1,4 +1,5 @@
 import { applyAction, applyStain, cleanableFaces, createBattle } from './battle';
+import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
 import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
 import { drawPaints, paintTier, repaintDice } from './paint';
@@ -126,6 +127,8 @@ export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
     stats: emptyRunStats(route !== null),
     pet,
     stains: [],
+    brushes: [],
+    shopBrush: null,
   };
   if (route) return { state: initial, events: [] };
   const { state, events } = startStage(initial, 0, config, rng);
@@ -207,18 +210,25 @@ export function runFoe(run: Pick<RunState, 'stages' | 'stageIndex' | 'phase'>): 
 }
 
 /** The run's pool size: Prism Beetle holds fewer drops (RULES.md §4, Pets). */
-export function runPoolSize(config: RunConfig): number {
-  return petPoolSize(config.battle.maxPoolSize, config.pet);
+/** The pool's size in this run: smaller with Prism Beetle or Tock (RULES.md §4, Pets), larger with Wide Flat (Brushes). */
+export function runPoolSize(config: RunConfig, run: Pick<RunState, 'brushes'> = { brushes: [] }): number {
+  return brushPoolSize(petPoolSize(config.battle.maxPoolSize, config.pet), battleBrushes(run, config));
 }
 
-/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, and its favorite color. */
+/** A Shop price for this run: Haggler's Brush lowers it (RULES.md §4, Brushes). */
+export function runShopPrice(run: Pick<RunState, 'brushes'>, config: RunConfig, price: number): number {
+  return shopPrice(price, battleBrushes(run, config));
+}
+
+/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, its favorite color, and Brushes. */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
   const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
   return {
     ...config.battle,
-    maxPoolSize: runPoolSize(config),
+    maxPoolSize: runPoolSize(config, run),
     pet: config.pet,
+    brushes: battleBrushes(run, config),
     petColor: run.pet?.favoriteColor ?? null,
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
@@ -233,12 +243,12 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
 /** Draft Repaint's price: it climbs with every repaint bought in a shop (Spotlight included). */
 export function draftRepaintPrice(run: RunState, config: RunConfig): number {
   const { draftRepaintPrice: base, draftRepaintPriceStep: step } = config.economy.shop;
-  return base + step * run.purchases.repaint;
+  return runShopPrice(run, config, base + step * run.purchases.repaint);
 }
 
 export function capUpgradePrice(run: RunState, config: RunConfig): number {
   const { capPrice: base, capPriceStep: step } = config.economy.shop;
-  return base + step * run.purchases.cap;
+  return runShopPrice(run, config, base + step * run.purchases.cap);
 }
 
 /** Interest a won fight pays on `gold` held: +1g per `step` gold, capped at `max` (RULES.md §4). */
@@ -249,7 +259,8 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
 
 /**
  * What winning the current fight pays: base gold for its kind, a bonus per color left in the pool
- * (none with Gilt, RULES.md §4 Pets), and interest on the gold held before this fight's gold is added.
+ * (none with Gilt, RULES.md §4 Pets), interest on the gold held before this fight's gold is added,
+ * and Golden Bristle's gold (RULES.md §4, Brushes).
  */
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const stage = currentStage(run);
@@ -260,7 +271,8 @@ export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const bonus = leftover * perColor;
   const interestRule = config.economy.interest;
   const interest = calculateGoldInterest(run.gold, interestRule);
-  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, total: base + bonus + interest };
+  const brushGold = stage ? (brushNumbers(battleBrushes(run, config), 'golden_bristle')?.goldPerWin ?? 0) : 0;
+  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, brushGold, total: base + bonus + interest + brushGold };
 }
 
 /** Gold the run earned mid-fight from these events (Gold spells and Bounty payouts). */
@@ -383,6 +395,8 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       else if (offer.type === 'upgrade') {
         if (!canUpgrade(run, config, offer.attackId)) return fail('not_upgradable');
         next = upgrade(run, offer.attackId);
+      } else if (offer.type === 'brush') {
+        next = gainBrush(run, config, offer.brush);
       } else {
         if (!action.repaint) return fail('invalid_target');
         const dice = repaintDice(run.dice, { ...action.repaint, color: offer.color }, config);
@@ -450,7 +464,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const { spotlight, spotlightSold } = run.shopRepaint;
       if (spotlightSold) return fail('sold_out');
       if (!spotlight) return fail('invalid_target');
-      return buyRepaint(config.economy.shop.spotlightRepaintPrice, { ...action.face, color: spotlight }, { spotlightSold: true });
+      return buyRepaint(runShopPrice(run, config, config.economy.shop.spotlightRepaintPrice), { ...action.face, color: spotlight }, { spotlightSold: true });
     }
 
     case 'buyDraftRepaint': {
@@ -485,7 +499,8 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
 
     case 'buyHeal': {
       if (run.phase !== 'shop') return fail('wrong_phase');
-      const { healPrice, healAmount } = config.economy.shop;
+      const { healAmount } = config.economy.shop;
+      const healPrice = runShopPrice(run, config, config.economy.shop.healPrice);
       if (run.hp >= run.maxHp) return fail('already_full_hp');
       if (run.gold < healPrice) return fail('not_enough_gold');
       return done(heal({ ...run, gold: run.gold - healPrice }, healAmount));
@@ -513,10 +528,11 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const replacing = replaceIndex !== undefined;
       if (replacing && (!Number.isInteger(replaceIndex) || !run.dice[replaceIndex])) return fail('invalid_target');
       if (!replacing && run.dice.length >= run.diceCap) return fail('dice_cap_reached');
-      if (run.gold < offer.price) return fail('not_enough_gold');
+      const price = runShopPrice(run, config, offer.price);
+      if (run.gold < price) return fail('not_enough_gold');
       return done({
         ...run,
-        gold: run.gold - offer.price,
+        gold: run.gold - price,
         // A replaced die keeps its place, so the roll order stays the same.
         dice: replacing ? run.dice.map((d, i) => (i === replaceIndex ? offer.die : d)) : [...run.dice, offer.die],
         shopStock: run.shopStock.map((o, i) => (i === action.offerIndex ? { ...o, sold: true } : o)),
@@ -528,7 +544,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const { spotlight, spotlightSold } = run.shopUpgrades;
       if (spotlightSold) return fail('sold_out');
       if (!spotlight || !canUpgrade(run, config, spotlight)) return fail('not_upgradable');
-      return buyUpgrade(run, config.economy.shop.spotlightPrice, spotlight, { spotlightSold: true });
+      return buyUpgrade(run, runShopPrice(run, config, config.economy.shop.spotlightPrice), spotlight, { spotlightSold: true });
     }
 
     case 'buyDraftUpgrade': {
@@ -536,7 +552,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       if (run.shopUpgrades.draftSold) return fail('sold_out');
       const spells = upgradableSpells(run, config);
       if (spells.length === 0) return fail('not_upgradable');
-      const price = config.economy.shop.draftPrice;
+      const price = runShopPrice(run, config, config.economy.shop.draftPrice);
       if (run.gold < price) return fail('not_enough_gold');
       const choices = drawDistinct(spells, config.economy.shop.draftChoices, rng).map((a) => a.id);
       return done({
@@ -565,9 +581,19 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       return buyUpgrade(run, targetedUpgradePrice(run, config), action.attackId, { targetedSold: true });
     }
 
+    case 'buyBrush': {
+      if (run.phase !== 'shop') return fail('wrong_phase');
+      const offer = run.shopBrush;
+      if (!offer) return fail('invalid_target');
+      if (offer.sold) return fail('sold_out');
+      const price = runShopPrice(run, config, config.economy.shop.brushPrice);
+      if (run.gold < price) return fail('not_enough_gold');
+      return done({ ...gainBrush({ ...run, gold: run.gold - price }, config, offer.brush), shopBrush: { ...offer, sold: true } });
+    }
+
     case 'leaveShop': {
       if (run.phase !== 'shop') return fail('wrong_phase');
-      const left: RunState = { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT };
+      const left: RunState = { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT, shopBrush: null };
       // On the map the shop follows a won fight, whose step is already cleared: back to the map (a new Act's after a Boss).
       if (left.route && config.map) return done(afterShop(left, config.map.rules));
       const started = startStage(
@@ -591,6 +617,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       shopStock: [],
       shopUpgrades: NO_SHOP_UPGRADES,
       shopRepaint: NO_SHOP_REPAINT,
+      shopBrush: null,
       route: run.route && { ...run.route, restPaint: null, event: null },
     };
     const { battle } = run;
@@ -658,12 +685,16 @@ function afterShop(run: RunState, rules: RunMapConfig['rules']): RunState {
   return { ...run, phase: 'map', route: { ...route, map, node: null } };
 }
 
-/** Arrives at a shop. Its draws, in order: dice for sale, the Spotlight spell, the Spotlight color. */
+/**
+ * Arrives at a shop. Its draws, in order: dice for sale, the Spotlight spell, the Spotlight color, and the Brush for sale
+ * (RULES.md §4, Brushes: none, and no draw, once the run has every Brush or can get none).
+ */
 function arriveAtShop(run: RunState, config: RunConfig, rng: Rng): RunState {
   const shopStock = rollShopStock(config, rng);
   const shopUpgrades = rollShopUpgrades(run, config, rng);
   const shopRepaint: ShopRepaint = { ...NO_SHOP_REPAINT, spotlight: drawPaint(run.dice, config, rng) };
-  return { ...run, phase: 'shop', shopStock, shopUpgrades, shopRepaint };
+  const brush = drawBrush(run, config, rng);
+  return { ...run, phase: 'shop', shopStock, shopUpgrades, shopRepaint, shopBrush: brush && { brush, sold: false } };
 }
 
 /**
@@ -733,6 +764,7 @@ function sudsCleans(run: RunState, config: RunConfig, rng: Rng, events: BattleEv
 /**
  * Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left)
  * or a Free paint tube of a drawn color. With Quill it's always the paint tube (no upgrade chance drawn).
+ * An Elite or Boss Reward then draws a fourth offer, a Brush the run lacks (RULES.md §4, Brushes; none once it has them all).
  */
 function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfig, rng: Rng): RewardOption[] {
   const amounts = config.economy.rewards[stage.kind];
@@ -740,9 +772,12 @@ function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfi
   const spells = petNumbers(config.pet, 'quill') ? [] : upgradableSpells(run, config);
   if (spells.length > 0 && rng() < config.economy.upgradeRewardChance) {
     const [spell] = drawDistinct(spells, 1, rng);
-    return [...offers, { type: 'upgrade', attackId: spell!.id }];
+    offers.push({ type: 'upgrade', attackId: spell!.id });
+  } else {
+    offers.push({ type: 'repaint', color: drawPaint(run.dice, config, rng) });
   }
-  return [...offers, { type: 'repaint', color: drawPaint(run.dice, config, rng) }];
+  const brush = stage.kind === 'normal' ? null : drawBrush(run, config, rng);
+  return brush ? [...offers, { type: 'brush', brush }] : offers;
 }
 
 /** A paint color for a Spotlight Repaint or a paint tube (one `drawPaints` color). */

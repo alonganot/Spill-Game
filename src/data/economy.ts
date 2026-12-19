@@ -48,5 +48,7 @@ export const ECONOMY: EconomyConfig = {
     draftChoices: 3,
     targetedPrice: 60,
     targetedPriceStep: 10,
+    // One Brush for sale each visit (Milestone 22.4, RULES.md §4 Brushes). Tuned in 22.4 Stage 3.
+    brushPrice: 60,
   },
 };

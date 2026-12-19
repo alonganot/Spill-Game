@@ -24,6 +24,7 @@ import { toughened } from './enemies';
 import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
 import { runPetConfig, type PetId } from './pets';
+import { runBrushConfig } from './brushes';
 
 export const STARTING_GOLD = 0;
 export const STARTING_DICE_CAP = 3;
@@ -53,6 +54,7 @@ export function defaultRunConfig(): RunConfig {
     paintTiers: paintTiersFor(BASE_COLORS),
     pet: null,
     secondaryColors: SECONDARY_COLORS,
+    brushes: runBrushConfig(),
   };
 }
 

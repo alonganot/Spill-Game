@@ -61,9 +61,9 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
 
   if (battle) {
     // Dirty drops fill slots by themselves (they can't be spent), so they don't count toward a full pool.
-    // The pool's maximum is the run's own (smaller with Prism Beetle).
+    // The pool's maximum is the run's own (smaller with Prism Beetle, larger with Wide Flat).
     const paint = battle.pool.filter((c) => c !== 'dirty').length;
-    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && paint >= runPoolSize(config)) {
+    if (battle.phase === 'player' && events.some((e) => e.type === 'rolled') && paint >= runPoolSize(config, after)) {
       earned.push('palette_overflow');
     }
     if (after.stats.battle.burnThisTurn.some((stacks) => stacks >= goals.burnInTurn)) earned.push('trial_by_fire');

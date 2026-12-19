@@ -350,6 +350,11 @@ export function formatEvent(
     case 'petUpgraded':
     case 'petFee':
       return null;
+    // Brush log lines come with the Brush UI (22.4 Stage 2).
+    case 'brushActed':
+    case 'brushDrops':
+    case 'dropsScrubbed':
+      return null;
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':
