@@ -75,10 +75,10 @@ describe('stageLabel', () => {
     const config = defaultRunConfig();
     const rng = createSeededRng(3);
     const run = createRun(config, rng, 3).state;
-    expect(stageLabel(run, 1)).toBe('Floor 1 · Step 1/21 · Act 1 · Map');
+    expect(stageLabel(run, 1)).toBe('Floor 1 · Step 1/27 · Act 1 · Map');
     const node = nextNodes(run)[0]!;
     const fight = applyRunAction(run, { type: 'chooseNode', nodeId: node.id }, config, rng);
     expect(fight.ok).toBe(true);
-    expect(stageLabel(fight.state, 1)).toBe('Floor 1 · Step 1/21 · Act 1');
+    expect(stageLabel(fight.state, 1)).toBe('Floor 1 · Step 1/27 · Act 1');
   });
 });

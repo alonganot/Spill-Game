@@ -2,14 +2,32 @@
 
 .map-head h2 {
   margin: 0;
+  /* The title breaks after "Act 2:" (a line break in its text). */
+  white-space: pre-line;
 }
 
-.map-head p {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+/*
+ * The map screen is exactly the window's height at every size, so the page never scrolls: the board takes
+ * whatever the top bar, the header, and the key leave, and if that's too short for all 9 rows, only the map
+ * inside its frame scrolls.
+ */
+.run-screen.on-map {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.run-screen.on-map > .map-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .map-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -19,7 +37,8 @@
 .map-board {
   position: relative;
   width: 100%;
-  height: clamp(420px, calc(100dvh - 330px), 620px);
+  flex: 1;
+  min-height: 0;
   background:
     radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--surface-3) 45%, transparent), transparent 70%),
     var(--recess);
@@ -29,6 +48,27 @@
     0 0 0 1px var(--frame-dark),
     0 0 10px color-mix(in srgb, var(--gem) 22%, transparent);
   touch-action: manipulation;
+}
+
+/* Scrolls only when the board is shorter than the map's least height (the frame and its gems stay put). */
+.map-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame) transparent;
+}
+
+/*
+ * The map itself: as tall as the board, but never shorter than 700px, so each of its 9 rows (plus the start
+ * band) gets about 68px and the 44px stops keep clear gaps. A shorter board scrolls the map instead.
+ */
+.map-canvas {
+  position: relative;
+  height: 100%;
+  min-height: 700px;
 }
 
 .map-paths {
@@ -91,8 +131,8 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   line-height: 0;
 }
@@ -107,8 +147,8 @@
 }
 
 .map-node-boss {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-color: var(--frame);
 }
 
@@ -160,7 +200,7 @@ button.map-node:disabled {
 
 .map-node-current .map-hero,
 .map-start .map-hero {
-  margin-top: -18px;
+  margin-top: -12px;
   filter: drop-shadow(0 2px 0 var(--bg-deep));
 }
 
@@ -206,11 +246,22 @@ button.map-node:disabled {
 }
 
 .map-detail {
+  display: grid;
+  min-height: 64px;
+  padding: 8px 12px;
+}
+
+/* Every text the box can show shares one cell, the others hidden, so the box keeps the height of the longest. */
+.map-detail-item {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  padding: 8px 12px;
+  visibility: hidden;
+}
+
+.map-detail-item.shown {
+  visibility: visible;
 }
 
 .map-detail-icon {
@@ -272,26 +323,39 @@ button.map-node:disabled {
     gap: 10px;
   }
 
+  .run-screen.on-map {
+    padding-bottom: 16px;
+  }
+
+  /* The board fills the left column top to bottom; the header, the detail box, and the key stack beside it. */
   .map-body {
     display: grid;
     grid-template-columns: minmax(0, 640px) 280px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'board head'
+      'board side';
     justify-content: center;
     align-items: start;
-    gap: 24px;
+    column-gap: 24px;
+    row-gap: 12px;
+  }
+
+  .map-head {
+    grid-area: head;
   }
 
   .map-board {
-    height: clamp(440px, calc(100dvh - 205px), 760px);
+    grid-area: board;
+    align-self: stretch;
   }
 
-  .map-node {
-    width: 52px;
-    height: 52px;
+  .map-side {
+    grid-area: side;
   }
 
-  .map-node-boss {
-    width: 68px;
-    height: 68px;
+  .map-legend li {
+    cursor: default;
   }
 
   .map-legend {

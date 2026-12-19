@@ -76,7 +76,7 @@ describe('run stats', () => {
       expect(spent).toBeGreaterThanOrEqual(2 * mixes);
       expect(replay(seed, cfg, actions).stats).toEqual(run.stats);
     }
-  });
+  }, 30_000); // Whole bot runs, a shop after every fight.
 
   it('counts every turn of every fight, from the opening roll, and a replay rebuilds it', () => {
     for (const seed of [3, 7, 11]) {
@@ -94,7 +94,7 @@ describe('run stats', () => {
       expect(run.stageIndex).toBeGreaterThan(0);
       expect(replay(seed, cfg, actions).stats.turns).toBe(run.stats.turns);
     }
-  });
+  }, 30_000); // Whole bot runs, a shop after every fight.
 
   it('a Reroll rolls the dice again without counting a turn', () => {
     const full = runConfigFor('apprentice');
@@ -171,7 +171,7 @@ describe('the Journal tally (Milestone 21)', () => {
       expect(sum(tally.casts)).toBe(events.filter((e) => e.type === 'triggered' || e.type === 'echoed').length);
       expect(replay(seed, cfg, actions).stats.tally).toEqual(tally);
     }
-  });
+  }, 30_000); // Whole bot runs, a shop after every fight.
 
   const full = runConfigFor('apprentice');
   /** Fight 1 with `patch` on its battle, then `actions`, one by one. */

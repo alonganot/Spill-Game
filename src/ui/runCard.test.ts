@@ -19,8 +19,8 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     characterId: 'warrior',
     pet: null,
     floor: 3,
-    fight: 21,
-    fights: 21,
+    fight: 27,
+    fights: 27,
     turns: 1234,
     dice: [die, die],
     ...changes,
@@ -48,7 +48,7 @@ describe('runCardData', () => {
       pet: null,
       floor: 1,
       fight: runStep(run),
-      fights: 21,
+      fights: 27,
       turns: run.stats.turns,
       dice: run.dice,
     });
@@ -58,10 +58,10 @@ describe('runCardData', () => {
 describe('runCardData in Endless', () => {
   it('still says Victory after a loss, with the fight reached and no total', () => {
     const run = createRun(defaultRunConfig(), createSeededRng(7), 7).state;
-    // Endless step 25 (the 4th row of the first Endless map), lost.
-    const route = { ...run.route!, map: { ...run.route!.map, act: 4 }, node: run.route!.map.rows[3]![0]!.id, steps: 24 };
+    // Endless step 31 (the 4th row of the first Endless map), lost.
+    const route = { ...run.route!, map: { ...run.route!.map, act: 4 }, node: run.route!.map.rows[3]![0]!.id, steps: 30 };
     const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, route }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
-    expect(data).toMatchObject({ won: true, fight: 25 });
+    expect(data).toMatchObject({ won: true, fight: 31 });
     expect(data.fights).toBeUndefined();
   });
 });
@@ -74,7 +74,7 @@ describe('runCardText', () => {
       pet: 'No pet',
       facts: [
         { label: 'Arena 1', value: 'Floor 3' },
-        { label: 'Step', value: '21/21' },
+        { label: 'Step', value: '27/27' },
         { label: 'Turns', value: '1,234' },
         { label: 'Seed', value: '123456' },
       ],
@@ -87,7 +87,7 @@ describe('runCardText', () => {
     const text = runCardText(card({ won: false, fight: 4, floor: 6, seeded: true, pet: { id: 'hum', favoriteColor: 'orange' } }));
     expect(text.badge).toBe('Defeat');
     expect(text.pet).toBe('Hum');
-    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/21' }, {}, { value: '123456', tag: 'Seeded' }]);
+    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/27' }, {}, { value: '123456', tag: 'Seeded' }]);
   });
 
   it("shows a daily's modifier in place of the pet's name, and tags its seed", () => {

@@ -904,10 +904,9 @@ describe('determinism and simulation', () => {
     }
     // Catches broken stage order or degenerate data, not exact balance.
     expect(furthestStage.every((s) => s >= 1), 'every run should get past the first fight').toBe(true);
-    // Some run gets past Act 1's Boss. Winning is a balance matter: on the map the bot has rarely won since
-    // Milestone 22.2 (a Shop node or two an Act instead of a shop after every fight), until 22.4 Stage 3 retunes it.
-    expect(Math.max(...furthestStage)).toBeGreaterThanOrEqual(7);
-  }, 30000); // The bot weighs every repaint in each shop, so 20 full runs take a few seconds.
+    // Some run gets past Act 1's Boss. Winning is a balance matter, retuned for the map in 22.4 Stage 3.
+    expect(Math.max(...furthestStage)).toBeGreaterThanOrEqual(9);
+  }, 90_000); // The bot weighs every repaint in each shop (one after every fight), so 20 full runs take a while.
 });
 
 describe('gold earned mid-fight (Gold spells, Bounty)', () => {
@@ -1302,10 +1301,10 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(act(withBattlePhase(fight, 'defeat'), { type: 'endRun' })).toMatchObject({ phase: 'defeat', hp: 0, endless: { won: 0 } });
   });
 
-  it('the bot plays past step 28 (a second Endless map) with no refused action, and its runs end', () => {
+  it('the bot reaches step 37 (a second Endless map) with no refused action, and its runs end', () => {
     const cfg = runConfigFor('support', 1);
     let deepest = 0;
-    for (let seed = 1; seed <= 20 && deepest <= 28; seed++) {
+    for (let seed = 1; seed <= 20 && deepest < 37; seed++) {
       const rng = createSeededRng(seed);
       let run = createRun(cfg, rng, seed).state;
       for (let i = 0; i < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
@@ -1315,9 +1314,9 @@ describe('Endless Mode (Milestone 20)', () => {
         run = result.state;
       }
       expect(run.phase, `seed ${seed}`).toBe('defeat');
-      if (run.endless) expect(run.endless.won).toBe(run.route!.steps - 21);
+      if (run.endless) expect(run.endless.won).toBe(run.route!.steps - 27);
       deepest = Math.max(deepest, runStep(run));
     }
-    expect(deepest).toBeGreaterThan(28);
+    expect(deepest).toBeGreaterThanOrEqual(37);
   }, 60_000);
 });

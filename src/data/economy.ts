@@ -1,7 +1,7 @@
 import type { EconomyConfig, EssenceConfig } from '../engine/types';
 
 // Paid once when a run is won or lost; seeded runs pay nothing (RULES.md §4). Per step cleared on the map
-// (Milestone 22), so the path never changes it: a won run is 21 steps.
+// (Milestone 22), so the path never changes it: a won run is 27 steps.
 export const ESSENCE: EssenceConfig = {
   goldDivisor: 5,
   perStep: 3,

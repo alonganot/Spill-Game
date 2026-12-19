@@ -453,7 +453,7 @@ export interface EncounterSlot {
 // ---------- Map (Milestone 22) ----------
 
 /** A step of an Act's map (RULES.md §4, Map). */
-export type MapNodeKind = 'fight' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
+export type MapNodeKind = 'fight' | 'elite' | 'event' | 'rest' | 'boss';
 
 /** The kinds the generator draws by weight in an Act's middle rows. */
 export type DrawnNodeKind = Exclude<MapNodeKind, 'boss'>;
@@ -489,8 +489,8 @@ export interface MapRules {
   /** Elites come from this row on, and at most `maxElites` in an Act. */
   eliteFirstRow: number;
   maxElites: number;
-  /** Shops and Rests are drawn only in these rows; the row before the Boss holds nothing else. */
-  restShopRows: { first: number; last: number };
+  /** Rests are drawn only in these rows (and the row before the Boss, which holds only Rests and Events). */
+  restRows: { first: number; last: number };
   /** Kinds that never lead straight to the same kind. */
   noRepeat: readonly MapNodeKind[];
 }

@@ -32,7 +32,7 @@ describe('runEndlessEssence', () => {
   const floor3 = runConfigFor('apprentice', 3);
   const over = (phase: RunPhase, won: number) => ({ phase, endless: { won } });
 
-  it('pays the RULES.md example: Endless steps 22-24 cleared on Floor 3, lost or ended', () => {
+  it('pays the RULES.md example: Endless steps 28-30 cleared on Floor 3, lost or ended', () => {
     const reward = { steps: 3, goldHeld: 0, gold: 0, fromSteps: 9, victory: 0, multiplier: 1.5, total: 13 };
     expect(runEndlessEssence(over('defeat', 3), floor3, ESSENCE, false)).toEqual(reward);
     expect(runEndlessEssence(over('victory', 3), floor3, ESSENCE, false)).toEqual(reward);
@@ -47,25 +47,25 @@ describe('runEndlessEssence', () => {
 
 describe('runEssence', () => {
   it('pays a run going on to Endless exactly what finishing it would', () => {
-    const on = { ...ended('reward', 21, 60), endless: { won: 0 } };
-    expect(runEssence(on, config, ESSENCE, false)).toEqual(runEssence(ended('victory', 21, 60), config, ESSENCE, false));
+    const on = { ...ended('reward', 27, 60), endless: { won: 0 } };
+    expect(runEssence(on, config, ESSENCE, false)).toEqual(runEssence(ended('victory', 27, 60), config, ESSENCE, false));
   });
 
   it('never pays the win again when Endless ends', () => {
     for (const phase of ['victory', 'defeat'] as const) {
-      expect(runEssence({ ...ended(phase, 24, 60), endless: { won: 3 } }, config, ESSENCE, false)).toBeNull();
+      expect(runEssence({ ...ended(phase, 30, 60), endless: { won: 3 } }, config, ESSENCE, false)).toBeNull();
     }
   });
 
   it('pays the RULES.md example for a win: 60 gold left', () => {
-    expect(runEssence(ended('victory', 21, 60), config, ESSENCE, false)).toEqual({
-      steps: 21,
+    expect(runEssence(ended('victory', 27, 60), config, ESSENCE, false)).toEqual({
+      steps: 27,
       goldHeld: 60,
       gold: 12,
-      fromSteps: 63,
+      fromSteps: 81,
       victory: 30,
       multiplier: 1,
-      total: 105,
+      total: 123,
     });
   });
 
@@ -95,14 +95,14 @@ describe('runEssence', () => {
   it("multiplies the total by the Floor's multiplier, rounded down", () => {
     const floor3 = runConfigFor('apprentice', 3);
     expect(floor3.essenceMultiplier).toBe(1.5);
-    // 105 × 1.5 = 157.5
-    expect(runEssence(ended('victory', 21, 60), floor3, ESSENCE, false)).toMatchObject({ multiplier: 1.5, total: 157 });
+    // 123 × 1.5 = 184.5
+    expect(runEssence(ended('victory', 27, 60), floor3, ESSENCE, false)).toMatchObject({ multiplier: 1.5, total: 184 });
     // 25 × 2 = 50
     expect(runEssence(ended('defeat', 7, 20), runConfigFor('apprentice', 5), ESSENCE, false)?.total).toBe(50);
   });
 
   it('pays nothing for a seeded run', () => {
-    expect(runEssence(ended('victory', 21, 60), config, ESSENCE, true)).toBeNull();
+    expect(runEssence(ended('victory', 27, 60), config, ESSENCE, true)).toBeNull();
     expect(runEssence(ended('defeat', 7, 20), config, ESSENCE, true)).toBeNull();
   });
 
@@ -118,11 +118,11 @@ describe('runEssence', () => {
       const run = playOut(3, cfg);
       const reward = runEssence(run, cfg, ESSENCE, false)!;
       expect(reward, id).not.toBeNull();
-      const steps = run.phase === 'victory' ? 21 : run.route!.steps;
+      const steps = run.phase === 'victory' ? 27 : run.route!.steps;
       expect(reward.fromSteps, id).toBe(steps * ESSENCE.perStep);
       expect(reward.total, id).toBe(reward.gold + reward.fromSteps + reward.victory);
     }
-  });
+  }, 30_000); // Whole bot runs, a shop after every fight.
 });
 
 describe('calculateProgressionSummary', () => {

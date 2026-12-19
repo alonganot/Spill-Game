@@ -26,7 +26,7 @@ export interface RunCardData {
   floor: FloorId;
   /** The step reached, from 1 (the fight without a map). */
   fight: number;
-  /** How many steps the run has (21; fights without a map); left out when it has no end (Endless). */
+  /** How many steps the run has (27; fights without a map); left out when it has no end (Endless). */
   fights?: number;
   turns: number;
   dice: readonly DieDefinition[];

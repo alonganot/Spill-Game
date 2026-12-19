@@ -476,12 +476,12 @@ describe('Endless Mode (Milestone 20)', () => {
     const weak = <T extends { groups: unknown }>(slots: readonly T[]) => slots.map((s) => ({ ...s, groups: [[foe]] }));
     const mapped: RunConfig = { ...floor2, encounters: weak(floor2.encounters), endless: { ...floor2.endless!, slots: weak(floor2.endless!.slots) } };
     const onMap = playView(firstView(mapped), (r) => r.endless !== null && r.phase === 'map');
-    expect(onMap.run.route!.steps).toBe(21);
-    expect(onMap.essence).toMatchObject({ steps: 21, victory: 30 });
+    expect(onMap.run.route!.steps).toBe(27);
+    expect(onMap.essence).toMatchObject({ steps: 27, victory: 30 });
     expect(getMeta().bestEndless).toEqual({});
     const first = playView(onMap, (r) => r.battle !== null);
     expect(getMeta().bestEndless).toEqual({ tank: { fight: runStep(first.run), floor: 2 } });
-    expect(runStep(first.run)).toBeGreaterThanOrEqual(22);
+    expect(runStep(first.run)).toBeGreaterThanOrEqual(28);
     const over = dispatch(first, { type: 'endRun' });
     expect(isNewEndlessBest(over)).toBe(true);
   });

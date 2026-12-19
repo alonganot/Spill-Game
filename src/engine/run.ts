@@ -165,13 +165,13 @@ export function onFinalFight(run: Pick<RunState, 'stages' | 'stageIndex' | 'endl
   return run.phase === 'battle' && map.act === acts && node !== null && mapNode(map, node)?.kind === 'boss';
 }
 
-/** Steps a map run takes to win (RULES.md §4, Map: 21); fights for a run without a map. */
+/** Steps a map run takes to win (RULES.md §4, Map: 27); fights for a run without a map. */
 export function runLength(config: Pick<RunConfig, 'map' | 'encounters'>): number {
   return config.map ? config.map.acts * config.map.rules.rows : config.encounters.length;
 }
 
 /**
- * The step the run is on, counted over the whole run (Endless's first is 22): the current node's on a map run (or the
+ * The step the run is on, counted over the whole run (Endless's first is 28): the current node's on a map run (or the
  * steps cleared at an Act's start), the current fight's without a map.
  */
 export function runStep(run: Pick<RunState, 'route' | 'stageIndex'>): number {
@@ -389,10 +389,8 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
         if (!dice) return fail('invalid_target');
         next = { ...run, dice };
       }
-      next = { ...next, rewardOffers: [] };
-      // On the map the Reward leads back to it (a new Act's after its Boss); without one, to a shop.
-      if (next.route && config.map) return done(afterReward(next, config.map.rules));
-      return done(arriveAtShop(next, config, rng));
+      // A Reward always leads to a shop, on the map too (RULES.md §4, Run Loop).
+      return done(arriveAtShop({ ...next, rewardOffers: [] }, config, rng));
     }
 
     case 'chooseNode': {
@@ -407,8 +405,6 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
           const started = startStage({ ...at, stages: [...at.stages, nodeStage(at, node, config, rng)] }, at.stages.length, config, rng);
           return done(started.state, started.events);
         }
-        case 'shop':
-          return done(arriveAtShop(at, config, rng));
         case 'rest': {
           const [paint] = drawPaints(at.dice, config, 1, rng);
           return done({ ...at, phase: 'rest', route: { ...at.route!, restPaint: paint ?? null } });
@@ -572,7 +568,8 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
     case 'leaveShop': {
       if (run.phase !== 'shop') return fail('wrong_phase');
       const left: RunState = { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT };
-      if (left.route) return done({ ...clearStep(left), phase: 'map' });
+      // On the map the shop follows a won fight, whose step is already cleared: back to the map (a new Act's after a Boss).
+      if (left.route && config.map) return done(afterShop(left, config.map.rules));
       const started = startStage(
         left,
         run.stageIndex + 1,
@@ -652,8 +649,8 @@ function leaveEvent(run: RunState): RunState {
   return { ...left, phase: 'map', route: { ...left.route!, event: null } };
 }
 
-/** After a map fight's Reward: back to the map, or after a Boss on to the next Act's (an Endless map past the last Act). */
-function afterReward(run: RunState, rules: RunMapConfig['rules']): RunState {
+/** After a map fight's Reward and shop: back to the map, or after a Boss on to the next Act's (an Endless map past the last Act). */
+function afterShop(run: RunState, rules: RunMapConfig['rules']): RunState {
   const route = run.route!;
   const node = route.node === null ? undefined : mapNode(route.map, route.node);
   if (node?.kind !== 'boss') return { ...run, phase: 'map' };

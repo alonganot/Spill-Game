@@ -49,7 +49,7 @@ function staircase(from: number, to: number, rng: Rng): [number, number][] {
 
 /**
  * One Act's map (RULES.md §4, Map). The same rules, seed, and Act always give the same map. Row 1 is
- * all Fights, the last row a single Boss, and the row before it only Rests and Shops (one of each at
+ * all Fights, the last row a single Boss, and the row before it only Rests and Events (one Rest at
  * least); the rows between are drawn by weight within the rules' limits. Every node can be reached
  * from row 1 and leads to the Boss, and some path avoids every Elite.
  */
@@ -83,7 +83,7 @@ export function generateActMap(rules: MapRules, seed: number, act: number): ActM
         if (w <= 0) return false;
         if (rules.noRepeat.includes(kind) && parentKinds.has(kind)) return false;
         if (kind === 'elite') return row >= rules.eliteFirstRow && elites < rules.maxElites;
-        if (kind === 'shop' || kind === 'rest') return row >= rules.restShopRows.first && row <= rules.restShopRows.last;
+        if (kind === 'rest') return row >= rules.restRows.first && row <= rules.restRows.last;
         return true;
       });
       const kind = allowed.length ? pickWeighted(allowed, rng) : 'fight';
@@ -93,10 +93,8 @@ export function generateActMap(rules: MapRules, seed: number, act: number): ActM
   }
 
   const preBoss = kinds[last - 2]!;
-  for (let i = 0; i < preBoss.length; i++) preBoss[i] = rng() < 0.5 ? 'rest' : 'shop';
-  for (const kind of ['rest', 'shop'] as const) {
-    if (!preBoss.includes(kind)) preBoss[Math.floor(rng() * preBoss.length)] = kind;
-  }
+  for (let i = 0; i < preBoss.length; i++) preBoss[i] = rng() < 0.5 ? 'rest' : 'event';
+  if (!preBoss.includes('rest')) preBoss[Math.floor(rng() * preBoss.length)] = 'rest';
 
   clearAnEliteFreePath(kinds, next);
 

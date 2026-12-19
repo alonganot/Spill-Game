@@ -2912,11 +2912,11 @@ export const BOOK_FLOURISH_SPRITE: SpriteSheet<'flourish'> = {
 };
 
 /** A map node's kind (Milestone 22.2), each its own shape so the map never relies on color alone (DESIGN.md §7, Map). */
-export type MapNodeIcon = 'fight' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
+export type MapNodeIcon = 'fight' | 'elite' | 'event' | 'rest' | 'boss';
 
 /**
  * The map's node icons (11×11, DESIGN.md §7, Map): crossed swords (Fight), a horned skull with red eyes (Elite),
- * a `?` (Event), a coin pouch (Shop), a campfire (Rest), and a jeweled crown (Boss). Every color is a §2 value:
+ * a `?` (Event), a campfire (Rest), and a jeweled crown (Boss). Every color is a §2 value:
  * --frame-light / --frame blades, --coin and --paint-gold-shine gold, --medal-bronze, --white bone, --danger,
  * --curse, and the flame paints.
  */
@@ -2973,19 +2973,6 @@ export const MAP_NODE_SPRITE: SpriteSheet<MapNodeIcon> = {
       '...........',
       '.....vv....',
       '.....vv....',
-    ],
-    shop: [
-      '...b...b...',
-      '....bbb....',
-      '....kkk....',
-      '...bbbbb...',
-      '..bbbbbbb..',
-      '.bbbgggbbb.',
-      'bbbggGggbbb',
-      'bbbgGgggbbb',
-      'bbbbgggbbbb',
-      '.bbbbbbbbb.',
-      '..bbbbbbb..',
     ],
     rest: [
       '.....R.....',

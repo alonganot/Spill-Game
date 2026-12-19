@@ -708,10 +708,10 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
 const REST_HEAL_BELOW = 0.7;
 
 /**
- * How much the bot wants a node, given its HP and gold now: Rest when hurt, Shop with gold to spend, Elites only
- * when healthy, Fights over Events (a Mystery Event is a gamble the bot weighs only once it's there).
+ * How much the bot wants a node, given its HP now: Rest when hurt, Elites only when healthy, Fights over Events (a
+ * Mystery Event is a gamble the bot weighs only once it's there). Every won fight leads to a shop, so none is a node.
  */
-function nodeWorth(kind: MapNodeKind, run: RunState, cfg: RunConfig): number {
+function nodeWorth(kind: MapNodeKind, run: RunState): number {
   const health = run.hp / run.maxHp;
   switch (kind) {
     case 'fight':
@@ -720,8 +720,6 @@ function nodeWorth(kind: MapNodeKind, run: RunState, cfg: RunConfig): number {
       return 1.5;
     case 'elite':
       return health > 0.7 ? 2.5 : -2;
-    case 'shop':
-      return run.gold >= cfg.economy.shop.spotlightPrice ? 3 : 0.5;
     case 'rest':
       return health < 0.5 ? 4 : 0.5;
     case 'boss':
@@ -730,13 +728,13 @@ function nodeWorth(kind: MapNodeKind, run: RunState, cfg: RunConfig): number {
 }
 
 /** The next node on the path the bot likes best, judging every node ahead by what it wants now (`nodeWorth`). */
-function chooseNode(run: RunState, cfg: RunConfig): MapNode {
+function chooseNode(run: RunState): MapNode {
   const { map } = run.route!;
   const best = new Map<string, number>();
   for (let r = map.rows.length - 1; r >= 0; r--) {
     for (const node of map.rows[r]!) {
       const ahead = Math.max(0, ...node.next.map((id) => best.get(id) ?? 0));
-      best.set(node.id, nodeWorth(node.kind, run, cfg) + ahead);
+      best.set(node.id, nodeWorth(node.kind, run) + ahead);
     }
   }
   const options = nextNodes(run);
@@ -842,7 +840,7 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     if (battle.phase !== 'player') return { type: 'continue' };
     return battleAction(battle, battleConfigFor(run, cfg));
   }
-  if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run, cfg).id };
+  if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run).id };
   if (run.phase === 'event') return eventAction(run, cfg, repaints);
   if (run.phase === 'rest') {
     const paint = run.route?.restPaint;

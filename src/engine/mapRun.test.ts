@@ -67,7 +67,7 @@ describe('a map run starts', () => {
     expect(state.route!.map).toEqual(generateActMap(MAP_RULES, 5, 1));
     expect(nextNodes(state).map((n) => n.id)).toEqual(state.route!.map.rows[0]!.map((n) => n.id));
     expect(runStep(state)).toBe(0);
-    expect(runLength(cfg)).toBe(21);
+    expect(runLength(cfg)).toBe(27);
   });
 
   it('a run without a map (the tutorial) still starts its first fight', () => {
@@ -142,25 +142,32 @@ describe('chooseNode', () => {
     expect(after.route).toMatchObject({ node: 'a1r2n0', steps: 1, event: null });
   });
 
-  it('a Shop node opens the shop, and leaving it clears the step', () => {
-    const run = onMap(cfg, lineMap(1, ['fight', 'shop', 'fight', 'fight', 'rest']), 'a1r2n0');
-    const shop = act({ ...run, gold: 100, hp: 5 }, { type: 'chooseNode', nodeId: 'a1r3n0' }, cfg, createSeededRng(2));
+  it("a won fight goes Reward, then a shop, then the map, clearing the fight's step once", () => {
+    const run = onMap(cfg, lineMap(1, ['fight', 'event', 'fight', 'fight', 'rest']), 'a1r1n0');
+    const rng = createSeededRng(2);
+    let state = act({ ...run, gold: 100 }, { type: 'chooseNode', nodeId: 'a1r2n0' }, cfg, rng);
+    while (state.phase === 'battle') state = act(state, botAction(state, cfg), cfg, rng);
+    expect(state.phase).toBe('reward');
+    expect(state.route).toMatchObject({ node: 'a1r2n0', steps: 1 });
+    const shop = act({ ...state, hp: 5 }, { type: 'chooseReward', index: 0 }, cfg, rng);
     expect(shop.phase).toBe('shop');
+    expect(shop.rewardOffers).toEqual([]);
     expect(shop.shopStock.length).toBeGreaterThan(0);
     expect(shop.shopRepaint.spotlight).not.toBeNull();
-    const bought = act(shop, { type: 'buyHeal' }, cfg, createSeededRng(2));
-    const left = act(bought, { type: 'leaveShop' }, cfg, createSeededRng(2));
+    expect(runStep(shop)).toBe(2);
+    const bought = act(shop, { type: 'buyHeal' }, cfg, rng);
+    const left = act(bought, { type: 'leaveShop' }, cfg, rng);
     expect(left.phase).toBe('map');
-    expect(left.route).toMatchObject({ node: 'a1r3n0', steps: 1 });
+    expect(left.route).toMatchObject({ node: 'a1r2n0', steps: 1 });
     expect(left.shopStock).toEqual([]);
-    expect(nextNodes(left).map((n) => n.id)).toEqual(['a1r4n0']);
+    expect(nextNodes(left).map((n) => n.id)).toEqual(['a1r3n0']);
   });
 });
 
 describe('a Rest node', () => {
   const cfg = easyConfig();
   const atRest = (hp: number) => {
-    const run = onMap(cfg, lineMap(1, ['fight', 'rest', 'fight', 'fight', 'shop']), 'a1r2n0');
+    const run = onMap(cfg, lineMap(1, ['fight', 'rest', 'fight', 'fight', 'event']), 'a1r2n0');
     return act({ ...run, hp }, { type: 'chooseNode', nodeId: 'a1r3n0' }, cfg, createSeededRng(4));
   };
 
@@ -199,29 +206,41 @@ describe('a Rest node', () => {
 describe('moving through the Acts', () => {
   const cfg = easyConfig();
 
-  it("a fight's Reward leads back to the map, and a Boss's to the next Act's map", () => {
+  it("a Boss's Reward leads to a shop, and leaving it to the next Act's map", () => {
     const { run } = play(cfg, 8, (r) => r.phase === 'reward' && r.route!.map.act === 1 && mapNode(r.route!.map, r.route!.node!)!.kind === 'boss');
-    expect(run.route!.steps).toBe(7);
-    const next = act(run, { type: 'chooseReward', index: 0 }, cfg, createSeededRng(8));
+    expect(run.route!.steps).toBe(9);
+    const shop = act(run, { type: 'chooseReward', index: 0 }, cfg, createSeededRng(8));
+    expect(shop.phase).toBe('shop');
+    expect(shop.route!.map.act).toBe(1);
+    const next = act(shop, { type: 'leaveShop' }, cfg, createSeededRng(8));
     expect(next.phase).toBe('map');
     expect(next.route!.map).toEqual(generateActMap(MAP_RULES, 8, 2));
     expect(next.route!.node).toBeNull();
-    expect(runStep(next)).toBe(7);
+    expect(next.route!.steps).toBe(9);
+    expect(runStep(next)).toBe(9);
   });
 
-  it('a won run clears all 21 steps, its last a Boss, with a fight on every fight node and no shop after fights', () => {
+  it('a won run clears all 27 steps, its last a Boss, with a fight on every fight node and a shop after every Reward', () => {
     for (const seed of [1, 2, 3]) {
       const { run, visited, actions } = play(cfg, seed);
       expect(run.phase).toBe('victory');
       expect(runWon(run)).toBe(true);
-      expect(run.route!.steps).toBe(21);
-      expect(visited).toHaveLength(21);
+      expect(run.route!.steps).toBe(27);
+      expect(visited).toHaveLength(27);
       expect(visited.filter((k) => k === 'boss')).toHaveLength(3);
       expect(run.stages).toHaveLength(visited.filter((k) => k === 'fight' || k === 'elite' || k === 'boss').length);
-      // A Reward is always followed by choosing a node (or the run's end), never by a shop.
-      actions.forEach((a, i) => {
-        if (a.type === 'chooseReward') expect(actions[i + 1]?.type ?? 'chooseNode').toBe('chooseNode');
-      });
+      // Every won fight but the final Boss has a Reward, then a shop, then the map: no node is chosen in between.
+      const rewards = actions.filter((a) => a.type === 'chooseReward').length;
+      expect(rewards).toBe(run.stages.length - 1);
+      expect(actions.filter((a) => a.type === 'leaveShop')).toHaveLength(rewards);
+      let since: string | null = null;
+      for (const a of actions) {
+        if (a.type === 'chooseReward') since = 'reward';
+        else if (a.type === 'leaveShop') {
+          expect(since).toBe('reward');
+          since = null;
+        } else if (a.type === 'chooseNode') expect(since).toBeNull();
+      }
     }
   });
 
@@ -238,16 +257,16 @@ describe('moving through the Acts', () => {
       const real = runConfigFor('apprentice', floor);
       const { run } = play(real, 11 + floor);
       expect(['victory', 'defeat'], `Floor ${floor}`).toContain(run.phase);
-      if (run.phase === 'defeat') expect(run.route!.steps).toBeLessThan(21);
+      if (run.phase === 'defeat') expect(run.route!.steps).toBeLessThan(27);
     }
-  });
+  }, 60_000); // Ten whole runs, a shop after every fight.
 
   it('a daily runs through the map too, and ends at the final Boss', () => {
     const daily = dailyConfig(easyConfig(), 'thinCanvas');
     expect(daily.endless).toBeNull();
     const { run } = play(daily, 20260101, () => false, { endless: true });
     expect(run.phase).toBe('victory');
-    expect(run.route!.steps).toBe(21);
+    expect(run.route!.steps).toBe(27);
     expect(run.endless).toBeNull();
   });
 });
@@ -275,18 +294,18 @@ describe('the same seed, the same run', () => {
 describe('Essence by steps', () => {
   const cfg = easyConfig();
 
-  it('a won run pays for all 21 steps', () => {
+  it('a won run pays for all 27 steps', () => {
     const { run } = play(cfg, 2);
     const essence = runEssence(run, cfg, ESSENCE, false)!;
-    expect(essence.steps).toBe(21);
-    expect(essence.fromSteps).toBe(21 * ESSENCE.perStep);
+    expect(essence.steps).toBe(27);
+    expect(essence.fromSteps).toBe(27 * ESSENCE.perStep);
     expect(essence.victory).toBe(ESSENCE.victoryBonus);
   });
 
   it('a lost run pays for the steps cleared before the fight it lost, whatever the path', () => {
     const { run } = play(cfg, 2, (r) => r.route!.steps >= 9 && r.phase === 'battle' && r.battle!.phase === 'player');
     const steps = run.route!.steps;
-    expect(steps).toBeLessThan(21);
+    expect(steps).toBeLessThan(27);
     const lost = { ...run, phase: 'defeat' as const, hp: 0, battle: null };
     const essence = runEssence(lost, cfg, ESSENCE, false)!;
     expect(essence.steps).toBe(steps);
@@ -298,20 +317,23 @@ describe('Essence by steps', () => {
 describe('Endless on the map', () => {
   const cfg = easyConfig();
 
-  it('goes on to a new map every 7 steps, from step 22, counting Endless steps', () => {
-    const { run } = play(cfg, 6, (r) => r.route!.steps >= 21 + 7 + 2 && r.phase === 'map', { endless: true });
-    expect(run.endless).toEqual({ won: run.route!.steps - 21 });
+  it('goes on to a new map every 9 steps, from step 28, counting Endless steps', () => {
+    const { run } = play(cfg, 6, (r) => r.route!.steps >= 27 + 9 + 2 && r.phase === 'map', { endless: true });
+    expect(run.endless).toEqual({ won: run.route!.steps - 27 });
     expect(run.route!.map).toEqual(generateActMap(MAP_RULES, 6, 5));
     expect(runWon(run)).toBe(true);
   });
 
-  it('enters Endless at step 21, so its first node is step 22', () => {
+  it("enters Endless at step 27, through the final Boss's Reward and a shop, so its first node is step 28", () => {
+    const reward = play(cfg, 6, (r) => r.endless !== null && r.phase === 'reward', { endless: true }).run;
+    expect(reward.route!.map.act).toBe(3);
+    expect(act(reward, { type: 'chooseReward', index: 0 }, cfg, createSeededRng(6)).phase).toBe('shop');
     const { run } = play(cfg, 6, (r) => r.endless !== null && r.phase === 'map', { endless: true });
-    expect(run.route!.steps).toBe(21);
+    expect(run.route!.steps).toBe(27);
     expect(run.endless).toEqual({ won: 0 });
     expect(run.route!.map.act).toBe(4);
     const next = act(run, { type: 'chooseNode', nodeId: nextNodes(run)[0]!.id }, cfg, createSeededRng(6));
-    expect(runStep(next)).toBe(22);
+    expect(runStep(next)).toBe(28);
   });
 
   it("draws Endless's fights through the map's slots, toughened for their Endless step, a Boss for more", () => {
@@ -332,7 +354,7 @@ describe('Endless on the map', () => {
     const { run, rng } = play(cfg, 6, (r) => r.endless !== null && r.endless.won === 3 && r.phase === 'battle' && r.battle!.phase === 'victory', { endless: true });
     const ended = act(run, { type: 'endRun' }, cfg, rng);
     expect(ended.endless).toEqual({ won: 4 });
-    expect(ended.route!.steps).toBe(25);
+    expect(ended.route!.steps).toBe(31);
     expect(runEndlessEssence(ended, cfg, ESSENCE, false)).toMatchObject({ steps: 4, fromSteps: 4 * ESSENCE.perStep });
   });
 });

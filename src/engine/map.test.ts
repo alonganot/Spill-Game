@@ -39,7 +39,7 @@ describe('generateActMap', () => {
     expect(sameSeeds).toBeLessThan(5);
   });
 
-  it('has the rules’ rows and widths, a Fight row first, Rests and Shops before a single Boss', () => {
+  it('has the rules’ rows and widths, a Fight row first, Rests and Events before a single Boss', () => {
     const { rows, firstRowWidth, rowWidth } = MAP_RULES;
     everyMap((map, problem) => {
       if (map.rows.length !== rows) problem(`${map.rows.length} rows`);
@@ -47,8 +47,8 @@ describe('generateActMap', () => {
       if (first.length !== firstRowWidth || first.some((n) => n.kind !== 'fight')) problem('row 1 is not all Fights');
       for (const row of map.rows.slice(1, -1)) if (row.length < rowWidth.min || row.length > rowWidth.max) problem(`a row of ${row.length}`);
       const preBoss = map.rows[rows - 2]!.map((n) => n.kind);
-      if (preBoss.some((k) => k !== 'rest' && k !== 'shop')) problem(`row ${rows - 1} holds ${preBoss}`);
-      if (!preBoss.includes('rest') || !preBoss.includes('shop')) problem(`row ${rows - 1} lacks a Rest or a Shop`);
+      if (preBoss.some((k) => k !== 'rest' && k !== 'event')) problem(`row ${rows - 1} holds ${preBoss}`);
+      if (!preBoss.includes('rest')) problem(`row ${rows - 1} lacks a Rest`);
       const bossRow = map.rows[rows - 1]!;
       if (bossRow.length !== 1 || bossRow[0]!.kind !== 'boss' || bossRow[0]!.next.length) problem('the last row is not a single Boss');
       if (map.rows.slice(0, -1).flat().some((n) => n.kind === 'boss')) problem('a Boss before the last row');
@@ -78,7 +78,7 @@ describe('generateActMap', () => {
       }
       for (const path of allPaths(map)) if (path.length !== map.rows.length) problem(`a path of ${path.length}`);
     });
-  });
+  }, 30_000); // Every path of 5,000 nine-row maps.
 
   it('never crosses two paths between rows', () => {
     everyMap((map, problem) => {
@@ -89,16 +89,18 @@ describe('generateActMap', () => {
     });
   });
 
-  it('offers a path with a Shop and a path that avoids every Elite', () => {
+  it('offers a path that avoids every Elite', () => {
     everyMap((map, problem) => {
-      const paths = allPaths(map);
-      if (!paths.some((p) => p.some((n) => n.kind === 'shop'))) problem('no path with a Shop');
-      if (!paths.some((p) => p.every((n) => n.kind !== 'elite'))) problem('every path meets an Elite');
+      if (!allPaths(map).some((p) => p.every((n) => n.kind !== 'elite'))) problem('every path meets an Elite');
     });
   });
 
-  it('keeps Elites, Shops, and Rests to their rows and limits', () => {
-    const { eliteFirstRow, maxElites, restShopRows, noRepeat, rows } = MAP_RULES;
+  it('has 9 rows, so a run of 3 Acts is 27 steps', () => {
+    expect(MAP_RULES.rows).toBe(9);
+  });
+
+  it('keeps Elites and Rests to their rows and limits', () => {
+    const { eliteFirstRow, maxElites, restRows, noRepeat, rows } = MAP_RULES;
     let elitesSeen = 0;
     let eventsSeen = 0;
     everyMap((map, problem) => {
@@ -109,7 +111,7 @@ describe('generateActMap', () => {
       if (elites.length > maxElites) problem(`${elites.length} Elites`);
       for (const e of elites) if (e.row < eliteFirstRow) problem(`an Elite on row ${e.row}`);
       for (const n of nodes) {
-        if ((n.kind === 'shop' || n.kind === 'rest') && n.row !== rows - 1 && (n.row < restShopRows.first || n.row > restShopRows.last)) {
+        if (n.kind === 'rest' && n.row !== rows - 1 && (n.row < restRows.first || n.row > restRows.last)) {
           problem(`a ${n.kind} on row ${n.row}`);
         }
         if (!noRepeat.includes(n.kind)) continue;
@@ -122,7 +124,7 @@ describe('generateActMap', () => {
   });
 
   it('turns Elites into Fights when every path would meet one', () => {
-    const allElites: MapRules = { ...MAP_RULES, weights: { fight: 0, event: 0, elite: 1, shop: 0, rest: 0 }, maxElites: 99, noRepeat: [] };
+    const allElites: MapRules = { ...MAP_RULES, weights: { fight: 0, event: 0, elite: 1, rest: 0 }, maxElites: 99, noRepeat: [] };
     for (let seed = 0; seed < 200; seed++) {
       const map = generateActMap(allElites, seed, 1);
       expect(allPaths(map).some((p) => p.every((n) => n.kind !== 'elite')), `seed ${seed}`).toBe(true);

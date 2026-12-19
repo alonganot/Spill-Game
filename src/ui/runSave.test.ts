@@ -638,7 +638,7 @@ describe('Endless Mode in the run save', () => {
     const final = replayRun({ version: 14, ...setup, seed, seeded: false, actions }, cfg)!;
     expect(final.run).toEqual(run);
     expect(final.rng()).toBe(rng());
-  });
+  }, 30_000); // Whole bot runs into Endless, a shop after every fight.
 
   it('reads back what the run knew as it went on, and drops only that when it is malformed', () => {
     const save = { version: 14, ...SETUP, seed: 2, seeded: false, actions: [] };

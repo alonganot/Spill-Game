@@ -6,16 +6,17 @@ import { MAP_RULES, MAP_SLOTS } from './map';
 const SLOTS_PER_ACT = 5;
 
 describe('map rules', () => {
-  it('keep row 1, the Rest/Shop row, and the Boss row apart, with room for one Rest and one Shop', () => {
-    const { rows, rowWidth, eliteFirstRow, restShopRows, firstRowWidth } = MAP_RULES;
+  it('keep row 1, the Rest/Event row, and the Boss row apart, and draw no Shop nodes', () => {
+    const { rows, rowWidth, eliteFirstRow, restRows, firstRowWidth, weights } = MAP_RULES;
+    expect(Object.keys(weights)).not.toContain('shop');
     expect(rows).toBeGreaterThanOrEqual(4);
     expect(firstRowWidth).toBeGreaterThanOrEqual(1);
     expect(rowWidth.min).toBeGreaterThanOrEqual(2);
     expect(rowWidth.max).toBeGreaterThanOrEqual(rowWidth.min);
     expect(eliteFirstRow).toBeGreaterThan(1);
-    expect(restShopRows.first).toBeGreaterThan(1);
-    // Row rows - 2 has no Shop or Rest, so none leads into the row before the Boss.
-    expect(restShopRows.last).toBeLessThan(rows - 2);
+    expect(restRows.first).toBeGreaterThan(1);
+    // Row rows - 2 has no Rest, so none leads into the row before the Boss.
+    expect(restRows.last).toBeLessThan(rows - 2);
   });
 
   it('give every row a Fight can be on an encounter slot of the right kind', () => {

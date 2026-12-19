@@ -18,7 +18,7 @@ import type { AchievementId, RunConfig } from './types';
  * quicker, noisier read; confirm a borderline result at 200 before tuning on it.
  */
 const SEEDS = balanceSeeds(import.meta.env.SPILL_BALANCE_SEEDS);
-/** Steps a won map run clears (Milestone 22: 3 Acts of 7). */
+/** Steps a won map run clears (Milestone 22: 3 Acts of 9). */
 const RUN_STEPS = runLength(runConfigFor('apprentice'));
 
 function balanceSeeds(raw: unknown): number {
@@ -31,7 +31,7 @@ function balanceSeeds(raw: unknown): number {
 interface Outcome {
   won: boolean;
   /**
-   * The step (1-based) the run ended on: a map run is 21 steps (Milestone 22), and a lost run ends on a fight node's step.
+   * The step (1-based) the run ended on: a map run is 27 steps (Milestone 22), and a lost run ends on a fight node's step.
    * The bands below still say "fight" and hold 15-fight numbers until Milestone 22.4 Stage 3 sets new ones.
    */
   fight: number;
@@ -80,7 +80,7 @@ function winShare(outcomes: readonly Outcome[]): number {
   return outcomes.filter((o) => o.won).length / outcomes.length;
 }
 
-/** The average number of steps cleared per run (21 for a win): how far the bot gets, even when it rarely wins. */
+/** The average number of steps cleared per run (27 for a win): how far the bot gets, even when it rarely wins. */
 function depth(outcomes: readonly Outcome[]): number {
   return outcomes.reduce((sum, o) => sum + (o.won ? RUN_STEPS : o.fight - 1), 0) / outcomes.length;
 }
@@ -274,7 +274,7 @@ describe('pets (greedy bot, Floor 1, no vault dice)', () => {
   }, 1_800_000);
 });
 
-/** The step each winning run's Endless ended on (Endless starts at step 22), over every character with vault dice (Endless always ends in a loss). */
+/** The step each winning run's Endless ended on (Endless starts at step 28), over every character with vault dice (Endless always ends in a loss). */
 function endlessEnds(floor: FloorId, ease: number): number[] {
   const ends: number[] = [];
   for (const id of CHARACTER_ORDER) {

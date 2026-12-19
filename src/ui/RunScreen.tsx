@@ -51,8 +51,8 @@ export function errorMessage(error: RunError | null): string | null {
 }
 
 /**
- * The top bar's line (DESIGN.md §7, Top bar): the Floor, the step of the run's 21 (Endless: the step alone, no total
- * or Act), the Act, and where you are: the map, a Shop, a Rest, an Elite or Boss fight, or its Reward.
+ * The top bar's line (DESIGN.md §7, Top bar): the Floor, the step of the run's 27 (Endless: the step alone, no total
+ * or Act), the Act, and where you are: the map, a Rest, an Event, an Elite or Boss fight, or a fight's Reward or Shop.
  */
 export function stageLabel(run: RunState, floor: FloorId): string {
   // Run End is about the whole run; until then, Endless takes the Floor's place.
@@ -67,6 +67,7 @@ export function stageLabel(run: RunState, floor: FloorId): string {
   let place: string | null = null;
   if (run.phase === 'map') place = t('run.placeMap');
   else if (run.phase === 'reward') place = t('run.placeReward');
+  else if (run.phase === 'shop') place = t('run.placeShop');
   else if (node && node.kind !== 'fight') place = mapNodeName(node.kind);
   if (run.endless) return place ? t('run.stepEndlessAt', { step, place }) : t('run.stepEndless', { step });
   const params = { floor: where, step, total: route.acts * route.map.rows.length, act: route.map.act };

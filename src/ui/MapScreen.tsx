@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nextNodes, type MapNode, type MapNodeKind, type RunConfig, type RunState } from '../engine';
 import type { CharacterId } from '../data/characters';
 import { HERO_SPRITES, MAP_NODE_SPRITE } from '../data/sprites';
@@ -10,8 +10,11 @@ import { PixelSprite } from './PixelSprite';
 import { mapKeyStep } from './shortcuts';
 import './map.css';
 
+/** Where you stand on a map taller than its frame, as a share of the frame's height from its top. */
+const HERE_IN_FRAME = 0.8;
+
 /** The kinds in the map key, in the order a run meets them. */
-const LEGEND: readonly MapNodeKind[] = ['fight', 'elite', 'event', 'shop', 'rest', 'boss'];
+const LEGEND: readonly MapNodeKind[] = ['fight', 'elite', 'event', 'rest', 'boss'];
 
 interface MapScreenProps {
   run: RunState;
@@ -28,7 +31,9 @@ interface MapScreenProps {
 function about(kind: MapNodeKind, config: RunConfig, finalBoss: boolean): ReactNode {
   switch (kind) {
     case 'rest':
-      return t('map.about.rest', { percent: formatNumber(Math.round(config.economy.rest.healShare * 100)) });
+      return t('map.about.rest', {
+        percent: formatNumber(Math.round(config.economy.rest.healShare * 100)),
+      });
     case 'boss':
       return t(finalBoss ? 'map.about.bossFinal' : 'map.about.boss');
     default:
@@ -54,8 +59,10 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
   const choices = useMemo(() => nextNodes(run), [run]);
   const choiceIds = useMemo(() => new Set(choices.map((n) => n.id)), [choices]);
   const layout = useMemo(() => mapLayout(map, route.node, visited, choiceIds), [map, route.node, visited, choiceIds]);
-  const [shown, setShown] = useState<MapNode | null>(null);
+  // The kind the detail box tells about: the stop or map key entry last hovered, focused, or tapped.
+  const [shown, setShown] = useState<MapNodeKind | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const scroller = useRef<HTMLDivElement>(null);
   // Once a stop is chosen, the map stays up until the run moves on: a fast second tap can't choose again.
   // RunScreen remounts the map for each node (its `key`), which clears this, so focus never lands on a disabled stop.
   const [chosen, setChosen] = useState(false);
@@ -66,8 +73,44 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
   useEffect(() => {
     if (paused) return;
     const first = sorted[0];
-    if (first) buttons.current.get(first.id)?.focus({ preventScroll: true });
+    const button = first && buttons.current.get(first.id);
+    if (!button) return;
+    button.focus({ preventScroll: true });
   }, [sorted, paused]);
+
+  // Where you stand on the board, in % of its height: the last node cleared, or the start band under row 1.
+  const hereY = layout.nodes.find((n) => n.state === 'current')?.y ?? layout.start.y;
+
+  // On a map taller than its frame (only the map scrolls), open it where you stand: low in the frame, so the stops
+  // you can go to and more of the way ahead show over you. Set before the first paint, and again as the frame
+  // changes size (a resize, the fonts loading), until you scroll the map yourself.
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    let byHand = false;
+    let ours = false;
+    const place = () => {
+      const max = box.scrollHeight - box.clientHeight;
+      if (byHand || max <= 0) return;
+      const target = Math.round(Math.min(max, Math.max(0, (hereY / 100) * box.scrollHeight - box.clientHeight * HERE_IN_FRAME)));
+      // Only a real move fires a scroll event, so only then is the next one ours.
+      if (Math.abs(box.scrollTop - target) < 1) return;
+      ours = true;
+      box.scrollTop = target;
+    };
+    const onScroll = () => {
+      if (ours) ours = false;
+      else byHand = true;
+    };
+    place();
+    box.addEventListener('scroll', onScroll, { passive: true });
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    return () => {
+      box.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, [hereY]);
 
   useEffect(() => {
     if (paused) return;
@@ -96,114 +139,144 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
     <PixelSprite sprite={HERO_SPRITES[characterId]} frame="idle" size={44} label={t('map.you')} className="map-hero" />
   );
 
+  // Every text the detail box can show sits in the same cell, only the shown one visible, so the box is always as
+  // tall as its longest text and nothing under it moves as it changes.
+  const details: { key: string; kind: MapNodeKind | null }[] = [
+    { key: 'pick', kind: null },
+    ...LEGEND.map((kind) => ({ key: kind, kind })),
+  ];
+
   return (
     <section className="panel map-screen">
-      <header className="map-head">
-        <h2>{endlessNumber > 0 ? t('map.titleEndless', { number: endlessNumber }) : t('map.title', { act: map.act })}</h2>
-        <p className="muted">{t('map.hint')}</p>
-      </header>
       <div className="map-body">
+        <header className="map-head">
+          <h2>
+            {endlessNumber > 0 ? t('map.titleEndless', { number: endlessNumber }) : t('map.title', { act: map.act })}
+          </h2>
+        </header>
         <div
           className="map-board ornate-frame"
           role="group"
-          aria-label={endlessNumber > 0 ? t('map.labelEndless', { number: endlessNumber }) : t('map.label', { act: map.act })}
+          aria-label={
+            endlessNumber > 0 ? t('map.labelEndless', { number: endlessNumber }) : t('map.label', { act: map.act })
+          }
         >
           <FrameGems />
-          <svg className="map-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {layout.edges.map((edge) => (
-              <line
-                key={edge.key}
-                className={`map-path map-path-${edge.state}`}
-                x1={edge.from.x}
-                y1={edge.from.y}
-                x2={edge.to.x}
-                y2={edge.to.y}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-          {route.node === null && (
-            <span className="map-start" style={{ left: `${layout.start.x}%`, top: `${layout.start.y}%` }}>
-              {hero}
-            </span>
-          )}
-          {layout.nodes.map(({ node, x, y, state }) => {
-            const className = `map-node map-node-${node.kind} map-node-${state}`;
-            const style = { left: `${x}%`, top: `${y}%` };
-            const icon = (
-              <PixelSprite
-                sprite={MAP_NODE_SPRITE}
-                frame={node.kind}
-                size={node.kind === 'boss' ? 44 : 33}
-                label=""
-                className="map-icon"
-              />
-            );
-            if (state === 'choice') {
-              return (
-                <button
-                  key={node.id}
-                  ref={(el) => {
-                    if (el) buttons.current.set(node.id, el);
-                    else buttons.current.delete(node.id);
-                  }}
-                  type="button"
-                  className={className}
-                  style={style}
-                  aria-label={label(node, state)}
-                  // The step plays its own sound (`mapStep`), not the button's click.
-                  data-sfx="none"
-                  disabled={chosen}
-                  onPointerEnter={() => setShown(node)}
-                  onFocus={() => setShown(node)}
-                  onClick={() => {
-                    if (chosen) return;
-                    setChosen(true);
-                    onChoose(node.id);
+          {/* The map scrolls inside its frame only when the window is too short for all 9 rows; the page never does. */}
+          <div className="map-scroll" ref={scroller}>
+            <div className="map-canvas">
+              <svg className="map-paths" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                {layout.edges.map((edge) => (
+                  <line
+                    key={edge.key}
+                    className={`map-path map-path-${edge.state}`}
+                    x1={edge.from.x}
+                    y1={edge.from.y}
+                    x2={edge.to.x}
+                    y2={edge.to.y}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </svg>
+              {route.node === null && (
+                <span
+                  className="map-start"
+                  style={{
+                    left: `${layout.start.x}%`,
+                    top: `${layout.start.y}%`,
                   }}
                 >
-                  {icon}
-                </button>
-              );
-            }
-            return (
-              // A tap or hover on any other stop shows what it holds, so the map can be read on a touch screen too.
-              <span
-                key={node.id}
-                className={className}
-                style={style}
-                role="img"
-                aria-label={label(node, state)}
-                onPointerEnter={() => setShown(node)}
-                onClick={() => setShown(node)}
-              >
-                {state === 'current' ? hero : icon}
-                {state === 'cleared' && (
-                  <span className="map-check" aria-hidden="true">
-                    ✓
+                  {hero}
+                </span>
+              )}
+              {layout.nodes.map(({ node, x, y, state }) => {
+                const className = `map-node map-node-${node.kind} map-node-${state}`;
+                const style = { left: `${x}%`, top: `${y}%` };
+                const icon = (
+                  <PixelSprite
+                    sprite={MAP_NODE_SPRITE}
+                    frame={node.kind}
+                    size={node.kind === 'boss' ? 44 : 33}
+                    label=""
+                    className="map-icon"
+                  />
+                );
+                if (state === 'choice') {
+                  return (
+                    <button
+                      key={node.id}
+                      ref={(el) => {
+                        if (el) buttons.current.set(node.id, el);
+                        else buttons.current.delete(node.id);
+                      }}
+                      type="button"
+                      className={className}
+                      style={style}
+                      aria-label={label(node, state)}
+                      // The step plays its own sound (`mapStep`), not the button's click.
+                      data-sfx="none"
+                      disabled={chosen}
+                      onPointerEnter={() => setShown(node.kind)}
+                      onFocus={() => setShown(node.kind)}
+                      onClick={() => {
+                        if (chosen) return;
+                        setChosen(true);
+                        onChoose(node.id);
+                      }}
+                    >
+                      {icon}
+                    </button>
+                  );
+                }
+                return (
+                  // A tap or hover on any other stop shows what it holds, so the map can be read on a touch screen too.
+                  <span
+                    key={node.id}
+                    className={className}
+                    style={style}
+                    role="img"
+                    aria-label={label(node, state)}
+                    onPointerEnter={() => setShown(node.kind)}
+                    onClick={() => setShown(node.kind)}
+                  >
+                    {state === 'current' ? hero : icon}
+                    {state === 'cleared' && (
+                      <span className="map-check" aria-hidden="true">
+                        ✓
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
         <aside className="map-side">
           <div className="map-detail px-frame">
-            {shown ? (
-              <>
-                <PixelSprite sprite={MAP_NODE_SPRITE} frame={shown.kind} size={33} label="" className="map-detail-icon" />
-                <span>
-                  <span className="map-detail-name">{mapNodeName(shown.kind)}</span>
-                  <span className="map-detail-about">{about(shown.kind, config, finalAct && shown.kind === 'boss')}</span>
-                </span>
-              </>
-            ) : (
-              <span className="map-detail-about">{t('map.pick')}</span>
-            )}
+            {details.map(({ key, kind }) => (
+              <div
+                key={key}
+                className={`map-detail-item${kind === shown ? ' shown' : ''}`}
+                aria-hidden={kind !== shown}
+              >
+                {kind ? (
+                  <>
+                    <PixelSprite sprite={MAP_NODE_SPRITE} frame={kind} size={33} label="" className="map-detail-icon" />
+                    <span>
+                      <span className="map-detail-name">{mapNodeName(kind)}</span>
+                      <span className="map-detail-about">{about(kind, config, finalAct && kind === 'boss')}</span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="map-detail-about">{t('map.pick')}</span>
+                )}
+              </div>
+            ))}
           </div>
           <ul className="map-legend" aria-label={t('map.legend')}>
             {LEGEND.map((kind) => (
-              <li key={kind}>
+              // Hovering or tapping a key entry tells about its kind in the detail box, as a stop does.
+              <li key={kind} onPointerEnter={() => setShown(kind)} onClick={() => setShown(kind)}>
                 <PixelSprite sprite={MAP_NODE_SPRITE} frame={kind} size={22} label="" />
                 <span>{mapNodeName(kind)}</span>
               </li>
@@ -214,4 +287,3 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
     </section>
   );
 }
-

@@ -32,16 +32,19 @@ export interface MapLayout {
   start: { x: number; y: number };
 }
 
+/** A sliver of a row's band above the Boss, so its larger plate stays on the board. */
+const TOP_PAD = 0.2;
+
 /**
  * Places an Act's map on a board, row 1 at the bottom and the Boss at the top, with a band under row 1
- * for where you start. A node sits at its index's share of its row, so the generator's paths never cross.
+ * for where you start (and a sliver over the Boss). A node sits at its index's share of its row, so the generator's paths never cross.
  * `current` is the last node cleared (null at the Act's start), `visited` every node taken this Act.
  */
 export function mapLayout(map: ActMap, current: string | null, visited: ReadonlySet<string>, choices: ReadonlySet<string>): MapLayout {
   const rows = map.rows.length;
-  const bands = rows + 1;
-  const yOf = (row: number) => ((rows - row + 0.5) / bands) * 100;
-  const start = { x: 50, y: ((rows + 0.5) / bands) * 100 };
+  const bands = rows + 1 + TOP_PAD;
+  const yOf = (row: number) => ((rows - row + 0.5 + TOP_PAD) / bands) * 100;
+  const start = { x: 50, y: ((rows + 0.5 + TOP_PAD) / bands) * 100 };
   const stillOpen = current === null ? null : reachableFrom(map, current);
 
   const placed = new Map<string, PlacedNode>();

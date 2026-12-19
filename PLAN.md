@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine) are done. The run's shape then changed (Acts of 9 rows, a Shop after every fight, no Shop nodes): next is 22.2 Stage 3, which builds that, then 22.3 Stage 2, the event screen.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine), and 22.2 Stage 3 (Acts of 9 rows, a Shop after every fight, no Shop nodes) are done. Next is 22.3 Stage 2, the event screen.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -240,7 +240,7 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
 - **Elites** are nodes, no longer fights 3/8/13. Quill acts after any won Elite node.
 - **Encounters:** the 5-slot-per-Act tables in `src/data/encounters.ts` stay. A Fight node takes its group from a slot picked by its row (`FIGHT_ROW_SLOTS` in `src/data/map.ts`), so Act 1's single-enemy fights stay at the start; an Elite node from the Act's elite slot; the Boss from its boss slot. Each node draws its own group, so a repeated slot varies.
 - **Essence** pays +3 per **step cleared** (any node), not per fight won, so the path never changes Essence.
-- **Endless** goes on in maps: after the final Boss, every 7 Endless steps is a newly generated Act map with Act 3's rules, Endless's enemy pool and climb, and a boosted Boss. Endless starts at step 22.
+- **Endless** goes on in maps: after the final Boss, every 9 Endless steps is a newly generated Act map with Act 3's rules, Endless's enemy pool and climb, and a boosted Boss. Endless starts at step 28. *(7 steps and step 22 until 22.2 Stage 3.)*
 - **Same seed, same maps:** daily and typed seeds use the map too. The map comes from its own RNG stream (the seed and the Act number), apart from the run's draws, so it never depends on what the player does, and Endless maps can be made later from the same seed.
 - **Also changing:** the tutorial stays outside the map; the run card's fight count (22.2 Stage 2) and the store page's "15 fights" (22.4 Stage 3, now 27 steps).
 
@@ -290,7 +290,7 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
   - **Rewards:** gold, a `+` upgrade, a Rainbow repaint, or a Brush. Costs can be HP, gold, or a Dirty face.
   - **Decided (2026-12-19):** Rainbow paint ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)) stays its own later work, since it changes combat (cost slots, mixing, `findMixPlan`, the bot) for every run. Until it lands, events paint a **Secondary** color drawn on arrival; swapping in Rainbow is one data change. **Brushes** arrive in 22.4, so Brush rewards are added there. 22.3 is built in two stages, like 22.2.
 
-- [ ] **22.2 Stage 3 — Longer Acts & a Shop After Every Fight** *(added 2026-12-19; built after 22.3 Stage 1, before 22.3 Stage 2)*
+- [x] **22.2 Stage 3 — Longer Acts & a Shop After Every Fight** *(added 2026-12-19; built after 22.3 Stage 1, before 22.3 Stage 2)*
   - **Goal:** the run is 3 Acts of 9 rows (27 steps), and every won fight is followed by its Reward and then a Shop, with no Shop nodes on the map.
   - **What:**
     - **Map data** (`src/data/map.ts`): `MAP_RULES.rows` 9; drop `shop` from the weights (its weight shared out, e.g. Fight 50, Event 27, Elite 13, Rest 10) and from `noRepeat`; Rests drawn in the middle rows (e.g. rows 4–6) plus row 8; `maxElites` looked at again for the longer Act (2 or 3). `MAP_SLOTS.fightByRow` grows to 8 entries so Act 1's single-enemy slots still open the Act (e.g. `[0, 1, 1, 3, 3, 3, 3, 3]`).
@@ -304,6 +304,12 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
   - **Files:** `src/data/map.ts`, `src/engine/map.ts`, `map.test.ts`, `run.ts`, `mapRun.test.ts`, `types.ts`, `testBot.ts`; `src/ui/MapScreen.tsx`, `map.css`, `mapLayout.ts`, `RunScreen.tsx`; `src/i18n/` if text changes; `RULES.md`, `DESIGN.md`; tests.
   - **Done when:** map tests over many seeds hold for 9 rows (reachability, row 1 Fights, row 8 only Rests and Events with at least one Rest, a path that avoids every Elite, same seed same maps); a won fight on the map always goes Reward → Shop → map (→ next Act after a Boss); the bot finishes whole runs on every Floor, Endless, and a daily; saves replay; the map fits both window sizes with no scrolling.
   - **Code review:** yes. **Balance check:** quick (ask first), compared with 22.3 Stage 1's numbers.
+  - **How it was built (2026-12-19):**
+    - `MAP_RULES`: 9 rows, weights Fight 50, Event 27, Elite 13, Rest 10, at most **3** Elites an Act (six drawn rows instead of four), Rests in rows 4–6 (`restRows`, was `restShopRows`), `noRepeat` Elite and Rest. Row 8 draws Rest or Event at even odds, then makes one a Rest if none is. **Unlike the plan,** `MAP_SLOTS.fightByRow` has **7** entries, `[0, 1, 1, 3, 3, 3, 3]` (rows 1–7: row 8 never holds a Fight, and `src/data/map.test.ts` checks the length is rows − 2).
+    - `'shop'` left `MapNodeKind`, the map key, and `MAP_NODE_SPRITE` (the coin pouch is gone); `map.kind.shop` became `run.placeShop` (same text, five catalogs) for the top bar's "… · Shop", and `map.about.shop` is gone.
+    - `chooseReward` always leads to `arriveAtShop`; `leaveShop` on the map goes back to it (`afterShop`, was `afterReward`), or after a Boss to the next Act's map. The Shop doesn't clear a step: the fight's step was cleared when it was won. An Endless Boss's Reward and Shop lead to the next Endless map, the same way.
+    - Step counts follow `route.acts × rows` on their own (27, Endless from 28); tests, comments, and docs that said 21 or 22 now say 27 or 28. The bot's `nodeWorth` lost `shop`. Whole-run bot tests got longer timeouts (a shop after every fight makes runs slower).
+    - The map's nodes are 44px at every size (Boss 56px) and the board gets a fifth of a band over the Boss. The map screen is exactly the window's height: the board fills what's left, and the map is never shorter than 700px (about 68px a row), so on a shorter window only the map scrolls, inside its frame, opening where you stand. From 900px the header (now two lines, "Act 1:" over "choose your path", with no hint under it) sits over the detail box and the key, beside the board. The detail box keeps the height of its longest text, and hovering or tapping a map key entry fills it. Checked in the browser from 360×640 to 2560×1440, in English and the pseudo-locale; a fight's Reward → Shop (reload mid-shop) → map works. The balance check was skipped at the user's choice.
 
 - [x] **22.3 Stage 1 — Events Engine (Headless)**
   - **Goal:** an Event node holds a Mystery Event whose every choice works, headless.
@@ -343,7 +349,7 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
 
 - [ ] **22.4 Stage 3 — Balance & Wrap-up**
   - **Goal:** the new run is fair, and everything around the game is true again.
-  - **What:** set new bands for the map (the current ones assume 15 fights; a run is now 21 steps) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
+  - **What:** set new bands for the map (the current ones assume 15 fights; a run is now 27 steps) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
   - **Files:** `balance.sim.test.ts`, `src/engine/CLAUDE.md`, `src/data/`, `docs/steam/`, `scripts/store-screenshots.mjs`, `CLAUDE.md`, `README.md`.
   - **Done when:** the full sim passes its new bands, the Steam saves replay, and the store page matches the game.
   - **Code review:** yes (whole branch). **Balance check:** full.

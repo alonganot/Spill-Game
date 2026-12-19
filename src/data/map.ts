@@ -2,20 +2,22 @@ import type { MapRules, MapSlots, RunMapConfig } from '../engine/types';
 import { EVENTS } from './events';
 
 /**
- * How each Act's map is drawn (RULES.md §4, Map): 7 rows, so a run of 3 Acts is 21 steps. Row 1 is
- * all Fights, row 7 the Boss, and row 6 only Rest and Shop nodes (at least one of each). Rows 2-5 are
- * drawn by weight. Shops and Rests stay out of row 5, so none of them leads into row 6's.
+ * How each Act's map is drawn (RULES.md §4, Map): 9 rows, so a run of 3 Acts is 27 steps. Row 1 is
+ * all Fights, row 9 the Boss, and row 8 only Rest and Event nodes (at least one Rest). Rows 2-7 are
+ * drawn by weight. Rests come in the middle rows 4-6, so none of them leads into row 8's. There are no
+ * Shop nodes: a Shop follows every won fight.
  */
 export const MAP_RULES: MapRules = {
-  rows: 7,
+  rows: 9,
   firstRowWidth: 3,
   // 4 nodes at most, so a row fits a 375px-wide screen.
   rowWidth: { min: 2, max: 4 },
-  weights: { fight: 45, event: 22, elite: 13, shop: 10, rest: 10 },
+  weights: { fight: 50, event: 27, elite: 13, rest: 10 },
   eliteFirstRow: 3,
-  maxElites: 2,
-  restShopRows: { first: 3, last: 4 },
-  noRepeat: ['elite', 'shop', 'rest'],
+  // Six drawn rows (four before the 9-row map), so one more Elite than the 7-row map's 2.
+  maxElites: 3,
+  restRows: { first: 4, last: 6 },
+  noRepeat: ['elite', 'rest'],
 };
 
 /**
@@ -25,7 +27,8 @@ export const MAP_RULES: MapRules = {
  */
 export const MAP_SLOTS: MapSlots = {
   perAct: 5,
-  fightByRow: [0, 1, 3, 3, 3],
+  // Rows 1-7: row 8 holds only Rests and Events, and row 9 the Boss.
+  fightByRow: [0, 1, 1, 3, 3, 3, 3],
   elite: 2,
   boss: 4,
 };
