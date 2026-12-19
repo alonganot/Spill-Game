@@ -98,11 +98,11 @@ export function RunEndScreen({
       <p className="muted">
         {endless
           ? run.phase === 'defeat'
-            ? t('runEnd.endlessLost', { character: characterName, fights, floor: where, foes, fight })
-            : t('runEnd.endlessLeft', { character: characterName, fights, floor: where, fight })
+            ? t('runEnd.endlessLost', { character: characterName, steps: fights, floor: where, foes, step: fight })
+            : t('runEnd.endlessLeft', { character: characterName, steps: fights, floor: where, step: fight })
           : won
-            ? t('runEnd.won', { character: characterName, fights, floor: where, hp: run.hp })
-            : t('runEnd.lost', { character: characterName, foes, fight, fights, floor: where })}
+            ? t('runEnd.won', { character: characterName, steps: fights, floor: where, hp: run.hp })
+            : t('runEnd.lost', { character: characterName, foes, step: fight, steps: fights, floor: where })}
       </p>
       {daily && <DailyLines {...daily} />}
       {endless && <EndlessResult fight={fight} newBest={newBest} best={seeded ? null : best} characterName={characterName} />}
@@ -177,12 +177,12 @@ function EndlessResult({
   return (
     <div className="endless-result">
       <p className="endless-fight">
-        {t('runEnd.endlessFight', { fight })}
+        {t('runEnd.endlessStep', { step: fight })}
         {newBest && <span className="medal-award-new">{t('runEnd.newBest')}</span>}
       </p>
       {!newBest && best && (
         <p className="muted small">
-          {t('runEnd.endlessBest', { character: characterName, fight: best.fight, floor: floorName(best.floor) })}
+          {t('runEnd.endlessBest', { character: characterName, step: best.fight, floor: floorName(best.floor) })}
         </p>
       )}
     </div>
@@ -215,7 +215,7 @@ function EssenceEarned({
         floor={floor}
         lines={[
           [t('runEnd.goldLeft', { gold: essence.goldHeld, divisor: ESSENCE.goldDivisor }), essence.gold],
-          [t('runEnd.fightsWon', { count: essence.steps, per: ESSENCE.perStep }), essence.fromSteps],
+          [t('runEnd.stepsCleared', { count: essence.steps, per: ESSENCE.perStep }), essence.fromSteps],
           ...(essence.victory > 0 ? [[t('runEnd.runWon'), essence.victory] as const] : []),
         ]}
       />
@@ -224,7 +224,7 @@ function EssenceEarned({
           title={t('runEnd.essenceEndless')}
           essence={endlessEssence}
           floor={floor}
-          lines={[[t('runEnd.fightsWon', { count: endlessEssence.steps, per: ESSENCE.perStep }), endlessEssence.fromSteps]]}
+          lines={[[t('runEnd.stepsCleared', { count: endlessEssence.steps, per: ESSENCE.perStep }), endlessEssence.fromSteps]]}
         />
       )}
       <p className="muted small essence-balance">

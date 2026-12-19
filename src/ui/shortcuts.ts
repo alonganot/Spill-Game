@@ -119,3 +119,14 @@ export function stepTarget(target: number, canAim: readonly boolean[], step: 1 |
   }
   return target;
 }
+
+/**
+ * On the map (DESIGN.md §7, Map): ← and → move between the stops you can go to (Enter or Space presses
+ * the focused one, as any button). Null for any other key, or with a modifier held.
+ */
+export function mapKeyStep(press: Pick<KeyPress, 'key' | 'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey'>): 1 | -1 | null {
+  if (press.shiftKey || press.ctrlKey || press.altKey || press.metaKey) return null;
+  if (press.key === 'ArrowLeft') return -1;
+  if (press.key === 'ArrowRight') return 1;
+  return null;
+}

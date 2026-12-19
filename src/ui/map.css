@@ -1,0 +1,318 @@
+/* The map between nodes and the Rest screen (Milestone 22.2, DESIGN.md §7, Map). */
+
+.map-head h2 {
+  margin: 0;
+}
+
+.map-head p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+
+.map-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The board: the whole Act, row 1 at the bottom and the Boss at the top, over a dark recess. */
+.map-board {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, calc(100dvh - 330px), 620px);
+  background:
+    radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--surface-3) 45%, transparent), transparent 70%),
+    var(--recess);
+  box-shadow:
+    inset 0 0 0 1px var(--frame-dark),
+    inset 0 0 24px #000,
+    0 0 0 1px var(--frame-dark),
+    0 0 10px color-mix(in srgb, var(--gem) 22%, transparent);
+  touch-action: manipulation;
+}
+
+.map-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  shape-rendering: crispEdges;
+}
+
+.map-path {
+  fill: none;
+  stroke-linecap: butt;
+}
+
+/* Your trail: solid silver. */
+.map-path-trail {
+  stroke: var(--frame-light);
+  stroke-width: 4px;
+}
+
+/* The ways open now: crystal cyan, marching toward the stops. */
+.map-path-open {
+  stroke: var(--accent);
+  stroke-width: 4px;
+  stroke-dasharray: 6 6;
+  animation: map-march 0.9s steps(4) infinite;
+  filter: drop-shadow(0 0 3px var(--accent));
+}
+
+/* Still possible later: quiet steel dots. */
+.map-path-quiet {
+  stroke: var(--frame);
+  stroke-width: 3px;
+  stroke-dasharray: 4 6;
+  opacity: 0.7;
+}
+
+/* Left behind. */
+.map-path-faded {
+  stroke: var(--border);
+  stroke-width: 2px;
+  stroke-dasharray: 2 8;
+  opacity: 0.5;
+}
+
+@keyframes map-march {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+/* A stop: a square stone plate holding its icon (each kind its own shape), centered on its place. */
+.map-node,
+.map-start {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  line-height: 0;
+}
+
+.map-node {
+  border: var(--px) solid var(--stone-light);
+  border-radius: 0;
+  background: var(--stone-dark);
+  box-shadow:
+    inset 0 var(--px) 0 var(--stone-light),
+    inset 0 -4px 0 var(--bg-deep);
+}
+
+.map-node-boss {
+  width: 64px;
+  height: 64px;
+  border-color: var(--frame);
+}
+
+/* Where you can go: a cyan frame and glow, bobbing gently. */
+button.map-node {
+  cursor: pointer;
+  border-color: var(--accent);
+  background: var(--surface-3);
+  --glow-color: var(--accent);
+  box-shadow:
+    inset 0 var(--px) 0 var(--frame-light),
+    inset 0 -4px 0 var(--bg-deep),
+    0 0 0 var(--px) var(--glow-color),
+    0 0 var(--glow-size) color-mix(in srgb, var(--glow-color) 55%, transparent);
+  animation: map-bob 1.6s ease-in-out infinite;
+}
+
+button.map-node:hover,
+button.map-node:focus-visible {
+  --glow-size: 14px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-3));
+}
+
+button.map-node:focus-visible {
+  outline: var(--px) solid var(--frame-light);
+  outline-offset: 4px;
+}
+
+button.map-node:active {
+  translate: 0 2px;
+}
+
+button.map-node:disabled {
+  cursor: default;
+  animation: none;
+}
+
+@keyframes map-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+/* Where you are: the hero standing on the last stop cleared. */
+.map-node-current {
+  border-color: var(--frame-light);
+  background: var(--surface-3);
+}
+
+.map-node-current .map-hero,
+.map-start .map-hero {
+  margin-top: -18px;
+  filter: drop-shadow(0 2px 0 var(--bg-deep));
+}
+
+/* At an Act's start: the hero on a small stone patch under row 1. */
+.map-start {
+  width: 56px;
+  height: 20px;
+  background: var(--stone);
+  box-shadow:
+    inset 0 var(--px) 0 var(--stone-light),
+    inset 0 -4px 0 var(--stone-dark);
+}
+
+.map-start .map-hero {
+  margin-top: -40px;
+}
+
+/* Your path behind you: dimmed, with a check. */
+.map-node-cleared .map-icon {
+  opacity: 0.55;
+}
+
+.map-check {
+  position: absolute;
+  right: -6px;
+  top: -8px;
+  font: 700 14px/1 var(--font-body);
+  color: var(--hp);
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* What can't be reached any more. */
+.map-node-missed {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+/* The detail line and the key: under the board on phones, beside it on desktop. */
+.map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-detail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+}
+
+.map-detail-icon {
+  flex: none;
+}
+
+.map-detail-name {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+}
+
+.map-detail-about {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.map-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 0.8rem var(--font-body);
+  color: var(--muted);
+}
+
+.map-legend .sprite {
+  flex: none;
+}
+
+/* Rest */
+.rest-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rest-head h2 {
+  margin: 0;
+}
+
+.rest-head p {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 900px) {
+  .run-screen > .map-screen {
+    width: min(100%, 1040px);
+    margin-top: 8px;
+    gap: 10px;
+  }
+
+  .map-body {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) 280px;
+    justify-content: center;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .map-board {
+    height: clamp(440px, calc(100dvh - 205px), 760px);
+  }
+
+  .map-node {
+    width: 52px;
+    height: 52px;
+  }
+
+  .map-node-boss {
+    width: 68px;
+    height: 68px;
+  }
+
+  .map-legend {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .map-legend li {
+    font-size: 0.9rem;
+  }
+
+  /* Two cards, centered, the Reward's size. */
+  .choices.rest-choices {
+    grid-template-columns: repeat(2, minmax(0, 300px));
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-path-open,
+  button.map-node {
+    animation: none;
+  }
+}

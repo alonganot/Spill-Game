@@ -18,7 +18,7 @@ export function EndlessBests({ bestEndless }: { bestEndless: BestEndless }) {
     <section className="journal-panel" aria-labelledby={titleId}>
       <div className="journal-panel-title">
         <h3 id={titleId}>{t('career.endless')}</h3>
-        {top && <span className="achievements-count">{t('career.endlessFight', { fight: top.fight })}</span>}
+        {top && <span className="achievements-count">{t('career.endlessStep', { step: top.fight })}</span>}
       </div>
       {top ? (
         <ul className="paint-row endless-row" aria-labelledby={titleId}>
@@ -31,7 +31,7 @@ export function EndlessBests({ bestEndless }: { bestEndless: BestEndless }) {
                     <PixelSprite sprite={HERO_SPRITES[id]} frame="idle" size={48} label="" />
                   </span>
                   <span className="paint-item-name">{characterName(id)}</span>
-                  <span className="endless-item-fight">{t('career.endlessFight', { fight: best.fight })}</span>
+                  <span className="endless-item-fight">{t('career.endlessStep', { step: best.fight })}</span>
                   <span className="paint-item-when">{floorName(best.floor)}</span>
                 </li>
               )

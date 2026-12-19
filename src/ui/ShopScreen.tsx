@@ -78,7 +78,8 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
       <section className="panel shop" data-tutorial="shop">
         <div className="section-head shop-head">
           <h2>{t('shop.title')}</h2>
-          <span className="muted">{t('shop.next', { fight: run.stageIndex + 2 })}</span>
+          {/* On the map, the next stop is chosen there; the tutorial's fixed list says which fight is next. */}
+          {!run.route && <span className="muted">{t('shop.next', { fight: run.stageIndex + 2 })}</span>}
         </div>
 
         {/* On desktop: what's for sale on the left, your dice on the right. On phones the columns vanish. */}

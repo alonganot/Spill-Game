@@ -166,7 +166,8 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'endRun':
     case 'cancelDraftRepaint':
     case 'leaveShop':
-    case 'chooseNode':
       return null;
+    case 'chooseNode':
+      return 'mapStep';
   }
 }

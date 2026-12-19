@@ -24,9 +24,9 @@ export interface RunCardData {
   characterId: CharacterId;
   pet: RunPet | null;
   floor: FloorId;
-  /** The highest fight reached, from 1. */
+  /** The step reached, from 1 (the fight without a map). */
   fight: number;
-  /** How many fights the run has; left out when it has no end (Endless). */
+  /** How many steps the run has (21; fights without a map); left out when it has no end (Endless). */
   fights?: number;
   turns: number;
   dice: readonly DieDefinition[];
@@ -45,7 +45,6 @@ export function runCardData(
     characterId,
     pet: run.pet,
     floor,
-    // On the map these count steps (its text still says fights until Milestone 22.2 Stage 2).
     fight: runStep(run),
     ...(run.endless === null && { fights: run.route ? run.route.acts * run.route.map.rows.length : run.stages.length }),
     turns: run.stats.turns,
@@ -85,8 +84,8 @@ export function runCardText(data: RunCardData): RunCardText {
     facts: [
       { label: t('floorPick.arena', { arena: arenaFor(data.floor) }), value: floorName(data.floor) },
       {
-        label: t('runCard.fight'),
-        value: data.fights === undefined ? fight : t('runCard.fightOf', { fight, total: formatNumber(data.fights) }),
+        label: t('runCard.step'),
+        value: data.fights === undefined ? fight : t('runCard.stepOf', { step: fight, total: formatNumber(data.fights) }),
       },
       { label: t('runCard.turns'), value: formatNumber(data.turns) },
       // The seed is written as it is typed, with no thousands separators.

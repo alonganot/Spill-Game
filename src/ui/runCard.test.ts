@@ -19,8 +19,8 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     characterId: 'warrior',
     pet: null,
     floor: 3,
-    fight: 15,
-    fights: 15,
+    fight: 21,
+    fights: 21,
     turns: 1234,
     dice: [die, die],
     ...changes,
@@ -74,7 +74,7 @@ describe('runCardText', () => {
       pet: 'No pet',
       facts: [
         { label: 'Arena 1', value: 'Floor 3' },
-        { label: 'Fight', value: '15/15' },
+        { label: 'Step', value: '21/21' },
         { label: 'Turns', value: '1,234' },
         { label: 'Seed', value: '123456' },
       ],
@@ -87,7 +87,7 @@ describe('runCardText', () => {
     const text = runCardText(card({ won: false, fight: 4, floor: 6, seeded: true, pet: { id: 'hum', favoriteColor: 'orange' } }));
     expect(text.badge).toBe('Defeat');
     expect(text.pet).toBe('Hum');
-    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/15' }, {}, { value: '123456', tag: 'Seeded' }]);
+    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/21' }, {}, { value: '123456', tag: 'Seeded' }]);
   });
 
   it("shows a daily's modifier in place of the pet's name, and tags its seed", () => {
@@ -96,8 +96,8 @@ describe('runCardText', () => {
     expect(text.facts[3]).toEqual({ label: 'Seed', value: '20261217', tag: 'Daily' });
   });
 
-  it('shows a fight with no total for a run with no end', () => {
-    expect(runCardText(card({ fight: 18, fights: undefined })).facts[1]).toEqual({ label: 'Fight', value: '18' });
+  it('shows a step with no total for a run with no end', () => {
+    expect(runCardText(card({ fight: 25, fights: undefined })).facts[1]).toEqual({ label: 'Step', value: '25' });
   });
 
   it('follows the language', async () => {

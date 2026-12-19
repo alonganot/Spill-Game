@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator) and 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`) are done. Next is 22.2 Stage 2, the map UI.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), and 22.2 Stage 2 (the map UI) are done. Next is 22.3, Mystery Events.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -271,12 +271,19 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
     - **Balance (Apprentice, Floor 1, no vault dice, 200 seeds):** the bot wins **1.5%** (the band is 3–40%; it was within the band before). Losses cluster at Act 1's Boss (step 7), Act 2's opening (step 10), and Act 2's Boss (steps 14–15), so the map's fewer shops leave the bot short of gold-bought power. The sim now counts steps (passing each run's seed), but its bands still hold 15-fight numbers; 22.4 Stage 3 sets new ones and retunes gold and prices.
   - **Left for Stage 2:** the run header, shop, Reward, and run card still say "fight" and count fights; Run End's Essence line still says "Fights won" for steps.
 
-- [ ] **22.2 Stage 2 — Map UI**
+- [x] **22.2 Stage 2 — Map UI**
   - **Goal:** a compact map in the Cosmic Paint Workshop style.
   - **What:** shown between nodes: paths, node icons, where you are, where you can go, and where you've been. It works by mouse, touch, and keyboard, and includes the Rest/Polish screen.
   - **Files:** new `src/ui/MapScreen.tsx`, `RestScreen.tsx`, `map.css`; `RunScreen.tsx`, `shortcuts.ts`, `src/data/sprites.ts` (node icons), `src/audio/`, `src/i18n/`, `DESIGN.md`.
   - **Done when:** a whole run can be played through the map at both 1280×768 and 375×812 with no sideways scrolling, a reload returns to the same node, and the node types don't rely on color alone.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built (2026-12-19):**
+    - `MapScreen.tsx` draws the whole Act: row 1 at the bottom, the Boss at the top, the hero standing on the last node cleared (or under row 1 at an Act's start). `mapLayout.ts` places the nodes (each at its index's share of its row) and gives each node and path its state: current, cleared, choice, ahead, missed; trail, open, quiet, faded. Paths are one SVG; nodes are stone plates with an 11×11 icon per kind (`MAP_NODE_SPRITE`), so kinds differ by shape. A detail box shows what a hovered, focused, or tapped node holds, beside a map key.
+    - **Unlike the plan,** no path is saved: the trail comes from the run's `chooseNode` actions for the Act (`visitedNodes`), which the save already keeps, so a reload shows the same trail and node.
+    - Keys: the first choice takes focus on arrival; `←` `→` move between choices (`mapKeyStep` in `shortcuts.ts`), `Enter` goes. Choosing plays the new `mapStep` sound. Settings' key list has the row.
+    - `RestScreen.tsx`: Heal or Polish as two Reward cards; Polish opens the repaint dialog with the Rest's paint.
+    - Text now counts steps: the top bar (`stageLabel`: "Floor 1 · Step 4/21 · Act 1 · Map", "Endless · Step 25 · Elite"), the run card (`Step 21/21`), Run End's summary, its Endless line, and its Essence line ("Steps cleared"), and the Journal's Endless bests ("Step N"). The Shop drops its "Next: fight N" line on the map (the tutorial keeps it). The old `run.stage*` keys are gone.
+    - Checked in the browser at 1280×768 and 375×812, in English and the pseudo-locale: the map fits with no scrolling either way; a fight, a Rest's Polish, and a reload mid-Act all work.
 
 - [ ] **22.3 — Mystery Events (`?`)**
   - **Goal:** 10–15 short events, each a choice with a risk and a reward.

@@ -1,13 +1,16 @@
-import { useEffect } from 'react';
-import { battleConfigFor, currentStage, onFinalFight, runLength, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { useEffect, useMemo } from 'react';
+import { battleConfigFor, mapNode, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
-import { characterName, floorName, modifierDescription, modifierName } from './names';
+import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
 import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
 import { ShopScreen } from './ShopScreen';
+import { MapScreen } from './MapScreen';
+import { RestScreen } from './RestScreen';
+import { visitedNodes } from './mapLayout';
 import { interestTip } from './format';
 import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
@@ -47,23 +50,27 @@ export function errorMessage(error: RunError | null): string | null {
   return ERRORS_WITH_TEXT.includes(error) ? tId(`error.${error}`) : t('error.fallback');
 }
 
-function stageLabel(run: RunState, floor: FloorId): string {
-  const total = run.stages.length;
+/**
+ * The top bar's line (DESIGN.md §7, Top bar): the Floor, the step of the run's 21 (Endless: the step alone, no total
+ * or Act), the Act, and where you are: the map, a Shop, a Rest, an Elite or Boss fight, or its Reward.
+ */
+export function stageLabel(run: RunState, floor: FloorId): string {
   // Run End is about the whole run; until then, Endless takes the Floor's place.
   const over = run.phase === 'victory' || run.phase === 'defeat';
   const where = run.endless && !over ? t('run.endless') : floorName(floor);
-  if (run.phase === 'shop') return t('run.stageShop', { floor: where });
-  if (run.phase === 'reward') return t('run.stageReward', { floor: where });
   if (over) return t('run.stageEnd', { floor: where });
-  const stage = currentStage(run);
-  if (run.endless) {
-    // No total and no act: it goes on until a fight is lost.
-    const fight = { fight: run.stageIndex + 1 };
-    return t(stage?.kind === 'boss' ? 'run.stageEndlessBoss' : stage?.kind === 'elite' ? 'run.stageEndlessElite' : 'run.stageEndless', fight);
-  }
-  const params = { floor: where, fight: run.stageIndex + 1, total, act: stage?.act ?? 0 };
-  if (!stage) return t('run.stageFight', params);
-  return t(stage.kind === 'boss' ? 'run.stageFightBoss' : stage.kind === 'elite' ? 'run.stageFightElite' : 'run.stageFightAct', params);
+  const route = run.route;
+  if (!route) return where;
+  const node = route.node === null ? undefined : mapNode(route.map, route.node);
+  // On the map you're about to take the next step; anywhere else you're on the node's.
+  const step = run.phase === 'map' ? runStep(run) + 1 : runStep(run);
+  let place: string | null = null;
+  if (run.phase === 'map') place = t('run.placeMap');
+  else if (run.phase === 'reward') place = t('run.placeReward');
+  else if (node && node.kind !== 'fight') place = mapNodeName(node.kind);
+  if (run.endless) return place ? t('run.stepEndlessAt', { step, place }) : t('run.stepEndless', { step });
+  const params = { floor: where, step, total: route.acts * route.map.rows.length, act: route.map.act };
+  return place ? t('run.stepAt', { ...params, place }) : t('run.step', params);
 }
 
 interface RunScreenProps {
@@ -109,6 +116,8 @@ export function RunScreen({
   const meta = useMeta();
   // The Floor medal the won final fight earns, for its Victory popup.
   const medal = pendingMedal(view, meta.characterFloorClears);
+  const act = run.route?.map.act ?? 0;
+  const visited = useMemo(() => visitedNodes(view.actions, act), [view.actions, act]);
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -118,7 +127,7 @@ export function RunScreen({
   }, [view, clearError]);
 
   return (
-    <div className={`screen run-screen${run.phase === 'battle' ? ' in-battle' : ''}`} hidden={hidden}>
+    <div className={`screen run-screen${run.phase === 'battle' ? ' in-battle' : run.phase === 'map' ? ' on-map' : ''}`} hidden={hidden}>
       <header className="topbar">
         <span className="topbar-left">
           <button type="button" className="icon-btn menu-btn" aria-label={t('run.menu')} onClick={onMenu}>
@@ -187,6 +196,27 @@ export function RunScreen({
           // Going on to Endless: this first Reward says what the win opened, since Run End may be far away.
           floorClear={run.endless?.won === 0 ? view.floorClear : null}
           onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })}
+        />
+      )}
+      {run.phase === 'map' && run.route && (
+        <MapScreen
+          // A fresh map for each node: after a Mystery node it stays up, and its first stop must take focus again.
+          key={`${run.route.map.act}:${run.route.node ?? ''}`}
+          run={run}
+          config={config}
+          characterId={view.characterId}
+          visited={visited}
+          paused={paused || hidden}
+          onChoose={(nodeId) => dispatch({ type: 'chooseNode', nodeId })}
+        />
+      )}
+      {run.phase === 'rest' && (
+        <RestScreen
+          key={run.route?.node ?? ''}
+          run={run}
+          config={config}
+          onHeal={() => dispatch({ type: 'restHeal' })}
+          onPolish={(face) => dispatch({ type: 'restPolish', face })}
         />
       )}
       {run.phase === 'shop' && <ShopScreen run={run} config={config} onAction={dispatch} />}

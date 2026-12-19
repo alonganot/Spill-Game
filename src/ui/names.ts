@@ -1,7 +1,7 @@
 import { formatNumber, t, tId } from '../i18n';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
 import { floorUnlocking, MEDAL_FLOORS } from '../data/floors';
-import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition } from '../engine';
+import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition, MapNodeKind } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP } from '../data/balance';
@@ -183,4 +183,9 @@ export function petDescription(id: PetId): string {
 /** A pet's drawback. Suds's holds `{coin}`: show it through `coinText`. */
 export function petCost(id: PetId): string {
   return tId(`pet.${id}.cost`, petParams(id).cost);
+}
+
+/** A map node kind's name (RULES.md §4, Map): Fight, Elite, Mystery, Shop, Rest, Boss. */
+export function mapNodeName(kind: MapNodeKind): string {
+  return tId(`map.kind.${kind}`);
 }
