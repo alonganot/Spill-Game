@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine) are done. Next is 22.3 Stage 2, the event screen.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine) are done. The run's shape then changed (Acts of 9 rows, a Shop after every fight, no Shop nodes): next is 22.2 Stage 3, which builds that, then 22.3 Stage 2, the event screen.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -235,14 +235,14 @@ Branch `books`. The Journal and the fight's Spellbook become an open book (the u
 Integration branch `milestone-22`; each stage merges into it, and one PR to `main` at the end is the only release, a **major** one. `SAVE_KEY` moves to `spill.run.v14` once, in 22.2 Stage 1, and later stages keep it.
 
 **Decided (2026-12-19):**
-- **Run length:** 3 Acts of **7 rows** = **21 steps** a run (about 14–16 fights, close to today's 15). Row 1 is all Fights, row 7 is the Act's Boss, and row 6 (just before the Boss) holds only Rest/Polish and Shop nodes. The whole Act's map is visible from its start.
-- **Shops:** the Shop after every fight goes away; Shop is a node. Fights keep their Reward. Gold, prices, and interest (still per fight won) are retuned in 22.4 Stage 3.
+- **Run length:** 3 Acts of **9 rows** = **27 steps** a run (about 17–18 fights). Row 1 is all Fights, row 9 is the Act's Boss, and row 8 (just before the Boss) holds only Rest/Polish and Event nodes, at least one Rest. The whole Act's map is visible from its start. *(Changed 2026-12-19 after 22.3 Stage 1, from 7 rows / 21 steps with a Rest-and-Shop row 6; built in 22.2 Stage 3.)*
+- **Shops:** a Shop follows **every won fight** again, Elites and Bosses included (Reward, then Shop, then the map), and the map has **no Shop nodes**. Gold, prices, and interest (still per fight won) are retuned in 22.4 Stage 3. *(Changed 2026-12-19 after 22.3 Stage 1: the 22.2 balance run showed the bot short of gold-bought power with shops only as nodes. Built in 22.2 Stage 3.)*
 - **Elites** are nodes, no longer fights 3/8/13. Quill acts after any won Elite node.
 - **Encounters:** the 5-slot-per-Act tables in `src/data/encounters.ts` stay. A Fight node takes its group from a slot picked by its row (`FIGHT_ROW_SLOTS` in `src/data/map.ts`), so Act 1's single-enemy fights stay at the start; an Elite node from the Act's elite slot; the Boss from its boss slot. Each node draws its own group, so a repeated slot varies.
 - **Essence** pays +3 per **step cleared** (any node), not per fight won, so the path never changes Essence.
 - **Endless** goes on in maps: after the final Boss, every 7 Endless steps is a newly generated Act map with Act 3's rules, Endless's enemy pool and climb, and a boosted Boss. Endless starts at step 22.
 - **Same seed, same maps:** daily and typed seeds use the map too. The map comes from its own RNG stream (the seed and the Act number), apart from the run's draws, so it never depends on what the player does, and Endless maps can be made later from the same seed.
-- **Also changing:** the tutorial stays outside the map; the run card's fight count (22.2 Stage 2) and the store page's "15 fights" (22.4 Stage 3).
+- **Also changing:** the tutorial stays outside the map; the run card's fight count (22.2 Stage 2) and the store page's "15 fights" (22.4 Stage 3, now 27 steps).
 
 - [x] **22.1 — Data & Tree Generator (Headless)**
   - **Goal:** a seed always gives the same map for each Act.
@@ -289,6 +289,21 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
   - **Goal:** 10–15 short events, each a choice with a risk and a reward.
   - **Rewards:** gold, a `+` upgrade, a Rainbow repaint, or a Brush. Costs can be HP, gold, or a Dirty face.
   - **Decided (2026-12-19):** Rainbow paint ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)) stays its own later work, since it changes combat (cost slots, mixing, `findMixPlan`, the bot) for every run. Until it lands, events paint a **Secondary** color drawn on arrival; swapping in Rainbow is one data change. **Brushes** arrive in 22.4, so Brush rewards are added there. 22.3 is built in two stages, like 22.2.
+
+- [ ] **22.2 Stage 3 — Longer Acts & a Shop After Every Fight** *(added 2026-12-19; built after 22.3 Stage 1, before 22.3 Stage 2)*
+  - **Goal:** the run is 3 Acts of 9 rows (27 steps), and every won fight is followed by its Reward and then a Shop, with no Shop nodes on the map.
+  - **What:**
+    - **Map data** (`src/data/map.ts`): `MAP_RULES.rows` 9; drop `shop` from the weights (its weight shared out, e.g. Fight 50, Event 27, Elite 13, Rest 10) and from `noRepeat`; Rests drawn in the middle rows (e.g. rows 4–6) plus row 8; `maxElites` looked at again for the longer Act (2 or 3). `MAP_SLOTS.fightByRow` grows to 8 entries so Act 1's single-enemy slots still open the Act (e.g. `[0, 1, 1, 3, 3, 3, 3, 3]`).
+    - **Generator** (`src/engine/map.ts`): the row before the Boss holds Rests and Events (at least one Rest), not Rests and Shops; the "path with a Shop" guarantee goes away (every fight has one now); 'shop' leaves `MapNodeKind` (or stays unused, whichever is cleaner).
+    - **Run engine** (`src/engine/run.ts`): on the map, `chooseReward` leads to `arriveAtShop`, and `leaveShop` leads back to the map, or after a Boss to the next Act's map (`afterReward`'s logic moves to leaving the shop). After the final Boss the run is won as now; an Endless run's Boss Reward leads to its shop, then the next Endless map. Endless maps are 9 rows too (`run.endless.won` counts steps as before).
+    - **Steps count:** `runLength`, `runStep`, Endless starting at step 28, `stageLabel` ("Step 4/27"), the run card, Run End, and the Journal's Endless bests follow the new length on their own where they read `route.acts × rows`; check every place that says 21 or 22.
+    - **Bot:** `nodeWorth` loses `shop`; the shop logic it already has runs after every fight again.
+    - **UI:** the map at 9 rows must still fit 1280×768 and 375×812 without scrolling (shrink the node size or the row gap if needed); the map key and node icons drop Shop; the Shop screen's "Next" line on the map, if any.
+    - **Docs:** `RULES.md` §4 (Run Loop and Map), `DESIGN.md` §7 Map, `src/engine/CLAUDE.md`, `CLAUDE.md` (run length), PLAN.md's notes.
+  - **Save:** `spill.run.v14` stays (nothing has shipped); a dev save from before this stage won't replay.
+  - **Files:** `src/data/map.ts`, `src/engine/map.ts`, `map.test.ts`, `run.ts`, `mapRun.test.ts`, `types.ts`, `testBot.ts`; `src/ui/MapScreen.tsx`, `map.css`, `mapLayout.ts`, `RunScreen.tsx`; `src/i18n/` if text changes; `RULES.md`, `DESIGN.md`; tests.
+  - **Done when:** map tests over many seeds hold for 9 rows (reachability, row 1 Fights, row 8 only Rests and Events with at least one Rest, a path that avoids every Elite, same seed same maps); a won fight on the map always goes Reward → Shop → map (→ next Act after a Boss); the bot finishes whole runs on every Floor, Endless, and a daily; saves replay; the map fits both window sizes with no scrolling.
+  - **Code review:** yes. **Balance check:** quick (ask first), compared with 22.3 Stage 1's numbers.
 
 - [x] **22.3 Stage 1 — Events Engine (Headless)**
   - **Goal:** an Event node holds a Mystery Event whose every choice works, headless.
