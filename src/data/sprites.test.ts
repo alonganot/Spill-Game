@@ -26,6 +26,7 @@ import {
   petSprite,
   STAIN_SPRITE,
   MAP_NODE_SPRITE,
+  BRUSH_SPRITE,
   TITLE_SPRITE,
   TRANSPARENT,
   type SpriteSheet,
@@ -54,6 +55,7 @@ const sheets: [string, SpriteSheet][] = [
   ['forbid', FORBID_SPRITE],
   ['stain', STAIN_SPRITE],
   ['map:nodes', MAP_NODE_SPRITE],
+  ['brushes', BRUSH_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
   ...Object.entries(PET_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`pet:${id}`, sheet]),
 ];

@@ -452,6 +452,20 @@ export const ru: Catalog = {
   'log.petGold': '{pet} находит +{amount}{coin} ({name})',
   'log.petSting': '{pet} жалит вас: {amount} урона',
   'log.petHit': '{pet} кусает: {name}, {amount} урона',
+  'log.brushDamage': '{brush}: каждый удар этого заклинания наносит +{amount}',
+  'log.brushBlock': '{brush}: это заклинание даёт +{amount} защиты',
+  'log.brushPoison': '{brush}: это заклинание добавляет +{amount} Яда',
+  'log.brushBurn': '{brush} раздувает Ожог ({name}): +{amount} за заряд',
+  'log.brushSiphon': '{brush} питается поражением врага ({name})',
+  'log.brushActs': '{brush} действует',
+  'log.brushDrops': '{brush} перебрасывает кубик ({die}): +1 «{color}»',
+  'log.brushDropsLost': '{brush} перебрасывает кубик ({die}): «{color}», но запас полон',
+  'log.dropsScrubbed': plural({
+    one: '{brush} убирает {count} Грязную каплю',
+    few: '{brush} убирает {count} Грязные капли',
+    many: '{brush} убирает {count} Грязных капель',
+    other: '{brush} убирает {count} Грязной капли',
+  }),
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Все враги повержены!',
   'log.victoryOne': 'Враг повержен: {name}!',
@@ -1267,6 +1281,7 @@ export const ru: Catalog = {
   'brush.hagglers_brush.effect': 'Все цены в Лавке ниже на {amount}%.',
   'brush.fresh_bristles.name': 'Свежая щетина',
   'brush.fresh_bristles.effect': 'Каждый бой вы начинаете Усиленным.',
+  'brush.row': 'Кисти',
 
   // ---------- Main menu ----------
   'menu.tagline': 'Бросай краску. Смешивай цвета. Выплёскивай на монстров.',

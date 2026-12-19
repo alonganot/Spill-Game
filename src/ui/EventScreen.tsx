@@ -22,6 +22,7 @@ import { FrameGems } from './components';
 import { ConfirmDialog } from './ConfirmDialog';
 import { brushEffect, brushName, colorName, dieName, spellBaseName, spellName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { BrushIcon } from './BrushRow';
 import { PixelSprite } from './PixelSprite';
 import { RepaintDialog } from './RepaintDialog';
 import { choiceKeyStep } from './shortcuts';
@@ -76,7 +77,7 @@ function effectLine(effect: EventEffect, run: RunState, paint: Color | null): Li
     case 'cleanAll':
       return { icon: '✨', text: t('event.fx.cleanAll') };
     case 'brush':
-      return { icon: '🖌', text: t('event.fx.brush') };
+      return { icon: <BrushIcon brush="any" size={DROP} />, text: t('event.fx.brush') };
   }
 }
 
@@ -110,6 +111,8 @@ function choiceIcon(choice: EventChoice, paint: Color | null): ReactNode {
       return paint ? <PaintDrop color={paint} size={36} /> : '✨';
     case 'dirty':
       return <PaintDrop color="dirty" size={36} />;
+    case 'brush':
+      return <BrushIcon brush="any" size={36} />;
     default:
       return '✨';
   }
@@ -207,7 +210,7 @@ function resultLines(result: EventResult, run: RunState, config: RunConfig, pain
       text: t('event.got.cleaned', { die: die(face), color: color ? colorName(color) : '' }),
     });
   }
-  if (result.brush) lines.push({ icon: '🖌', text: t('event.got.brush', { name: brushName(result.brush), effect: brushEffect(result.brush) }) });
+  if (result.brush) lines.push({ icon: <BrushIcon brush={result.brush} size={DROP} />, text: t('event.got.brush', { name: brushName(result.brush), effect: brushEffect(result.brush) }) });
   if (lines.length === 0) lines.push({ icon: null, text: t('event.got.nothing') });
   return lines;
 }

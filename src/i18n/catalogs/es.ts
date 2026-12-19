@@ -434,6 +434,15 @@ export const es: Catalog = {
   'log.petGold': '{pet} encuentra +{amount}{coin} en {name}',
   'log.petSting': '{pet} te pica: {amount} de daño',
   'log.petHit': '{pet} muerde a {name}: {amount} de daño',
+  'log.brushDamage': '{brush}: cada golpe de este hechizo inflige +{amount}',
+  'log.brushBlock': '{brush}: este hechizo da +{amount} de bloqueo',
+  'log.brushPoison': '{brush}: este hechizo añade +{amount} de Veneno',
+  'log.brushBurn': '{brush} aviva la Quemadura de {name}: +{amount} por carga',
+  'log.brushSiphon': '{brush} se nutre de la derrota de {name}',
+  'log.brushActs': '{brush} actúa',
+  'log.brushDrops': '{brush} vuelve a tirar tu {die}: +1 {color}',
+  'log.brushDropsLost': '{brush} vuelve a tirar tu {die}: {color}, pero la reserva está llena',
+  'log.dropsScrubbed': plural({ one: '{brush} limpia {count} gota Sucia', many: '{brush} limpia {count} gotas Sucias', other: '{brush} limpia {count} gotas Sucias' }),
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': '¡Todos los enemigos han sido derrotados!',
   'log.victoryOne': '¡{name} ha sido derrotado!',
@@ -1217,6 +1226,7 @@ export const es: Catalog = {
   'brush.hagglers_brush.effect': 'Todos los precios de la tienda bajan un {amount}%.',
   'brush.fresh_bristles.name': 'Cerdas frescas',
   'brush.fresh_bristles.effect': 'Empiezas cada combate Potenciado.',
+  'brush.row': 'Pinceles',
 
   // ---------- Main menu ----------
   'menu.tagline': 'Tira pintura. Mezcla colores. Derrámala sobre monstruos.',

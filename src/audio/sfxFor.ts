@@ -131,11 +131,13 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'petUpgraded':
     case 'petFee':
       return null;
-    // Brushes get their own sounds in 22.4 Stage 2; their results sound as they are (a heal, a status).
+    // A Brush acting swishes; its results sound as they are (a heal, Amped), Loaded Brush's die lands, the Sponge scrubs.
     case 'brushActed':
+      return 'brush';
     case 'brushDrops':
+      return 'dieLand';
     case 'dropsScrubbed':
-      return null;
+      return 'scrub';
     case 'victory':
       return 'victory';
     case 'defeat':

@@ -422,6 +422,15 @@ export const en = {
   'log.petGold': '{pet} finds +{amount}{coin} on {name}',
   'log.petSting': '{pet} stings you for {amount}',
   'log.petHit': '{pet} bites {name} for {amount}',
+  'log.brushDamage': '{brush}: each hit of this spell deals +{amount}',
+  'log.brushBlock': '{brush}: this spell gives +{amount} Block',
+  'log.brushPoison': '{brush}: this spell adds +{amount} Poison',
+  'log.brushBurn': "{brush} stokes {name}'s Burn: +{amount} a stack",
+  'log.brushSiphon': "{brush} drinks from {name}'s defeat",
+  'log.brushActs': '{brush} acts',
+  'log.brushDrops': '{brush} rolls your {die} again: +1 {color}',
+  'log.brushDropsLost': '{brush} rolls your {die} again: {color}, but the pool is full',
+  'log.dropsScrubbed': plural({ one: '{brush} scrubs away {count} Dirty drop', other: '{brush} scrubs away {count} Dirty drops' }),
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Every enemy is defeated!',
   'log.victoryOne': '{name} is defeated!',
@@ -1177,6 +1186,7 @@ export const en = {
   'brush.hagglers_brush.effect': 'Every Shop price is {amount}% lower.',
   'brush.fresh_bristles.name': 'Fresh Bristles',
   'brush.fresh_bristles.effect': 'You start each fight Amped.',
+  'brush.row': 'Brushes',
 
   // ---------- Main menu ----------
   'menu.tagline': 'Roll paint. Mix colors. Spill it on monsters.',

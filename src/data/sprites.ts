@@ -3002,3 +3002,249 @@ export const MAP_NODE_SPRITE: SpriteSheet<MapNodeIcon> = {
     ],
   },
 };
+
+// ---------- Brushes (Milestone 22.4, DESIGN.md §8) ----------
+
+/**
+ * A diagonal brush (12×12): bristles `X` (tip shade `x`) at the top right, a silver ferrule, a wooden handle down to
+ * the bottom left. `extra` lays a small mark over the empty corners (any char but `.` wins).
+ */
+function diagonalBrush(bristle: string, tip: string, extra: readonly string[] = []): string[] {
+  const base = [
+    '.........kk.',
+    '........kXXk',
+    '.......kXXXk',
+    '......kXXxk.',
+    '.....kffxk..',
+    '....kffsk...',
+    '...kwfsk....',
+    '..kwwbk.....',
+    '.kwwbk......',
+    'kwwbk.......',
+    'kwbk........',
+    '.kk.........',
+  ];
+  return base.map((row, y) =>
+    [...row]
+      .map((c, x) => {
+        const over = extra[y]?.[x];
+        if (over && over !== TRANSPARENT) return over;
+        return c === 'X' ? bristle : c === 'x' ? tip : c;
+      })
+      .join(''),
+  );
+}
+
+/**
+ * The Brushes' icons (12×12, one frame each, keyed by Brush id): mostly a diagonal brush whose bristles and corner mark
+ * say what it does, the rest their own shapes (the Palette Knife's blade, the Sponge, the two wide brushes). Every
+ * color is a §2 value: --medal-bronze wood, --dirty shade, --silver ferrules, and the paints and status colors. `any`
+ * stands for a Brush not drawn yet (an event's random Brush), in --frame-light.
+ */
+export const BRUSH_SPRITE: SpriteSheet<
+  | 'palette_knife'
+  | 'gesso_brush'
+  | 'stippling_brush'
+  | 'charcoal_brush'
+  | 'siphon_brush'
+  | 'golden_bristle'
+  | 'turpentine_sponge'
+  | 'wide_flat'
+  | 'loaded_brush'
+  | 'hake_brush'
+  | 'hagglers_brush'
+  | 'fresh_bristles'
+  | 'any'
+> = {
+  palette: {
+    S: '#e6f4ff',
+    k: '#0f0d1a',
+    w: '#b07a45',
+    b: '#5e573a',
+    f: '#c9d3e3',
+    s: '#7d889c',
+    W: '#f4f0e6',
+    e: '#a6ecff',
+    l: '#7fb2ff',
+    g: '#45c95a',
+    G: '#8e9c1e',
+    B: '#2b2238',
+    K: '#8f86a8',
+    o: '#ff9229',
+    r: '#ef4b4b',
+    c: '#b5173f',
+    p: '#ff7eb6',
+    y: '#d9a520',
+    Y: '#fff1a8',
+    n: '#3f86ff',
+    R: '#a89c6a',
+    h: '#7dea9a',
+    m: '#ffe94d',
+    t: '#0e8a6a',
+    u: '#a663f0',
+    v: '#d96bff',
+  },
+  frames: {
+    palette_knife: [
+      '........kkk.',
+      '.......kfrrk',
+      '......kffrrk',
+      '.....kfffsk.',
+      '.....kffsk..',
+      '.....kssk...',
+      '....ksk.....',
+      '...kwk......',
+      '..kwwk......',
+      '.kwwbk......',
+      'kwwbk.......',
+      '.kk.........',
+    ],
+    gesso_brush: diagonalBrush('W', 'e', [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.......kkkkk',
+      '.......klWlk',
+      '.......klllk',
+      '........klk.',
+      '.........k..',
+    ]),
+    stippling_brush: diagonalBrush('g', 'G', [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '..........g.',
+      '.......g....',
+      '...........g',
+      '.........g..',
+      '......g.....',
+    ]),
+    charcoal_brush: diagonalBrush('K', 'B', [
+      '',
+      '.........oo.',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.........r..',
+      '........ror.',
+      '........omo.',
+      '.........o..',
+    ]),
+    siphon_brush: diagonalBrush('c', 'r', [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.......k.k..',
+      '......kpkpk.',
+      '......kpppk.',
+      '.......kpk..',
+      '........k...',
+    ]),
+    golden_bristle: diagonalBrush('y', 'Y', [
+      '..Y.........',
+      '.YYY........',
+      '..Y.........',
+      '',
+      '',
+      '',
+      '',
+      '.........Y..',
+      '........YYY.',
+      '.........Y..',
+    ]),
+    turpentine_sponge: [
+      '.........k..',
+      '..k.....kek.',
+      '.kek.....k..',
+      '..k.........',
+      '.kkkkkkkkkk.',
+      'kmmmmmmmmmmk',
+      'kmymmmmymmmk',
+      'kmmmmymmmmyk',
+      'kymmmmmmymmk',
+      'kttttttttttk',
+      'kttttttttttk',
+      '.kkkkkkkkkk.',
+    ],
+    wide_flat: [
+      '.kkkkkkkkkk.',
+      'kvvvvvvvvvvk',
+      'kuuuuuuuuuuk',
+      'kuuuuuuuuuuk',
+      'kffffffffffk',
+      'kfsfsfsfsfsk',
+      '.kkkkkkkkkk.',
+      '....kwwk....',
+      '....kwbk....',
+      '....kwbk....',
+      '....kwbk....',
+      '.....kk.....',
+    ],
+    loaded_brush: diagonalBrush('n', 'e', [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '.........k..',
+      '........knk.',
+      '.......knnnk',
+      '.......knenk',
+      '........kkk.',
+    ]),
+    hake_brush: [
+      '............',
+      '..kkkkkkkk..',
+      '.kppppppppk.',
+      '.kWeWWeWWek.',
+      '.kWeWWeWWek.',
+      '.kWWWWWWWWk.',
+      '.kwwwwwwwwk.',
+      '.kwbwwwwbwk.',
+      '.kwwwwwwwwk.',
+      '.kbbbbbbbbk.',
+      '..kkkkkkkk..',
+      '............',
+    ],
+    hagglers_brush: diagonalBrush('R', 'b', [
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '........kkk.',
+      '.......kYyyk',
+      '.......kyYyk',
+      '.......kyyyk',
+      '........kkk.',
+    ]),
+    // A Brush not drawn yet (an event's "a random Brush"): plain silver bristles.
+    any: diagonalBrush('S', 's'),
+    fresh_bristles: diagonalBrush('h', 'W', [
+      '..m.........',
+      '..m.........',
+      'mmWmm.......',
+      '..m.........',
+      '..m.........',
+    ]),
+  },
+};

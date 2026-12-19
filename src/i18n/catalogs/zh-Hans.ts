@@ -410,6 +410,15 @@ export const zhHans: Catalog = {
   'log.petGold': '{pet}在{name}身上找到了+{amount}{coin}',
   'log.petSting': '{pet}蛰了你，造成{amount}点伤害',
   'log.petHit': '{pet}咬了{name}，造成{amount}点伤害',
+  'log.brushDamage': '{brush}：此法术每次伤害+{amount}',
+  'log.brushBlock': '{brush}：此法术格挡+{amount}',
+  'log.brushPoison': '{brush}：此法术中毒+{amount}',
+  'log.brushBurn': '{brush}助燃{name}的燃烧：每层+{amount}',
+  'log.brushSiphon': '{brush}从{name}的败亡中汲取生命',
+  'log.brushActs': '{brush}生效了',
+  'log.brushDrops': '{brush}重掷了你的{die}：+1滴{color}色颜料',
+  'log.brushDropsLost': '{brush}重掷了你的{die}：{color}色颜料，但颜料池已满',
+  'log.dropsScrubbed': plural({ other: '{brush}清除了{count}滴污渍' }),
   'log.enemyIntent': '{name}：{intent}',
   'log.victoryAll': '所有敌人都被击败了！',
   'log.victoryOne': '{name}被击败了！',
@@ -1145,6 +1154,7 @@ export const zhHans: Catalog = {
   'brush.hagglers_brush.effect': '商店所有价格降低{amount}%。',
   'brush.fresh_bristles.name': '新鬃',
   'brush.fresh_bristles.effect': '每场战斗开始时你处于增幅状态。',
+  'brush.row': '画笔',
 
   // ---------- Main menu ----------
   'menu.tagline': '掷出颜料。调配颜色。泼向怪物。',

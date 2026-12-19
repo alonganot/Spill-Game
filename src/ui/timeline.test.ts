@@ -3,6 +3,7 @@ import { defaultBattleConfig } from '../data/battles';
 import { ENEMIES } from '../data/enemies';
 import { STATUS_CONFIG } from '../data/balance';
 import { PET_NUMBERS, runPetConfig } from '../data/pets';
+import { BRUSH_NUMBERS } from '../data/brushes';
 import {
   applyAction,
   canAfford,
@@ -389,5 +390,39 @@ describe('diceAtBeat', () => {
   it('returns the dice themselves when no Stain is still to come', () => {
     expect(diceAtBeat(stained, events, 4)).toBe(stained);
     expect(diceAtBeat(stained, [], 0)).toBe(stained);
+  });
+
+  it("plays Loaded Brush's drop and Fresh Bristles' Amped on their own beats", () => {
+    const config: BattleConfig = { ...defaultBattleConfig(), brushes: { owned: ['loaded_brush', 'fresh_bristles'], numbers: BRUSH_NUMBERS } };
+    const { state, events } = createBattle(config, createSeededRng(3));
+    const before = beforeOpeningRoll(state, events);
+    expect(before.pool).toEqual([]);
+    expect(before.amped).toBe(false);
+    const steps = buildTimeline(before, events, state, config.status);
+    const roll = events.find((e) => e.type === 'rolled')!;
+    const drops = events.find((e) => e.type === 'brushDrops')!;
+    const at = (type: BattleEvent['type']) => steps.find((s) => s.event?.type === type)!;
+    expect(at('statusApplied').player.amped).toBe(true);
+    expect(at('rolled').pool).toEqual(roll.type === 'rolled' ? roll.colors.slice(0, roll.colors.length - roll.discarded.length) : []);
+    expect(at('brushDrops').pool).toEqual(state.pool);
+    expect(drops.type === 'brushDrops' && drops.added).toHaveLength(1);
+  });
+});
+
+describe('buildTimeline with Turpentine Sponge', () => {
+  it('scrubs the Dirty drop on its own beat, after the roll', () => {
+    const before = battle({ pool: ['blue', 'dirty'] });
+    const events: BattleEvent[] = [
+      { type: 'rolled', colors: ['dirty', 'red'], faces: [0, 1], discarded: [] },
+      { type: 'brushActed', brush: 'turpentine_sponge' },
+      { type: 'dropsScrubbed', removed: 1 },
+    ];
+    const after = battle({ pool: ['blue', 'dirty', 'red'] });
+    const steps = buildTimeline(before, events, after, STATUS_CONFIG);
+    expect(steps.map((s) => s.pool)).toEqual([
+      ['blue', 'dirty', 'dirty', 'red'],
+      ['blue', 'dirty', 'dirty', 'red'],
+      ['blue', 'dirty', 'red'],
+    ]);
   });
 });

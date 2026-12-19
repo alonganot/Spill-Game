@@ -434,6 +434,15 @@ export const ptBR: Catalog = {
   'log.petGold': '{pet} encontra +{amount}{coin} em {name}',
   'log.petSting': '{pet} pica você: {amount} de dano',
   'log.petHit': '{pet} morde {name}: {amount} de dano',
+  'log.brushDamage': '{brush}: cada golpe deste feitiço causa +{amount}',
+  'log.brushBlock': '{brush}: este feitiço dá +{amount} de bloqueio',
+  'log.brushPoison': '{brush}: este feitiço adiciona +{amount} de Veneno',
+  'log.brushBurn': '{brush} aviva a Queimadura de {name}: +{amount} por acúmulo',
+  'log.brushSiphon': '{brush} se nutre da derrota de {name}',
+  'log.brushActs': '{brush} age',
+  'log.brushDrops': '{brush} rola seu {die} de novo: +1 {color}',
+  'log.brushDropsLost': '{brush} rola seu {die} de novo: {color}, mas a reserva está cheia',
+  'log.dropsScrubbed': plural({ one: '{brush} limpa {count} gota Suja', many: '{brush} limpa {count} gotas Sujas', other: '{brush} limpa {count} gotas Sujas' }),
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Todos os inimigos foram derrotados!',
   'log.victoryOne': '{name} foi derrotado!',
@@ -1217,6 +1226,7 @@ export const ptBR: Catalog = {
   'brush.hagglers_brush.effect': 'Todos os preços da loja ficam {amount}% mais baratos.',
   'brush.fresh_bristles.name': 'Cerdas novas',
   'brush.fresh_bristles.effect': 'Você começa cada combate Potencializado.',
+  'brush.row': 'Pincéis',
 
   // ---------- Main menu ----------
   'menu.tagline': 'Role tinta. Misture cores. Derrame nos monstros.',

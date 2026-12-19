@@ -16,7 +16,8 @@ import { t } from '../i18n';
 import { GoldPrice } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { tRich } from './rich';
-import { colorName, dieName } from './names';
+import { brushEffect, brushName, colorName, dieName } from './names';
+import { BrushIcon } from './BrushRow';
 import { DieFaces } from './DieFaces';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
@@ -36,6 +37,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const healPrice = price(config.economy.shop.healPrice);
   const draftRepaint = draftRepaintPrice(run, config);
   const spotlightRepaintPrice = price(config.economy.shop.spotlightRepaintPrice);
+  const brushPrice = price(config.economy.shop.brushPrice);
   const {
     spotlight: spotlightColor,
     spotlightSold: spotlightRepaintSold,
@@ -112,7 +114,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </ul>
 
         <h3 className="subhead">{t('shop.services')}</h3>
-        <ul className="shop-list" data-tutorial="shop-services">
+        <ul className="shop-list shop-services" data-tutorial="shop-services">
           <li className="shop-item">
             <span className="item-main">
               <span className="item-title">{t('shop.heal', { amount: healAmount })}</span>
@@ -135,6 +137,23 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               onClick={() => onAction({ type: 'buyCapUpgrade' })}
             />
           </li>
+          {/* This visit's Brush (RULES.md §4, Brushes): none once the run has them all. */}
+          {run.shopBrush && (
+            <li className="shop-item shop-brush">
+              <span className="item-main">
+                <span className="item-title shop-brush-title">
+                  <BrushIcon brush={run.shopBrush.brush} />
+                  {t('reward.brush', { name: brushName(run.shopBrush.brush) })}
+                </span>
+                <span className="muted small">{brushEffect(run.shopBrush.brush)}</span>
+              </span>
+              <BuyButton
+                label={run.shopBrush.sold ? t('shop.sold') : <GoldPrice amount={brushPrice} />}
+                reason={priceReason(run.shopBrush.sold, brushPrice)}
+                onClick={() => onAction({ type: 'buyBrush' })}
+              />
+            </li>
+          )}
         </ul>
 
         </div>

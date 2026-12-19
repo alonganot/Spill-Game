@@ -6,6 +6,7 @@ import { applyRunAction, createRun, createSeededRng, runStep, type DieDefinition
 import { botAction } from '../engine/testBot';
 import { setLocale } from '../i18n';
 import { arenaFor, type FloorId } from '../data/floors';
+import { BRUSH_ORDER } from '../data/brushes';
 import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, fitText, petFavoriteHex, runCardData, runCardLayout, runCardText, type Box, type RunCardData } from './runCard';
 
 const die: DieDefinition = { id: 'standard', faces: ['red', 'blue', 'green', 'red', 'dirty', 'green'] };
@@ -23,6 +24,7 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     fights: 27,
     turns: 1234,
     dice: [die, die],
+    brushes: [],
     ...changes,
   };
 }
@@ -51,6 +53,7 @@ describe('runCardData', () => {
       fights: 27,
       turns: run.stats.turns,
       dice: run.dice,
+      brushes: run.brushes,
     });
   });
 });
@@ -166,6 +169,22 @@ describe('runCardLayout', () => {
     expect(second!.x).toBeGreaterThan(first!.x);
     expect(third!.x).toBe(first!.x);
     expect(third!.y).toBeGreaterThan(first!.y);
+  });
+
+  it.each([1, 9, 10, 12])('puts %i Brushes in one row between the logo and the hero, on whole pixels', (count) => {
+    const brushes = BRUSH_ORDER.slice(0, count);
+    for (const pet of [null, { id: 'quill' as const, favoriteColor: null }]) {
+      const layout = runCardLayout(card({ brushes, pet }));
+      expect(layout.brushes).toHaveLength(count);
+      const left: Box = { x: 36, y: 0, width: 384, height: CARD_HEIGHT };
+      for (const box of layout.brushes) {
+        expect(inside(box, left)).toBe(true);
+        expect([box.x, box.y, box.width, box.height].every(Number.isInteger)).toBe(true);
+        for (const other of [layout.logo, layout.hero, ...(layout.pet ? [layout.pet] : [])]) expect(apart(box, other)).toBe(true);
+      }
+      layout.brushes.forEach((a, i) => layout.brushes.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+    }
+    expect(runCardLayout(card()).brushes).toEqual([]);
   });
 
   it('leaves the hero in place without a pet', () => {

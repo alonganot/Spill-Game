@@ -2,6 +2,7 @@ import { arenaFor, type ArenaId, type FloorId } from '../data/floors';
 import type { CharacterId } from '../data/characters';
 import type { DailyModifierId } from '../data/daily';
 import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
+import type { BrushId } from '../data/brushes';
 import { runStep, runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { COLOR_HEX } from './fx';
@@ -30,11 +31,13 @@ export interface RunCardData {
   fights?: number;
   turns: number;
   dice: readonly DieDefinition[];
+  /** The run's Brushes, in the order it got them (RULES.md §4, Brushes). */
+  brushes: readonly BrushId[];
 }
 
 /** The card's data for a finished run. */
 export function runCardData(
-  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet' | 'route'>,
+  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet' | 'route' | 'brushes'>,
   { seed, seeded, daily, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor'>,
 ): RunCardData {
   return {
@@ -49,6 +52,7 @@ export function runCardData(
     ...(run.endless === null && { fights: run.route ? run.route.acts * run.route.map.rows.length : run.stages.length }),
     turns: run.stats.turns,
     dice: run.dice,
+    brushes: run.brushes,
   };
 }
 
@@ -129,6 +133,8 @@ export interface RunCardLayout {
   logo: SpriteBox;
   hero: SpriteBox;
   pet: SpriteBox | null;
+  /** The run's Brushes, one row between the logo and the hero. */
+  brushes: SpriteBox[];
   /** The panel under the hero, and its two lines of text. */
   plate: Box;
   character: Box;
@@ -165,6 +171,9 @@ const DROP_PIXELS = 12;
 const DROP_SCALE = 4;
 const DROP_GAP = 4;
 const COLUMN_GAP = 20;
+/** Brushes on the card: 3× while a row of them fits the left column, else 2× (all 12 fit at 2×). */
+const BRUSH_SCALES = [3, 2] as const;
+const BRUSH_GAP = 6;
 
 function spriteBox(sheet: SpriteSheet, frame: string, x: number, y: number, scale: number): SpriteBox {
   const rows = sheet.frames[frame]!;
@@ -189,6 +198,20 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
     pet = spriteBox(petSprite(data.pet.id), 'idle', 0, 0, PET_SCALE);
     pet.x = hero.x - Math.round(pet.width * 0.45);
     pet.y = hero.y - Math.round(pet.height * 0.15);
+  }
+
+  // The Brushes sit in one centered row, halfway between the logo and the top of the hero (or the pet over him).
+  const brushes: SpriteBox[] = [];
+  if (data.brushes.length > 0) {
+    const n = data.brushes.length;
+    const scale = BRUSH_SCALES.find((s) => n * 12 * s + (n - 1) * BRUSH_GAP <= LEFT_WIDTH) ?? BRUSH_SCALES.at(-1)!;
+    const size = 12 * scale;
+    const rowWidth = n * size + (n - 1) * BRUSH_GAP;
+    const top = logo.y + logo.height;
+    const bottomEdge = Math.min(hero.y, pet ? pet.y : hero.y);
+    const y = Math.round(top + (bottomEdge - top - size) / 2);
+    const x0 = Math.round(leftMiddle - rowWidth / 2);
+    data.brushes.forEach((_, i) => brushes.push({ x: x0 + i * (size + BRUSH_GAP), y, width: size, height: size, scale }));
   }
 
   const panelX = MARGIN + LEFT_WIDTH + 24;
@@ -239,6 +262,7 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
     logo,
     hero,
     pet,
+    brushes,
     plate,
     character: line(plate.y + 12, 46),
     petName: line(plate.y + 58, 34),
