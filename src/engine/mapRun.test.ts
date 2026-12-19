@@ -128,12 +128,18 @@ describe('chooseNode', () => {
     expect(seen.size).toBe(real.encounters[MAP_SLOTS.fightByRow[0]!]!.groups.length);
   });
 
-  it('an Event node pays its gold and clears the step', () => {
+  it('an Event node opens a Mystery Event; leaving it clears the step', () => {
     const run = onMap(cfg, lineMap(1, ['event', 'fight', 'fight', 'fight', 'rest']), 'a1r1n0');
-    const after = act({ ...run, gold: 4 }, { type: 'chooseNode', nodeId: 'a1r2n0' }, cfg, createSeededRng(2));
+    const at = act(run, { type: 'chooseNode', nodeId: 'a1r2n0' }, cfg, createSeededRng(2));
+    expect(at.phase).toBe('event');
+    expect(at.route!.event).toMatchObject({ result: null });
+    expect(at.route!.seenEvents).toEqual([at.route!.event!.id]);
+    const leave = cfg.map!.events.find((e) => e.id === at.route!.event!.id)!.choices.findIndex((c) => c.id === 'leave');
+    const index = leave >= 0 ? leave : 0;
+    let after = act(at, { type: 'chooseEvent', index }, cfg, createSeededRng(3));
+    if (after.phase === 'event') after = act(after, { type: 'leaveEvent' }, cfg, createSeededRng(3));
     expect(after.phase).toBe('map');
-    expect(after.gold).toBe(4 + ECONOMY.eventGold);
-    expect(after.route).toMatchObject({ node: 'a1r2n0', steps: 1 });
+    expect(after.route).toMatchObject({ node: 'a1r2n0', steps: 1, event: null });
   });
 
   it('a Shop node opens the shop, and leaving it clears the step', () => {

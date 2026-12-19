@@ -30,6 +30,7 @@ export function musicFor(scene: MusicScene): MusicTrack | null {
         case 'reward':
         case 'shop':
         case 'rest':
+        case 'event':
           return 'calm';
         case 'victory':
         case 'defeat':

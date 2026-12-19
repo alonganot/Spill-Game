@@ -150,7 +150,9 @@ describe('the Journal tally (Milestone 21)', () => {
         if (!result.ok) throw new Error(result.error);
         state = result.state;
         events.push(...result.events);
-        if (before.phase !== 'shop') gold += state.gold - before.gold;
+        // An event's choice counts what it nets, never less than nothing (a lost bet gains no gold).
+        if (before.phase === 'event') gold += Math.max(0, state.gold - before.gold);
+        else if (before.phase !== 'shop') gold += state.gold - before.gold;
         if (!before.battle && state.battle) met.push(...state.stages[state.stageIndex]!.enemies);
         if (before.battle && !state.battle) {
           // The fight is over: whoever is at 0 HP was defeated, and the HP gone was lost.

@@ -30,8 +30,6 @@ export const ECONOMY: EconomyConfig = {
   upgradeRewardChance: 0.5,
   // Rest node (Milestone 22.2): Heal 30% of max HP, rounded up, or Polish (one free repaint). Retuned in 22.4.
   rest: { healShare: 0.3 },
-  // An Event node's stopgap gold until Mystery Events (22.3).
-  eventGold: 15,
   shop: {
     // Repaint works like spell upgrades (Milestone 14, Issue #18): a cheap Spotlight color,
     // and a Draft of rolled colors whose price climbs per shop repaint. Each once per visit.

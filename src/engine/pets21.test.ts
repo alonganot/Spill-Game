@@ -202,7 +202,6 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
       upgradeRewardChance: 0.5,
       rest: { healShare: 0.3 },
-      eventGold: 15,
       shop: {
         spotlightRepaintPrice: 4,
         draftRepaintPrice: 10,

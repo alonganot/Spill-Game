@@ -875,7 +875,7 @@ export const ptBR: Catalog = {
   'map.kind.boss': 'Chefe',
   'map.about.fight': 'Vença para ganhar ouro e uma recompensa.',
   'map.about.elite': 'Um combate mais difícil, com mais ouro e uma recompensa maior.',
-  'map.about.event': 'Algo desconhecido. Por enquanto, paga {amount}{coin}.',
+  'map.about.event': 'Algo desconhecido: uma escolha com um risco e uma recompensa.',
   'map.about.shop': 'Compre dados, repinturas, aprimoramentos de feitiços e cura.',
   'map.about.rest': 'Cure {percent}% dos seus PV máximos, ou dê polimento a uma face de graça.',
   'map.about.boss': 'O Chefe do Ato. Derrote-o para abrir o próximo mapa.',

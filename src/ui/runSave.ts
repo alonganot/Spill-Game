@@ -205,6 +205,8 @@ const ACTION_TYPES = new Set<RunAction['type']>([
   'chooseNode',
   'restHeal',
   'restPolish',
+  'chooseEvent',
+  'leaveEvent',
 ]);
 
 function isAction(value: unknown): value is RunAction {

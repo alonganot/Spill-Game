@@ -76,6 +76,13 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
     { type: 'chooseNode', nodeId: 'nowhere' },
     { type: 'restHeal' },
     { type: 'restPolish', face: { dieIndex: repaint.dieIndex, faceIndex: repaint.faceIndex } },
+    ...[0, 1, 2].map((index): RunAction => ({
+      type: 'chooseEvent',
+      index,
+      face: { dieIndex: repaint.dieIndex, faceIndex: repaint.faceIndex },
+      attackId: pick(config.battle.attacks, rng).id,
+    })),
+    { type: 'leaveEvent' },
   ];
 }
 
@@ -116,6 +123,7 @@ describe('replayRun', () => {
     // The random play gets far enough to cover rewards and the shop, not just fight 1.
     expect(phasesSeen).toContain('reward');
     expect(phasesSeen).toContain('shop');
+    expect(phasesSeen).toContain('event');
     expect(furthestStage).toBeGreaterThanOrEqual(2);
   });
 
@@ -565,11 +573,45 @@ describe('the Steam saves (docs/steam/saves/)', () => {
   });
 });
 
+describe('Mystery Events in the run save', () => {
+  it('a reload returns to the same event, before its choice and after it', () => {
+    let checked = 0;
+    let results = 0;
+    for (let seed = 1; seed <= 40 && (checked < 2 || results < 1); seed++) {
+      const rng = createSeededRng(seed);
+      let run = createRun(config, rng, seed).state;
+      const actions: RunAction[] = [];
+      const reload = () => replayRun({ version: 14, ...SETUP, seed, seeded: false, actions: [...actions] }, config)!;
+      while (run.phase !== 'victory' && run.phase !== 'defeat') {
+        const action = botAction(run, config);
+        run = applyRunAction(run, action, config, rng).state;
+        actions.push(action);
+        if (run.phase !== 'event') continue;
+        // Standing at the event, its choice not taken yet; then, unless the bot walked away, with its result shown.
+        expect(run.route!.event!.result).toBeNull();
+        expect(reload().run).toEqual(run);
+        const choice = botAction(run, config);
+        run = applyRunAction(run, choice, config, rng).state;
+        actions.push(choice);
+        if (run.phase === 'event') {
+          expect(reload().run).toEqual(run);
+          results++;
+        }
+        checked++;
+        break;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(2);
+    expect(results).toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('Endless Mode in the run save', () => {
   it('a saved Endless run replays exactly, its drawn fights and next draws included', () => {
     const setup: RunSetup = { ...SETUP, characterId: 'support' };
     const cfg = setupConfig(setup);
-    const seed = 2;
+    // A seed whose bot run is won and gets past the first Endless map.
+    const seed = 14;
     const rng = createSeededRng(seed);
     let run = createRun(cfg, rng, seed).state;
     const actions: RunAction[] = [];

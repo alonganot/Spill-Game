@@ -3,7 +3,6 @@ import { nextNodes, type MapNode, type MapNodeKind, type RunConfig, type RunStat
 import type { CharacterId } from '../data/characters';
 import { HERO_SPRITES, MAP_NODE_SPRITE } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
-import { coinText } from './CoinIcon';
 import { FrameGems } from './components';
 import { mapLayout, type NodeState } from './mapLayout';
 import { mapNodeName } from './names';
@@ -28,8 +27,6 @@ interface MapScreenProps {
 /** What a stop holds, for the detail line: the kind's name over what it does. */
 function about(kind: MapNodeKind, config: RunConfig, finalBoss: boolean): ReactNode {
   switch (kind) {
-    case 'event':
-      return coinText(t('map.about.event', { amount: config.economy.eventGold }));
     case 'rest':
       return t('map.about.rest', { percent: formatNumber(Math.round(config.economy.rest.healShare * 100)) });
     case 'boss':

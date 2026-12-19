@@ -846,7 +846,7 @@ export const en = {
   'map.kind.boss': 'Boss',
   'map.about.fight': 'Win it for gold and a reward.',
   'map.about.elite': 'A tougher fight, for more gold and a bigger reward.',
-  'map.about.event': 'Something unknown. For now, it pays {amount}{coin}.',
+  'map.about.event': 'Something unknown: a choice with a risk and a reward.',
   'map.about.shop': 'Buy dice, repaints, spell upgrades, and healing.',
   'map.about.rest': 'Heal {percent}% of your max HP, or Polish a face for free.',
   'map.about.boss': 'The Act\'s Boss. Beat it to open the next map.',

@@ -513,6 +513,88 @@ export interface RunMapConfig {
   /** Acts before the final Boss; Endless maps come after them. */
   acts: number;
   slots: MapSlots;
+  /** The Mystery Events an Event node draws from (RULES.md §4, Mystery Events; `src/data/events.ts`). */
+  events: readonly EventDefinition[];
+}
+
+// ---------- Mystery Events (Milestone 22.3) ----------
+
+/**
+ * What an event outcome does (RULES.md §4, Mystery Events). `hp` below 0 never takes you under 1 HP; `healShare`
+ * heals that share of max HP, rounded up; `maxHp` raises max HP and HP together. `upgrade` upgrades a spell to its
+ * `+` form, the one you pick or a random one; `paint` paints the face you pick to the event's paint (drawn on arrival);
+ * `dirty` turns random clean faces Dirty; `cleanAll` cleans every Dirty face back to its color before the Stain.
+ */
+export type EventEffect =
+  | { type: 'gold'; amount: number }
+  | { type: 'hp'; amount: number }
+  | { type: 'healShare'; share: number }
+  | { type: 'maxHp'; amount: number }
+  | { type: 'upgrade'; pick: 'choose' | 'random' }
+  | { type: 'paint' }
+  | { type: 'dirty'; faces: number }
+  | { type: 'cleanAll' };
+
+/** What a choice costs up front: a choice that can't be paid is blocked. */
+export interface EventCost {
+  gold?: number;
+  hp?: number;
+  maxHp?: number;
+}
+
+/** One way a choice can turn out; a choice with several draws one by weight. */
+export interface EventOutcome {
+  id: string;
+  weight: number;
+  effects: readonly EventEffect[];
+}
+
+export interface EventChoice {
+  id: string;
+  cost: EventCost;
+  outcomes: readonly EventOutcome[];
+}
+
+/** A Mystery Event: ids and numbers only, its text in the catalogs (`event.<id>.*`). */
+export interface EventDefinition {
+  id: string;
+  choices: readonly EventChoice[];
+}
+
+/** Why a choice can't be taken right now (null from `eventChoiceBlock` when it can). */
+export type EventBlock =
+  | 'not_enough_gold'
+  | 'not_enough_hp'
+  | 'not_enough_max_hp'
+  | 'no_upgradable_spell'
+  | 'no_paint'
+  | 'no_dirty_face';
+
+/** What a taken choice did, kept until the event is left so a reload shows the same result. */
+export interface EventResult {
+  choice: number;
+  /** The outcome drawn (its index in the choice's `outcomes`). */
+  outcome: number;
+  /** What the gold, HP, and max HP actually changed by, costs included. */
+  gold: number;
+  hp: number;
+  maxHp: number;
+  /** The spell upgraded, if any. */
+  upgraded: string | null;
+  /** The face painted, if any (to the event's paint). */
+  painted: FaceTarget | null;
+  /** Faces turned Dirty, and faces cleaned. */
+  dirtied: FaceTarget[];
+  cleaned: FaceTarget[];
+}
+
+/** The Mystery Event a run is at (RULES.md §4, Mystery Events). */
+export interface RunEvent {
+  id: string;
+  /** The paint a `paint` effect uses: a Secondary color drawn on arrival (null when the event paints nothing or none fits). */
+  paint: Color | null;
+  /** Set once a choice is taken; the event is left with `leaveEvent`. */
+  result: EventResult | null;
 }
 
 /** Where a map run is (RULES.md §4, Map). */
@@ -532,6 +614,10 @@ export interface RunRoute {
   steps: number;
   /** At a Rest node: the paint Polish offers, drawn on arrival (null when no paint fits); null elsewhere. */
   restPaint: Color | null;
+  /** At an Event node: the event and, once a choice is taken, its result; null elsewhere. */
+  event: RunEvent | null;
+  /** The events met this run, in order: an Event node draws one not met yet while any is left. */
+  seenEvents: readonly string[];
 }
 
 /**
@@ -576,8 +662,6 @@ export interface EconomyConfig {
   upgradeRewardChance: number;
   /** A Rest node (RULES.md §4, Map): Heal restores this share of max HP, rounded up. */
   rest: { healShare: number };
-  /** What an Event node pays until Mystery Events arrive (Milestone 22.3). */
-  eventGold: number;
   shop: {
     /** Repaint (RULES.md §4): the Spotlight color's flat price (once per visit). */
     spotlightRepaintPrice: number;
@@ -770,8 +854,8 @@ export interface ShopRepaint {
   draftChoices: Color[] | null;
 }
 
-/** `map`: choosing the next node; `rest`: at a Rest node (map runs only). */
-export type RunPhase = 'map' | 'battle' | 'reward' | 'shop' | 'rest' | 'victory' | 'defeat';
+/** `map`: choosing the next node; `rest`: at a Rest node; `event`: at an Event node (map runs only). */
+export type RunPhase = 'map' | 'battle' | 'reward' | 'shop' | 'rest' | 'event' | 'victory' | 'defeat';
 
 /** The gold a won fight pays: its base, a bonus per color left in the pool, and interest on gold held. */
 export interface VictoryGold {
@@ -973,10 +1057,18 @@ export type RunAction =
   /** At a Rest node: heals a share of max HP. */
   | { type: 'restHeal' }
   /** At a Rest node: paints one face to the paint drawn on arrival. */
-  | { type: 'restPolish'; face: FaceTarget };
+  | { type: 'restPolish'; face: FaceTarget }
+  /**
+   * At an Event node: takes choice `index`. `face` is the face a `paint` effect paints; `attackId` the spell a
+   * chosen `upgrade` upgrades.
+   */
+  | { type: 'chooseEvent'; index: number; face?: FaceTarget; attackId?: string }
+  /** At an Event node, its choice taken: back to the map. */
+  | { type: 'leaveEvent' };
 
 export type RunError =
   | ActionError
+  | EventBlock
   | 'wrong_phase'
   | 'battle_not_over'
   | 'not_enough_gold'

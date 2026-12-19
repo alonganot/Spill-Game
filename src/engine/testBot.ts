@@ -2,11 +2,14 @@
 import { isAreaEffect, isTouchable, resistsSkip } from './attacks';
 import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
+import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice } from './run';
 import type {
+  EventChoice,
+  EventEffect,
   MapNode,
   MapNodeKind,
   AttackDefinition,
@@ -706,7 +709,7 @@ const REST_HEAL_BELOW = 0.7;
 
 /**
  * How much the bot wants a node, given its HP and gold now: Rest when hurt, Shop with gold to spend, Elites only
- * when healthy, Fights over Events (an Event pays only a little gold until Milestone 22.3).
+ * when healthy, Fights over Events (a Mystery Event is a gamble the bot weighs only once it's there).
  */
 function nodeWorth(kind: MapNodeKind, run: RunState, cfg: RunConfig): number {
   const health = run.hp / run.maxHp;
@@ -741,6 +744,86 @@ function chooseNode(run: RunState, cfg: RunConfig): MapNode {
   return options.reduce((a, b) => (best.get(b.id)! > best.get(a.id)! ? b : a));
 }
 
+// ---------- Mystery Events ----------
+
+/**
+ * What the bot thinks things are worth at an event, in gold: an HP point (more when hurt), a point of max HP, an
+ * upgrade or a paint that clears its usual bar, and a Dirty face (`STAIN_HARM` HP a roll, so about a repaint's price).
+ */
+const EVENT_HP_WORTH = 1.5;
+const EVENT_MAX_HP_WORTH = 3;
+const EVENT_UPGRADE_WORTH = 30;
+const EVENT_RANDOM_UPGRADE_WORTH = 20;
+const EVENT_PAINT_WORTH = 15;
+const EVENT_DIRTY_WORTH = 12;
+/** The bot never pays HP that would leave it under this share of max HP. */
+const EVENT_HP_FLOOR = 0.4;
+
+/** What one event effect is worth to the bot now, in gold. */
+function eventEffectWorth(effect: EventEffect, run: RunState, cfg: RunConfig, paint: Color | null, repaints: boolean): number {
+  const hurtScale = run.hp < run.maxHp / 2 ? 2 : 1;
+  switch (effect.type) {
+    case 'gold':
+      return effect.amount;
+    case 'hp':
+      return effect.amount * EVENT_HP_WORTH * hurtScale;
+    case 'healShare':
+      return Math.min(run.maxHp - run.hp, Math.ceil(run.maxHp * effect.share)) * EVENT_HP_WORTH * hurtScale;
+    case 'maxHp':
+      return effect.amount * EVENT_MAX_HP_WORTH;
+    case 'upgrade': {
+      const best = bestUpgrade(upgradableSpells(run, cfg).map((a) => a.id), run, cfg);
+      if (effect.pick === 'choose') return best && best.gain >= MIN_UPGRADE_GAIN ? EVENT_UPGRADE_WORTH : 0;
+      return best ? EVENT_RANDOM_UPGRADE_WORTH : 0;
+    }
+    case 'paint': {
+      const best = repaints && paint ? bestRepaint(run, cfg, [paint]) : null;
+      return best && best.gain >= MIN_REPAINT_GAIN ? EVENT_PAINT_WORTH : -Infinity;
+    }
+    case 'dirty':
+      return -effect.faces * EVENT_DIRTY_WORTH;
+    case 'cleanAll':
+      return cleanableFaces(run.dice, run.stains).length * EVENT_DIRTY_WORTH;
+  }
+}
+
+/** A choice's worth to the bot: its outcomes' worth, weighted by their odds, less its cost. */
+function eventChoiceWorth(choice: EventChoice, run: RunState, cfg: RunConfig, paint: Color | null, repaints: boolean): number {
+  const { gold = 0, hp = 0, maxHp = 0 } = choice.cost;
+  if (hp > 0 && run.hp - hp < run.maxHp * EVENT_HP_FLOOR) return -Infinity;
+  const total = choice.outcomes.reduce((sum, o) => sum + o.weight, 0);
+  const outcomes = choice.outcomes.reduce(
+    (sum, o) => sum + (o.weight / total) * o.effects.reduce((s, e) => s + eventEffectWorth(e, run, cfg, paint, repaints), 0),
+    0,
+  );
+  return outcomes - gold - hp * EVENT_HP_WORTH - maxHp * EVENT_MAX_HP_WORTH;
+}
+
+/** At an event: the choice the bot thinks best (walking away is worth 0), or leaving once it's taken. */
+function eventAction(run: RunState, cfg: RunConfig, repaints: boolean): RunAction {
+  const event = run.route!.event!;
+  if (event.result) return { type: 'leaveEvent' };
+  const choices = eventDefinition(cfg, event.id).choices;
+  let best = -1;
+  let bestWorth = -Infinity;
+  choices.forEach((choice, i) => {
+    if (eventChoiceBlock(run, cfg, i)) return;
+    const worth = eventChoiceWorth(choice, run, cfg, event.paint, repaints);
+    if (best < 0 || worth > bestWorth) [best, bestWorth] = [i, worth];
+  });
+  if (best < 0) throw new Error(`No choice can be taken at event ${event.id}`);
+  const effects = choices[best]!.outcomes.flatMap((o) => o.effects);
+  const action: RunAction = { type: 'chooseEvent', index: best };
+  if (effects.some((e) => e.type === 'paint') && event.paint) {
+    const target = bestRepaint(run, cfg, [event.paint])!.target;
+    action.face = { dieIndex: target.dieIndex, faceIndex: target.faceIndex };
+  }
+  if (effects.some((e) => e.type === 'upgrade' && e.pick === 'choose')) {
+    action.attackId = bestUpgrade(upgradableSpells(run, cfg).map((a) => a.id), run, cfg)!.id;
+  }
+  return action;
+}
+
 /**
  * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a worthwhile
  * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then die, cap, repaints, heal, and upgrades.
@@ -760,6 +843,7 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     return battleAction(battle, battleConfigFor(run, cfg));
   }
   if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run, cfg).id };
+  if (run.phase === 'event') return eventAction(run, cfg, repaints);
   if (run.phase === 'rest') {
     const paint = run.route?.restPaint;
     const best = repaints && paint && run.hp >= run.maxHp * REST_HEAL_BELOW ? bestRepaint(run, cfg, [paint]) : null;

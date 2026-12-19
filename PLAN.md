@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), and 22.2 Stage 2 (the map UI) are done. Next is 22.3, Mystery Events.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine) are done. Next is 22.3 Stage 2, the event screen.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -285,15 +285,32 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
     - Text now counts steps: the top bar (`stageLabel`: "Floor 1 · Step 4/21 · Act 1 · Map", "Endless · Step 25 · Elite"), the run card (`Step 21/21`), Run End's summary, its Endless line, and its Essence line ("Steps cleared"), and the Journal's Endless bests ("Step N"). The Shop drops its "Next: fight N" line on the map (the tutorial keeps it). The old `run.stage*` keys are gone.
     - Checked in the browser at 1280×768 and 375×812, in English and the pseudo-locale: the map fits with no scrolling either way; a fight, a Rest's Polish, and a reload mid-Act all work.
 
-- [ ] **22.3 — Mystery Events (`?`)**
+- **22.3 — Mystery Events (`?`)**
   - **Goal:** 10–15 short events, each a choice with a risk and a reward.
   - **Rewards:** gold, a `+` upgrade, a Rainbow repaint, or a Brush. Costs can be HP, gold, or a Dirty face.
-  - **Depends on:**
-    - **Rainbow paint doesn't exist yet** ([issue 19](https://github.com/alonganot/Spill-Game/issues/19), open). Build it first as its own stage, or let those events paint a Secondary color until it lands. Decide before this stage.
-    - **Brushes** arrive in 22.4, so Brush rewards are added there.
-  - **Files:** new `src/data/events.ts`, `src/engine/events.ts`, `src/ui/EventScreen.tsx`; `run.ts`, `types.ts`, `testBot.ts`, `runSave.ts` (the new action), `src/i18n/`, `RULES.md` §4, `DESIGN.md`; tests.
-  - **Done when:** every choice of every event is tested, a choice the player can't pay for is disabled with a reason, no event can end a run without warning, and a reload returns to the same event.
+  - **Decided (2026-12-19):** Rainbow paint ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)) stays its own later work, since it changes combat (cost slots, mixing, `findMixPlan`, the bot) for every run. Until it lands, events paint a **Secondary** color drawn on arrival; swapping in Rainbow is one data change. **Brushes** arrive in 22.4, so Brush rewards are added there. 22.3 is built in two stages, like 22.2.
+
+- [x] **22.3 Stage 1 — Events Engine (Headless)**
+  - **Goal:** an Event node holds a Mystery Event whose every choice works, headless.
+  - **Files:** new `src/data/events.ts`, `src/engine/events.ts`, `src/engine/paint.ts`; `run.ts`, `types.ts`, `testBot.ts`, `stats.ts`, `runSave.ts` (the new actions), `src/audio/`, `RULES.md` §4; tests.
+  - **Done when:** every choice of every event is tested, a choice that can't be paid is blocked with a reason, no event can end a run, and a reload returns to the same event.
   - **Code review:** yes. **Balance check:** quick.
+  - **How it was built (2026-12-19):**
+    - 12 events in `EVENTS` (`src/data/events.ts`), reached through `RUN_MAP.events`: choices with a `cost` (gold, HP, max HP) and weighted `outcomes` of effects (`gold`, `hp`, `healShare`, `maxHp`, `upgrade` chosen or random, `paint`, `dirty`, `cleanAll`). Every event has a choice that is free and can't be blocked (`events.test.ts` in `src/data/` checks it), and a face or spell is picked only in a sure choice, never a gamble.
+    - New phase `event`; `RunRoute.event` (`{ id, paint, result }`) and `seenEvents`. `chooseNode` on an Event node draws an unmet event (then any but the last met) and, if it paints, a Secondary paint some face lacks. New actions: `chooseEvent { index, face?, attackId? }` and `leaveEvent`. A taken choice keeps its `EventResult` (gold, HP, and max HP changes, the spell upgraded, the faces painted, dirtied, and cleaned) until the event is left, so a reload shows it; **Leave** (free, doing nothing) goes straight back to the map. `ECONOMY.eventGold` is gone.
+    - `eventChoiceBlock` gives the reason a choice is blocked (`not_enough_gold`, `not_enough_hp`, `not_enough_max_hp`, `no_upgradable_spell`, `no_paint`, `no_dirty_face`; they're `RunError`s too). An HP cost needs more HP than it takes and an outcome's HP loss stops at 1, so no event can end a run.
+    - A face an event turns Dirty gets its Stain record (so Suds or the spring can clean it): `applyRunAction` now builds stain records from the new state's, not the old one's. `drawPaints`, `paintTier`, and `repaintDice` moved to `paint.ts` (still exported from `run.ts`).
+    - The bot weighs each allowed choice in gold (`eventAction`) and leaves when nothing beats walking away. The Journal's gold counts what an event's choice nets.
+    - The map's detail line for an Event node no longer names a gold amount (`map.about.event`, five catalogs, font subset rerun).
+    - **The browser game stalls at an Event node until Stage 2** (no screen for the `event` phase yet). Dev saves on this branch that went through an Event node under 22.2 won't replay.
+    - **Balance (quick, 50 seeds, Floor 1):** the bot wins **0%** as the Apprentice (22.2: 1.5% at 200 seeds), 0–8% as most characters, 42–48% as Support, and 24–26% as Plaguemancer. Losses still cluster at Act 1's Boss (step 7), Act 2's opening (step 10), and Act 2's Boss (step 15), as in 22.2, so events neither fix nor cause the map's gold shortfall. 12 of 25 sim checks fail on bands that still assume 15 fights; 22.4 Stage 3 sets new bands and tunes events with the rest.
+
+- [ ] **22.3 Stage 2 — Event Screen**
+  - **Goal:** events are clear and quick to play at both sizes.
+  - **What:** `EventScreen.tsx` in the Rest/Reward card style: the `?` icon, the event's title and scene, one `.choice` `.ornate-frame` card per choice with its cost (❤, coin, Dirty splat), what it gives, and a gamble's odds; a blocked card greyed out with its reason; a paint choice opens the repaint dialog with the event's paint, a chosen upgrade the spell picker; after a choice, its result and **Continue**. Keys like the Reward's; `reward` sound; the run's errors get text for the new block reasons.
+  - **Files:** new `src/ui/EventScreen.tsx`; `RunScreen.tsx`, `shortcuts.ts`, `run.css`, `src/i18n/` (all five catalogs, `font:subset`), `DESIGN.md` §7.
+  - **Done when:** every event plays through in the browser at 1280×768 and 375×812 and in the pseudo-locale, a blocked choice shows why, and a reload mid-event (before and after the choice) shows the same screen.
+  - **Code review:** yes. **Balance check:** none.
 
 - [ ] **22.4 Stage 1 — Brushes: Rules & Engine**
   - **Goal:** 8–12 passive items that last the run.
@@ -326,7 +343,7 @@ Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](do
 Not scheduled. Move one into a milestone to bring it into scope.
 - [Issue 63](https://github.com/alonganot/Spill-Game/issues/63): juice and micro-animations pass.
 - [Issue 64](https://github.com/alonganot/Spill-Game/issues/64): dice skins and Workshop themes, an Essence sink.
-- [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3 needs it, or a stand-in).
+- [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3's events paint a Secondary color until it lands).
 - [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character.
 - [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Fixed in Milestone 19, Stage 4 (the Dirty face's tile is gone on Run End only).
 

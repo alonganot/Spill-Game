@@ -1,5 +1,7 @@
 import { applyAction, applyStain, cleanableFaces, createBattle } from './battle';
+import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
+import { drawPaints, paintTier, repaintDice } from './paint';
 import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats, tallyStep } from './stats';
 import { toughened } from './toughened';
@@ -24,7 +26,6 @@ import type {
   MapNode,
   RunMapConfig,
   MixRecipe,
-  PaintTier,
   RepaintTarget,
   RewardOption,
   Rng,
@@ -43,6 +44,8 @@ import type {
   StageDefinition,
   VictoryGold,
 } from './types';
+
+export { drawPaints, paintTier, repaintDice };
 
 type Started = { state: RunState; events: BattleEvent[] };
 
@@ -99,6 +102,8 @@ export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
     node: null,
     steps: 0,
     restPaint: null,
+    event: null,
+    seenEvents: [],
   };
   const initial: RunState = {
     stages,
@@ -293,7 +298,7 @@ export function stainRecords(stains: readonly StainRecord[], events: readonly Ba
 export function applyRunAction(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
   const result = applyRunActionRules(run, action, config, rng);
   if (!result.ok) return result;
-  const stains = stainRecords(run.stains, result.events, result.state.dice);
+  const stains = stainRecords(result.state.stains, result.events, result.state.dice);
   return { ...result, state: { ...result.state, stains, stats: foldStats(run, result.state, action, result.events) } };
 }
 
@@ -408,9 +413,10 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
           const [paint] = drawPaints(at.dice, config, 1, rng);
           return done({ ...at, phase: 'rest', route: { ...at.route!, restPaint: paint ?? null } });
         }
-        case 'event':
-          // A stopgap until Mystery Events (Milestone 22.3): a little gold.
-          return done({ ...clearStep(at), gold: at.gold + config.economy.eventGold, phase: 'map' });
+        case 'event': {
+          const event = drawEvent(at.route!.seenEvents, at.dice, config, rng);
+          return done({ ...at, phase: 'event', route: { ...at.route!, event, seenEvents: [...at.route!.seenEvents, event.id] } });
+        }
       }
       return fail('not_reachable');
     }
@@ -427,6 +433,20 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const dice = repaintDice(run.dice, { ...action.face, color }, config);
       if (!dice) return fail('invalid_target');
       return done(leaveRest({ ...run, dice }));
+    }
+
+    case 'chooseEvent': {
+      if (run.phase !== 'event' || !run.route?.event) return fail('wrong_phase');
+      const choice = eventDefinition(config, run.route.event.id).choices[action.index];
+      // Walking away leaves at once; any other choice shows its result until the event is left.
+      if (choice && isLeaveChoice(choice) && !run.route.event.result) return done(leaveEvent(run));
+      const taken = takeEventChoice(run, config, action.index, { face: action.face, attackId: action.attackId }, rng);
+      return taken.ok ? done(taken.state) : fail(taken.error);
+    }
+
+    case 'leaveEvent': {
+      if (run.phase !== 'event' || !run.route?.event?.result) return fail('wrong_phase');
+      return done(leaveEvent(run));
     }
 
     case 'buySpotlightRepaint': {
@@ -574,7 +594,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       shopStock: [],
       shopUpgrades: NO_SHOP_UPGRADES,
       shopRepaint: NO_SHOP_REPAINT,
-      route: run.route && { ...run.route, restPaint: null },
+      route: run.route && { ...run.route, restPaint: null, event: null },
     };
     const { battle } = run;
     if (!battle) return done(over);
@@ -624,6 +644,12 @@ function clearStep(run: RunState): RunState {
 /** Leaves a Rest node, its choice made: the step is cleared, back to the map. */
 function leaveRest(run: RunState): RunState {
   return { ...clearStep(run), phase: 'map' };
+}
+
+/** Leaves an Event node: the step is cleared, back to the map. */
+function leaveEvent(run: RunState): RunState {
+  const left = clearStep(run);
+  return { ...left, phase: 'map', route: { ...left.route!, event: null } };
 }
 
 /** After a map fight's Reward: back to the map, or after a Boss on to the next Act's (an Endless map past the last Act). */
@@ -729,35 +755,6 @@ function drawPaint(dice: readonly DieDefinition[], config: RunConfig, rng: Rng):
   return color;
 }
 
-/**
- * Up to `count` distinct paint colors, drawn from the run RNG (RULES.md §4): each draw rolls a
- * rarity tier by weight, then one of its colors evenly. Only colors some face lacks are drawn,
- * so each can be used; a tier left with none shares its weight out among the others. If no
- * color fits any face, every unlocked color is in play instead.
- */
-export function drawPaints(dice: readonly DieDefinition[], config: RunConfig, count: number, rng: Rng): Color[] {
-  const fits = (c: Color) => dice.some((die) => die.faces.some((f) => f !== c));
-  let tiers = config.paintTiers.map((t) => ({ ...t, colors: t.colors.filter(fits) }));
-  if (tiers.every((t) => t.colors.length === 0)) tiers = config.paintTiers.map((t) => ({ ...t, colors: [...t.colors] }));
-  const drawn: Color[] = [];
-  while (drawn.length < count) {
-    const open = tiers.filter((t) => t.colors.length > 0 && t.weight > 0);
-    const total = open.reduce((sum, t) => sum + t.weight, 0);
-    if (open.length === 0 || total <= 0) break;
-    let roll = rng() * total;
-    const tier = open.find((t) => (roll -= t.weight) < 0) ?? open[open.length - 1]!;
-    const color = tier.colors[Math.floor(rng() * tier.colors.length)]!;
-    drawn.push(color);
-    tiers = tiers.map((t) => ({ ...t, colors: t.colors.filter((c) => c !== color) }));
-  }
-  return drawn;
-}
-
-/** The rarity tier a repaint color belongs to (null if this run can't paint it). */
-export function paintTier(color: Color, config: RunConfig): PaintTier | null {
-  return config.paintTiers.find((t) => t.colors.includes(color))?.tier ?? null;
-}
-
 /** Picks distinct random dice for sale. */
 function rollShopStock(config: RunConfig, rng: Rng): ShopDieOffer[] {
   return drawDistinct(config.shopDice, config.economy.shop.diceForSale, rng).map((offer) => ({ ...offer, sold: false }));
@@ -769,20 +766,4 @@ function upgrade(run: RunState, attackId: string): RunState {
 
 function heal(run: RunState, amount: number): RunState {
   return { ...run, hp: Math.min(run.maxHp, run.hp + amount) };
-}
-
-/**
- * Returns new dice with one face repainted, or null if the target is invalid, the color
- * can't be painted this run (in no `paintTiers` tier), or it wouldn't change anything.
- */
-export function repaintDice(
-  dice: readonly DieDefinition[],
-  { dieIndex, faceIndex, color }: RepaintTarget,
-  config: RunConfig,
-): DieDefinition[] | null {
-  const die = dice[dieIndex];
-  if (paintTier(color, config) === null) return null;
-  if (!die || faceIndex < 0 || faceIndex >= die.faces.length || die.faces[faceIndex] === color) return null;
-  const faces = die.faces.map((f, i) => (i === faceIndex ? color : f));
-  return dice.map((d, i) => (i === dieIndex ? { ...d, faces } : d));
 }

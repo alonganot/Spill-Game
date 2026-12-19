@@ -825,7 +825,7 @@ export const zhHans: Catalog = {
   'map.kind.boss': '首领',
   'map.about.fight': '获胜可得金币和奖励。',
   'map.about.elite': '更艰难的战斗，金币更多，奖励更丰厚。',
-  'map.about.event': '未知的事件。目前会给你{amount}{coin}。',
+  'map.about.event': '未知的事件：一个有风险也有回报的选择。',
   'map.about.shop': '购买骰子、重涂、法术升级和治疗。',
   'map.about.rest': '恢复最大生命的{percent}%，或免费打磨一个面。',
   'map.about.boss': '本幕首领。击败它即可开启下一张地图。',

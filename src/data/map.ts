@@ -1,4 +1,5 @@
 import type { MapRules, MapSlots, RunMapConfig } from '../engine/types';
+import { EVENTS } from './events';
 
 /**
  * How each Act's map is drawn (RULES.md §4, Map): 7 rows, so a run of 3 Acts is 21 steps. Row 1 is
@@ -29,5 +30,5 @@ export const MAP_SLOTS: MapSlots = {
   boss: 4,
 };
 
-/** A run's maps: 3 Acts, then Endless maps with the same rules. */
-export const RUN_MAP: RunMapConfig = { rules: MAP_RULES, acts: 3, slots: MAP_SLOTS };
+/** A run's maps: 3 Acts, then Endless maps with the same rules, their Event nodes drawing from `EVENTS`. */
+export const RUN_MAP: RunMapConfig = { rules: MAP_RULES, acts: 3, slots: MAP_SLOTS, events: EVENTS };

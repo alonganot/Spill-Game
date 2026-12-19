@@ -204,8 +204,18 @@ A run moves through one map per Act (`src/engine/map.ts`, numbers in `MAP_RULES`
 - **Rest nodes** offer one choice (`ECONOMY.rest`, `src/data/economy.ts`):
   - **Heal:** restore 30% of max HP, rounded up (never above max HP).
   - **Polish:** paint one face of your choice to a paint drawn on arrival (like a Spotlight Repaint's, with the paint rarity weights below), for free. A Dirty face can be Polished, which cleans it.
-- **Event nodes (`?`)** pay **15 gold** for now (`ECONOMY.eventGold`); Mystery Events with choices replace this in Milestone 22.3.
+- **Event nodes (`?`)** hold a **Mystery Event** (below); taking a choice and leaving clears the step.
 - **The tutorial** stays outside the map: its practice fight, Reward, and shop are a fixed list.
+
+### Mystery Events (Milestone 22.3)
+An Event node holds one of **12 events** (`EVENTS` in `src/data/events.ts`; rules in `src/engine/events.ts`), each a short scene with 2–3 choices, every one a risk against a reward.
+- **Which event:** drawn from the run RNG when the node is chosen, evenly among the events the run hasn't met; once it has met them all, among all but the last one met. Endless maps keep drawing the same way.
+- **Choices** have a **cost** paid up front (gold, HP, or max HP) and an **outcome**. A gamble has several outcomes, drawn by weight from the run RNG when it's taken, with its odds shown. What an outcome can do: gain or lose gold, gain or lose HP, heal a share of max HP (rounded up), gain max HP (and as much HP), upgrade a spell to its `+` form (one you pick, or a random one), **paint** a face you pick to the event's paint, turn random faces **Dirty**, or clean every Dirty face back to its color before the Stain.
+- **The event's paint** is drawn when you arrive, so the choice shows it: a **Secondary** color some face of your dice lacks (only those whose base colors are unlocked). It stands in for Rainbow paint ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)) until that lands. A face just painted is never the one the same choice turns Dirty.
+- **A choice is blocked**, with its reason, when you can't pay it or it couldn't work: not enough gold; an HP or max HP cost of all you have (at least 1 must be left); no spell left to upgrade; no paint; no Dirty face to clean.
+- **No event can end a run:** an HP cost needs more HP than it takes, and an outcome's HP loss stops at 1 HP. Every event has a choice that costs nothing and can't be blocked (usually **Leave**, which goes straight back to the map).
+- **After a choice** its result shows (what it gave and took) until you leave the event; a reload returns to the same event, before or after the choice.
+- **Brushes** (Milestone 22.4) will join the rewards.
 
 ### Characters & Essence (Milestone 10)
 - **Characters:** the run starts with the chosen character's dice and max HP. Every character starts with a dice cap of 3. The default is Apprentice.
@@ -393,7 +403,7 @@ A run moves through one map per Act (`src/engine/map.ts`, numbers in `MAP_RULES`
   - **Enemies met and defeated,** by enemy: each enemy of a fight is met as the fight starts, and defeated by anything that takes it to 0 HP (a spell, Poison, Burn, Spikes, or another enemy's hit).
   - **Casts,** by spell: a `+` cast counts for its spell, and Echo Cast counts for itself and for the spell it copies.
   - **Mixes,** by the color made (Prism Beetle's extra drops aren't mixes).
-  - **Gold earned:** all gold gained after the run starts (won fights, rewards, Gold spells, Bounty, Gilt). Spending doesn't lower it, and the gold a run starts with isn't earned.
+  - **Gold earned:** all gold gained after the run starts (won fights, rewards, Gold spells, Bounty, Gilt, Mystery Events). Spending doesn't lower it, and the gold a run starts with isn't earned. An event's choice counts what it nets (a won bet counts its winnings less the stake; a lost one counts nothing).
   - **Damage dealt:** HP enemies really lost, from any source. Damage their Block soaks, or beyond their last HP, doesn't count.
   - **Poison applied:** stacks put on enemies, from any source (spells, Smear, or another enemy's Poison turned on them). Poison on you doesn't count.
 - **Career:** a character still locked and never played is a silhouette named `???`, like an unmet enemy; one a daily brought shows in full once played.

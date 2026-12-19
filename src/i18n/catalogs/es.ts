@@ -875,7 +875,7 @@ export const es: Catalog = {
   'map.kind.boss': 'Jefe',
   'map.about.fight': 'Gánalo para obtener oro y una recompensa.',
   'map.about.elite': 'Un combate más duro, con más oro y una recompensa mayor.',
-  'map.about.event': 'Algo desconocido. Por ahora, da {amount}{coin}.',
+  'map.about.event': 'Algo desconocido: una elección con un riesgo y una recompensa.',
   'map.about.shop': 'Compra dados, repintados, mejoras de hechizos y curación.',
   'map.about.rest': 'Cura un {percent}% de tus PV máximos, o pule una cara gratis.',
   'map.about.boss': 'El Jefe del Acto. Derrótalo para abrir el siguiente mapa.',
