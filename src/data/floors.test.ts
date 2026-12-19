@@ -222,9 +222,8 @@ describe('runConfigFor with Floors and unlocked colors', () => {
     for (const floor of [6, 7, 8, 9, 10] as const) {
       const cfg = runConfigFor('apprentice', floor);
       expect(cfg).toMatchObject({ floor, essenceMultiplier: FLOORS[floor].essenceMultiplier });
-      const { state } = createRun(cfg, createSeededRng(floor));
-      expect(state.stages).toHaveLength(15);
-      expect(state.stages.at(-1)!.enemies.map((e) => e.id)).toContain(floorBoss(floor).id);
+      expect(cfg.encounters).toHaveLength(15);
+      expect(cfg.encounters.at(-1)!.groups.flat().map((e) => e.id)).toContain(floorBoss(floor).id);
     }
   });
 

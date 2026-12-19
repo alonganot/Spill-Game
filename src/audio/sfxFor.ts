@@ -157,6 +157,8 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'chooseReward':
     case 'pickDraftUpgrade':
     case 'pickDraftRepaint':
+    case 'restHeal':
+    case 'restPolish':
       return 'reward';
     case 'battle':
     case 'continue':
@@ -164,6 +166,7 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'endRun':
     case 'cancelDraftRepaint':
     case 'leaveShop':
+    case 'chooseNode':
       return null;
   }
 }

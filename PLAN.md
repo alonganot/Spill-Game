@@ -3,10 +3,10 @@
 ## Where We Are
 **Phases 1 and 2 are done.** Milestones 0–11 (V1) are archived in [`docs/history/PLAN-v1.md`](docs/history/PLAN-v1.md), and Milestones 12–18 in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md), with their balance results and save-format decisions. Milestone 18 (10 Floors, Tertiary paints, 13 new spells, Arena 2) merged to `main` on 2026-12-13 ([PR 62](https://github.com/alonganot/Spill-Game/pull/62)).
 
-What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
+What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below) and 22.1, the map generator, is done. Next is 22.2 Stage 1, the map in the run engine.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator) and 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`) are done. Next is 22.2 Stage 2, the map UI.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -252,13 +252,24 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
   - **Code review:** yes. **Balance check:** none (not in runs yet).
   - **How it was built (2026-12-19):** each pair of rows is joined by a staircase from the leftmost nodes to the rightmost (one row steps on, the other, or both), so every node has a way in and out and no paths cross; a node's position is its index in its row. The row before the Boss draws Rest or Shop at even odds, then fixes a missing one. `mapRng(seed, act)` is the stream; `allPaths`, `reachableFrom`, and `mapNode` help 22.2.
 
-- [ ] **22.2 Stage 1 — Map in the Run Engine & Save Migration**
+- [x] **22.2 Stage 1 — Map in the Run Engine & Save Migration**
   - **Goal:** a run moves through the map instead of a fixed list of fights.
   - **What:** a map phase and a "choose node" action; Shop nodes; Rest/Polish (heal, or a small upgrade such as cleaning or repainting a face); the bot picks paths. Event nodes give a small gold amount until 22.3. Fight nodes draw their group through `FIGHT_ROW_SLOTS`; Essence counts steps cleared; Endless moves on to a new map every 7 steps.
   - **Save:** `SAVE_KEY` → `spill.run.v14`, storing the graph and current node, and v13 joins `OLD_SAVE_KEYS`. A v13 run can't replay on the new engine, so it's dropped, as in earlier bumps; the meta save isn't touched.
   - **Files:** `src/engine/run.ts`, `types.ts`, `stats.ts`, `meta.ts`, `testBot.ts`; `src/data/run.ts`, `encounters.ts`, `economy.ts`; `src/ui/runSave.ts`, `src/desktop/saves.ts`; `RULES.md`; tests.
   - **Done when:** the bot finishes whole runs on every Floor, plus Endless and a daily, through the map; saves replay exactly; and a v13 save is dropped cleanly with the meta save intact.
   - **Code review:** yes. **Balance check:** quick.
+  - **How it was built (2026-12-19):**
+    - `RunState.route` holds the map seed, the current Act's map, the node, the steps cleared, and a Rest's paint. New phases are `map` and `rest`; new actions are `chooseNode`, `restHeal`, and `restPolish`. `createRun(config, rng, seed)` takes the seed that draws the maps.
+    - Fight, Elite, and Boss nodes draw their group as they're chosen (`RUN_MAP` and `MAP_SLOTS` in `src/data/map.ts`). A Reward leads back to the map, or after a Boss to the next Act's map. Shop nodes are the old shop.
+    - Rest offers Heal (30% of max HP, rounded up) or Polish (one free repaint with a paint drawn on arrival, which can clean a Dirty face). Events pay 15 gold (`ECONOMY.rest`, `ECONOMY.eventGold`).
+    - Essence is `perStep` × steps. Endless maps are Acts 4, 5, … of the same seed; their fights draw from Endless's slots and climb per Endless step, and a Boss climbs `bossExtraSteps` (3) more. `endless.won` counts Endless steps, and the Endless best is the step reached (older fight-based bests stay as they are).
+    - `RunConfig.map: null` keeps the old fixed list: the tutorial uses it (and unit tests, to start straight in a fight). A map run starts on 0 turns, since its first fight's roll is now counted.
+    - **Unlike the plan,** the save stores no graph: the map is drawn again from the seed, and the replayed actions find the node.
+    - The four v13 Steam saves (`docs/steam/saves/`) are now dropped; 22.4 Stage 3 retakes them.
+    - The browser game has no map screen until Stage 2, so it stalls after the run starts.
+    - **Balance (Apprentice, Floor 1, no vault dice, 200 seeds):** the bot wins **1.5%** (the band is 3–40%; it was within the band before). Losses cluster at Act 1's Boss (step 7), Act 2's opening (step 10), and Act 2's Boss (steps 14–15), so the map's fewer shops leave the bot short of gold-bought power. The sim now counts steps (passing each run's seed), but its bands still hold 15-fight numbers; 22.4 Stage 3 sets new ones and retunes gold and prices.
+  - **Left for Stage 2:** the run header, shop, Reward, and run card still say "fight" and count fights; Run End's Essence line still says "Fights won" for steps.
 
 - [ ] **22.2 Stage 2 — Map UI**
   - **Goal:** a compact map in the Cosmic Paint Workshop style.

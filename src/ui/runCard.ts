@@ -2,7 +2,7 @@ import { arenaFor, type ArenaId, type FloorId } from '../data/floors';
 import type { CharacterId } from '../data/characters';
 import type { DailyModifierId } from '../data/daily';
 import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
-import { runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
+import { runStep, runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { COLOR_HEX } from './fx';
 import { characterName, dieName, floorName, modifierName, petName } from './names';
@@ -34,7 +34,7 @@ export interface RunCardData {
 
 /** The card's data for a finished run. */
 export function runCardData(
-  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet'>,
+  run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet' | 'route'>,
   { seed, seeded, daily, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor'>,
 ): RunCardData {
   return {
@@ -45,8 +45,9 @@ export function runCardData(
     characterId,
     pet: run.pet,
     floor,
-    fight: run.stageIndex + 1,
-    ...(run.endless === null && { fights: run.stages.length }),
+    // On the map these count steps (its text still says fights until Milestone 22.2 Stage 2).
+    fight: runStep(run),
+    ...(run.endless === null && { fights: run.route ? run.route.acts * run.route.map.rows.length : run.stages.length }),
     turns: run.stats.turns,
     dice: run.dice,
   };

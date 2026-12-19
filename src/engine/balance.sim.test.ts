@@ -8,7 +8,7 @@ import { runConfigFor } from '../data/run';
 import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
 import { runAchievements, type RunStep } from './achievements';
-import { applyRunAction, createRun, runWon } from './run';
+import { applyRunAction, createRun, runLength, runStep, runWon } from './run';
 import { toughened } from './toughened';
 import { botAction } from './testBot';
 import type { AchievementId, RunConfig } from './types';
@@ -18,6 +18,8 @@ import type { AchievementId, RunConfig } from './types';
  * quicker, noisier read; confirm a borderline result at 200 before tuning on it.
  */
 const SEEDS = balanceSeeds(import.meta.env.SPILL_BALANCE_SEEDS);
+/** Steps a won map run clears (Milestone 22: 3 Acts of 7). */
+const RUN_STEPS = runLength(runConfigFor('apprentice'));
 
 function balanceSeeds(raw: unknown): number {
   if (raw === undefined || raw === '') return 200;
@@ -28,14 +30,17 @@ function balanceSeeds(raw: unknown): number {
 
 interface Outcome {
   won: boolean;
-  /** The fight (1-based) the run ended on. */
+  /**
+   * The step (1-based) the run ended on: a map run is 21 steps (Milestone 22), and a lost run ends on a fight node's step.
+   * The bands below still say "fight" and hold 15-fight numbers until Milestone 22.4 Stage 3 sets new ones.
+   */
   fight: number;
 }
 
 /** Plays one run with the bot; `onStep` sees every action that went through. */
 function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void): Outcome {
   const rng = createSeededRng(seed);
-  let { state: run } = createRun(cfg, rng);
+  let { state: run } = createRun(cfg, rng, seed);
   for (let guard = 0; guard < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
     const action = botAction(run, cfg);
     const result = applyRunAction(run, action, cfg, rng);
@@ -44,7 +49,7 @@ function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void)
     run = result.state;
   }
   if (run.phase !== 'victory' && run.phase !== 'defeat') throw new Error(`seed ${seed}: run never ended`);
-  return { won: run.phase === 'victory', fight: run.stageIndex + 1 };
+  return { won: run.phase === 'victory', fight: runStep(run) };
 }
 
 /**
@@ -75,9 +80,9 @@ function winShare(outcomes: readonly Outcome[]): number {
   return outcomes.filter((o) => o.won).length / outcomes.length;
 }
 
-/** The average number of fights won per run (15 for a win): how far the bot gets, even when it rarely wins. */
+/** The average number of steps cleared per run (21 for a win): how far the bot gets, even when it rarely wins. */
 function depth(outcomes: readonly Outcome[]): number {
-  return outcomes.reduce((sum, o) => sum + (o.won ? 15 : o.fight - 1), 0) / outcomes.length;
+  return outcomes.reduce((sum, o) => sum + (o.won ? RUN_STEPS : o.fight - 1), 0) / outcomes.length;
 }
 
 /** The largest share of runs lost on one fight. */
@@ -114,7 +119,7 @@ describe.each(CHARACTER_ORDER.flatMap((id) => [[id, false] as const, [id, true] 
     const outcomes = outcomesOf(realConfig(id, 1, vault));
     const wins = outcomes.filter((o) => o.won).length;
     const pastFight3 = outcomes.filter((o) => o.won || o.fight > 3).length;
-    const reachedAct3 = outcomes.filter((o) => o.won || o.fight > 10).length;
+    const reachedAct3 = outcomes.filter((o) => o.won || o.fight > 14).length;
 
     console.log(
       `Balance (${id}${vault ? ', vault dice' : ''}): bot won ${wins}/${SEEDS} (${pct(wins / SEEDS)}); ` +
@@ -269,7 +274,7 @@ describe('pets (greedy bot, Floor 1, no vault dice)', () => {
   }, 1_800_000);
 });
 
-/** The fight each winning run's Endless ended on, over every character with vault dice (Endless always ends in a loss). */
+/** The step each winning run's Endless ended on (Endless starts at step 22), over every character with vault dice (Endless always ends in a loss). */
 function endlessEnds(floor: FloorId, ease: number): number[] {
   const ends: number[] = [];
   for (const id of CHARACTER_ORDER) {
@@ -280,7 +285,7 @@ function endlessEnds(floor: FloorId, ease: number): number[] {
     };
     for (let seed = 1; seed <= SEEDS; seed++) {
       const rng = createSeededRng(seed);
-      let { state: run } = createRun(cfg, rng);
+      let { state: run } = createRun(cfg, rng, seed);
       for (let guard = 0; guard < 40000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
         const action = botAction(run, cfg, { endless: true });
         const result = applyRunAction(run, action, cfg, rng);
@@ -288,7 +293,7 @@ function endlessEnds(floor: FloorId, ease: number): number[] {
         run = result.state;
       }
       if (run.phase !== 'defeat') throw new Error(`${id} F${floor} seed ${seed}: run never ended`);
-      if (runWon(run)) ends.push(run.stageIndex + 1);
+      if (runWon(run)) ends.push(runStep(run));
     }
   }
   return ends.sort((a, b) => a - b);

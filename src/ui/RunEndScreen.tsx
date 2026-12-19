@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { runWon, type EssenceReward, type RunState } from '../engine';
+import { runStep, runWon, type EssenceReward, type RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
@@ -30,7 +30,7 @@ interface RunEndScreenProps {
   characterId: CharacterId;
   characterName: string;
   floor: FloorId;
-  /** The Floor's own fights, won before any Endless one. */
+  /** The steps (fights without a map) a won run clears before any Endless one (`runLength`). */
   fights: number;
   /** What this win opened, the first time its Floor was cleared. */
   floorClear: FloorClear | null;
@@ -81,8 +81,9 @@ export function RunEndScreen({
   );
   // Losing in Endless never takes the win back.
   const won = runWon(run);
-  const fight = run.stageIndex + 1;
-  // Ended before its first Endless fight, it reads as a plain win.
+  // The step reached on a map run (Endless starts after `fights` steps), the fight without one.
+  const fight = runStep(run);
+  // Ended before its first Endless step, it reads as a plain win.
   const endless = run.endless !== null && fight > fights;
   const names = [...new Set(run.stages[run.stageIndex]?.enemies.map(enemyName) ?? [])];
   const foes = names.length === 0 ? t('runEnd.anEnemy') : joinAnd(names);
@@ -214,7 +215,7 @@ function EssenceEarned({
         floor={floor}
         lines={[
           [t('runEnd.goldLeft', { gold: essence.goldHeld, divisor: ESSENCE.goldDivisor }), essence.gold],
-          [t('runEnd.fightsWon', { count: essence.fightsWon, per: ESSENCE.perFightWon }), essence.fights],
+          [t('runEnd.fightsWon', { count: essence.steps, per: ESSENCE.perStep }), essence.fromSteps],
           ...(essence.victory > 0 ? [[t('runEnd.runWon'), essence.victory] as const] : []),
         ]}
       />
@@ -223,7 +224,7 @@ function EssenceEarned({
           title={t('runEnd.essenceEndless')}
           essence={endlessEssence}
           floor={floor}
-          lines={[[t('runEnd.fightsWon', { count: endlessEssence.fightsWon, per: ESSENCE.perFightWon }), endlessEssence.fights]]}
+          lines={[[t('runEnd.fightsWon', { count: endlessEssence.steps, per: ESSENCE.perStep }), endlessEssence.fromSteps]]}
         />
       )}
       <p className="muted small essence-balance">
@@ -245,7 +246,7 @@ function EssenceBreakdown({
   floor: FloorId;
   lines: readonly (readonly [label: string, amount: number])[];
 }) {
-  const bonus = essence.total - (essence.gold + essence.fights + essence.victory);
+  const bonus = essence.total - (essence.gold + essence.fromSteps + essence.victory);
   return (
     <div className="essence-payout">
       <h3 className="subhead">{title}</h3>

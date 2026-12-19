@@ -183,8 +183,9 @@ describe('Floor rosters', () => {
   });
 });
 
-describe('drawn fights', () => {
-  const cfg = runConfigFor('apprentice');
+// A run without a map draws all its fights as it starts; a map run's nodes draw theirs (src/engine/mapRun.test.ts).
+describe('drawn fights (a run without a map)', () => {
+  const cfg = { ...runConfigFor('apprentice'), map: null };
 
   it('the same seed meets the same fights', () => {
     const a = createRun(cfg, createSeededRng(7)).state.stages;
@@ -206,7 +207,7 @@ describe('drawn fights', () => {
 
   it("draws from the Floor's scaled groups, keeping each slot's kind and act", () => {
     const table = floorEncounters(4);
-    const stages = createRun(runConfigFor('apprentice', 4), createSeededRng(3)).state.stages;
+    const stages = createRun({ ...runConfigFor('apprentice', 4), map: null }, createSeededRng(3)).state.stages;
     stages.forEach((stage, i) => {
       expect(stage.kind).toBe(table[i]!.kind);
       expect(stage.act).toBe(table[i]!.act);
@@ -271,7 +272,7 @@ describe('Arena 2 in play', () => {
   const only = (floor: FloorId, slot: number) => {
     const cfg = configFor(floor);
     const fight = cfg.encounters[slot]!;
-    return { ...cfg, encounters: [{ ...fight, groups: [fight.groups[0]!] }] };
+    return { ...cfg, map: null, encounters: [{ ...fight, groups: [fight.groups[0]!] }] };
   };
 
   // Its own elite (fight 8's first group) and regulars (fight 9's), each fought on its own. With the

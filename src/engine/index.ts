@@ -22,7 +22,7 @@ export { isDefeated } from './combat';
 export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, type SilenceResistance } from './attacks';
 export { isUntouchable } from './statuses';
 export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEndlessEssence, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';
-export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawEndlessStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, onFinalFight, paintTier, runPoolSize, runWon, victoryGold } from './run';
+export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawEndlessStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, nextNodes, onFinalFight, paintTier, runLength, runPoolSize, runStep, runWon, victoryGold } from './run';
 export {
   canUpgrade,
   runAttacks,

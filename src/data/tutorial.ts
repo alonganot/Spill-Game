@@ -65,7 +65,7 @@ export const TUTORIAL_SHOP_SEED = 23;
 
 /**
  * The practice run (RULES.md §4, Tutorial): the practice fight, then a reward and a
- * shop. Its second fight is never played: leaving the shop ends the tutorial.
+ * shop, with no map. Its second fight is never played: leaving the shop ends the tutorial.
  * Base paints only (Red, Blue, Green), the four Standard dice with a slot for each,
  * and the reward's third offer is always a Free Spell Upgrade.
  */
@@ -74,6 +74,8 @@ export function tutorialRunConfig(): RunConfig {
   return {
     ...base,
     battle: { ...base.battle, playerMaxHp: TUTORIAL_PLAYER_HP },
+    // The tutorial stays outside the map (Milestone 22): a fixed fight, its reward, and a shop.
+    map: null,
     encounters: [
       { kind: 'normal', act: 1, groups: [[TUTORIAL_ENEMY, TUTORIAL_BLOB]] },
       // The fight after the shop: only there so the practice fight isn't the run's last (which skips the reward).

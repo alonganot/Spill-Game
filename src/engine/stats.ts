@@ -7,9 +7,12 @@ export function emptyBattleStats(): BattleStats {
   return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [] };
 }
 
-/** A new run's stats. It's already on turn 1: `createRun` rolls fight 1's dice, which `foldStats` never sees. */
-export function emptyRunStats(): RunStats {
-  return { turns: 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats(), tally: EMPTY_TALLY };
+/**
+ * A new run's stats. A run without a map is already on turn 1: `createRun` rolls fight 1's dice, which `foldStats`
+ * never sees. A map run starts on the map (`onMap`), so choosing its first node rolls them, and `foldStats` counts that.
+ */
+export function emptyRunStats(onMap = false): RunStats {
+  return { turns: onMap ? 0 : 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats(), tally: EMPTY_TALLY };
 }
 
 /** `pool` minus `rest`, counted by color: what an action took out of the pool. */

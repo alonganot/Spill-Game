@@ -10,9 +10,10 @@ import type { BattleConfig, BattleState, EnemyDefinition, Rng, RunAction, RunCon
 
 const weak = (id: string): EnemyDefinition => ({ id, maxHp: 5, intents: [{ type: 'attack', amount: 1 }] });
 
-/** The real spells and economy, with three short fights. */
+/** The real spells and economy, with three short fights in a fixed list (no map). */
 const config: RunConfig = {
   ...defaultRunConfig(),
+  map: null,
   encounters: [
     { kind: 'normal', act: 1, groups: [[weak('a')]] },
     { kind: 'normal', act: 1, groups: [[weak('b')]] },

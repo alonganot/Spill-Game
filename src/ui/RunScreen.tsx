@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { battleConfigFor, currentStage, onFinalFight, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, onFinalFight, runLength, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, modifierDescription, modifierName } from './names';
@@ -198,7 +198,7 @@ export function RunScreen({
           characterId={view.characterId}
           characterName={characterName(view.characterId)}
           floor={view.floor}
-          fights={config.encounters.length}
+          fights={runLength(config)}
           // After Endless, the Reward screen has already shown it.
           floorClear={run.endless ? null : view.floorClear}
           essence={view.essence}

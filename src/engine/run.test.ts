@@ -15,10 +15,12 @@ import {
   drawFavoriteColor,
   drawPaints,
   goldFromEvents,
+  nextNodes,
   onFinalFight,
   paintTier,
   runFoe,
   runPoolSize,
+  runStep,
   runWon,
   victoryGold,
 } from './run';
@@ -39,6 +41,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       { kind: 'elite', act: 1, groups: [[enemy('elite'), enemy('minion', 4)]] },
       { kind: 'boss', act: 2, groups: [[enemy('boss')]] },
     ],
+    map: null,
     endless: {
       slots: [
         { kind: 'normal', act: 2, groups: [[enemy('e1')]] },
@@ -46,6 +49,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       ],
       hpPerFight: 0.5,
       powerPerFight: 1,
+      bossExtraSteps: 0,
     },
     startingDice: [fixedDie('red'), fixedDie('blue')],
     startingGold: 0,
@@ -63,6 +67,8 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       interest: { step: 5, max: 0 },
       rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
       upgradeRewardChance: 0.5,
+      rest: { healShare: 0.3 },
+      eventGold: 15,
       shop: {
         spotlightRepaintPrice: 4,
         draftRepaintPrice: 10,
@@ -115,8 +121,13 @@ function winFight(run: RunState, playerHp?: number): RunState {
   return won;
 }
 
+/** A new run in its first fight: a map run (real data) moves to its first row 1 node. */
 function start(cfg: RunConfig = config): RunState {
-  return createRun(cfg, noopRng).state;
+  const run = createRun(cfg, noopRng).state;
+  if (run.phase !== 'map') return run;
+  const result = applyRunAction(run, { type: 'chooseNode', nodeId: nextNodes(run)[0]!.id }, cfg, noopRng);
+  if (!result.ok) throw new Error(result.error);
+  return result.state;
 }
 
 /** Plays from the start to the first shop (after fight 1), taking the gold reward. */
@@ -222,8 +233,8 @@ describe('characters', () => {
   });
 
   it("each character rolls its own dice in the first fight", () => {
-    const demon = createRun(runConfigFor('demon'), createSeededRng(9)).state;
-    const healer = createRun(runConfigFor('healer'), createSeededRng(9)).state;
+    const demon = createRun({ ...runConfigFor('demon'), map: null }, createSeededRng(9)).state;
+    const healer = createRun({ ...runConfigFor('healer'), map: null }, createSeededRng(9)).state;
     expect(demon.dice.map((d) => d.id)).toEqual(['standard', 'shade']);
     expect(healer.dice.map((d) => d.id)).toEqual(['standard', 'halo']);
     // Same seed, same roll positions; the second die's faces differ between them.
@@ -871,13 +882,12 @@ describe('determinism and simulation', () => {
     expect(play()).toEqual(play());
   });
 
-  it('a simple bot plays full runs with the real data without errors', () => {
+  it('a simple bot plays full runs through the map with the real data without errors', () => {
     const cfg = defaultRunConfig();
-    const outcomes: string[] = [];
     const furthestStage: number[] = [];
     for (let seed = 1; seed <= 20; seed++) {
       const rng = createSeededRng(seed);
-      let { state: run } = createRun(cfg, rng);
+      let { state: run } = createRun(cfg, rng, seed);
       let furthest = 0;
       for (let guard = 0; guard < 2000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
         const action = botAction(run, cfg);
@@ -887,16 +897,16 @@ describe('determinism and simulation', () => {
         expect(run.dice.length).toBeLessThanOrEqual(run.diceCap);
         expect(run.diceCap).toBeLessThanOrEqual(cfg.maxDiceCap);
         expect(run.gold).toBeGreaterThanOrEqual(0);
-        furthest = Math.max(furthest, run.stageIndex);
+        furthest = Math.max(furthest, run.route!.steps);
       }
       expect(['victory', 'defeat']).toContain(run.phase);
-      outcomes.push(run.phase);
       furthestStage.push(furthest);
     }
     // Catches broken stage order or degenerate data, not exact balance.
     expect(furthestStage.every((s) => s >= 1), 'every run should get past the first fight').toBe(true);
-    expect(furthestStage).toContain(cfg.encounters.length - 1);
-    expect(outcomes).toContain('victory');
+    // Some run gets past Act 1's Boss. Winning is a balance matter: on the map the bot has rarely won since
+    // Milestone 22.2 (a Shop node or two an Act instead of a shop after every fight), until 22.4 Stage 3 retunes it.
+    expect(Math.max(...furthestStage)).toBeGreaterThanOrEqual(7);
   }, 30000); // The bot weighs every repaint in each shop, so 20 full runs take a few seconds.
 });
 
@@ -1176,7 +1186,7 @@ function currentStageKind(run: RunState) {
 describe('a run with no Endless Mode (a daily, Milestone 20)', () => {
   it('refuses to go on after the final win, and still finishes', () => {
     const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
-    const cfg: RunConfig = { ...runConfigFor('apprentice'), encounters: [{ kind: 'boss', act: 1, groups: [[foe]] }], endless: null };
+    const cfg: RunConfig = { ...runConfigFor('apprentice'), map: null, encounters: [{ kind: 'boss', act: 1, groups: [[foe]] }], endless: null };
     const rng = createSeededRng(3);
     let run = createRun(cfg, rng).state;
     while (run.battle?.phase === 'player') {
@@ -1292,12 +1302,12 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(act(withBattlePhase(fight, 'defeat'), { type: 'endRun' })).toMatchObject({ phase: 'defeat', hp: 0, endless: { won: 0 } });
   });
 
-  it('the bot plays past fight 20 with no refused action, and its runs end', () => {
+  it('the bot plays past step 28 (a second Endless map) with no refused action, and its runs end', () => {
     const cfg = runConfigFor('support', 1);
     let deepest = 0;
-    for (let seed = 1; seed <= 20 && deepest <= 20; seed++) {
+    for (let seed = 1; seed <= 20 && deepest <= 28; seed++) {
       const rng = createSeededRng(seed);
-      let run = createRun(cfg, rng).state;
+      let run = createRun(cfg, rng, seed).state;
       for (let i = 0; i < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
         const action = botAction(run, cfg, { endless: true });
         const result = applyRunAction(run, action, cfg, rng);
@@ -1305,9 +1315,9 @@ describe('Endless Mode (Milestone 20)', () => {
         run = result.state;
       }
       expect(run.phase, `seed ${seed}`).toBe('defeat');
-      if (run.endless) expect(run.endless.won).toBe(run.stageIndex - 15);
-      deepest = Math.max(deepest, run.stageIndex + 1);
+      if (run.endless) expect(run.endless.won).toBe(run.route!.steps - 21);
+      deepest = Math.max(deepest, runStep(run));
     }
-    expect(deepest).toBeGreaterThan(20);
+    expect(deepest).toBeGreaterThan(28);
   }, 60_000);
 });

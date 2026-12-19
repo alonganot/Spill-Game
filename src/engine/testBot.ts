@@ -5,8 +5,10 @@ import { isDefeated } from './combat';
 import { findMixPlan } from './mixing';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
-import { battleConfigFor, capUpgradePrice, draftRepaintPrice, onFinalFight, repaintDice } from './run';
+import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice } from './run';
 import type {
+  MapNode,
+  MapNodeKind,
   AttackDefinition,
   BattleConfig,
   BattleState,
@@ -699,6 +701,46 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
   return null;
 }
 
+/** The bot heals at a Rest node below this share of max HP (else it Polishes, when a repaint gains something). */
+const REST_HEAL_BELOW = 0.7;
+
+/**
+ * How much the bot wants a node, given its HP and gold now: Rest when hurt, Shop with gold to spend, Elites only
+ * when healthy, Fights over Events (an Event pays only a little gold until Milestone 22.3).
+ */
+function nodeWorth(kind: MapNodeKind, run: RunState, cfg: RunConfig): number {
+  const health = run.hp / run.maxHp;
+  switch (kind) {
+    case 'fight':
+      return 2;
+    case 'event':
+      return 1.5;
+    case 'elite':
+      return health > 0.7 ? 2.5 : -2;
+    case 'shop':
+      return run.gold >= cfg.economy.shop.spotlightPrice ? 3 : 0.5;
+    case 'rest':
+      return health < 0.5 ? 4 : 0.5;
+    case 'boss':
+      return 0;
+  }
+}
+
+/** The next node on the path the bot likes best, judging every node ahead by what it wants now (`nodeWorth`). */
+function chooseNode(run: RunState, cfg: RunConfig): MapNode {
+  const { map } = run.route!;
+  const best = new Map<string, number>();
+  for (let r = map.rows.length - 1; r >= 0; r--) {
+    for (const node of map.rows[r]!) {
+      const ahead = Math.max(0, ...node.next.map((id) => best.get(id) ?? 0));
+      best.set(node.id, nodeWorth(node.kind, run, cfg) + ahead);
+    }
+  }
+  const options = nextNodes(run);
+  if (options.length === 0) throw new Error('No node to choose');
+  return options.reduce((a, b) => (best.get(b.id)! > best.get(a.id)! ? b : a));
+}
+
 /**
  * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a worthwhile
  * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then die, cap, repaints, heal, and upgrades.
@@ -716,6 +758,12 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     if (endless && cfg.endless && battle.phase === 'victory' && onFinalFight(run)) return { type: 'enterEndless' };
     if (battle.phase !== 'player') return { type: 'continue' };
     return battleAction(battle, battleConfigFor(run, cfg));
+  }
+  if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run, cfg).id };
+  if (run.phase === 'rest') {
+    const paint = run.route?.restPaint;
+    const best = repaints && paint && run.hp >= run.maxHp * REST_HEAL_BELOW ? bestRepaint(run, cfg, [paint]) : null;
+    return best && best.gain > 0 ? { type: 'restPolish', face: { dieIndex: best.target.dieIndex, faceIndex: best.target.faceIndex } } : { type: 'restHeal' };
   }
   if (run.phase === 'reward') {
     if (run.hp < run.maxHp / 2) return { type: 'chooseReward', index: 1 };

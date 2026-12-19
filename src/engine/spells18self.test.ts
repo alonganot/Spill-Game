@@ -285,6 +285,7 @@ describe('Milestone 18 spells for you in a run', () => {
       ...defaults,
       battle: { ...defaults.battle, attacks: [...defaults.battle.attacks] },
       startingDice: dice,
+      map: null,
       encounters: [{ kind: 'boss', act: 1, groups: [enemies] }],
     };
   }
@@ -382,7 +383,7 @@ describe('Milestone 18 spells for you in a run', () => {
   it('the bot casts the new spells where they help', () => {
     const defaults = defaultRunConfig();
     const move = (pool: Color[], patch: Partial<BattleState> = {}, enemies: EnemyDefinition[] = [DUMMY]) => {
-      const cfg = { ...defaults, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
+      const cfg = { ...defaults, map: null, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
       const { state } = createRun(cfg, noopRng);
       return botAction({ ...state, battle: { ...state.battle!, pool, ...patch } }, cfg);
     };

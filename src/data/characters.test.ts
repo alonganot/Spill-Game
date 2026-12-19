@@ -48,7 +48,7 @@ describe('characters', () => {
     expect(CHARACTERS.healer).toMatchObject({ dice: [DICE.standard, DICE.halo], maxHp: 28 });
     expect(DICE.shade.faces).toEqual(['black', 'black', 'black', 'black', 'red', 'green']);
     expect(DICE.halo.faces).toEqual(['white', 'white', 'white', 'white', 'red', 'blue']);
-    expect(ESSENCE).toEqual({ goldDivisor: 5, perFightWon: 3, victoryBonus: 30 });
+    expect(ESSENCE).toEqual({ goldDivisor: 5, perStep: 3, victoryBonus: 30 });
   });
 
   it('Pyro, Support, and Plaguemancer start with a Standard die and a vault die (Issue #17)', () => {

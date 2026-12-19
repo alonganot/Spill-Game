@@ -93,7 +93,8 @@ describe('characters starting with a vault die', () => {
     ['plaguemancer', 'blight', 'plagueBurst'],
     ['plaguemancer', 'grey', 'eclipse'],
   ] as const)('%s rolls %s in fight 1 and casts %s straight away', (id, color, spell) => {
-    const config = runConfigFor(id, 1, BASE_PALETTE);
+    // A run without a map starts in fight 1 (a map run chooses its node first).
+    const config = { ...runConfigFor(id, 1, BASE_PALETTE), map: null };
     // The first seed whose opening roll has the color (the second die is the vault die).
     let found: RunState | undefined;
     for (let seed = 1; seed <= 200 && !found; seed++) {
@@ -115,6 +116,8 @@ function toFirstShop(config: RunConfig, rng: Rng): RunState {
     if (!result.ok) throw new Error(`Run action failed: ${result.error}`);
     return result.state;
   };
+  // A run without a map, so a shop follows the fight.
+  config = { ...config, map: null };
   let run = createRun(config, rng).state;
   const battle = run.battle!;
   run = {

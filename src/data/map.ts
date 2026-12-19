@@ -1,4 +1,4 @@
-import type { MapRules } from '../engine/types';
+import type { MapRules, MapSlots, RunMapConfig } from '../engine/types';
 
 /**
  * How each Act's map is drawn (RULES.md §4, Map): 7 rows, so a run of 3 Acts is 21 steps. Row 1 is
@@ -18,12 +18,16 @@ export const MAP_RULES: MapRules = {
 };
 
 /**
- * Which of an Act's five encounter slots (`src/data/encounters.ts`, 0-based) a node draws its enemies from
- * (used from Milestone 22.2). `fightByRow[r - 1]` is a Fight node's on row r, so Act 1's single-enemy fights
- * stay at the start; an Elite node takes the Act's elite slot, and the Boss its boss slot.
+ * Which of an Act's five encounter slots (`src/data/encounters.ts`, 0-based) a node draws its enemies from.
+ * `fightByRow[r - 1]` is a Fight node's on row r, so Act 1's single-enemy fights stay at the start; an Elite
+ * node takes the Act's elite slot, and the Boss its boss slot. Endless maps draw from Endless's five slots the same way.
  */
-export const MAP_SLOTS = {
+export const MAP_SLOTS: MapSlots = {
+  perAct: 5,
   fightByRow: [0, 1, 3, 3, 3],
   elite: 2,
   boss: 4,
-} as const;
+};
+
+/** A run's maps: 3 Acts, then Endless maps with the same rules. */
+export const RUN_MAP: RunMapConfig = { rules: MAP_RULES, acts: 3, slots: MAP_SLOTS };

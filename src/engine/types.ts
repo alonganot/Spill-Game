@@ -496,14 +496,55 @@ export interface MapRules {
 }
 
 /**
- * Endless Mode (RULES.md §4): the fights after the final one, repeating `slots` in order. The Nth
- * Endless fight multiplies its enemies' max HP by 1 + N × `hpPerFight` and their power by 1 + N × `powerPerFight`.
+ * Which of an Act's encounter slots a map node draws its enemies from (`MAP_SLOTS` in `src/data/map.ts`), 0-based
+ * within the Act: `fightByRow[r - 1]` for a Fight node on row r, `elite` for an Elite node, `boss` for the Boss.
+ */
+export interface MapSlots {
+  /** Encounter slots each Act has in `RunConfig.encounters`. */
+  perAct: number;
+  fightByRow: readonly number[];
+  elite: number;
+  boss: number;
+}
+
+/** How a run moves through its maps (RULES.md §4, Map): `acts` maps drawn with `rules`, nodes drawing their enemies through `slots`. */
+export interface RunMapConfig {
+  rules: MapRules;
+  /** Acts before the final Boss; Endless maps come after them. */
+  acts: number;
+  slots: MapSlots;
+}
+
+/** Where a map run is (RULES.md §4, Map). */
+export interface RunRoute {
+  /** The seed every map of the run is drawn from (`mapRng`), so a reload or a later Act gets the same maps. */
+  seed: number;
+  /** The run's Acts before Endless (`RunMapConfig.acts`): the last one's Boss is the final fight. */
+  acts: number;
+  /** The current Act's map; Acts after the run's last are Endless maps. */
+  map: ActMap;
+  /**
+   * The node being played, or the last one cleared while choosing the next (`phase` 'map'); null at an Act's start,
+   * before a row 1 node is chosen.
+   */
+  node: string | null;
+  /** Steps cleared over the whole run, Endless included: each node counts once it's done. */
+  steps: number;
+  /** At a Rest node: the paint Polish offers, drawn on arrival (null when no paint fits); null elsewhere. */
+  restPaint: Color | null;
+}
+
+/**
+ * Endless Mode (RULES.md §4): the fights after the final one, its fights drawn from `slots`. The Nth
+ * Endless step multiplies its enemies' max HP by 1 + N × `hpPerFight` and their power by 1 + N × `powerPerFight`;
+ * a map run's Boss counts `bossExtraSteps` more steps.
  */
 export interface EndlessConfig {
   slots: readonly EncounterSlot[];
   hpPerFight: number;
   /** Attack, Block, Poison, and Heal. */
   powerPerFight: number;
+  bossExtraSteps: number;
 }
 
 export interface DieForSale {
@@ -533,6 +574,10 @@ export interface EconomyConfig {
   rewards: Record<StageKind, RewardAmounts>;
   /** Chance that a reward's third offer is a Free Spell Upgrade instead of a Free paint tube. */
   upgradeRewardChance: number;
+  /** A Rest node (RULES.md §4, Map): Heal restores this share of max HP, rounded up. */
+  rest: { healShare: number };
+  /** What an Event node pays until Mystery Events arrive (Milestone 22.3). */
+  eventGold: number;
   shop: {
     /** Repaint (RULES.md §4): the Spotlight color's flat price (once per visit). */
     spotlightRepaintPrice: number;
@@ -561,24 +606,26 @@ export interface EconomyConfig {
 export interface EssenceConfig {
   /** Remaining gold is divided by this, rounded down. */
   goldDivisor: number;
-  perFightWon: number;
+  /** Per step cleared on a map run (per fight won on a run without a map). */
+  perStep: number;
   victoryBonus: number;
 }
 
 /** A finished run's Essence, by source. */
 export interface EssenceReward {
-  fightsWon: number;
+  /** Steps cleared on a map run (fights won on a run without a map; Endless steps for Endless's own payout). */
+  steps: number;
   /** The gold held when it was paid (0 for Endless, which pays nothing for gold). */
   goldHeld: number;
   /** From remaining gold. */
   gold: number;
-  /** From fights won. */
-  fights: number;
+  /** From `steps`. */
+  fromSteps: number;
   /** The bonus for winning the run (0 on a loss). */
   victory: number;
   /** The Floor's multiplier on the sum above. */
   multiplier: number;
-  /** (gold + fights + victory) × multiplier, rounded down. */
+  /** (gold + fromSteps + victory) × multiplier, rounded down. */
   total: number;
 }
 
@@ -610,8 +657,13 @@ export interface ProgressionSummary {
 export interface RunConfig {
   /** Battle settings shared by every fight; dice, enemies, and HP come from the run. */
   battle: Omit<BattleConfig, 'dice' | 'enemies' | 'playerStartHp' | 'pet'>;
-  /** The run's fight slots; `createRun` draws one group from each into `RunState.stages`. */
+  /**
+   * The run's fight slots. A map run's nodes draw from them by Act (`map.slots`, five slots an Act); a run without a
+   * map (the tutorial) draws one group from each into `RunState.stages` when it starts.
+   */
   encounters: readonly EncounterSlot[];
+  /** How the run moves through its maps (RULES.md §4, Map); null for a fixed list of fights (the tutorial). */
+  map: RunMapConfig | null;
   /** The fights a won run can go on to (RULES.md §4, Endless Mode); null for a run that can't, such as a daily. */
   endless: EndlessConfig | null;
   startingDice: readonly DieDefinition[];
@@ -718,7 +770,8 @@ export interface ShopRepaint {
   draftChoices: Color[] | null;
 }
 
-export type RunPhase = 'battle' | 'reward' | 'shop' | 'victory' | 'defeat';
+/** `map`: choosing the next node; `rest`: at a Rest node (map runs only). */
+export type RunPhase = 'map' | 'battle' | 'reward' | 'shop' | 'rest' | 'victory' | 'defeat';
 
 /** The gold a won fight pays: its base, a bonus per color left in the pool, and interest on gold held. */
 export interface VictoryGold {
@@ -734,12 +787,21 @@ export interface VictoryGold {
 }
 
 export interface RunState {
-  /** This run's fights, drawn from `RunConfig.encounters` when it started. In Endless each won fight adds the next one. */
+  /**
+   * The run's fights. A map run adds each one as its node is chosen (empty before the first); a run without a map draws them
+   * all when it starts. In Endless each fight adds the next one.
+   */
   stages: readonly StageDefinition[];
+  /** The current (or last) fight in `stages`. */
   stageIndex: number;
+  /** Where a map run is (RULES.md §4, Map); null for a run without a map. */
+  route: RunRoute | null;
   /** In Endless the run stays won however it ends: `runWon` says whether it was, not this. */
   phase: RunPhase;
-  /** Set once the won run went on to Endless Mode (RULES.md §4), with the Endless fights won so far; null before. */
+  /**
+   * Set once the won run went on to Endless Mode (RULES.md §4), with the Endless steps cleared so far (fights won on a run
+   * without a map); null before.
+   */
   endless: { won: number } | null;
   hp: number;
   maxHp: number;
@@ -905,7 +967,13 @@ export type RunAction =
   | { type: 'pickDraftUpgrade'; attackId: string }
   /** Upgrades any spell that can still be upgraded. */
   | { type: 'buyTargetedUpgrade'; attackId: string }
-  | { type: 'leaveShop' };
+  | { type: 'leaveShop' }
+  /** On the map: moves to a node of the next row (RULES.md §4, Map). */
+  | { type: 'chooseNode'; nodeId: string }
+  /** At a Rest node: heals a share of max HP. */
+  | { type: 'restHeal' }
+  /** At a Rest node: paints one face to the paint drawn on arrival. */
+  | { type: 'restPolish'; face: FaceTarget };
 
 export type RunError =
   | ActionError
@@ -918,6 +986,7 @@ export type RunError =
   | 'sold_out'
   | 'not_upgradable'
   | 'no_draft_pending'
+  | 'not_reachable'
   | 'draft_pending';
 
 export type RunActionResult =

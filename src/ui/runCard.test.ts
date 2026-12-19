@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultRunConfig } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, type DieDefinition } from '../engine';
+import { applyRunAction, createRun, createSeededRng, runStep, type DieDefinition } from '../engine';
 import { botAction } from '../engine/testBot';
 import { setLocale } from '../i18n';
 import { arenaFor, type FloorId } from '../data/floors';
@@ -47,8 +47,8 @@ describe('runCardData', () => {
       characterId: 'apprentice',
       pet: null,
       floor: 1,
-      fight: run.stageIndex + 1,
-      fights: 15,
+      fight: runStep(run),
+      fights: 21,
       turns: run.stats.turns,
       dice: run.dice,
     });
@@ -57,9 +57,11 @@ describe('runCardData', () => {
 
 describe('runCardData in Endless', () => {
   it('still says Victory after a loss, with the fight reached and no total', () => {
-    const run = createRun(defaultRunConfig(), createSeededRng(7)).state;
-    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, stageIndex: 18 }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
-    expect(data).toMatchObject({ won: true, fight: 19 });
+    const run = createRun(defaultRunConfig(), createSeededRng(7), 7).state;
+    // Endless step 25 (the 4th row of the first Endless map), lost.
+    const route = { ...run.route!, map: { ...run.route!.map, act: 4 }, node: run.route!.map.rows[3]![0]!.id, steps: 24 };
+    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, route }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
+    expect(data).toMatchObject({ won: true, fight: 25 });
     expect(data.fights).toBeUndefined();
   });
 });

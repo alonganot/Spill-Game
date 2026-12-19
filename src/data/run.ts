@@ -19,6 +19,7 @@ import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { ENDLESS_SCALING, endlessSlots } from './endless';
+import { RUN_MAP } from './map';
 import { toughened } from './enemies';
 import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
@@ -38,6 +39,7 @@ export function defaultRunConfig(): RunConfig {
       status: STATUS_CONFIG,
     },
     encounters: FLOOR_ENCOUNTERS[DEFAULT_FLOOR],
+    map: RUN_MAP,
     endless: endlessConfig(DEFAULT_FLOOR),
     startingDice: STARTING_DICE,
     startingGold: STARTING_GOLD,

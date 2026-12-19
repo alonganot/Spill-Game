@@ -1,9 +1,10 @@
 import type { EconomyConfig, EssenceConfig } from '../engine/types';
 
-// Paid once when a run is won or lost; seeded runs pay nothing (RULES.md §4).
+// Paid once when a run is won or lost; seeded runs pay nothing (RULES.md §4). Per step cleared on the map
+// (Milestone 22), so the path never changes it: a won run is 21 steps.
 export const ESSENCE: EssenceConfig = {
   goldDivisor: 5,
-  perFightWon: 3,
+  perStep: 3,
   victoryBonus: 30,
 };
 
@@ -27,6 +28,10 @@ export const ECONOMY: EconomyConfig = {
     boss: { gold: 42, heal: 16 },
   },
   upgradeRewardChance: 0.5,
+  // Rest node (Milestone 22.2): Heal 30% of max HP, rounded up, or Polish (one free repaint). Retuned in 22.4.
+  rest: { healShare: 0.3 },
+  // An Event node's stopgap gold until Mystery Events (22.3).
+  eventGold: 15,
   shop: {
     // Repaint works like spell upgrades (Milestone 14, Issue #18): a cheap Spotlight color,
     // and a Draft of rolled colors whose price climbs per shop repaint. Each once per visit.

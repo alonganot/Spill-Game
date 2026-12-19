@@ -5,10 +5,11 @@ import { arenaFor, FLOOR_ORDER, type FloorId } from './floors';
 /**
  * Endless Mode's climb (RULES.md §4): what each Endless fight adds to its enemies' max HP and power
  * (Attack, Block, Poison, Heal), on top of Act 3's and the Floor's scaling. It has no cap, while the
- * player's dice and upgrades do, so every run ends. Tuned with the balance sim (50 seeds): the bot's winning runs
+ * player's dice and upgrades do, so every run ends. On the map (Milestone 22) it climbs per Endless step, and each
+ * Endless map's Boss counts `bossExtraSteps` more (a first guess, tuned in 22.4). Tuned with the balance sim (50 seeds): the bot's winning runs
  * end at a median of fight 19-21 on Floors 1-4; half this climb let them reach 25-28 on Floors 1-3.
  */
-export const ENDLESS_SCALING: Omit<EndlessConfig, 'slots'> = { hpPerFight: 0.1, powerPerFight: 0.08 };
+export const ENDLESS_SCALING: Omit<EndlessConfig, 'slots'> = { hpPerFight: 0.1, powerPerFight: 0.08, bossExtraSteps: 3 };
 
 const LAST_ACT = 3;
 
