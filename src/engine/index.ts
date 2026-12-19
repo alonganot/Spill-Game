@@ -13,6 +13,7 @@ export {
   type DailyProgress,
   type DayKey,
 } from './daily';
+export { allPaths, generateActMap, mapNode, mapRng, reachableFrom } from './map';
 export { rollDie, rollDice, rollFace, rollFaces } from './dice';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';

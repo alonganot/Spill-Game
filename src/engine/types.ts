@@ -450,6 +450,51 @@ export interface EncounterSlot {
   groups: readonly (readonly EnemyDefinition[])[];
 }
 
+// ---------- Map (Milestone 22) ----------
+
+/** A step of an Act's map (RULES.md §4, Map). */
+export type MapNodeKind = 'fight' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
+
+/** The kinds the generator draws by weight in an Act's middle rows. */
+export type DrawnNodeKind = Exclude<MapNodeKind, 'boss'>;
+
+export interface MapNode {
+  /** Stable within a run: `a{act}r{row}n{index}`, e.g. `a1r3n2`. */
+  id: string;
+  /** 1-based; row 1 is where the Act starts, the last row is its Boss. */
+  row: number;
+  /** 0-based position in its row, left to right. */
+  index: number;
+  kind: MapNodeKind;
+  /** The ids of the nodes in the next row this one leads to (none for the Boss). */
+  next: readonly string[];
+}
+
+/** One Act's map: `rows[0]` is row 1. */
+export interface ActMap {
+  act: number;
+  rows: readonly (readonly MapNode[])[];
+}
+
+/** How an Act's map is drawn (`MAP_RULES` in `src/data/map.ts`). */
+export interface MapRules {
+  /** Rows per Act, the Boss's included. */
+  rows: number;
+  /** Nodes in row 1, which are all Fights. */
+  firstRowWidth: number;
+  /** Nodes in every row between the first and the Boss. */
+  rowWidth: { min: number; max: number };
+  /** Draw weights for the rows between row 1 and the row before the Boss. */
+  weights: Readonly<Record<DrawnNodeKind, number>>;
+  /** Elites come from this row on, and at most `maxElites` in an Act. */
+  eliteFirstRow: number;
+  maxElites: number;
+  /** Shops and Rests are drawn only in these rows; the row before the Boss holds nothing else. */
+  restShopRows: { first: number; last: number };
+  /** Kinds that never lead straight to the same kind. */
+  noRepeat: readonly MapNodeKind[];
+}
+
 /**
  * Endless Mode (RULES.md §4): the fights after the final one, repeating `slots` in order. The Nth
  * Endless fight multiplies its enemies' max HP by 1 + N × `hpPerFight` and their power by 1 + N × `powerPerFight`.

@@ -6,7 +6,7 @@
 What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done on branch `books`: all three stages, the Journal and the fight's Spellbook as an open book; its PR to `main` is open ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). Next is Milestone 22.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below) and 22.1, the map generator, is done. Next is 22.2 Stage 1, the map in the run engine.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -234,22 +234,27 @@ Branch `books`. The Journal and the fight's Spellbook become an open book (the u
 ### Milestone 22: Branching Run Tree + Brushes (Relics) + Mystery Events
 Integration branch `milestone-22`; each stage merges into it, and one PR to `main` at the end is the only release, a **major** one. `SAVE_KEY` moves to `spill.run.v14` once, in 22.2 Stage 1, and later stages keep it.
 
-**Decide first (before 22.1):** the map changes what a run is, so settle these in `RULES.md`:
-- **Run length.** Today a run is 15 fights, each followed by a Reward and a Shop. With 5 rows per Act and some rows that aren't fights, a run has **fewer than 15 fights**. Suggested: 3 Acts × 5 rows = 15 **steps**, the last row of each Act is its Boss, and Endless goes on from step 16.
-- **Shops.** With Shop as a node, the shop after every fight goes away. Fights keep their Reward, so gold income and prices need retuning.
-- **What else counts fights:** Essence per fight won, gold interest, Elites on fights 3/8/13 (and Quill), the encounter tables by fight number, the run card, the tutorial, and the store page's "15 fights".
-- **Daily and typed seeds** use the map too: the same seed gives the same map.
+**Decided (2026-12-19):**
+- **Run length:** 3 Acts of **7 rows** = **21 steps** a run (about 14–16 fights, close to today's 15). Row 1 is all Fights, row 7 is the Act's Boss, and row 6 (just before the Boss) holds only Rest/Polish and Shop nodes. The whole Act's map is visible from its start.
+- **Shops:** the Shop after every fight goes away; Shop is a node. Fights keep their Reward. Gold, prices, and interest (still per fight won) are retuned in 22.4 Stage 3.
+- **Elites** are nodes, no longer fights 3/8/13. Quill acts after any won Elite node.
+- **Encounters:** the 5-slot-per-Act tables in `src/data/encounters.ts` stay. A Fight node takes its group from a slot picked by its row (`FIGHT_ROW_SLOTS` in `src/data/map.ts`), so Act 1's single-enemy fights stay at the start; an Elite node from the Act's elite slot; the Boss from its boss slot. Each node draws its own group, so a repeated slot varies.
+- **Essence** pays +3 per **step cleared** (any node), not per fight won, so the path never changes Essence.
+- **Endless** goes on in maps: after the final Boss, every 7 Endless steps is a newly generated Act map with Act 3's rules, Endless's enemy pool and climb, and a boosted Boss. Endless starts at step 22.
+- **Same seed, same maps:** daily and typed seeds use the map too. The map comes from its own RNG stream (the seed and the Act number), apart from the run's draws, so it never depends on what the player does, and Endless maps can be made later from the same seed.
+- **Also changing:** the tutorial stays outside the map; the run card's fight count (22.2 Stage 2) and the store page's "15 fights" (22.4 Stage 3).
 
-- [ ] **22.1 — Data & Tree Generator (Headless)**
+- [x] **22.1 — Data & Tree Generator (Headless)**
   - **Goal:** a seed always gives the same map for each Act.
-  - **What:** `src/engine/map.ts` generates a 5-row branching graph per Act with the nodes `Fight`, `Elite`, `Event ?`, `Shop/Workshop`, `Rest/Polish`, and `Boss`. Node weights and limits are data.
+  - **What:** `src/engine/map.ts` generates a 7-row branching graph per Act with the nodes `Fight`, `Elite`, `Event ?`, `Shop/Workshop`, `Rest/Polish`, and `Boss`. Node weights and limits are data.
   - **Files:** new `src/engine/map.ts` and `map.test.ts`, `src/data/map.ts`; `types.ts`; `RULES.md` §4. Not wired into runs yet.
-  - **Done when:** tests over many seeds show that every node can be reached, every path ends at the Boss, row 1 is always Fights, every Act offers a path with a Shop and one that avoids the Elite, and the same seed gives the same graph.
+  - **Done when:** tests over many seeds show that every node can be reached, every path ends at the Boss, row 1 is always Fights, row 6 only Rest and Shop, every Act offers a path with a Shop and one that avoids every Elite, and the same seed gives the same graph.
   - **Code review:** yes. **Balance check:** none (not in runs yet).
+  - **How it was built (2026-12-19):** each pair of rows is joined by a staircase from the leftmost nodes to the rightmost (one row steps on, the other, or both), so every node has a way in and out and no paths cross; a node's position is its index in its row. The row before the Boss draws Rest or Shop at even odds, then fixes a missing one. `mapRng(seed, act)` is the stream; `allPaths`, `reachableFrom`, and `mapNode` help 22.2.
 
 - [ ] **22.2 Stage 1 — Map in the Run Engine & Save Migration**
   - **Goal:** a run moves through the map instead of a fixed list of fights.
-  - **What:** a map phase and a "choose node" action; Shop nodes; Rest/Polish (heal, or a small upgrade such as cleaning or repainting a face); the bot picks paths. Event nodes give a small gold amount until 22.3.
+  - **What:** a map phase and a "choose node" action; Shop nodes; Rest/Polish (heal, or a small upgrade such as cleaning or repainting a face); the bot picks paths. Event nodes give a small gold amount until 22.3. Fight nodes draw their group through `FIGHT_ROW_SLOTS`; Essence counts steps cleared; Endless moves on to a new map every 7 steps.
   - **Save:** `SAVE_KEY` → `spill.run.v14`, storing the graph and current node, and v13 joins `OLD_SAVE_KEYS`. A v13 run can't replay on the new engine, so it's dropped, as in earlier bumps; the meta save isn't touched.
   - **Files:** `src/engine/run.ts`, `types.ts`, `stats.ts`, `meta.ts`, `testBot.ts`; `src/data/run.ts`, `encounters.ts`, `economy.ts`; `src/ui/runSave.ts`, `src/desktop/saves.ts`; `RULES.md`; tests.
   - **Done when:** the bot finishes whole runs on every Floor, plus Endless and a daily, through the map; saves replay exactly; and a v13 save is dropped cleanly with the meta save intact.
@@ -288,7 +293,7 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
 
 - [ ] **22.4 Stage 3 — Balance & Wrap-up**
   - **Goal:** the new run is fair, and everything around the game is true again.
-  - **What:** set new bands for the map (the current ones assume 15 fights) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
+  - **What:** set new bands for the map (the current ones assume 15 fights; a run is now 21 steps) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
   - **Files:** `balance.sim.test.ts`, `src/engine/CLAUDE.md`, `src/data/`, `docs/steam/`, `scripts/store-screenshots.mjs`, `CLAUDE.md`, `README.md`.
   - **Done when:** the full sim passes its new bands, the Steam saves replay, and the store page matches the game.
   - **Code review:** yes (whole branch). **Balance check:** full.

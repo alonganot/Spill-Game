@@ -191,6 +191,15 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
   - The tube, the Spotlight, and each Draft paint show their tier as a badge.
 - Prices, rewards, and gold amounts live in `src/data/economy.ts`.
 
+### Map (Milestone 22, not in runs yet)
+Runs still play the 15 fights above; from Milestone 22.2 they move through a map instead. The generator (`src/engine/map.ts`, numbers in `MAP_RULES`, `src/data/map.ts`) already draws it:
+- **Each Act is a map of 7 rows,** so a run of 3 Acts is **21 steps**. You take one node per row, moving along the paths to the next row.
+- **Node kinds:** Fight, Elite, Event (`?`), Shop, Rest, and Boss.
+- **Row 1** is 3 Fights. **Row 7** is the Act's single Boss. **Row 6** holds only Rests and Shops, at least one of each, so every path can prepare for the Boss.
+- **Rows 2–6** have 2–4 nodes each. Rows 2–5 are drawn by weight: Fight 45, Event 22, Elite 13, Shop 10, Rest 10. Elites come from row 3 on, at most 2 an Act. Shops and Rests come only in rows 3–4 (and 6), and an Elite, Shop, or Rest never leads straight to another of the same kind.
+- **Paths:** every node can be reached from row 1 and leads to the Boss, and paths never cross. Every Act has a path that avoids every Elite (if the draw blocks them all, the Elites on the path with the fewest become Fights).
+- **The same seed gives the same maps,** daily and typed seeds included: each Act's map comes from its own RNG stream (the seed and the Act number), apart from the run's draws, so nothing the player does changes it.
+
 ### Characters & Essence (Milestone 10)
 - **Characters:** the run starts with the chosen character's dice and max HP. Every character starts with a dice cap of 3. The default is Apprentice.
 
