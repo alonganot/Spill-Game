@@ -10,6 +10,7 @@ import { RunEndScreen } from './RunEndScreen';
 import { ShopScreen } from './ShopScreen';
 import { MapScreen } from './MapScreen';
 import { RestScreen } from './RestScreen';
+import { EventScreen } from './EventScreen';
 import { visitedNodes } from './mapLayout';
 import { interestTip } from './format';
 import { BrandLogo } from './components';
@@ -40,6 +41,12 @@ const ERRORS_WITH_TEXT: readonly RunError[] = [
   'echo_nothing',
   'pet_unavailable',
   'not_guardable',
+  'not_enough_hp',
+  'not_enough_max_hp',
+  'no_upgradable_spell',
+  'no_paint',
+  'no_dirty_face',
+  'not_upgradable',
 ];
 const ERROR_TOAST_MS = 2500;
 
@@ -218,6 +225,17 @@ export function RunScreen({
           config={config}
           onHeal={() => dispatch({ type: 'restHeal' })}
           onPolish={(face) => dispatch({ type: 'restPolish', face })}
+        />
+      )}
+      {run.phase === 'event' && run.route?.event && (
+        <EventScreen
+          key={`${run.route.map.act}:${run.route.node ?? ''}`}
+          run={run}
+          config={config}
+          paused={paused || hidden}
+          error={view.error}
+          onChoose={(index, pick) => dispatch({ type: 'chooseEvent', index, ...pick })}
+          onLeave={() => dispatch({ type: 'leaveEvent' })}
         />
       )}
       {run.phase === 'shop' && <ShopScreen run={run} config={config} onAction={dispatch} />}

@@ -15,12 +15,12 @@ import { t } from '../i18n';
 import { GoldPrice } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { tRich } from './rich';
-import { colorName, dieName, spellName } from './names';
+import { colorName, dieName } from './names';
 import { DieFaces } from './DieFaces';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
-import { UpgradePreview } from './SpellUpgrade';
+import { SpellPicker, UpgradePreview } from './SpellUpgrade';
 
 interface ShopScreenProps {
   run: RunState;
@@ -347,35 +347,6 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
 function isSpell(attack: AttackDefinition | undefined): attack is AttackDefinition {
   return attack !== undefined;
-}
-
-/** A list of spells to upgrade, each shown as its `+` form; one can be picked. */
-function SpellPicker({
-  spells,
-  picked,
-  onPick,
-}: {
-  spells: readonly AttackDefinition[];
-  picked: string | null;
-  onPick: (id: string) => void;
-}) {
-  return (
-    <ul className="dice-list swap-list upgrade-list" role="group" aria-label={t('shop.spellToUpgrade')}>
-      {spells.map((attack) => (
-        <li key={attack.id}>
-          <button
-            type="button"
-            className={`die-row swap-pick upgrade-pick${picked === attack.id ? ' selected' : ''}`}
-            aria-pressed={picked === attack.id}
-            aria-label={t('shop.upgradeSpell', { name: spellName(attack) })}
-            onClick={() => onPick(attack.id)}
-          >
-            <UpgradePreview attack={attack} />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /** Price button; when it can't be bought, the reason is shown inside the button (or else an optional note). */

@@ -2,7 +2,7 @@ import type { AttackDefinition, Color, ColorCost, Effect } from '../engine';
 import { upgradeAttack } from '../engine';
 import { t } from '../i18n';
 import { costText, shownEffects } from './format';
-import { spellBaseName } from './names';
+import { spellBaseName, spellName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { coinText } from './CoinIcon';
 
@@ -67,5 +67,34 @@ export function UpgradePreview({ attack }: { attack: AttackDefinition }) {
         <EffectLine effects={plus.effects} base={attack.effects} className="upgrade-fx" />
       </span>
     </span>
+  );
+}
+
+/** A list of spells to upgrade, each shown as its `+` form; one can be picked. */
+export function SpellPicker({
+  spells,
+  picked,
+  onPick,
+}: {
+  spells: readonly AttackDefinition[];
+  picked: string | null;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <ul className="dice-list swap-list upgrade-list" role="group" aria-label={t('shop.spellToUpgrade')}>
+      {spells.map((attack) => (
+        <li key={attack.id}>
+          <button
+            type="button"
+            className={`die-row swap-pick upgrade-pick${picked === attack.id ? ' selected' : ''}`}
+            aria-pressed={picked === attack.id}
+            aria-label={t('shop.upgradeSpell', { name: spellName(attack) })}
+            onClick={() => onPick(attack.id)}
+          >
+            <UpgradePreview attack={attack} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

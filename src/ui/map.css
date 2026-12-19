@@ -316,6 +316,103 @@ button.map-node:disabled {
   margin: 2px 0 0;
 }
 
+
+/* Mystery Event */
+.event-scene {
+  max-width: 62ch;
+}
+
+.event-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.event-cost,
+.event-gives,
+.event-odds,
+.event-result-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-cost {
+  color: var(--danger);
+}
+
+.event-cost.event-free {
+  color: var(--muted);
+}
+
+/* The card's text fills the row beside its icon, its lines starting at the left (centered from 900px). */
+.event-choice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.event-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.event-line-icon {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  min-width: 16px;
+}
+
+
+.event-odd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.event-chance {
+  flex: none;
+  font-family: var(--font-pixel);
+  color: var(--text);
+}
+
+.event-block {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.event-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+
+.event-result-choice {
+  font-weight: 700;
+}
+
+.event-result-text {
+  margin: 0;
+}
+
+.event-result-lines .upgrade-preview {
+  display: block;
+  margin-top: 4px;
+}
+
+.event-continue {
+  align-self: center;
+  width: auto;
+  min-width: 200px;
+  margin-top: 4px;
+}
+
 @media (min-width: 900px) {
   .run-screen > .map-screen {
     width: min(100%, 1040px);
@@ -371,6 +468,38 @@ button.map-node:disabled {
   .choices.rest-choices {
     grid-template-columns: repeat(2, minmax(0, 300px));
     justify-content: center;
+  }
+
+  /* An event's choices: as many 280px cards as it has, centered; the lines inside stay left-aligned. */
+  .choices.event-choices-2 {
+    grid-template-columns: repeat(2, minmax(0, 300px));
+    justify-content: center;
+  }
+
+  .choices.event-choices-3 {
+    grid-template-columns: repeat(3, minmax(0, 280px));
+    justify-content: center;
+  }
+
+  .event-choice-body {
+    flex: none;
+    width: 100%;
+  }
+
+  .event-choice .event-line,
+  .event-choice .event-odd {
+    justify-content: center;
+  }
+
+  /* Centered lines need no blank slot to line up with. */
+  .event-choice .event-line-icon:empty {
+    display: none;
+  }
+
+  .event-result {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    padding: 22px 26px;
   }
 }
 
