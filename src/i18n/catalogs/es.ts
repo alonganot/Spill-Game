@@ -443,6 +443,7 @@ export const es: Catalog = {
   'log.brushDrops': '{brush} vuelve a tirar tu {die}: +1 {color}',
   'log.brushDropsLost': '{brush} vuelve a tirar tu {die}: {color}, pero la reserva está llena',
   'log.dropsScrubbed': plural({ one: '{brush} limpia {count} gota Sucia', many: '{brush} limpia {count} gotas Sucias', other: '{brush} limpia {count} gotas Sucias' }),
+  'log.fury': 'El combate se alarga: los ataques enemigos hacen +{amount} de daño por golpe',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': '¡Todos los enemigos han sido derrotados!',
   'log.victoryOne': '¡{name} ha sido derrotado!',
@@ -1107,7 +1108,6 @@ export const es: Catalog = {
 
   // ---------- Vault ----------
   'vault.title': 'Bóveda',
-  'vault.starter': 'Inicial',
   'vault.tier': 'Nivel {tier}',
   'vault.characters': 'Personajes',
   'vault.dice': 'Dados',
@@ -1153,9 +1153,9 @@ export const es: Catalog = {
   }),
   'pet.quill.name': 'Pluma',
   'pet.quill.description': plural({
-    one: 'Tras cada victoria contra una Élite, {count} hechizo al azar se mejora gratis.',
-    many: 'Tras cada victoria contra una Élite, {count} hechizos al azar se mejoran gratis.',
-    other: 'Tras cada victoria contra una Élite, {count} hechizos al azar se mejoran gratis.',
+    one: 'Tras cada combate ganado, un hechizo al azar se mejora gratis.',
+    many: 'Cada {count} combates ganados, un hechizo al azar se mejora gratis.',
+    other: 'Cada {count} combates ganados, un hechizo al azar se mejora gratis.',
   }),
   'pet.quill.cost': 'Las recompensas nunca ofrecen una Mejora de hechizo gratis.',
   'pet.hum.name': 'Zumbido',
@@ -1414,7 +1414,7 @@ export const es: Catalog = {
   'tutorial.shopLeave.line': 'Gasta lo que quieras o ahórralo: el oro que guardes da intereses tras tu próxima victoria. Cuando acabes, sal de mi tienda. Entonces empieza la escalada de verdad.',
   'tutorial.shopLeave.nudge': 'Compra algo o vete. Mi paciencia no está en venta.',
   'tutorial.mixShortcut': 'Vaya, uno que toma atajos. Bien: tocar ⚗ echa los colores al cuenco por ti. También puedes arrastrar la pintura tú mismo, o tocar una gota y luego un hueco del cuenco. Ahora toca el Morado que salió.',
-  'tutorial.final': 'Suerte de principiante. Ven a escalar mi torre, pintor. Te esperaré en lo más alto.',
+  'tutorial.final': 'Suerte de principiante. Ahí fuera eliges tu propio camino por mi torre, acto a acto: combates, élites más duros, misterios, descansos y Pinceles que te ayudan toda la partida. Te esperaré en lo más alto.',
   'tutorial.defeat': 'Derrotado. Por el limo de PRÁCTICA. El que tengo para que los principiantes se sientan bien. Casi me das vergüenza ajena. Casi. ¿Otra vez?',
 
   // ---------- Journal (Milestone 21) ----------

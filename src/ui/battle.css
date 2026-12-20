@@ -59,11 +59,13 @@
   gap: 8px;
 }
 
-/* The player's gold and turn, beside their name and above their HP. */
+/* The player's gold and Brushes, beside their name and above their HP; many Brushes wrap. */
 .card-meta {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
 }
 
 .card-meta .gold {
@@ -2177,9 +2179,13 @@ button.attack-mix-tag {
     margin: 8px 18px 0 22px;
   }
 
-  /* The Brush row is the top bar's second line, so the arena's content starts lower. */
-  .run-screen.in-battle.has-brushes {
-    --topbar-h: 72px;
+  /* The turn is the top bar's second line (a daily's modifier a third), so the arena's content starts lower. */
+  .run-screen.in-battle {
+    --topbar-h: 60px;
+  }
+
+  .run-screen.in-battle:has(.stage-daily) {
+    --topbar-h: 76px;
   }
 
   .run-screen.in-battle .arena {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultRunConfig, runConfigFor } from '../data/run';
+import { ECONOMY } from '../data/economy';
 import { BASE_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { META_KEY } from './metaSave';
 
@@ -18,6 +19,8 @@ import {
 import { botAction } from '../engine/testBot';
 import { BASE_PALETTE } from '../data/floors';
 import { rollSlots } from './rollSlots';
+// A real v13 run from before the map (Milestone 22): the Steam boss save until Milestone 22.4 Stage 3.
+import V13_RUN from './testdata/run-v13.json?raw';
 import {
   canRestart,
   clearRun,
@@ -41,6 +44,12 @@ import {
 const config = defaultRunConfig();
 /** The setup `config` is built from: the Apprentice on Floor 1 with every paint. */
 const SETUP: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: [...BASE_COLORS], unlockedDice: [], pet: null, unlockedTertiaries: [...TERTIARY_COLORS] };
+
+/** The first seed from 1 that `ok` accepts (a test's bot run of a certain kind). */
+function firstSeed(ok: (seed: number) => boolean): number {
+  for (let seed = 1; seed <= 100; seed++) if (ok(seed)) return seed;
+  throw new Error('no seed found');
+}
 
 function pick<T>(items: readonly T[], rng: Rng): T {
   return items[Math.floor(rng() * items.length)]!;
@@ -525,7 +534,7 @@ describe('save storage', () => {
 
   it('drops a real v13 run (from before the map) cleanly, keeping the meta save', () => {
     const items = stubStorage();
-    const v13 = files['../../docs/steam/saves/boss.json']!;
+    const v13 = V13_RUN;
     expect(JSON.parse(v13).version).toBe(13);
     items.set('spill.run.v13', v13);
     items.set(META_KEY, '{"essence":1250}');
@@ -567,10 +576,21 @@ describe('save storage', () => {
 });
 
 describe('the Steam saves (docs/steam/saves/)', () => {
-  // v13 runs from before the map (Milestone 22): v14 drops them, and Milestone 22.4 Stage 3 retakes them.
-  it.each(['boss', 'mixing', 'shop', 'statuses'])('%s.json is a v13 run, so the v14 engine drops it', (name) => {
+  // Retaken for v14 in Milestone 22.4 Stage 3: each replays to the moment its store screenshot shows.
+  it.each([
+    ['mixing', 'battle'],
+    ['statuses', 'battle'],
+    ['boss', 'battle'],
+    ['shop', 'shop'],
+    ['map', 'map'],
+    ['event', 'event'],
+  ] as const)('%s.json is a v14 run that replays to its %s moment', (name, phase) => {
     expect(SAVE_KEY).toBe('spill.run.v14');
-    expect(parseSave(files[`../../docs/steam/saves/${name}.json`]!)).toBeNull();
+    const save = parseSave(files[`../../docs/steam/saves/${name}.json`]!);
+    expect(save).not.toBeNull();
+    const replayed = replayRun(save!, setupConfig(saveSetup(save!)));
+    expect(replayed?.run.phase).toBe(phase);
+    if (phase === 'battle') expect(replayed!.run.battle!.phase).toBe('player');
   });
 });
 
@@ -611,8 +631,13 @@ describe('Endless Mode in the run save', () => {
   it('a saved Endless run replays exactly, its drawn fights and next draws included', () => {
     const setup: RunSetup = { ...SETUP, characterId: 'support' };
     const cfg = setupConfig(setup);
-    // A seed whose bot run is won and gets past the first Endless map.
-    const seed = 14;
+    // The first seed whose bot run is won and gets past the first Endless map (searched, so balance changes don't break it).
+    const seed = firstSeed((s) => {
+      const r = createSeededRng(s);
+      let state = createRun(cfg, r, s).state;
+      while (state.phase !== 'victory' && state.phase !== 'defeat') state = applyRunAction(state, botAction(state, cfg, { endless: true }), cfg, r).state;
+      return (state.endless?.won ?? 0) > 9;
+    });
     const rng = createSeededRng(seed);
     let run = createRun(cfg, rng, seed).state;
     const actions: RunAction[] = [];
@@ -678,7 +703,7 @@ describe('the Daily Challenge in the run save', () => {
 
   it('plays with its modifier, and has no Endless Mode', () => {
     const cfg = setupConfig(dailySetup(DAY));
-    expect(cfg.economy.goldPerWin.normal).toBe(20);
+    expect(cfg.economy.goldPerWin.normal).toBe(ECONOMY.goldPerWin.normal * 2);
     expect(cfg.endless).toBeNull();
   });
 

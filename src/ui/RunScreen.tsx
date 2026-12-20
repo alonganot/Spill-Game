@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { battleConfigFor, mapNode, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
@@ -21,7 +21,7 @@ import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
 import './run.css';
 import { CoinIcon } from './CoinIcon';
-import { BrushRow, type BrushPulse } from './BrushRow';
+import { BrushRow } from './BrushRow';
 
 /** Errors with their own message (`error.<id>` in the catalog); the rest get `error.fallback`. */
 const ERRORS_WITH_TEXT: readonly RunError[] = [
@@ -127,9 +127,6 @@ export function RunScreen({
   const medal = pendingMedal(view, meta.characterFloorClears);
   const act = run.route?.map.act ?? 0;
   const visited = useMemo(() => visitedNodes(view.actions, act), [view.actions, act]);
-  // The Brush the fight's current beat shows acting, so its icon in the top bar pulses (DESIGN.md §7, Top bar).
-  const [brushPulse, setBrushPulse] = useState<BrushPulse | null>(null);
-  const hasBrushes = run.brushes.length > 0;
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -139,10 +136,7 @@ export function RunScreen({
   }, [view, clearError]);
 
   return (
-    <div
-      className={`screen run-screen${run.phase === 'battle' ? ' in-battle' : run.phase === 'map' ? ' on-map' : ''}${hasBrushes ? ' has-brushes' : ''}`}
-      hidden={hidden}
-    >
+    <div className={`screen run-screen${run.phase === 'battle' ? ' in-battle' : run.phase === 'map' ? ' on-map' : ''}`} hidden={hidden}>
       <header className="topbar">
         <span className="topbar-left">
           <button type="button" className="icon-btn menu-btn" aria-label={t('run.menu')} onClick={onMenu}>
@@ -157,21 +151,26 @@ export function RunScreen({
             </Tip>
           )}
           {stageLabel(run, view.floor)}
+          {/* In a fight, the turn sits under the stage line, and the Brushes beside your gold (DESIGN.md §7, Top bar). */}
+          {run.battle && run.phase === 'battle' && <span className="stage-turn">{t('battle.turn', { turn: run.battle.turn })}</span>}
         </span>
-        <span className="stats">
-          {outsideBattle && run.phase !== 'defeat' && (
-            <span aria-label={t('ui.hp')}>
-              ❤ {run.hp}/{run.maxHp}
-            </span>
-          )}
-          {/* In a fight, gold sits beside the player's HP instead. */}
-          {outsideBattle && (
-            <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-              <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
-            </Tip>
-          )}
+        <span className="topbar-right">
+          {/* A finished run lists its Brushes on the run end screen instead. */}
+          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && <BrushRow brushes={run.brushes} />}
+          <span className="stats">
+            {outsideBattle && run.phase !== 'defeat' && (
+              <span aria-label={t('ui.hp')}>
+                ❤ {run.hp}/{run.maxHp}
+              </span>
+            )}
+            {/* In a fight, gold sits beside the player's HP instead. */}
+            {outsideBattle && (
+              <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
+                <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
+              </Tip>
+            )}
+          </span>
         </span>
-        <BrushRow brushes={run.brushes} pulse={run.phase === 'battle' ? brushPulse : null} />
       </header>
 
       {error && (
@@ -197,7 +196,7 @@ export function RunScreen({
           heroSprite={HERO_SPRITES[view.characterId]}
           arena={arenaFor(view.floor)}
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
-          onBrushBeat={setBrushPulse}
+          brushes={run.brushes}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
           onEndless={config.endless ? () => dispatch({ type: 'enterEndless' }) : undefined}

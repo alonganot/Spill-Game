@@ -5,7 +5,8 @@ export type { BrushId } from '../engine/types';
 /**
  * Brushes (Milestone 22.4, RULES.md §4 Brushes): passive items a run keeps once it has them, each at most once.
  * They come from Elite and Boss Rewards, the Shop (`ECONOMY.shop.brushPrice`), and Mystery Events. Ids and numbers
- * only; their names and effects are `brush.<id>.*` in the catalogs. First drafts, tuned in 22.4 Stage 3.
+ * only; their names and effects are `brush.<id>.*` in the catalogs. Tuned in 22.4 Stage 3 (Siphon 2 -> 1, Hake 8 -> 10,
+ * Haggler's 20% -> 15%), held by the balance sim's Brushes check (none useless, none a must-pick).
  */
 export const BRUSH_ORDER: readonly BrushId[] = [
   'palette_knife',
@@ -28,13 +29,13 @@ export const BRUSH_NUMBERS: Readonly<BrushNumbers> = {
   gesso_brush: { block: 2 },
   stippling_brush: { poison: 1 },
   charcoal_brush: { burnDamage: 2 },
-  siphon_brush: { healPerKill: 2 },
+  siphon_brush: { healPerKill: 1 },
   golden_bristle: { goldPerWin: 3 },
   turpentine_sponge: { dropsPerTurn: 1 },
   wide_flat: { poolSizeChange: 2 },
   loaded_brush: { extraDice: 1 },
-  hake_brush: { maxHp: 8 },
-  hagglers_brush: { discount: 0.2 },
+  hake_brush: { maxHp: 10 },
+  hagglers_brush: { discount: 0.15 },
   fresh_bristles: {},
 };
 

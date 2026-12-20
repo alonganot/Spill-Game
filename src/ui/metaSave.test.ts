@@ -22,7 +22,7 @@ import {
   grantEssence,
   hasMoreProgress,
   overallEndlessBest,
-  recordEndlessFight,
+  recordEndlessStep,
   canBuyPet,
   selectPet,
   isPetUnlocked,
@@ -64,7 +64,7 @@ describe('parseMeta', () => {
       lastFoe: 'grandSmudge',
       unlockedPets: ['quill', 'hum'],
       selectedPet: 'hum',
-      bestEndless: { tank: { fight: 18, floor: 3 } },
+      bestEndless: { tank: { step: 18, floor: 3 } },
       daily: { lastPaid: 20261217, lastWon: 20261216, daysWon: 9 },
       journal: {
         totals: { met: { puddleSlime: 4 }, defeated: { puddleSlime: 3 }, casts: { ember: 7 }, mixes: { purple: 2, yellow: 1 }, gold: 90, damage: 210, poison: 14 },
@@ -464,8 +464,8 @@ describe('hasMoreProgress', () => {
   });
 
   it('breaks a last tie by the further Endless fight', () => {
-    const far = meta({ bestEndless: { tank: { fight: 22, floor: 1 } } });
-    const near = meta({ bestEndless: { warrior: { fight: 18, floor: 2 } } });
+    const far = meta({ bestEndless: { tank: { step: 22, floor: 1 } } });
+    const near = meta({ bestEndless: { warrior: { step: 18, floor: 2 } } });
     expect(hasMoreProgress(far, near)).toBe(true);
     expect(hasMoreProgress(near, far)).toBe(false);
     expect(hasMoreProgress(far, meta({ essence: 1 }))).toBe(false);
@@ -707,34 +707,43 @@ describe('tutorial flag (Issue #23)', () => {
 });
 
 describe('Endless bests (Milestone 20)', () => {
-  it('keeps the highest fight per character with its Floor; a tie or a lower one changes nothing', () => {
-    const first = recordEndlessFight(DEFAULT_META, 'tank', 2, 17);
-    expect(first.bestEndless).toEqual({ tank: { fight: 17, floor: 2 } });
-    expect(recordEndlessFight(first, 'tank', 5, 17)).toBe(first);
-    expect(recordEndlessFight(first, 'tank', 5, 16)).toBe(first);
-    const more = recordEndlessFight(recordEndlessFight(first, 'tank', 1, 18), 'warrior', 3, 21);
-    expect(more.bestEndless).toEqual({ tank: { fight: 18, floor: 1 }, warrior: { fight: 21, floor: 3 } });
-    expect(overallEndlessBest(more)).toEqual({ characterId: 'warrior', fight: 21, floor: 3 });
+  it('keeps the highest step per character with its Floor; a tie or a lower one changes nothing', () => {
+    const first = recordEndlessStep(DEFAULT_META, 'tank', 2, 17);
+    expect(first.bestEndless).toEqual({ tank: { step: 17, floor: 2 } });
+    expect(recordEndlessStep(first, 'tank', 5, 17)).toBe(first);
+    expect(recordEndlessStep(first, 'tank', 5, 16)).toBe(first);
+    const more = recordEndlessStep(recordEndlessStep(first, 'tank', 1, 18), 'warrior', 3, 21);
+    expect(more.bestEndless).toEqual({ tank: { step: 18, floor: 1 }, warrior: { step: 21, floor: 3 } });
+    expect(overallEndlessBest(more)).toEqual({ characterId: 'warrior', step: 21, floor: 3 });
     expect(overallEndlessBest(DEFAULT_META)).toBeNull();
-    // Fight 15 isn't an Endless fight.
-    expect(recordEndlessFight(DEFAULT_META, 'tank', 1, 15)).toBe(DEFAULT_META);
+    // Step 0 isn't a step.
+    expect(recordEndlessStep(DEFAULT_META, 'tank', 1, 0)).toBe(DEFAULT_META);
   });
 
   it('survives a save and load; old saves have none, and bad entries cost nothing else', () => {
-    const meta: MetaSave = { ...DEFAULT_META, essence: 5, tutorialCompleted: true, lifetimeEssence: 5, bestEndless: { tank: { fight: 19, floor: 4 } } };
+    const meta: MetaSave = { ...DEFAULT_META, essence: 5, tutorialCompleted: true, lifetimeEssence: 5, bestEndless: { tank: { step: 19, floor: 4 } } };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
     expect(parseMeta(JSON.stringify({ version: 1, essence: 5 })).bestEndless).toEqual({});
     const bad = {
-      tank: { fight: 15, floor: 1 },
-      nobody: { fight: 20, floor: 1 },
-      venom: { fight: 20, floor: 99 },
+      tank: { step: 0, floor: 1 },
+      nobody: { step: 20, floor: 1 },
+      venom: { step: 20, floor: 99 },
       warrior: null,
-      demon: { fight: 16.5, floor: 1 },
-      pyro: { fight: 16, floor: 1 },
+      demon: { step: 16.5, floor: 1 },
+      pyro: { step: 16, floor: 1 },
     };
-    expect(parseMeta(JSON.stringify({ version: 1, essence: 5, bestEndless: bad }))).toMatchObject({ essence: 5, bestEndless: { pyro: { fight: 16, floor: 1 } } });
+    expect(parseMeta(JSON.stringify({ version: 1, essence: 5, bestEndless: bad }))).toMatchObject({ essence: 5, bestEndless: { pyro: { step: 16, floor: 1 } } });
     expect(Object.keys(parseMeta(JSON.stringify({ version: 1, bestEndless: bad })).bestEndless)).toEqual(['pyro']);
     for (const bestEndless of [[1], 'x', null]) expect(parseMeta(JSON.stringify({ version: 1, bestEndless })).bestEndless).toEqual({});
+  });
+
+  it('moves a best saved in fights (before Milestone 22) to the step it stands for', () => {
+    // Endless fight 1 was fight 16, after the Floor's 15; it is step 28, after the 27-step run.
+    const old = { tank: { fight: 16, floor: 1 }, warrior: { fight: 22, floor: 3 }, pyro: { fight: 15, floor: 1 }, venom: { fight: 'x', floor: 1 } };
+    expect(parseMeta(JSON.stringify({ version: 1, bestEndless: old })).bestEndless).toEqual({
+      tank: { step: 28, floor: 1 },
+      warrior: { step: 34, floor: 3 },
+    });
   });
 });
 

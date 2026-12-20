@@ -419,6 +419,13 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
   const mix = craftable[0]?.plan[0];
   if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
 
+  // A pool of one color can't mix, and once the next roll would overflow it, the drops of other colors are thrown away:
+  // a pool of a color that only blocks never makes room for one that hits (a stalemate, Milestone 22.4). Then the bot
+  // spends paint on any spell it may cast.
+  const overflows = state.pool.length + config.dice.length > config.maxPoolSize && new Set(state.pool).size === 1;
+  const dump = overflows ? ready.find((x) => x.value > -Infinity) : undefined;
+  if (dump) return { type: 'battle', action: { type: 'trigger', attackId: dump.a.id, target: dump.target } };
+
   // About to end the turn: the drops left over can feed Scrape.
   const guard = scrapeTarget(state, config);
   if (guard !== null) return { type: 'battle', action: { type: 'armPet', target: guard } };
@@ -709,6 +716,9 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
   return null;
 }
 
+/** After its other buys, the bot heals in the Shop below this share of max HP. */
+const TOP_UP_HEAL_BELOW = 0.7;
+
 /** The bot heals at a Rest node below this share of max HP (else it Polishes, when a repaint gains something). */
 const REST_HEAL_BELOW = 0.7;
 
@@ -887,15 +897,16 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
   if (draft) return { type: 'pickDraftUpgrade', attackId: bestUpgrade(draft, run, cfg)!.id };
   const healPrice = runShopPrice(run, cfg, cfg.economy.shop.healPrice);
   if (run.hp < run.maxHp * 0.4 && run.gold >= healPrice) return { type: 'buyHeal' };
-  // A Brush lasts the run, so it comes before dice and services.
-  if (run.shopBrush && !run.shopBrush.sold && run.gold >= runShopPrice(run, cfg, cfg.economy.shop.brushPrice)) return { type: 'buyBrush' };
+  // An empty dice slot is filled first, as a player would; then a Brush, which lasts the run, before services.
   const offer = run.shopStock.findIndex((o) => !o.sold && runShopPrice(run, cfg, o.price) <= run.gold);
   if (offer >= 0 && run.dice.length < run.diceCap) return { type: 'buyDie', offerIndex: offer };
+  if (run.shopBrush && !run.shopBrush.sold && run.gold >= runShopPrice(run, cfg, cfg.economy.shop.brushPrice)) return { type: 'buyBrush' };
   if (run.dice.length >= run.diceCap && run.diceCap < cfg.maxDiceCap && capUpgradePrice(run, cfg) <= run.gold) {
     return { type: 'buyCapUpgrade' };
   }
   const repaint = repaints ? shopRepaintAction(run, cfg) : null;
   if (repaint) return repaint;
-  if (run.hp < run.maxHp && run.gold >= healPrice) return { type: 'buyHeal' };
+  // Topping up only when clearly hurt, so a little lost HP doesn't eat the gold saved for a die (Milestone 22.4).
+  if (run.hp < run.maxHp * TOP_UP_HEAL_BELOW && run.gold >= healPrice) return { type: 'buyHeal' };
   return shopUpgradeAction(run, cfg) ?? { type: 'leaveShop' };
 }

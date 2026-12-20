@@ -29,7 +29,7 @@ function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
 
 describe('leaving a finished fight unconfirmed', () => {
   it("pays a lost fight left at the defeat popup what See results would pay", () => {
-    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
     expect(lost.battle?.phase).toBe('defeat');
     const confirmed = applyRunAction(lost, { type: 'continue' }, config, () => 0);
     if (!confirmed.ok) throw new Error(confirmed.error);
@@ -45,7 +45,7 @@ describe('leaving a finished fight unconfirmed', () => {
     const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
     expect(wonFight1.battle?.phase).toBe('victory');
     expect(unconfirmedEssence(wonFight1, config, false)).toBeNull();
-    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
     expect(unconfirmedEssence(lost, config, true)).toBeNull();
   });
 
@@ -399,14 +399,14 @@ describe('Endless Mode (Milestone 20)', () => {
     const shop = playView(firstView(easy), (r) => r.endless !== null && r.phase === 'shop');
     expect(getMeta().bestEndless).toEqual({});
     const fight16 = dispatch(shop, { type: 'leaveShop' });
-    expect(getMeta().bestEndless).toEqual({ tank: { fight: 16, floor: 2 } });
+    expect(getMeta().bestEndless).toEqual({ tank: { step: 16, floor: 2 } });
     const won = playView(fight16, wonFight(16));
     expect(onFinalFight(won.run)).toBe(false);
     expect(unconfirmedVictory(won.run)).toBe(false);
     expect(pendingMedal(won, {})).toBeNull();
     playView(won, (r) => r.stageIndex === 16 && r.battle !== null);
     resetMetaStore();
-    expect(getMeta().bestEndless).toEqual({ tank: { fight: 17, floor: 2 } });
+    expect(getMeta().bestEndless).toEqual({ tank: { step: 17, floor: 2 } });
   });
 
   it.each([
@@ -415,11 +415,11 @@ describe('Endless Mode (Milestone 20)', () => {
     ['a tie', 17, false],
     ['a higher one', 20, false],
   ])('New best against %s from before the run', (_, fight, expected) => {
-    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { fight, floor: 1 }, warrior: { fight: 30, floor: 1 } } }));
+    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { step: fight, floor: 1 }, warrior: { step: 30, floor: 1 } } }));
     const over = dispatch(twoWon(), { type: 'endRun' });
     expect(isNewEndlessBest(over)).toBe(expected);
     // The saved best agrees: this run's fight and Floor only when it beat the old one.
-    expect(getMeta().bestEndless.tank).toEqual(expected ? { fight: 17, floor: 2 } : { fight, floor: 1 });
+    expect(getMeta().bestEndless.tank).toEqual(expected ? { step: 17, floor: 2 } : { step: fight, floor: 1 });
   });
 
   it('has no New best before the first Endless fight, or for a seeded run', () => {
@@ -480,7 +480,7 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(onMap.essence).toMatchObject({ steps: 27, victory: 30 });
     expect(getMeta().bestEndless).toEqual({});
     const first = playView(onMap, (r) => r.battle !== null);
-    expect(getMeta().bestEndless).toEqual({ tank: { fight: runStep(first.run), floor: 2 } });
+    expect(getMeta().bestEndless).toEqual({ tank: { step: runStep(first.run), floor: 2 } });
     expect(runStep(first.run)).toBeGreaterThanOrEqual(28);
     const over = dispatch(first, { type: 'endRun' });
     expect(isNewEndlessBest(over)).toBe(true);

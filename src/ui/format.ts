@@ -359,6 +359,8 @@ export function formatEvent(
     }
     case 'dropsScrubbed':
       return t('log.dropsScrubbed', { brush: brushName('turpentine_sponge'), count: event.removed });
+    case 'fury':
+      return t('log.fury', { amount: event.bonus });
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':

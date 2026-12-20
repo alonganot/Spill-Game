@@ -174,7 +174,7 @@ describe('pets at run start (Milestone 17)', () => {
     expect(rngA()).toBe(rngB());
   });
 
-  it("draws Hum's favorite color from the run RNG, among the secondary colors the run can mix", () => {
+  it("draws Hum's favorite color from the run RNG, among the primary paints and the secondary colors the run can mix", () => {
     const seen = new Set<Color>();
     for (let seed = 1; seed <= 60; seed++) {
       const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], 'hum');
@@ -184,8 +184,8 @@ describe('pets at run start (Milestone 17)', () => {
       expect(a.pet?.id).toBe('hum');
       seen.add(a.pet!.favoriteColor!);
     }
-    // Red, Blue, and Green mix only Purple, Cyan, and Orange; each shows up.
-    expect([...seen].sort()).toEqual(['cyan', 'orange', 'purple']);
+    // The primaries (Milestone 22.4), and the Purple, Cyan, and Orange that Red, Blue, and Green mix; each shows up.
+    expect([...seen].sort()).toEqual(['blue', 'cyan', 'green', 'orange', 'purple', 'red']);
   });
 
   it("lets the character's own dice widen Hum's colors (the Healer's White)", () => {
@@ -194,7 +194,7 @@ describe('pets at run start (Milestone 17)', () => {
       const cfg = runConfigFor('healer', 1, ['red', 'blue', 'green'], [], 'hum');
       seen.add(createRun(cfg, createSeededRng(seed)).state.pet!.favoriteColor!);
     }
-    expect([...seen].sort()).toEqual(['cyan', 'frost', 'orange', 'pink', 'purple']);
+    expect([...seen].sort()).toEqual(['blue', 'cyan', 'frost', 'green', 'orange', 'pink', 'purple', 'red']);
   });
 
   it('may favor Navy once Black is in play, and never a Tertiary color (Milestone 18)', () => {
@@ -218,6 +218,9 @@ describe('pets at run start (Milestone 17)', () => {
     expect(drawFavoriteColor(recipes, secondary, () => 0.5)).toBe('cyan');
     expect(drawFavoriteColor(recipes, secondary, () => 0.9999999)).toBe('cyan');
     expect(drawFavoriteColor([], secondary, () => 0.5)).toBeNull();
+    // Primaries come first in the draw (Milestone 22.4).
+    expect(drawFavoriteColor(recipes, secondary, () => 0, ['red'])).toBe('red');
+    expect(drawFavoriteColor([], secondary, () => 0.5, ['red', 'blue'])).toBe('blue');
     // Never a base color, even if a recipe made one.
     expect(drawFavoriteColor([{ inputs: ['red', 'red'], output: 'red' }], secondary, () => 0.5)).toBeNull();
   });
@@ -1038,7 +1041,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
 
   describe('Quill', () => {
     const upgradable = (id: string) => ({ id, cost: { blue: 1 }, effects: [{ type: 'block', amount: 1 }], upgrade: { effects: [{ type: 'block', amount: 2 }] } }) as const;
-    const quill = testPet('quill', { upgradesPerEliteWin: 1 });
+    const quill = testPet('quill', { winsPerUpgrade: 2 });
     const spells = (pet: RunConfig['pet']) =>
       testRunConfig({
         pet,
@@ -1051,7 +1054,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       return winFight(act(shop, { type: 'leaveShop' }, cfg));
     };
 
-    it('upgrades a random spell for free after an elite win, before the Reward', () => {
+    it('upgrades a random spell for free after every second win (here the elite), before the Reward', () => {
       const cfg = spells(quill);
       const won = eliteWon(cfg);
       expect(currentStageKind(won)).toBe('elite');
@@ -1063,7 +1066,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       expect(state.rewardOffers[2]?.type).toBe('repaint');
     });
 
-    it('does nothing after a normal win, or once no spell is left to upgrade', () => {
+    it('does nothing after the first win, or once no spell is left to upgrade', () => {
       const cfg = spells(quill);
       const normal = continueRun(winFight(start(cfg)), cfg);
       expect(normal.state.upgradedSpells).toEqual([]);
@@ -1170,7 +1173,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
           const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
           if (!result.ok) throw new Error(`${pet}: ${result.error}`);
           run = result.state;
-          if (run.battle) expect(run.battle.pool.length).toBeLessThanOrEqual(runPoolSize(cfg));
+          if (run.battle) expect(run.battle.pool.length).toBeLessThanOrEqual(runPoolSize(cfg, run));
         }
         return run;
       };

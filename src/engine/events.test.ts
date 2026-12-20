@@ -155,7 +155,7 @@ const CHOICES: Record<string, () => void> = {
     expect(dirtyFaces(after)).toBe(1);
     // Hake Brush raises max HP and HP as it comes, and the result counts it.
     const hake = take(at('lost_brush', { hp: 30, brushes: cfg.brushes!.pool.filter((b) => b !== 'hake_brush') }), 'pull');
-    expect([hake.maxHp, hake.hp, resultOf(hake).maxHp, resultOf(hake).hp]).toEqual([48, 38, 8, 8]);
+    expect([hake.maxHp, hake.hp, resultOf(hake).maxHp, resultOf(hake).hp]).toEqual([50, 40, 10, 10]);
     const all = at('lost_brush', { brushes: [...cfg.brushes!.pool] });
     expect(eventChoiceBlock(all, cfg, choiceIndex('lost_brush', 'pull'))).toBe('no_brush_left');
   },

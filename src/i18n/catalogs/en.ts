@@ -431,6 +431,7 @@ export const en = {
   'log.brushDrops': '{brush} rolls your {die} again: +1 {color}',
   'log.brushDropsLost': '{brush} rolls your {die} again: {color}, but the pool is full',
   'log.dropsScrubbed': plural({ one: '{brush} scrubs away {count} Dirty drop', other: '{brush} scrubs away {count} Dirty drops' }),
+  'log.fury': 'The fight drags on: enemy attacks deal +{amount} damage per hit',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Every enemy is defeated!',
   'log.victoryOne': '{name} is defeated!',
@@ -1075,7 +1076,6 @@ export const en = {
 
   // ---------- Vault ----------
   'vault.title': 'Vault',
-  'vault.starter': 'Starter',
   'vault.tier': 'Tier {tier}',
   'vault.characters': 'Characters',
   'vault.dice': 'Dice',
@@ -1119,8 +1119,8 @@ export const en = {
   }),
   'pet.quill.name': 'Quill',
   'pet.quill.description': plural({
-    one: 'After each elite win, {count} random spell is upgraded for free.',
-    other: 'After each elite win, {count} random spells are upgraded for free.',
+    one: 'After every fight won, a random spell is upgraded for free.',
+    other: 'After every {count} fights won, a random spell is upgraded for free.',
   }),
   'pet.quill.cost': 'Rewards never offer a Free Spell Upgrade.',
   'pet.hum.name': 'Hum',
@@ -1371,7 +1371,7 @@ export const en = {
   'tutorial.shopLeave.line': "Spend what you like, or save it: gold you hold pays interest after your next win. When you're done, leave my shop. Then the real climb begins.",
   'tutorial.shopLeave.nudge': 'Buy something, or leave. My patience is not for sale.',
   'tutorial.mixShortcut': 'Oh, a shortcut-taker. Fine: tapping ⚗ drops the colors in the bowl for you. You can also drag paint in yourself, or tap a drop and then a bowl slot. Now tap the Purple it brewed.',
-  'tutorial.final': "Beginner's luck. Come climb my tower, painter. I'll be waiting at the very top.",
+  'tutorial.final': "Beginner's luck. Out there, you pick your own path up my tower, Act by Act: fights, tougher elites, mysteries, rests, and Brushes that help you for the whole run. I'll be waiting at the very top.",
   'tutorial.defeat': "Defeated. By the PRACTICE slime. The one I keep around so beginners feel good about themselves. I'm almost embarrassed for you. Almost. Want another go?",
 
   // ---------- Journal (Milestone 21) ----------

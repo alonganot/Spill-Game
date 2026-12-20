@@ -969,7 +969,8 @@ button.attack-mix-tag:focus-visible {
   text-align: center;
 }
 
-.topbar .stats {
+.topbar .stats,
+.topbar .topbar-right {
   justify-self: end;
 }
 

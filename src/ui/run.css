@@ -10,6 +10,14 @@
   color: var(--muted);
 }
 
+/* A fight's turn, on its own line under the stage line (DESIGN.md §7, Top bar). */
+.stage-turn {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A daily's modifier, on its own line over the fight. */
 .stage-daily {
   display: block;
@@ -541,15 +549,15 @@ button.face.face-drop.selected {
     gap: 14px;
   }
 
-  /* The Brush row already sets the top bar off from the panel under it. */
-  .run-screen.has-brushes > .panel {
-    margin-top: 0;
-  }
-
   /* The Shop takes a little more width, so Services fit two up beside the Brush for sale (Milestone 22.4). */
   .run-screen > .panel.shop,
   .run-screen > .panel.shop ~ .footer {
     width: min(100%, 1120px);
+  }
+
+  /* Half the top margin, so the Shop with six dice fits 1280×768 in every language (Milestone 22.4). */
+  .run-screen > .panel.shop {
+    margin-top: 8px;
   }
 
   .panel h2 {
@@ -779,16 +787,56 @@ button.face.face-drop.selected {
 
 /* ---------- Brushes (Milestone 22.4, DESIGN.md §7 Top bar) ---------- */
 
-/* The run's Brushes: one centered row across the top bar, under the stage line, 4px nearer it than the bar's gap. */
+/* The run's Brushes: a row of icons, right-aligned and wrapping when it runs out of room. */
 .brush-row {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 4px;
-  margin: -4px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Outside a fight they sit before your HP and gold in the top bar's right column. */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-right .brush-row {
+  min-width: 0;
+}
+
+/* Phones: no room beside the stats, so the Brushes take their own centered line under the top bar's first. */
+@media (max-width: 599px) {
+  .topbar-right {
+    display: contents;
+  }
+
+  .topbar-right .brush-row {
+    grid-column: 1 / -1;
+    order: 1;
+    justify-content: center;
+    margin-top: -4px;
+  }
+
+  .topbar-right .stats {
+    justify-self: end;
+  }
+}
+
+/* A finished run lists them under its Essence, centered under their heading. */
+.run-end-brushes {
+  justify-content: center;
+}
+
+/* In a fight they sit beside your gold, above your HP bar. */
+.card-meta .brush-row {
+  justify-content: flex-end;
 }
 
 .brush-row li {

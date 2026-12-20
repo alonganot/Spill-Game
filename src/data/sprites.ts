@@ -3005,41 +3005,53 @@ export const MAP_NODE_SPRITE: SpriteSheet<MapNodeIcon> = {
 
 // ---------- Brushes (Milestone 22.4, DESIGN.md §8) ----------
 
+/** A Brush's handle or bristle colors: light, base, and dark palette chars. */
+type BrushShades = readonly [light: string, base: string, dark: string];
+
 /**
- * A diagonal brush (12×12): bristles `X` (tip shade `x`) at the top right, a silver ferrule, a wooden handle down to
- * the bottom left. `extra` lays a small mark over the empty corners (any char but `.` wins).
+ * A paintbrush (12×12): a handle that tapers to a point at the top right, a silver ferrule, and a round head of bristles
+ * at the bottom left, each in its own three shades. `extra` lays a small mark over the empty corners (any char but `.`
+ * wins).
  */
-function diagonalBrush(bristle: string, tip: string, extra: readonly string[] = []): string[] {
+function paintbrush(handle: BrushShades, bristle: BrushShades, extra: readonly string[] = []): string[] {
   const base = [
-    '.........kk.',
-    '........kXXk',
-    '.......kXXXk',
-    '......kXXxk.',
-    '.....kffxk..',
-    '....kffsk...',
-    '...kwfsk....',
-    '..kwwbk.....',
-    '.kwwbk......',
-    'kwwbk.......',
-    'kwbk........',
-    '.kk.........',
+    '..........kk',
+    '.........k1k',
+    '........k12k',
+    '.......k123k',
+    '......k1223k',
+    '.....k1223k.',
+    '..kkkffskk..',
+    '.k445fsk....',
+    'k45556sk....',
+    'k45556k.....',
+    'k5566k......',
+    '.kkkk.......',
   ];
+  const shade: Record<string, string> = {
+    '1': handle[0],
+    '2': handle[1],
+    '3': handle[2],
+    '4': bristle[0],
+    '5': bristle[1],
+    '6': bristle[2],
+  };
   return base.map((row, y) =>
     [...row]
       .map((c, x) => {
         const over = extra[y]?.[x];
         if (over && over !== TRANSPARENT) return over;
-        return c === 'X' ? bristle : c === 'x' ? tip : c;
+        return shade[c] ?? c;
       })
       .join(''),
   );
 }
 
 /**
- * The Brushes' icons (12×12, one frame each, keyed by Brush id): mostly a diagonal brush whose bristles and corner mark
- * say what it does, the rest their own shapes (the Palette Knife's blade, the Sponge, the two wide brushes). Every
- * color is a §2 value: --medal-bronze wood, --dirty shade, --silver ferrules, and the paints and status colors. `any`
- * stands for a Brush not drawn yet (an event's random Brush), in --frame-light.
+ * The Brushes' icons (12×12, one frame each, keyed by Brush id): mostly a paintbrush whose handle, bristles, and corner
+ * mark say what it does, the rest their own shapes (the Palette Knife's blade, the Sponge, the two wide brushes). Every
+ * color is a §2 value: --silver ferrules, and the paints, status colors, and UI tokens. `any` stands for a Brush not
+ * drawn yet (an event's random Brush), in silver and --frame greys.
  */
 export const BRUSH_SPRITE: SpriteSheet<
   | 'palette_knife'
@@ -3077,12 +3089,34 @@ export const BRUSH_SPRITE: SpriteSheet<
     y: '#d9a520',
     Y: '#fff1a8',
     n: '#3f86ff',
-    R: '#a89c6a',
     h: '#7dea9a',
     m: '#ffe94d',
     t: '#0e8a6a',
     u: '#a663f0',
     v: '#d96bff',
+    N: '#2a3f9e',
+    P: '#2e7fd3',
+    V: '#9b5de5',
+    A: '#e86a12',
+    O: '#f08a24',
+    L: '#ffc24d',
+    C: '#e5484d',
+    Q: '#ff6b6f',
+    T: '#56647a',
+    U: '#3e4a62',
+    Z: '#26304a',
+    M: '#9a93ab',
+    E: '#393446',
+    F: '#1f1c27',
+    j: '#f2c94c',
+    q: '#d8b48a',
+    i: '#3fb950',
+    a: '#22c3d6',
+    z: '#c8f6ff',
+    x: '#c9c3d8',
+    X: '#9a96a8',
+    H: '#9fb3c8',
+    d: '#3a0f1e',
   },
   frames: {
     palette_knife: [
@@ -3099,7 +3133,7 @@ export const BRUSH_SPRITE: SpriteSheet<
       'kwwbk.......',
       '.kk.........',
     ],
-    gesso_brush: diagonalBrush('W', 'e', [
+    gesso_brush: paintbrush(['l', 'P', 'N'], ['S', 'W', 'x'], [
       '',
       '',
       '',
@@ -3113,7 +3147,7 @@ export const BRUSH_SPRITE: SpriteSheet<
       '........klk.',
       '.........k..',
     ]),
-    stippling_brush: diagonalBrush('g', 'G', [
+    stippling_brush: paintbrush(['v', 'V', 'B'], ['h', 'g', 'G'], [
       '',
       '',
       '',
@@ -3122,14 +3156,14 @@ export const BRUSH_SPRITE: SpriteSheet<
       '',
       '',
       '..........g.',
-      '.......g....',
+      '........g...',
       '...........g',
       '.........g..',
-      '......g.....',
+      '.......g....',
     ]),
-    charcoal_brush: diagonalBrush('K', 'B', [
+    charcoal_brush: paintbrush(['L', 'A', 'd'], ['K', 'B', 'F'], [
       '',
-      '.........oo.',
+      '',
       '',
       '',
       '',
@@ -3141,7 +3175,7 @@ export const BRUSH_SPRITE: SpriteSheet<
       '........omo.',
       '.........o..',
     ]),
-    siphon_brush: diagonalBrush('c', 'r', [
+    siphon_brush: paintbrush(['T', 'U', 'Z'], ['Q', 'C', 'c'], [
       '',
       '',
       '',
@@ -3149,13 +3183,13 @@ export const BRUSH_SPRITE: SpriteSheet<
       '',
       '',
       '',
-      '.......k.k..',
-      '......kpkpk.',
-      '......kpppk.',
-      '.......kpk..',
-      '........k...',
+      '........k.k.',
+      '.......kpkpk',
+      '.......kpppk',
+      '........kpk.',
+      '.........k..',
     ]),
-    golden_bristle: diagonalBrush('y', 'Y', [
+    golden_bristle: paintbrush(['M', 'E', 'F'], ['Y', 'j', 'y'], [
       '..Y.........',
       '.YYY........',
       '..Y.........',
@@ -3195,7 +3229,7 @@ export const BRUSH_SPRITE: SpriteSheet<
       '....kwbk....',
       '.....kk.....',
     ],
-    loaded_brush: diagonalBrush('n', 'e', [
+    loaded_brush: paintbrush(['q', 'w', 'b'], ['L', 'O', 'A'], [
       '',
       '',
       '',
@@ -3223,7 +3257,7 @@ export const BRUSH_SPRITE: SpriteSheet<
       '..kkkkkkkk..',
       '............',
     ],
-    hagglers_brush: diagonalBrush('R', 'b', [
+    hagglers_brush: paintbrush(['h', 'i', 't'], ['q', 'w', 'b'], [
       '',
       '',
       '',
@@ -3237,9 +3271,9 @@ export const BRUSH_SPRITE: SpriteSheet<
       '.......kyyyk',
       '........kkk.',
     ]),
-    // A Brush not drawn yet (an event's "a random Brush"): plain silver bristles.
-    any: diagonalBrush('S', 's'),
-    fresh_bristles: diagonalBrush('h', 'W', [
+    // A Brush not drawn yet (an event's "a random Brush"): silver and grey.
+    any: paintbrush(['S', 'H', 'T'], ['W', 'x', 'X']),
+    fresh_bristles: paintbrush(['z', 'a', 't'], ['W', 'h', 'i'], [
       '..m.........',
       '..m.........',
       'mmWmm.......',

@@ -5,6 +5,7 @@ import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
 import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
+import { BrushRow } from './BrushRow';
 import { formatEssence, formatMultiplier } from './format';
 import { dieName, enemyName, floorName, modifierDescription, modifierName } from './names';
 import { tRich } from './rich';
@@ -116,6 +117,13 @@ export function RunEndScreen({
         total={essenceTotal}
         floor={floor}
       />
+      {/* The run's Brushes, between the Essence and the dice (DESIGN.md §7, Run end). */}
+      {run.brushes.length > 0 && (
+        <div>
+          <h3 className="subhead">{t('brush.row')}</h3>
+          <BrushRow brushes={run.brushes} className="run-end-brushes" />
+        </div>
+      )}
       <div>
         <h3 className="subhead">{t('ui.yourDice')}</h3>
         <ul className="dice-list">
@@ -182,7 +190,7 @@ function EndlessResult({
       </p>
       {!newBest && best && (
         <p className="muted small">
-          {t('runEnd.endlessBest', { character: characterName, step: best.fight, floor: floorName(best.floor) })}
+          {t('runEnd.endlessBest', { character: characterName, step: best.step, floor: floorName(best.floor) })}
         </p>
       )}
     </div>

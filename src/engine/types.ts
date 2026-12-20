@@ -166,6 +166,10 @@ export interface StatusConfig {
   ampMultiplier: number;
   /** The share of a spell's damage on a Thorned enemy dealt back to you, rounded down (Milestone 18). */
   thornsShare: number;
+  /** Fury (Milestone 22.4): from this turn of a fight, every enemy Attack hit deals more, so no fight can last forever. */
+  furyFromTurn: number;
+  /** Fury's extra damage per hit on its first turn, and how much more each turn after. */
+  furyDamagePerTurn: number;
 }
 
 /** A Dirty face of the run's dice and the color it had before its Stain (Sanctuary puts it back). */
@@ -190,7 +194,7 @@ export interface BattleConfig {
   /** The run's pet and its numbers (RULES.md §4, Pets); left out or null without one. */
   pet?: RunPetConfig | null;
   /** A fed pet's favorite color (Hum): drops of it spent on spells fill its meter. Left out or null otherwise. */
-  petColor?: SecondaryColor | null;
+  petColor?: BaseColor | SecondaryColor | null;
   /** The color each Dirty face had before its Stain, from the run (Sanctuary); left out: no face can be cleaned. */
   stains?: readonly StainRecord[];
   /** The run's unlocked base paints, which a Scramble turns drops into; left out: Red, Blue, and Green. */
@@ -380,6 +384,8 @@ export type BattleEvent =
   | { type: 'brushDrops'; die: number; face: number; added: readonly Color[]; discarded: readonly Color[] }
   /** Turpentine Sponge removed `removed` Dirty drops from the pool. */
   | { type: 'dropsScrubbed'; removed: number }
+  /** Fury (RULES.md §3, Turn Structure): from its first turn on, each turn's extra damage per enemy Attack hit. */
+  | { type: 'fury'; bonus: number }
   /** Enemy `enemy`'s Stain found no face left to stain: every face is already Dirty. */
   | { type: 'stainFizzled'; enemy: number }
   /**
@@ -860,7 +866,8 @@ export interface PetNumbers {
   /** Once per fight, guards one enemy action; arming eats random drops. */
   scrape: { usesPerFight: number; dropsEaten: number };
   /** Free spell upgrades after each elite win (its cost, Rewards offering no Free Spell Upgrade, has no number). */
-  quill: { upgradesPerEliteWin: number };
+  /** Every this many fights won (the run's 2nd, 4th, ...), one random spell is upgraded for free. */
+  quill: { winsPerUpgrade: number };
   /** Fed by its favorite color: full, it multiplies the next spell, then stings you. */
   hum: { meterSize: number; spellMultiplier: number; stingHp: number };
   /** Poison on a random living enemy each turn; you start each fight with Poison. */
@@ -886,7 +893,7 @@ export type RunPetConfig = { [K in PetId]: { id: K; kind: PetKind; numbers: PetN
 export interface RunPet {
   id: PetId;
   /** A fed pet's favorite color (Hum), drawn from the run RNG at run start; null for other pets. */
-  favoriteColor: SecondaryColor | null;
+  favoriteColor: BaseColor | SecondaryColor | null;
 }
 
 /** Repaint's rarity tiers (RULES.md §4). */

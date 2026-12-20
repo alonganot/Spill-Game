@@ -443,6 +443,7 @@ export const ptBR: Catalog = {
   'log.brushDrops': '{brush} rola seu {die} de novo: +1 {color}',
   'log.brushDropsLost': '{brush} rola seu {die} de novo: {color}, mas a reserva está cheia',
   'log.dropsScrubbed': plural({ one: '{brush} limpa {count} gota Suja', many: '{brush} limpa {count} gotas Sujas', other: '{brush} limpa {count} gotas Sujas' }),
+  'log.fury': 'O combate se arrasta: os ataques inimigos causam +{amount} de dano por golpe',
   'log.enemyIntent': '{name}: {intent}',
   'log.victoryAll': 'Todos os inimigos foram derrotados!',
   'log.victoryOne': '{name} foi derrotado!',
@@ -1107,7 +1108,6 @@ export const ptBR: Catalog = {
 
   // ---------- Vault ----------
   'vault.title': 'Cofre',
-  'vault.starter': 'Inicial',
   'vault.tier': 'Nível {tier}',
   'vault.characters': 'Personagens',
   'vault.dice': 'Dados',
@@ -1153,9 +1153,9 @@ export const ptBR: Catalog = {
   }),
   'pet.quill.name': 'Pena',
   'pet.quill.description': plural({
-    one: 'Após cada vitória contra uma Elite, {count} feitiço aleatório é aprimorado de graça.',
-    many: 'Após cada vitória contra uma Elite, {count} feitiços aleatórios são aprimorados de graça.',
-    other: 'Após cada vitória contra uma Elite, {count} feitiços aleatórios são aprimorados de graça.',
+    one: 'Após cada combate vencido, um feitiço aleatório é aprimorado de graça.',
+    many: 'A cada {count} combates vencidos, um feitiço aleatório é aprimorado de graça.',
+    other: 'A cada {count} combates vencidos, um feitiço aleatório é aprimorado de graça.',
   }),
   'pet.quill.cost': 'As recompensas nunca oferecem um Aprimoramento de feitiço grátis.',
   'pet.hum.name': 'Zumbido',
@@ -1414,7 +1414,7 @@ export const ptBR: Catalog = {
   'tutorial.shopLeave.line': 'Gaste o que quiser ou guarde: o ouro guardado rende juros depois da próxima vitória. Quando terminar, saia da minha loja. Aí começa a escalada de verdade.',
   'tutorial.shopLeave.nudge': 'Compre algo ou vá embora. Minha paciência não está à venda.',
   'tutorial.mixShortcut': 'Ah, um adepto de atalhos. Tudo bem: tocar em ⚗ joga as cores na tigela para você. Você também pode arrastar a tinta, ou tocar numa gota e depois num espaço da tigela. Agora toque no Roxo que saiu.',
-  'tutorial.final': 'Sorte de principiante. Venha escalar a minha torre, pintor. Vou estar esperando lá no topo.',
+  'tutorial.final': 'Sorte de principiante. Lá fora, você escolhe seu próprio caminho pela minha torre, ato por ato: combates, elites mais duras, mistérios, descansos e Pincéis que ajudam a partida inteira. Vou estar esperando lá no topo.',
   'tutorial.defeat': 'Derrotado. Pela gosma de TREINO. A que eu mantenho para os iniciantes se sentirem bem. Quase sinto vergonha por você. Quase. Quer tentar de novo?',
 
   // ---------- Journal (Milestone 21) ----------

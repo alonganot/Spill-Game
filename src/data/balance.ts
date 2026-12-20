@@ -17,6 +17,9 @@ export const STATUS_CONFIG: StatusConfig = {
   ampMultiplier: 2,
   /** Thorns (an enemy intent, Milestone 18): this share of a spell's damage on the enemy comes back to you. */
   thornsShare: 0.5,
+  /** Fury (Milestone 22.4): from turn 30 every enemy Attack hit deals +1, +2 on turn 31, and so on, so a stalemate ends. */
+  furyFromTurn: 30,
+  furyDamagePerTurn: 1,
 };
 
 /** How many mixes ahead the Spellbook looks when marking a spell craftable. */

@@ -16,6 +16,7 @@ import {
   upgradableSpells,
 } from './upgrades';
 import type {
+  BaseColor,
   BattleConfig,
   BattleEvent,
   DieDefinition,
@@ -70,13 +71,19 @@ export function drawStages(encounters: readonly EncounterSlot[], rng: Rng): Stag
  * mix (`secondary`: the secondary colors, so never a base one), drawn evenly from the run RNG.
  * Null when the run can mix none.
  */
-export function drawFavoriteColor(recipes: readonly MixRecipe[], secondary: readonly SecondaryColor[], rng: Rng): SecondaryColor | null {
-  const colors = [...new Set(recipes.map((r) => r.output))].filter((c): c is SecondaryColor =>
-    (secondary as readonly Color[]).includes(c),
-  );
+export function drawFavoriteColor(
+  recipes: readonly MixRecipe[],
+  secondary: readonly SecondaryColor[],
+  rng: Rng,
+  primaries: readonly BaseColor[] = [],
+): BaseColor | SecondaryColor | null {
+  const made = [...new Set(recipes.map((r) => r.output))].filter((c): c is SecondaryColor => (secondary as readonly Color[]).includes(c));
+  const colors: (BaseColor | SecondaryColor)[] = [...primaries, ...made];
   if (colors.length === 0) return null;
   return colors[Math.min(Math.floor(rng() * colors.length), colors.length - 1)]!;
 }
+
+const BASE: ReadonlySet<Color> = new Set<BaseColor>(['red', 'blue', 'green', 'white', 'black', 'gold']);
 
 /**
  * The pet a run carries (RULES.md §4, Pets). Only a fed pet draws from the run RNG, so a run
@@ -84,7 +91,9 @@ export function drawFavoriteColor(recipes: readonly MixRecipe[], secondary: read
  */
 function startPet(config: RunConfig, rng: Rng): RunPet | null {
   if (config.pet === null) return null;
-  const favoriteColor = config.pet.kind === 'fed' ? drawFavoriteColor(config.battle.recipes, config.secondaryColors, rng) : null;
+  // Hum's favorite is a primary paint (the run's primary tier) or a Secondary color the run can make (RULES.md §4, Pets).
+  const primaries = (config.paintTiers.find((t) => t.tier === 'primary')?.colors ?? []).filter((c): c is BaseColor => BASE.has(c));
+  const favoriteColor = config.pet.kind === 'fed' ? drawFavoriteColor(config.battle.recipes, config.secondaryColors, rng, primaries) : null;
   return { id: config.pet.id, favoriteColor };
 }
 
@@ -381,7 +390,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       }
       // Quill's free upgrade and Suds's cleaning come before the Reward, so the Reward's draws see them.
       const events: BattleEvent[] = [];
-      const after = sudsCleans(stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid, config, rng, events);
+      const after = sudsCleans(quillUpgrades(paid, config, rng, events), config, rng, events);
       return done({ ...after, phase: 'reward', rewardOffers: rewardOffersFor(after, stage, config, rng) }, events);
     }
 
@@ -725,19 +734,17 @@ function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: R
 }
 
 /**
- * Quill (RULES.md §4, Pets), after an elite win: random upgradable spells upgraded for free, drawn
- * from the run RNG (no draw once none is left). Other pets change nothing.
+ * Quill (RULES.md §4, Pets), after a won fight: on every `winsPerUpgrade`th fight won (the run's fights are its stages,
+ * so the fight just won is win `stageIndex + 1`), a random upgradable spell upgraded for free, drawn from the run RNG
+ * (no draw once none is left). Other pets change nothing.
  */
 function quillUpgrades(run: RunState, config: RunConfig, rng: Rng, events: BattleEvent[]): RunState {
-  const count = petNumbers(config.pet, 'quill')?.upgradesPerEliteWin ?? 0;
-  let next = run;
-  for (let i = 0; i < count; i++) {
-    const [spell] = drawDistinct(upgradableSpells(next, config), 1, rng);
-    if (!spell) break;
-    events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
-    next = upgrade(next, spell.id);
-  }
-  return next;
+  const every = petNumbers(config.pet, 'quill')?.winsPerUpgrade ?? 0;
+  if (every <= 0 || (run.stageIndex + 1) % every !== 0) return run;
+  const [spell] = drawDistinct(upgradableSpells(run, config), 1, rng);
+  if (!spell) return run;
+  events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
+  return upgrade(run, spell.id);
 }
 
 /**

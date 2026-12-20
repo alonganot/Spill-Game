@@ -132,6 +132,7 @@ describe('formatEvent with Brushes', () => {
     [{ type: 'brushDrops', die: 0, face: 0, added: [], discarded: ['red'] }, `Loaded Brush rolls your ${t('die.title', { name: dieName(die) })} again: Red, but the pool is full`],
     [{ type: 'dropsScrubbed', removed: 1 }, 'Turpentine Sponge scrubs away 1 Dirty drop'],
     [{ type: 'dropsScrubbed', removed: 2 }, 'Turpentine Sponge scrubs away 2 Dirty drops'],
+    [{ type: 'fury', bonus: 2 }, 'The fight drags on: enemy attacks deal +2 damage per hit'],
   ] as [BattleEvent, string | null][])('%o -> %s', (event, expected) => {
     expect(formatEvent(event, withBrushes)).toBe(expected);
   });

@@ -138,6 +138,8 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'dieLand';
     case 'dropsScrubbed':
       return 'scrub';
+    case 'fury':
+      return null;
     case 'victory':
       return 'victory';
     case 'defeat':

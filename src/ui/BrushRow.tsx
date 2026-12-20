@@ -29,16 +29,18 @@ interface BrushRowProps {
   brushes: readonly BrushId[];
   /** The Brush acting on this beat of the fight; it pulses (DESIGN.md §7, Top bar). */
   pulse?: BrushPulse | null;
+  /** Extra classes for where it sits (the run end screen's centered list). */
+  className?: string;
 }
 
 /**
  * The run's Brushes in the top bar (RULES.md §4, Brushes; DESIGN.md §7), in the order the run got them: each icon is a
  * focusable tooltip with its name and effect. Nothing when the run has none.
  */
-export function BrushRow({ brushes, pulse = null }: BrushRowProps) {
+export function BrushRow({ brushes, pulse = null, className }: BrushRowProps) {
   if (brushes.length === 0) return null;
   return (
-    <ul className="brush-row" aria-label={t('brush.row')}>
+    <ul className={`brush-row${className ? ` ${className}` : ''}`} aria-label={t('brush.row')}>
       {brushes.map((brush) => {
         const acting = pulse?.brush === brush;
         return (

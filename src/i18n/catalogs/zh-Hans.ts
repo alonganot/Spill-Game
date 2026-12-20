@@ -419,6 +419,7 @@ export const zhHans: Catalog = {
   'log.brushDrops': '{brush}重掷了你的{die}：+1滴{color}色颜料',
   'log.brushDropsLost': '{brush}重掷了你的{die}：{color}色颜料，但颜料池已满',
   'log.dropsScrubbed': plural({ other: '{brush}清除了{count}滴污渍' }),
+  'log.fury': '战斗久拖不决：敌人每次攻击伤害+{amount}',
   'log.enemyIntent': '{name}：{intent}',
   'log.victoryAll': '所有敌人都被击败了！',
   'log.victoryOne': '{name}被击败了！',
@@ -1051,7 +1052,6 @@ export const zhHans: Catalog = {
 
   // ---------- Vault ----------
   'vault.title': '宝库',
-  'vault.starter': '初始',
   'vault.tier': '第{tier}阶',
   'vault.characters': '角色',
   'vault.dice': '骰子',
@@ -1093,7 +1093,7 @@ export const zhHans: Catalog = {
   }),
   'pet.quill.name': '羽笔',
   'pet.quill.description': plural({
-    other: '每次战胜精英后，随机免费升级{count}个法术。',
+    other: '每赢{count}场战斗，随机免费升级1个法术。',
   }),
   'pet.quill.cost': '奖励中不再出现免费法术升级。',
   'pet.hum.name': '嗡嗡',
@@ -1336,7 +1336,7 @@ export const zhHans: Catalog = {
   'tutorial.shopLeave.line': '想花就花，或者攒着：持有的金币会在下一场胜利后产生利息。完事了就离开我的商店。真正的攀登才刚开始。',
   'tutorial.shopLeave.nudge': '买点什么，或者走人。我的耐心可不卖。',
   'tutorial.mixShortcut': '哦，一个爱走捷径的。行吧：点按⚗会帮你把颜色放进调色碗。你也可以自己拖颜料进去，或者点按一滴再点按碗里的空位。现在点按调出的紫色。',
-  'tutorial.final': '新手运气罢了。来攀登我的高塔吧，画师。我会在最顶端等你。',
+  'tutorial.final': '新手运气罢了。接下来，你要一幕一幕地自己选路攀登我的高塔：战斗、更强的精英、神秘事件、休息，还有整场冒险都有用的画笔。我会在最顶端等你。',
   'tutorial.defeat': '被打败了。被练习用的史莱姆。就是我留着让新手找自信的那只。我都快替你难为情了。快了。要再来一次吗？',
 
   // ---------- Journal (Milestone 21) ----------

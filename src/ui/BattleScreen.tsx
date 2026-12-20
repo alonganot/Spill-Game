@@ -47,7 +47,7 @@ import { useLocale } from './useLocale';
 import { INTENT_ICON } from './intentIcon';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
-import { BrushIcon, type BrushPulse } from './BrushRow';
+import { BrushIcon, BrushRow } from './BrushRow';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
@@ -62,6 +62,7 @@ import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import type { ArenaId } from '../data/floors';
 import type { PetId } from '../data/pets';
+import type { BrushId } from '../data/brushes';
 import {
   bowlResult,
   carryStaging,
@@ -114,8 +115,8 @@ interface BattleScreenProps {
   continueLabel?: string;
   /** Called when the workbench changes (pool, staged chips, lifted chip), for the tutorial's spotlight. */
   onWorkbench?: (bench: WorkbenchSnapshot) => void;
-  /** Called on each beat a Brush acts (`brushActed`), so the top bar's Brush row can pulse it. */
-  onBrushBeat?: (pulse: BrushPulse | null) => void;
+  /** The run's Brushes, beside your gold; each pulses on the beat it acts (DESIGN.md §7, Battle). */
+  brushes?: readonly BrushId[];
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
   /** Goes on to Endless from the won final fight; left out when the run can only finish there. */
@@ -162,7 +163,7 @@ export function BattleScreen({
   medal = null,
   continueLabel,
   onWorkbench,
-  onBrushBeat,
+  brushes = [],
   onAction,
   onContinue,
   onEndless,
@@ -236,12 +237,8 @@ export function BattleScreen({
     return () => timers.forEach(clearTimeout);
     // The beat key changes exactly when a new beat starts.
   }, [beatKey]);
-  // A Brush acting pulses its icon in the top bar on its own beat, and only then (DESIGN.md §7, Top bar): any other beat,
-  // the end of playback, and leaving the fight clear it.
-  useEffect(() => {
-    onBrushBeat?.(beatEvent?.type === 'brushActed' ? { brush: beatEvent.brush, key: beatKey } : null);
-  }, [beatKey, playing]);
-  useEffect(() => () => onBrushBeat?.(null), []);
+  // The Brush acting on this beat pulses beside your gold, only on its own beat (DESIGN.md §7, Battle).
+  const brushPulse = beatEvent?.type === 'brushActed' ? { brush: beatEvent.brush, key: beatKey } : null;
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const petStageRef = useRef<HTMLDivElement>(null);
@@ -870,7 +867,7 @@ export function BattleScreen({
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
                 <span aria-label={t('battle.runGold', { gold: shownGold })}><CoinIcon /> {formatNumber(shownGold)}</span>
               </Tip>
-              <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
+              <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
           <HpBar combatant={player} />

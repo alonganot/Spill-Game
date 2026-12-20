@@ -8,6 +8,7 @@ import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import { upgradeAttack } from './upgrades';
 import type {
+  StatusConfig,
   ActionError,
   ActionResult,
   AttackDefinition,
@@ -115,12 +116,22 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
   return { state: started.state, events: [...events, ...started.events] };
 }
 
-/** Enemy `index`'s next action, shown to the player as its intent. */
+/**
+ * Fury's extra damage per enemy Attack hit on `turn` (RULES.md §3, Turn Structure): none before `furyFromTurn`, then
+ * `furyDamagePerTurn` more each turn, so a fight neither side can win still ends.
+ */
+export function furyBonus(turn: number, status: Pick<StatusConfig, 'furyFromTurn' | 'furyDamagePerTurn'>): number {
+  return turn >= status.furyFromTurn ? (turn - status.furyFromTurn + 1) * status.furyDamagePerTurn : 0;
+}
+
+/** Enemy `index`'s next action, shown to the player as its intent: an Attack's amount includes Fury's. */
 export function getEnemyIntent(state: BattleState, config: BattleConfig, index: number): EnemyIntent | undefined {
   const intents = config.enemies[index]?.intents;
   const enemy = state.enemies[index];
   if (!intents || !enemy || intents.length === 0) return undefined;
-  return intents[enemy.intentIndex % intents.length];
+  const intent = intents[enemy.intentIndex % intents.length]!;
+  const fury = intent.type === 'attack' ? furyBonus(state.turn, config.status) : 0;
+  return fury > 0 && intent.type === 'attack' ? { ...intent, amount: intent.amount + fury } : intent;
 }
 
 /** Every enemy's next intent, by index (`getEnemyIntent`). */
@@ -799,6 +810,8 @@ function startPlayerTurn(
   if (state.dragged > 0) events.push({ type: 'statusEnded', target: 'player', status: 'dragged' });
   events.push(left.length > 0 ? { type: 'rolled', colors: rolled, faces, discarded, dragged: left } : { type: 'rolled', colors: rolled, faces, discarded });
   const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null, dragged: 0 };
+  const fury = furyBonus(next.turn, config.status);
+  if (fury > 0) events.push({ type: 'fury', bonus: fury });
   const brushed = spongeTurn(loadedRoll(next, config, rng, events), config, events);
   return { state: tockTurn(smearTurn(brushed, config, rng, events), config, rng, events), events };
 }
