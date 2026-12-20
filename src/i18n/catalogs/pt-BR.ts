@@ -413,7 +413,7 @@ export const ptBR: Catalog = {
   'log.scrambledChange': '{from} → {to}',
   'log.scrambledNone': '{name} não encontra nenhuma gota limpa para embaralhar',
   'log.fizzled': '{name} está confuso e sua ação se perde',
-  'log.cleaned': 'Uma face Suja dos seus dados está limpa de novo: {color}',
+  'log.cleaned': 'Uma face Suja do seu {die} está limpa de novo: {color}',
   'log.petActs': '{pet} age',
   'log.petActsOn': '{pet} age sobre {name}',
   'log.petCharged': '{pet} dispara: este feitiço conta {multiplier}',

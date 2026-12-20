@@ -406,7 +406,7 @@ export const en = {
   'log.scrambledChange': '{from} → {to}',
   'log.scrambledNone': '{name} finds no clean drop to scramble',
   'log.fizzled': '{name} is confused, and its action fizzles',
-  'log.cleaned': 'A Dirty face of your dice is clean again: {color}',
+  'log.cleaned': 'A Dirty face of your {die} is clean again: {color}',
   'log.petActs': '{pet} acts',
   'log.petActsOn': '{pet} acts on {name}',
   'log.petCharged': '{pet} is charged: this spell counts {multiplier}',

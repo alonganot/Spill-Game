@@ -223,9 +223,13 @@ export function BattleScreen({
   const beatEvent = playing ? step.event : null;
   const beatKey = `${actionCount}-${index}`;
   // The run's dice already carry this action's Stains; each face keeps its old color until its
-  // `stained` beat plays, where a splat of Dirty paint lands on it (DESIGN.md §6.1).
+  // `stained` beat plays, where a splat of Dirty paint lands on it (DESIGN.md §6.1). A cleaned face
+  // (Cleanse Die, Sanctuary) stays Dirty until its `cleaned` beat, where a sparkle marks it.
   const dice = useMemo(() => (playing ? diceAtBeat(config.dice, events, index) : config.dice), [playing, config.dice, events, index]);
-  const splat = beatEvent?.type === 'stained' ? { die: beatEvent.die, face: beatEvent.face, key: beatKey } : null;
+  const faceMark =
+    beatEvent?.type === 'stained' || beatEvent?.type === 'cleaned'
+      ? { kind: beatEvent.type === 'stained' ? ('stain' as const) : ('rinse' as const), die: beatEvent.die, face: beatEvent.face, key: beatKey }
+      : null;
 
   // Each beat makes its sound as it starts (DESIGN.md §11); a roll also ticks as each die lands.
   // Nothing plays while the fight is behind Settings or the menu.
@@ -711,7 +715,7 @@ export function BattleScreen({
       <div className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
       {desktop && <ArenaBackdrop arena={arena} />}
       {desktop && (
-        <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} splat={splat} />
+        <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} />
       )}
       <div className={`enemy-row enemies-${enemyCount}`}>
         {config.enemies.map((def, i) => {
@@ -949,7 +953,7 @@ export function BattleScreen({
                 discarded={slot !== null && slot >= keptCount}
                 dragged={shownRoll !== undefined && slot === null}
                 away={onStage}
-                splatKey={splat?.die === i ? splat.key : null}
+                mark={faceMark?.die === i ? faceMark : null}
               />
             );
           })}

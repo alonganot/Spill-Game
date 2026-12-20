@@ -145,6 +145,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Blight | Tizón | Praga | Гниль | 疫绿 |
 | Frost | Escarcha | Geada | Иней | 霜 |
 | Navy (Milestone 18) | Marino | Marinho | Тёмно-синий | 藏青 |
+| Jade (Milestone 23; zh not 翡翠, the Cosmic Emerald medal's word) | Jade | Jade | Нефритовый | 玉 |
 | Yellow | Amarillo | Amarelo | Жёлтый | 黄 |
 | Teal | Verde azulado | Verde-azulado | Тёмно-бирюзовый | 碧 |
 | Amber | Ámbar | Âmbar | Янтарный | 琥珀 |
@@ -175,3 +176,4 @@ Some names were changed so they don't clash with a term or another name in the s
 - **Venom (character):** es *Ponzoña*, pt *Peçonha*, ru *Отравитель*, not the Poison status.
 - **Purify (spell):** ru *Чистота* and zh *净化术*, not the Cleanse status.
 - **Hex:** pt *Mau-olhado*, not *Maldição* (Curse).
+- **Cleanse Die** (Milestone 23): es *Limpiar dado*, pt *Limpar dado*, ru *Очищение кубика* (the die is *кубик*, as everywhere), zh *洗骰* (not 净, the Cleanse status and Purify's 净化术).

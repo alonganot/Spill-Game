@@ -71,7 +71,8 @@
   /* Milestone 18 paints: Navy (Secondary) is as deep as Black, so it has a light rim; Silver is metallic. */
   --navy: #2a3f9e;
   --navy-rim: #7d92e0;
-  --jade: #7ee0b0; /* Milestone 23: draft, final token in Stage 2 */
+  /* Milestone 23: Jade (Secondary, Green + White), a light mint jade between Green, Cyan, and Frost. */
+  --jade: #88e6b0;
   --yellow: #ffe94d;
   --teal: #0e8a6a;
   --amber: #e86a12;

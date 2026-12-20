@@ -413,7 +413,7 @@ export const es: Catalog = {
   'log.scrambledChange': '{from} → {to}',
   'log.scrambledNone': '{name} no encuentra ninguna gota limpia que revolver',
   'log.fizzled': '{name} está confundido y su acción se esfuma',
-  'log.cleaned': 'Una cara Sucia de tus dados vuelve a estar limpia: {color}',
+  'log.cleaned': 'Una cara Sucia de tu {die} vuelve a estar limpia: {color}',
   'log.petActs': '{pet} actúa',
   'log.petActsOn': '{pet} actúa sobre {name}',
   'log.petCharged': '{pet} se descarga: este hechizo cuenta {multiplier}',
