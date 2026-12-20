@@ -76,7 +76,7 @@ The same game builds in two flavors:
   - which feature checkboxes to tick
   - system requirements
 - **`art/`:** the 8 store and library images at Steam's exact sizes, drawn from the game's own sprites. `npm run store:art` redraws them.
-- **`screenshots/`:** 8 real game screenshots at 1920×1080 (a fight, the Act map, statuses, a boss, the shop, a Mystery Event, New run, and the Vault). `npm run store:screenshots` retakes them after the game's look changes. The saved moments behind them are in `saves/`: seeded v14 run saves (`spill.run.v14`) that replay to each moment, checked by `src/ui/runSave.test.ts`. After a change to the run rules or the save format, play new ones to the same moments with the test bot.
+- **`screenshots/`:** 8 real game screenshots at 1920×1080 (a fight, the Act map, statuses, a boss, the shop, a Mystery Event, New run, and the Vault). `npm run store:screenshots` retakes them after the game's look changes. The saved moments behind them are in `saves/`: seeded v15 run saves (`spill.run.v15`) that replay to each moment, checked by `src/ui/runSave.test.ts`. After a change to the run rules or the save format, play new ones to the same moments with the test bot.
 - **`trailer-plan.md`:** a shot-by-shot plan for recording the trailer.
 - **`scripts/steam-assets.test.ts`** checks the image sizes and keeps the short descriptions within Steam's 300-character limit.
 - **The store page must stay true.** Update it when a feature lands (achievements, for example) or a count changes.

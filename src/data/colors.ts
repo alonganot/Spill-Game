@@ -11,6 +11,7 @@ export const SECONDARY_COLORS: readonly SecondaryColor[] = [
   'blight',
   'frost',
   'navy',
+  'jade',
 ];
 
 /** Two-step mixes (Milestone 18), each opened by a Floor's first clear. Mix only: never on a face or a Repaint draw. */
@@ -34,6 +35,7 @@ export const MIX_RECIPES: readonly MixRecipe[] = [
   { inputs: ['green', 'black'], output: 'blight' },
   { inputs: ['blue', 'white'], output: 'frost' },
   { inputs: ['blue', 'black'], output: 'navy' },
+  { inputs: ['green', 'white'], output: 'jade' },
   // Tertiary (Milestone 18): a Secondary color plus a base paint, in a run only once opened (`runConfigFor`).
   { inputs: ['orange', 'white'], output: 'yellow' },
   { inputs: ['blight', 'blue'], output: 'teal' },

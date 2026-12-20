@@ -90,7 +90,7 @@ export const ATTACKS = {
   },
 } as const satisfies Record<string, AttackDefinition>;
 
-/** White, Pink, and Black spells (Milestone 8): heal, cleanse, curse, silence, chill. */
+/** White, Pink, and Black spells (Milestone 8): heal, cleanse, curse, silence, chill; Jade's cleaning (Milestone 23). */
 export const PALETTE_ATTACKS = {
   // White: purity
   purify: {
@@ -170,6 +170,14 @@ export const PALETTE_ATTACKS = {
     cost: { frost: 1 },
     effects: [{ type: 'damage', amount: 5 }, { type: 'chill' }],
     upgrade: { effects: [{ type: 'damage', amount: 7 }, { type: 'chill' }] },
+  },
+
+  // Jade (Milestone 23): cleaning. With no Dirty face the clean does nothing, like Sanctuary's.
+  cleanseDie: {
+    id: 'cleanseDie',
+    cost: { jade: 1 },
+    effects: [{ type: 'block', amount: 4 }, { type: 'cleanDice', faces: 1 }],
+    upgrade: { effects: [{ type: 'block', amount: 6 }, { type: 'cleanDice', faces: 2 }] },
   },
 } as const satisfies Record<string, AttackDefinition>;
 

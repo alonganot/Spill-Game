@@ -3,16 +3,17 @@
 ## Where We Are
 **Phases 1 and 2 are done.** Milestones 0–11 (V1) are archived in [`docs/history/PLAN-v1.md`](docs/history/PLAN-v1.md), and Milestones 12–18 in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md), with their balance results and save-format decisions. Milestone 18 (10 Floors, Tertiary paints, 13 new spells, Arena 2) merged to `main` on 2026-12-13 ([PR 62](https://github.com/alonganot/Spill-Game/pull/62)).
 
-What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
+What ships today: a 27-step run on a branching map (3 Acts of 9, with Mystery Events and Brushes) on one of 10 Floors in two Arenas, 9 characters, 10 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. Milestone 22 merged to `main` in [PR 70](https://github.com/alonganot/Spill-Game/pull/70). The run save is `spill.run.v14` on `main` (`spill.run.v15` on `milestone-23`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine), 22.2 Stage 3 (Acts of 9 rows, a Shop after every fight, no Shop nodes), 22.3 Stage 2 (the event screen), 22.4 Stage 1 (Brushes: rules and engine), and 22.4 Stage 2 (Brushes: UI) are done. 22.4 Stage 3 (Balance & Wrap-up) are done, and the branch's PR to `main` is open. Scrape and Hum wait on player feedback after launch.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22 is done** and merged ([PR 70](https://github.com/alonganot/Spill-Game/pull/70)): the branching map, Mystery Events, and Brushes; Scrape and Hum wait on player feedback after launch. **Milestone 23** (Jade paint and Cleanse Die, [issue 72](https://github.com/alonganot/Spill-Game/issues/72)) has started on branch `milestone-23`: Stage 1 (rules, data, engine, save `spill.run.v15`) is done.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
 2. **Reasons to come back:** Endless Mode and a Daily Challenge, both fully offline.
 3. **One place for your history:** the Journal, plus new pets built around Milestone 18's mechanics.
 4. **A run you steer:** a branching map, mystery events, and Brushes (relics).
+5. **More to mix:** Jade, the last base pair without a recipe (Green + White), and its spell.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -393,6 +394,31 @@ Integration branch `milestone-22`; each stage merges into it, and one PR to `mai
     - **Shop fit:** a desktop Shop's top margin is 8px, so it fits 1280×768 with six dice in every language (es and pt-BR were 6px over).
     - **Code review** (whole branch): Endless bests saved before the map counted fights (16 and up); they now read as the steps they stand for (fight 16 is step 28), and new ones are saved as `step` (`metaSave.ts`).
     - **Balance (full, 200 seeds; the user chose quick runs while tuning, then full): 25 of 26 checks pass.** Floor 1 win rates: Apprentice 24% (21.5% with vault dice), Warrior 24%, Tank 19%, Venom 21%, Pyro 32%, Demon 15%, Healer 37.5%, Support 90%, Plaguemancer 59.5%; every run gets past step 3. Floors (Apprentice): 24, 9.5, 3.5, 1.5, 1% on Floors 1–5. Arena 2 steps cleared (average): 12.1, 10.2, 8.6, 8.3, 8.3 on Floors 6–10. Endless (eased) median end: step 36, 36, 36, 32 on Floors 1–4. Daily modifiers 22.7–48.4%. Brushes: 2.9 (Wide Flat) to 35.1 (Fresh Bristles) points. Pets: Quill +29.2, Prism Beetle +26.8, Tock +22.4, Cinder +15.9, Smear +14.4, Suds +11.6, Gilt +5.0; Scrape −0.2 and Hum −1.3 stayed near 0 after their buffs (3 uses; primary favorite colors). The user chose to keep them as they are and wait for player feedback after launch, so the sim holds them only to the must-pick cap, like Snare (−6.1); with that, all 26 checks pass on these numbers.
+
+
+### Milestone 23: Jade paint (Green + White) & Cleanse Die
+Branch `milestone-23` off `main` ([issue 72](https://github.com/alonganot/Spill-Game/issues/72)); one PR to `main` at the end, a **major** release: `SAVE_KEY` moves to `spill.run.v15` in Stage 1, since Jade changes Repaint, event-paint, and Hum draws, so a v14 run can't replay (dropped as in earlier bumps; the meta save isn't touched).
+
+**Decided (2026-12-20):**
+- **Name: Jade (`jade`)**, a Secondary paint that opens with White (Floor 2). The issue's "Mint" is already a Gold spell.
+- **One spell, Cleanse Die** (40 → 41 spells): costs `{ jade: 1 }`, 4 Block and clean 1 Dirty face; Cleanse Die+ 6 Block and clean 2. It reuses Sanctuary's `cleanDice` effect and `cleaned` event, with no new engine rule. With no Dirty face it's Block only, so it's never dead.
+
+- [x] **Stage 1 — Rules, data, engine, save**
+  - **Goal:** Jade mixes, rolls, and repaints, and Cleanse Die works headless. Runs save as v15.
+  - **Files:** `RULES.md` §2 and §4; `src/engine/types.ts`; `src/data/colors.ts`, `attacks.ts`; `src/ui/runSave.ts`, `useRun.ts`, `src/desktop/saves.ts`, `scripts/store-screenshots.mjs`, `docs/steam/trailer-plan.md`; type-forced draft entries (`PaintDrop.tsx`, `PixelDie.tsx`, `COLOR_HEX`, `--jade`, `SPELL_SFX`) and draft text in five catalogs; tests.
+  - **Done when:** `npm test` and `npm run typecheck` pass, the bot finishes whole Floor 3 runs with White that mix Jade, and the new tests exist.
+  - **Code review:** yes. **Balance check:** quick (50 seeds), asked first.
+  - **How it was built (2026-12-20):** Jade joins `SECONDARY_COLORS` and `MIX_RECIPES`, so Repaint's Secondary tier, the event's paint, Hum's favorite color, the run's recipes and spells, and the mix planner pick it up with no other change. New `jade.test.ts`: the mix both ways and through `findMixPlan`, Floor 2 opening, Cleanse Die's Block and seeded clean, no-stain, `+`, Amped, Echo Cast, a cleaned face rolling clean next turn and in the next fight, and bot runs on Floor 3. The v14 boss save is kept as `src/ui/testdata/run-v14.json` for the dropped-save test; the Steam saves test is skipped until Stage 3 retakes them for v15. Draws moved as expected: the paint tube's last Secondary color is now Jade, the Healer's Hum may favor Jade, and the Quill replay test now looks for any Reward with a Quill upgrade (since 22.4 Quill acts after every 2nd win, not at Elites).
+- [ ] **Stage 2 — UI, FX, sound, i18n**
+  - **Goal:** Jade looks like its own paint everywhere, and a Cleanse Die cast reads clearly.
+  - **What:** a final `--jade` token in `DESIGN.md` §2 (distinct from Green, Cyan, Frost, and Teal on both Arenas), `.chip-jade` / `.dot-jade` / `.slot-jade`, the drop and die palettes; Jade's spell sound family (`sfxFor.ts`, DESIGN.md §11); the `cleaned` beat, float, and log for a cast; the Spellbook still fits 41 spells at 1280×768; the Journal's paints and mixes; final text in five catalogs, `docs/i18n-glossary.md`, `npm run font:subset`.
+  - **Done when:** at 1280×768, 375×812, and in the pseudo-locale, a Floor 3 run mixes Jade and casts Cleanse Die with and without a stain, and a Jade face shows in Repaint, the Reward tube, and on a die.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 3 — Balance & wrap-up**
+  - **Goal:** the new paint is fair, and everything around the game is true again.
+  - **What:** the balance sim (suggested: full), tuning Cleanse Die or the Secondary weight only if a band breaks; retake the Steam saves for v15 (turn their test back on) and the screenshots; the store page (6 paints, 15 mixes: 10 Secondary and 5 Tertiary; 41 spells) in five languages, README; remove issue 72 from the backlog; open the PR with `[major]` in its title.
+  - **Done when:** the sim passes its bands, the Steam saves replay on v15, and the store page matches the game.
+  - **Code review:** yes (whole branch). **Balance check:** full (or as chosen), asked first.
 
 ## Carried Over From Phase 2
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).

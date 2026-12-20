@@ -28,6 +28,7 @@
   - `Green + Black -> Blight` — Plague: amplifies Poison
   - `Blue + White -> Frost` — Chill: weakens enemy attacks
   - `Blue + Black -> Navy` — Control: silencing (Hush) and confusing enemies (Milestone 18). Like every Secondary color, it's open once both its paints are (Black: Floor 3).
+  - `Green + White -> Jade` — Purity and nature: cleaning your dice (Milestone 23). Open with White (Floor 2).
 - **Tertiary colors** (Milestone 18) are mixed in **two steps**: a Secondary color plus a base paint. Each one opens on the first clear of a Floor (§4 Floors), and a run can mix it only if it was open when the run started and both its inputs can be made in that run:
   - `Orange + White -> Yellow` — Time and nerve: Slow, Scare, Amp up (Floor 5)
   - `Blight + Blue -> Teal` — Contagion and recycling: Pandemic, Tidal Recycle (Floor 6)
@@ -35,12 +36,13 @@
   - `Purple + White -> Violet` — Chance and echoes: Reroll, Echo Cast (Floor 8)
   - `Grey + White -> Silver` — Armor and sanctuary: Spike Chestplate, Sanctuary, Scapegoat (Floor 9)
   - Tertiary colors are **mix only:** no die face, vault die, or Repaint ever has one, so a Tertiary drop exists only after you mix it in a fight. They can't be mixed again. The ⚗ hint and Auto-cast plan both steps (`⚗ 2 mixes`).
-- Mixing order doesn't matter (`Blue + Red` = `Red + Blue`). Pairs with no recipe (e.g. `Red + Red`, `Green + White`, anything with Gold, two Secondary colors, anything with a Tertiary color, or anything with Dirty) are invalid. Gold has no mixes of its own (it is spent as it is, or goes into Amber). Dirty is neither a base nor a secondary color: no recipe and no spell uses it.
+- Mixing order doesn't matter (`Blue + Red` = `Red + Blue`). Pairs with no recipe (e.g. `Red + Red`, `White + White`, anything with Gold, two Secondary colors, anything with a Tertiary color, or anything with Dirty) are invalid. Gold has no mixes of its own (it is spent as it is, or goes into Amber). Dirty is neither a base nor a secondary color: no recipe and no spell uses it.
 - **Gold spells** (`src/data/attacks.ts`):
   - `Mint` (Gold): +2 gold (`GOLD_SPELL_PAYOUT`). Mint+: +3.
   - `Bounty` (Gold + Green): 1 Bounty stack on the target, then 3 damage. Bounty+: 2 stacks, then 4 damage. The Bounty lands first, so a killing hit pays it out too.
   - `Gilded Ward` (Gold + Blue): 5 Block and +1 gold. Gilded Ward+: 7 Block and +2 gold.
   - Gold from a spell (or a Bounty) goes **straight into the run's gold**, mid-fight. It stays even if the fight is lost, and it counts as gold held for that fight's interest (§4).
+- **Cleanse Die** (Milestone 23) costs **Jade**: 4 Block, and clean 1 Dirty face of your dice, exactly as Sanctuary cleans (below). Cleanse Die+: 6 Block, clean 2 faces. With no Dirty face, it's Block only. Amped and a charged Hum double its Block, not the faces it cleans; an Echo Cast copy cleans again.
 - **Hush** (Milestone 18) costs **Navy** (was Black + Blue), Hush+ too; its effects are unchanged.
 - **Milestone 18 spells** (`src/data/attacks.ts`), 13 new, each with a `+` form. Starting numbers, tuned in the balance stages. The new statuses they use are under "Enemy statuses" and "Your statuses" below.
 
@@ -184,11 +186,11 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
     3. **Targeted Upgrade** (60g, +10g for each spell upgrade bought in a shop earlier in the run; a free reward upgrade doesn't count): pick any upgradable spell.
   - **A Brush** (Brushes below): one drawn on arrival, 60g, once per visit (none once the run has them all).
 - **Dice for sale:** 2 random themed dice per visit; each can be bought once. With a free slot under the cap, it's added to your dice; you can instead **replace** one of your dice with it (the new die takes the old one's place), and with every slot full, replacing is the only way to buy. Once White and Black are unlocked (Floors below), the pool includes White/Black dice (e.g. Cleric: White/Red/Blue, Occult: Black/Green/Red, Monochrome: White/Black). Vault dice unlocked with Essence join the pool too (Vault below).
-- **Repaint** (Reward paint tube, Spotlight, or Draft) paints one face at a time, to an unlocked **base** color or a **Secondary** color whose recipe's base colors are both unlocked (Purple, Cyan, and Orange from the start; Pink and Frost with White; Grey, Crimson, Blight, and Navy with Black too). Tertiary colors never go on a face (§2). A painted Secondary face rolls into the pool as it is, like a vault die's (§1). Any face can be repainted, a vault die's secondary faces and **Dirty faces** included (repainting is the only way to clean a Dirty face), but not to the color it already has. No repaint ever draws or paints Dirty.
+- **Repaint** (Reward paint tube, Spotlight, or Draft) paints one face at a time, to an unlocked **base** color or a **Secondary** color whose recipe's base colors are both unlocked (Purple, Cyan, and Orange from the start; Pink, Frost, and Jade with White; Grey, Crimson, Blight, and Navy with Black too). Tertiary colors never go on a face (§2). A painted Secondary face rolls into the pool as it is, like a vault die's (§1). Any face can be repainted, a vault die's secondary faces and **Dirty faces** included (a repaint cleans a Dirty face, as Sanctuary, Cleanse Die, and Suds do), but not to the color it already has. No repaint ever draws or paints Dirty.
 - **Paint rarity** (Issue #18, `PAINT_TIERS` in `src/data/colors.ts`): every Repaint draw rolls a tier by weight, then one of its colors at even odds:
   - **Primary**, weight 60: Red, Blue, Green.
   - **Cosmic**, weight 30: White, Black, Gold (only the unlocked ones).
-  - **Secondary**, weight 5: the mixed colors above, Navy included (only those whose base colors are unlocked). Never a Tertiary color.
+  - **Secondary**, weight 5: the mixed colors above, Navy and Jade included (only those whose base colors are unlocked). Never a Tertiary color.
   - With every tier in play that's about 63% / 32% / 5%. Only colors that some face of your dice lacks are drawn, so a drawn paint can always be used (if none fits, every unlocked one is in play). A tier left with no color shares its weight out among the others in proportion (e.g. Floor 1, with no Cosmic paint: Primary 60/65, Secondary 5/65). A Draft draws again for each paint, without the ones already drawn.
   - The tube, the Spotlight, and each Draft paint show their tier as a badge.
 - Prices, rewards, and gold amounts live in `src/data/economy.ts`.

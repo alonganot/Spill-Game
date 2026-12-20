@@ -19,6 +19,8 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   gold: 'spellGold',
   // Milestone 18: Navy (Hush, Confuse) keeps Hush's Shadow sound; Tertiary sounds follow their paint.
   navy: 'spellShadow',
+  // Milestone 23: Jade (Cleanse Die) is purity like White and Pink. Draft until Stage 2's sound pass.
+  jade: 'spellLight',
   yellow: 'spellLight',
   teal: 'spellNature',
   amber: 'spellFire',

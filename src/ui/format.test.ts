@@ -351,7 +351,7 @@ describe('groupRecipes (the Spellbook\'s mixes)', () => {
   it('lists primary mixes, then White/Black/Gold mixes, then the Tertiary ones', () => {
     expect(outputs(groupRecipes(MIX_RECIPES))).toEqual([
       ['purple', 'cyan', 'orange'],
-      ['pink', 'grey', 'crimson', 'blight', 'frost', 'navy'],
+      ['pink', 'grey', 'crimson', 'blight', 'frost', 'navy', 'jade'],
       ['yellow', 'teal', 'amber', 'violet', 'silver'],
     ]);
   });

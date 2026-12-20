@@ -10,7 +10,8 @@ export type SecondaryColor =
   | 'crimson'
   | 'blight'
   | 'frost'
-  | 'navy';
+  | 'navy'
+  | 'jade';
 /**
  * Paint an enemy forces onto a die face (Issue #36): it rolls into the pool like any drop but can't be
  * mixed or spent, and no repaint draws it. Never a base or secondary color.

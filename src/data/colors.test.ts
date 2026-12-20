@@ -38,10 +38,10 @@ describe('color recipes', () => {
     }
   });
 
-  it('has one recipe per pair and per mixed color: 9 secondary and 5 Tertiary', () => {
+  it('has one recipe per pair and per mixed color: 10 secondary and 5 Tertiary', () => {
     expect(new Set(MIX_RECIPES.map((r) => pairKey(r.inputs))).size).toBe(MIX_RECIPES.length);
     expect(new Set(MIX_RECIPES.map((r) => r.output))).toEqual(new Set([...SECONDARY_COLORS, ...TERTIARY_COLORS]));
-    expect(MIX_RECIPES).toHaveLength(14);
+    expect(MIX_RECIPES).toHaveLength(15);
   });
 
   it.each([

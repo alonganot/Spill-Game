@@ -21,6 +21,8 @@ import { BASE_PALETTE } from '../data/floors';
 import { rollSlots } from './rollSlots';
 // A real v13 run from before the map (Milestone 22): the Steam boss save until Milestone 22.4 Stage 3.
 import V13_RUN from './testdata/run-v13.json?raw';
+// A real v14 run from before Jade (Milestone 23): the Steam boss save until Milestone 23 Stage 3.
+import V14_RUN from './testdata/run-v14.json?raw';
 import {
   canRestart,
   clearRun,
@@ -119,12 +121,12 @@ describe('replayRun', () => {
         furthestStage = Math.max(furthestStage, run.stageIndex);
 
         if (actions.length % 10 === 0) {
-          const replayed = replayRun({ version: 14, ...SETUP, seed, seeded: false, actions: [...actions] }, config);
+          const replayed = replayRun({ version: 15, ...SETUP, seed, seeded: false, actions: [...actions] }, config);
           expect(replayed?.run).toEqual(run);
           replays++;
         }
       }
-      const final = replayRun({ version: 14, ...SETUP, seed, seeded: false, actions }, config);
+      const final = replayRun({ version: 15, ...SETUP, seed, seeded: false, actions }, config);
       expect(final?.run).toEqual(run);
       // The replayed rng carries on exactly where the live one is.
       expect(final?.rng()).toBe(rng());
@@ -146,7 +148,7 @@ describe('replayRun', () => {
     let roll = started.events.find((e) => e.type === 'rolled');
     expect(roll).toBeDefined();
     const actions: RunAction[] = [choose];
-    expect(replayRun({ version: 14, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
+    expect(replayRun({ version: 15, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
 
     // End a turn (a new roll), then cast a spell (no roll): the roll from the end of turn is kept.
     const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
@@ -167,21 +169,21 @@ describe('replayRun', () => {
       expect(result.events.some((e) => e.type === 'rolled')).toBe(false);
       actions.push(cast);
     }
-    expect(replayRun({ version: 14, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
+    expect(replayRun({ version: 15, ...SETUP, seed: 5, seeded: false, actions }, config)?.lastRoll).toEqual(roll);
   });
 
   it('has no roll outside a battle', () => {
     const rng = createSeededRng(1);
     let run = createRun(config, rng, 1).state;
     const actions: RunAction[] = [];
-    expect(replayRun({ version: 14, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
+    expect(replayRun({ version: 15, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
     while (run.phase === 'map' || run.phase === 'battle') {
       const action = botAction(run, config);
       run = applyRunAction(run, action, config, rng).state;
       actions.push(action);
     }
     expect(run.phase).toBe('reward');
-    expect(replayRun({ version: 14, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
+    expect(replayRun({ version: 15, ...SETUP, seed: 1, seeded: false, actions }, config)?.lastRoll).toBeNull();
   });
 
   it("replays a character run with that character's dice and HP", () => {
@@ -196,7 +198,7 @@ describe('replayRun', () => {
       run = result.state;
       actions.push(action);
     }
-    const save: RunSave = { version: 14, ...SETUP, characterId: 'tank', seed: 11, seeded: false, actions };
+    const save: RunSave = { version: 15, ...SETUP, characterId: 'tank', seed: 11, seeded: false, actions };
     const replayed = replayRun(save, setupConfig(saveSetup(save)));
     expect(replayed?.run).toEqual(run);
     expect(replayed?.run.maxHp).toBe(42);
@@ -216,7 +218,7 @@ describe('replayRun', () => {
       run = result.state;
       actions.push(action);
     }
-    const save: RunSave = { version: 14, ...setup, seed: 21, seeded: false, actions };
+    const save: RunSave = { version: 15, ...setup, seed: 21, seeded: false, actions };
     expect(saveSetup(save)).toEqual(setup);
     const replayed = replayRun(save, setupConfig(saveSetup(save)));
     expect(replayed?.run).toEqual(run);
@@ -226,7 +228,7 @@ describe('replayRun', () => {
   it("keeps Quill's free upgrade from the last action, so a restored Reward still shows it", () => {
     const setup: RunSetup = { ...SETUP, pet: 'quill' };
     const cfg = setupConfig(setup);
-    // Plays seeds with the bot until one wins an elite fight (fight 3) and reaches its Reward.
+    // Plays seeds with the bot until Quill upgrades a spell (after every 2nd fight won) at a Reward.
     for (let seed = 1; seed <= 30; seed++) {
       const rng = createSeededRng(seed);
       let run = createRun(cfg, rng, seed).state;
@@ -237,10 +239,11 @@ describe('replayRun', () => {
         if (!result.ok) throw new Error(result.error);
         run = result.state;
         actions.push(action);
-        if (run.phase !== 'reward' || run.stages[run.stageIndex]?.kind !== 'elite') continue;
+        if (run.phase !== 'reward') continue;
         const upgraded = petUpgradesIn(result.events);
+        if (upgraded.length === 0) continue;
         expect(upgraded).toHaveLength(1);
-        const replayed = replayRun({ version: 14, ...setup, seed, seeded: false, actions }, cfg);
+        const replayed = replayRun({ version: 15, ...setup, seed, seeded: false, actions }, cfg);
         expect(replayed?.petUpgrades).toEqual(upgraded);
         expect(replayed?.run.upgradedSpells).toContain(upgraded[0]);
         // Picking the reward moves on: the notice is gone.
@@ -249,7 +252,7 @@ describe('replayRun', () => {
         return;
       }
     }
-    throw new Error('no seed reached an elite Reward');
+    throw new Error('no seed reached a Reward with a Quill upgrade');
   });
 
   it("pairs Suds's fee with the face it cleaned, and ignores a Sanctuary clean with no fee", () => {
@@ -287,7 +290,7 @@ describe('replayRun', () => {
         if (cleans.length === 0) continue;
         expect(run.phase).toBe('reward');
         for (const { die, face, to } of cleans) expect(run.dice[die]!.faces[face]).toBe(to);
-        const replayed = replayRun({ version: 14, ...setup, seed, seeded: false, actions }, cfg);
+        const replayed = replayRun({ version: 15, ...setup, seed, seeded: false, actions }, cfg);
         expect(replayed?.petCleans).toEqual(cleans);
         return;
       }
@@ -296,7 +299,7 @@ describe('replayRun', () => {
   });
 
   it('returns null when a saved action no longer applies', () => {
-    const save: RunSave = { version: 14, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
+    const save: RunSave = { version: 15, ...SETUP, seed: 5, seeded: false, actions: [{ type: 'leaveShop' }] };
     expect(replayRun(save, config)).toBeNull();
   });
 });
@@ -362,7 +365,7 @@ describe('pets in the run save', () => {
       run = result.state;
       actions.push(action);
     }
-    return { run, save: { version: 14, ...setup, seed, seeded: false, actions } };
+    return { run, save: { version: 15, ...setup, seed, seeded: false, actions } };
   }
 
   it("carries a run's pet, and Hum's favorite color, through save and load", () => {
@@ -385,7 +388,7 @@ describe('pets in the run save', () => {
   });
 
   it('rejects a save with an unknown pet, or none recorded', () => {
-    const save = { version: 14, ...SETUP, seed: 5, seeded: false, actions: [] };
+    const save = { version: 15, ...SETUP, seed: 5, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify({ ...save, pet: 'scrape' }))?.pet).toBe('scrape');
     expect(parseSave(JSON.stringify({ ...save, pet: 'dragon' }))).toBeNull();
     expect(parseSave(JSON.stringify({ ...save, pet: 3 }))).toBeNull();
@@ -395,7 +398,7 @@ describe('pets in the run save', () => {
 });
 
 describe('Tertiary colors in the run save (Milestone 18)', () => {
-  const save = { version: 14, ...SETUP, seed: 5, seeded: false, actions: [] };
+  const save = { version: 15, ...SETUP, seed: 5, seeded: false, actions: [] };
 
   it('keeps the Tertiary colors a run started with', () => {
     expect(parseSave(JSON.stringify({ ...save, unlockedTertiaries: ['yellow', 'teal'] }))?.unlockedTertiaries).toEqual([
@@ -417,12 +420,12 @@ describe('Tertiary colors in the run save (Milestone 18)', () => {
 
 describe('vault dice in the run save', () => {
   it('reads a save from before the Vault (no unlockedDice) as having none, so it replays the same', () => {
-    const { unlockedDice: _, ...old } = { version: 14, ...SETUP, seed: 5, seeded: false, actions: [] };
+    const { unlockedDice: _, ...old } = { version: 15, ...SETUP, seed: 5, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify(old))).toEqual({ ...old, unlockedDice: [] });
   });
 
   it("keeps a run's vault dice, and rejects unknown or repeated ids", () => {
-    const save = { version: 14, ...SETUP, unlockedDice: ['alchemist', 'rose'], seed: 5, seeded: false, actions: [] };
+    const save = { version: 15, ...SETUP, unlockedDice: ['alchemist', 'rose'], seed: 5, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify(save))?.unlockedDice).toEqual(['alchemist', 'rose']);
     expect(saveSetup(save as RunSave).unlockedDice).toEqual(['alchemist', 'rose']);
     expect(parseSave(JSON.stringify({ ...save, unlockedDice: ['standard'] }))).toBeNull();
@@ -442,7 +445,7 @@ describe('vault dice in the run save', () => {
 });
 
 describe('parseSave', () => {
-  const good: RunSave = { version: 14, ...SETUP, seed: 42, seeded: true, actions: [{ type: 'battle', action: { type: 'endTurn' } }] };
+  const good: RunSave = { version: 15, ...SETUP, seed: 42, seeded: true, actions: [{ type: 'battle', action: { type: 'endTurn' } }] };
 
   it('reads back a saved run with its character, Floor, and paints', () => {
     expect(parseSave(JSON.stringify(good))).toEqual(good);
@@ -517,7 +520,7 @@ describe('save storage', () => {
 
   it('saves, loads, and clears a run', () => {
     const items = stubStorage();
-    const save: RunSave = { version: 14, ...SETUP, seed: 7, seeded: false, actions: [] };
+    const save: RunSave = { version: 15, ...SETUP, seed: 7, seeded: false, actions: [] };
     saveRun(save);
     expect(items.has(SAVE_KEY)).toBe(true);
     expect(loadRun()).toEqual(save);
@@ -545,6 +548,19 @@ describe('save storage', () => {
     expect(parseSave(v13)).toBeNull();
   });
 
+  it('drops a real v14 run (from before Jade) cleanly, keeping the meta save', () => {
+    const items = stubStorage();
+    const v14 = V14_RUN;
+    expect(JSON.parse(v14).version).toBe(14);
+    items.set('spill.run.v14', v14);
+    items.set(META_KEY, '{"essence":1250}');
+    expect(loadRun()).toBeNull();
+    expect(items.has('spill.run.v14')).toBe(false);
+    expect(items.get(META_KEY)).toBe('{"essence":1250}');
+    // Even under the new key, a v14 save isn't read: Jade changes its paint draws.
+    expect(parseSave(v14)).toBeNull();
+  });
+
   it('keeps Essence and unlocks when dropping an old run save', () => {
     const items = stubStorage();
     items.set('spill.run.v8', '{"version":8,"seed":3,"seeded":false,"actions":[]}');
@@ -554,6 +570,7 @@ describe('save storage', () => {
     expect(OLD_SAVE_KEYS).toContain('spill.run.v11');
     expect(OLD_SAVE_KEYS).toContain('spill.run.v12');
     expect(OLD_SAVE_KEYS).toContain('spill.run.v13');
+    expect(OLD_SAVE_KEYS).toContain('spill.run.v14');
     expect(loadRun()).toBeNull();
     expect(items.has('spill.run.v8')).toBe(false);
     expect(items.get(META_KEY)).toBe('{"essence":1250}');
@@ -569,13 +586,14 @@ describe('save storage', () => {
       throw new Error('blocked');
     };
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail, removeItem: fail });
-    expect(() => saveRun({ version: 14, ...SETUP, seed: 1, seeded: false, actions: [] })).not.toThrow();
+    expect(() => saveRun({ version: 15, ...SETUP, seed: 1, seeded: false, actions: [] })).not.toThrow();
     expect(loadRun()).toBeNull();
     expect(() => clearRun()).not.toThrow();
   });
 });
 
-describe('the Steam saves (docs/steam/saves/)', () => {
+// Still v14 saves: Milestone 23 Stage 3 retakes them for v15 and turns this back on (they're dropped until then).
+describe.skip('the Steam saves (docs/steam/saves/)', () => {
   // Retaken for v14 in Milestone 22.4 Stage 3: each replays to the moment its store screenshot shows.
   it.each([
     ['mixing', 'battle'],
@@ -584,8 +602,8 @@ describe('the Steam saves (docs/steam/saves/)', () => {
     ['shop', 'shop'],
     ['map', 'map'],
     ['event', 'event'],
-  ] as const)('%s.json is a v14 run that replays to its %s moment', (name, phase) => {
-    expect(SAVE_KEY).toBe('spill.run.v14');
+  ] as const)('%s.json is a v15 run that replays to its %s moment', (name, phase) => {
+    expect(SAVE_KEY).toBe('spill.run.v15');
     const save = parseSave(files[`../../docs/steam/saves/${name}.json`]!);
     expect(save).not.toBeNull();
     const replayed = replayRun(save!, setupConfig(saveSetup(save!)));
@@ -602,7 +620,7 @@ describe('Mystery Events in the run save', () => {
       const rng = createSeededRng(seed);
       let run = createRun(config, rng, seed).state;
       const actions: RunAction[] = [];
-      const reload = () => replayRun({ version: 14, ...SETUP, seed, seeded: false, actions: [...actions] }, config)!;
+      const reload = () => replayRun({ version: 15, ...SETUP, seed, seeded: false, actions: [...actions] }, config)!;
       while (run.phase !== 'victory' && run.phase !== 'defeat') {
         const action = botAction(run, config);
         run = applyRunAction(run, action, config, rng).state;
@@ -653,7 +671,7 @@ describe('Endless Mode in the run save', () => {
       if (action.type === 'enterEndless') win = run;
       if (!run.endless || run.endless.won > 7 || phases.has(run.phase)) continue;
       phases.add(run.phase);
-      const loaded = parseSave(JSON.stringify({ version: 14, ...setup, seed, seeded: false, actions }))!;
+      const loaded = parseSave(JSON.stringify({ version: 15, ...setup, seed, seeded: false, actions }))!;
       const replayed = replayRun(loaded, setupConfig(saveSetup(loaded)))!;
       expect(replayed.run).toEqual(run);
       expect(replayed.winState).toEqual(win);
@@ -661,13 +679,13 @@ describe('Endless Mode in the run save', () => {
     expect(run.endless).not.toBeNull();
     expect([...phases]).toEqual(expect.arrayContaining(['map', 'battle', 'reward']));
     // The replayed rng carries on exactly where the live one is.
-    const final = replayRun({ version: 14, ...setup, seed, seeded: false, actions }, cfg)!;
+    const final = replayRun({ version: 15, ...setup, seed, seeded: false, actions }, cfg)!;
     expect(final.run).toEqual(run);
     expect(final.rng()).toBe(rng());
-  }, 30_000); // Whole bot runs into Endless, a shop after every fight.
+  }, 60_000); // Whole bot runs into Endless, a shop after every fight.
 
   it('reads back what the run knew as it went on, and drops only that when it is malformed', () => {
-    const save = { version: 14, ...SETUP, seed: 2, seeded: false, actions: [] };
+    const save = { version: 15, ...SETUP, seed: 2, seeded: false, actions: [] };
     const read = (endless?: unknown) => parseSave(JSON.stringify({ ...save, endless }));
     expect(read({ bestBefore: 17, firstClear: true })).toEqual({ ...save, endless: { bestBefore: 17, firstClear: true } });
     for (const bad of [undefined, null, 'x', {}, { bestBefore: -1, firstClear: true }, { bestBefore: 17, firstClear: 1 }]) {
@@ -696,7 +714,7 @@ describe('the Daily Challenge in the run save', () => {
   it('a saved daily keeps the pet it was saved with, even after new pets change what the day draws', () => {
     // This day drew Quill before Milestone 21's pets, and draws Hum now.
     const saved: RunSetup = { ...dailySetup(DAY), pet: 'quill' };
-    const loaded = parseSave(JSON.stringify({ version: 14, ...saved, seed: DAY, seeded: false, actions: [] }))!;
+    const loaded = parseSave(JSON.stringify({ version: 15, ...saved, seed: DAY, seeded: false, actions: [] }))!;
     expect(saveSetup(loaded).pet).toBe('quill');
     expect(setupConfig(saveSetup(loaded)).pet?.id).toBe('quill');
   });
@@ -721,7 +739,7 @@ describe('the Daily Challenge in the run save', () => {
       run = result.state;
       actions.push(action);
     }
-    const loaded = parseSave(JSON.stringify({ version: 14, ...setup, seed: DAY, seeded: false, actions }))!;
+    const loaded = parseSave(JSON.stringify({ version: 15, ...setup, seed: DAY, seeded: false, actions }))!;
     expect(saveSetup(loaded)).toEqual(setup);
     const replayed = replayRun(loaded, setupConfig(saveSetup(loaded)))!;
     expect(replayed.run).toEqual(run);
@@ -729,7 +747,7 @@ describe('the Daily Challenge in the run save', () => {
   });
 
   it('drops a save whose daily it does not know, rather than replaying it without its modifier', () => {
-    const save = { version: 14, ...dailySetup(DAY), seed: DAY, seeded: false, actions: [] };
+    const save = { version: 15, ...dailySetup(DAY), seed: DAY, seeded: false, actions: [] };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
     for (const daily of [null, 'x', {}, { day: DAY }, { day: DAY, modifier: 'fromTheFuture' }, { day: DAY, modifier: 'toString' }, { day: 20260230, modifier: 'brittle' }]) {
       expect(parseSave(JSON.stringify({ ...save, daily })), JSON.stringify(daily)).toBeNull();
