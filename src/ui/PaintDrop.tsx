@@ -115,6 +115,7 @@ const DROP_SHEETS: Record<Color, SpriteSheet<'drop'>> = {
   blight: dropSheet('blight'),
   frost: dropSheet('frost'),
   navy: dropSheet('navy'),
+  jade: dropSheet('jade'),
   yellow: dropSheet('yellow'),
   teal: dropSheet('teal'),
   amber: dropSheet('amber'),

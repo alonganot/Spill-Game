@@ -270,7 +270,7 @@ describe('the Milestone 18 spells', () => {
     [{ type: 'rerolled', thrown: ['red', 'red'], colors: ['blue'], faces: [0], discarded: [] }, 'Threw away 2 drops and rerolled Blue'],
     [{ type: 'rerolled', thrown: [], colors: ['blue'], faces: [0], discarded: ['blue'] }, 'Rerolled Blue (pool full, 1 lost)'],
     [{ type: 'spiked', enemy: 0 }, 'Your Spikes strike Ink Blob back'],
-    [{ type: 'cleaned', die: 0, face: 1, to: 'red' }, 'A Dirty face of your dice is clean again: Red'],
+    [{ type: 'cleaned', die: 0, face: 1, to: 'red' }, 'A Dirty face of your Standard die is clean again: Red'],
   ] as [BattleEvent, string][])('%o -> %s', (event, expected) => {
     expect(formatEvent(event, config)).toBe(expected);
   });
@@ -351,7 +351,7 @@ describe('groupRecipes (the Spellbook\'s mixes)', () => {
   it('lists primary mixes, then White/Black/Gold mixes, then the Tertiary ones', () => {
     expect(outputs(groupRecipes(MIX_RECIPES))).toEqual([
       ['purple', 'cyan', 'orange'],
-      ['pink', 'grey', 'crimson', 'blight', 'frost', 'navy'],
+      ['pink', 'grey', 'crimson', 'blight', 'frost', 'navy', 'jade'],
       ['yellow', 'teal', 'amber', 'violet', 'silver'],
     ]);
   });

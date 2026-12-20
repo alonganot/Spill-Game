@@ -307,8 +307,11 @@ export function formatEvent(
     }
     case 'spiked':
       return t('log.spiked', { name: name(event.enemy) });
-    case 'cleaned':
-      return t('log.cleaned', { color: colorName(event.to) });
+    case 'cleaned': {
+      // Cleanse Die and Sanctuary: the line names the die, as the sparkle on its face shows which one.
+      const die = config.dice[event.die];
+      return t('log.cleaned', { die: die ? t('die.title', { name: dieName(die) }) : '', color: colorName(event.to) });
+    }
     case 'enemySkipped': {
       const params = { name: name(event.enemy), intent: describeIntent(event.intent) };
       if (event.by === 'slow') return t('log.enemySlowedSkips', params);

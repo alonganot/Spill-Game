@@ -4,7 +4,7 @@ import { joinList, t } from '../i18n';
 import { dieTip } from './format';
 import { colorName, dieName } from './names';
 import { Tip } from './Tooltip';
-import { PixelDie, StainSplat } from './PixelDie';
+import { FaceMarkFx, PixelDie, type FaceMark } from './PixelDie';
 import { rollSlots } from './rollSlots';
 
 interface DiceRackProps {
@@ -17,8 +17,8 @@ interface DiceRackProps {
   away: boolean;
   /** The roll stage flies its dice back to the big faces in here. */
   trayRef: RefObject<HTMLDivElement | null>;
-  /** The face a Stain lands on this beat, which gets a splat of Dirty paint; `key` restarts it per beat. */
-  splat?: { die: number; face: number; key: string } | null;
+  /** The face a Stain lands on this beat (a splat of Dirty paint) or that is cleaned (a sparkle); `key` restarts it per beat. */
+  mark?: (FaceMark & { die: number; face: number }) | null;
 }
 
 /**
@@ -26,7 +26,7 @@ interface DiceRackProps {
  * beside it. Only the face that landed stays bright, even when the die has
  * other faces of the same color.
  */
-export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: DiceRackProps) {
+export function DiceRack({ dice, roll, kept, away, trayRef, mark = null }: DiceRackProps) {
   const slots = rollSlots(roll, dice.length);
   return (
     <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
@@ -54,14 +54,14 @@ export function DiceRack({ dice, roll, kept, away, trayRef, splat = null }: Dice
               </span>
               <span className="rack-faces" aria-hidden="true">
                 {die.faces.map((face, j) => {
-                  const splatted = splat?.die === i && splat.face === j;
+                  const marked = mark?.die === i && mark.face === j;
                   return (
                     <span
                       key={j}
-                      className={`rack-face${(held || (landed !== undefined && j !== landed)) && !splatted ? ' rack-face-dim' : ''}`}
+                      className={`rack-face${(held || (landed !== undefined && j !== landed)) && !marked ? ' rack-face-dim' : ''}`}
                     >
                       <PixelDie color={face} size={16} />
-                      {splatted && <StainSplat key={splat.key} size={20} />}
+                      {marked && <FaceMarkFx key={mark.key} mark={mark} size={20} />}
                     </span>
                   );
                 })}

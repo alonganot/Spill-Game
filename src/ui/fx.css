@@ -516,6 +516,27 @@
   100% { transform: scale(1); opacity: 0; }
 }
 
+/* A cleaned face (Milestone 23: Cleanse Die, and Sanctuary): a white-and-pink sparkle pops over it and
+   fades within the `cleaned` beat, the mirror of the splat. The face under it already shows its clean color. */
+.rinse-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  line-height: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--white) 75%, transparent));
+  animation: rinse-sparkle 0.35s ease-out both;
+}
+
+@keyframes rinse-sparkle {
+  0% { transform: scale(0.3) rotate(-45deg); opacity: 0; }
+  35% { transform: scale(1.35) rotate(0deg); opacity: 1; }
+  70% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bob,
   .pet-fly,
@@ -526,7 +547,8 @@
   .float,
   .projectile.flying,
   .chip.chip-splash,
-  .stain-splat {
+  .stain-splat,
+  .rinse-sparkle {
     animation: none !important;
   }
 

@@ -26,6 +26,7 @@ export const COLOR_HEX: Record<Color, string> = {
   blight: '#8e9c1e',
   frost: '#a6ecff',
   navy: '#2a3f9e',
+  jade: '#88e6b0',
   yellow: '#ffe94d',
   teal: '#0e8a6a',
   amber: '#e86a12',

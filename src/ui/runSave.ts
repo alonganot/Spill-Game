@@ -97,7 +97,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 14;
+  version: 15;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -142,7 +142,9 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // every fight is drawn as its node is chosen, so a v13 run can't replay. Nothing ships between 22's stages, so the key
 // moves once, here. The map isn't saved: it's drawn again from the seed, and the replayed actions find the node.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v14';
+// v15 (Milestone 23): Jade (Green + White) joins the Secondary paints, so Repaint, the event's paint, and Hum's
+// favorite color draw from a longer list and a v14 run can't replay.
+export const SAVE_KEY = 'spill.run.v15';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -158,6 +160,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v11',
   'spill.run.v12',
   'spill.run.v13',
+  'spill.run.v14',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -247,7 +250,7 @@ export function parseSave(text: string | null): RunSave | null {
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
-  if (version !== 14) return null;
+  if (version !== 15) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.

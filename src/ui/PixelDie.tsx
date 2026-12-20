@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
-import { STAIN_SPRITE, type SpriteSheet } from '../data/sprites';
+import { OVERLAY_SPRITES, STAIN_SPRITE, type SpriteSheet } from '../data/sprites';
 import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollReturnMs } from './anim';
 import { ColorDot } from './components';
 import { t } from '../i18n';
@@ -51,6 +51,7 @@ const DIE_SHEETS: Record<Color, SpriteSheet<'face'>> = {
   blight: dieSheet('blight'),
   frost: dieSheet('frost'),
   navy: dieSheet('navy'),
+  jade: dieSheet('jade'),
   // Tertiary colors are never on a face (RULES.md §2); listed only so every color has a sheet.
   yellow: dieSheet('yellow'),
   teal: dieSheet('teal'),
@@ -121,6 +122,33 @@ export function StainSplat({ size }: { size: number }) {
   );
 }
 
+/**
+ * A sparkle of clean paint on a die face on its `cleaned` beat (Cleanse Die, Sanctuary; DESIGN.md §6.1, §9),
+ * the mirror of the Stain splat. Decorative: the face itself already shows its clean color.
+ */
+export function RinseSparkle({ size }: { size: number }) {
+  return (
+    <span className="rinse-sparkle" aria-hidden="true">
+      <PixelSprite sprite={OVERLAY_SPRITES.sparkle} frame="a" size={size} label="" />
+    </span>
+  );
+}
+
+/** What lands on a die face this beat: a Stain's splat or a cleaning's sparkle; `key` restarts it per beat. */
+export interface FaceMark {
+  kind: 'stain' | 'rinse';
+  key: string;
+}
+
+/** The beat's mark on a die face, sized for where the face is drawn (`stain` is the splat's size; the sparkle is a little smaller). */
+export function FaceMarkFx({ mark, size }: { mark: FaceMark; size: number }) {
+  return mark.kind === 'stain' ? (
+    <StainSplat key={mark.key} size={size} />
+  ) : (
+    <RinseSparkle key={mark.key} size={Math.round((size * 3) / 4)} />
+  );
+}
+
 interface TrayDieProps {
   die: DieDefinition;
   /** The face this die rolled last, if it has rolled this fight. */
@@ -133,12 +161,12 @@ interface TrayDieProps {
   away: boolean;
   /** Die size in CSS px. */
   size?: number;
-  /** A Stain lands on one of this die's faces this beat: the beat's key, which restarts the splat. */
-  splatKey?: string | null;
+  /** A Stain lands on one of this die's faces this beat, or one is cleaned: the splat or sparkle to show. */
+  mark?: FaceMark | null;
 }
 
 /** A die resting in the battle tray, showing its last roll. Hover or tap for its faces. */
-export function TrayDie({ die, result, discarded, dragged = false, away, size = DIE_SIZE, splatKey = null }: TrayDieProps) {
+export function TrayDie({ die, result, discarded, dragged = false, away, size = DIE_SIZE, mark = null }: TrayDieProps) {
   const label = dragged
     ? t('die.resultDragged', { name: dieName(die) })
     : result
@@ -153,7 +181,7 @@ export function TrayDie({ die, result, discarded, dragged = false, away, size = 
         aria-hidden="true"
       >
         {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
-        {splatKey !== null && <StainSplat key={splatKey} size={30} />}
+        {mark !== null && <FaceMarkFx key={mark.key} mark={mark} size={30} />}
       </span>
       <span className="tray-tip" id={tipId} role="tooltip">
         <span className="tray-tip-name">{t('die.title', { name: dieName(die) })}</span>
