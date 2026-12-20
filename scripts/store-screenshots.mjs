@@ -142,7 +142,8 @@ async function shoot(shot, port, meta) {
   } finally {
     game.kill();
     await sleep(1000);
-    rmSync(profile, { recursive: true, force: true });
+    // Retries: on a busy machine the closing game can still hold its profile for a moment.
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   }
 }
 

@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 15 mixes (10 Secondary, 5 two-step Tertiary), 41 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -64,7 +64,7 @@ The Steam build is 392 MB unpacked. Electron 45 needs Windows 10 or later.
 
 ### Short description
 
-Roll paint dice, mix colors, and cast spells in a turn-based roguelite. Unused paint carries over, so every roll asks: cast now, or mix something bigger? Climb a ten-Floor tower with 9 characters and 40 spells, each with an upgrade.
+Roll paint dice, mix colors, and cast spells in a turn-based roguelite. Unused paint carries over, so every roll asks: cast now, or mix something bigger? Climb a ten-Floor tower with 9 characters and 41 spells, each with an upgrade.
 
 ### About This Game
 
@@ -83,7 +83,7 @@ Paint you don't use carries over to the next turn, so every roll is a choice: ca
 [*]Gold paint earns gold mid-fight, and the gold you hold earns interest.
 [/list]
 
-[h2]Six paints, fourteen mixes, 40 spells[/h2]
+[h2]Six paints, fifteen mixes, 41 spells[/h2]
 Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-spreading Blight, chilling Frost, and more. Higher Floors open two-step mixes too: mix Orange with White, and you get Yellow. Burn, Poison, Curse, Silence, Chill, Slow, and Bounty all stack up into combos, and every spell has a stronger [b]+[/b] form to unlock during a run.
 
 [h2]A tower to climb[/h2]
@@ -115,7 +115,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 
 ### Short description
 
-Tira dados de pintura, mezcla colores y lanza hechizos en un roguelite por turnos. La pintura que no usas se guarda para el siguiente turno: ¿lanzar ya o mezclar algo más grande? Sube una torre de diez pisos con 9 personajes y 40 hechizos, cada uno con su mejora.
+Tira dados de pintura, mezcla colores y lanza hechizos en un roguelite por turnos. La pintura que no usas se guarda para el siguiente turno: ¿lanzar ya o mezclar algo más grande? Sube una torre de diez pisos con 9 personajes y 41 hechizos, cada uno con su mejora.
 
 ### About This Game
 
@@ -134,7 +134,7 @@ La pintura que no usas se guarda para el siguiente turno, así que cada tirada e
 [*]La pintura de color Dorado da oro en pleno combate, y el oro que guardas genera interés.
 [/list]
 
-[h2]Seis pinturas, catorce mezclas, 40 hechizos[/h2]
+[h2]Seis pinturas, quince mezclas, 41 hechizos[/h2]
 Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vampírico, el Tizón que esparce plagas, la Escarcha que hiela y mucho más. Los pisos más altos abren también mezclas de dos pasos: mezcla Naranja con Blanco y obtienes Amarillo. Quemadura, Veneno, Maldición, Silencio, Frío, Lentitud y Botín se acumulan en combos, y cada hechizo tiene una forma [b]+[/b] más fuerte que desbloquear durante la partida.
 
 [h2]Una torre que escalar[/h2]
@@ -166,7 +166,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 
 ### Short description
 
-Role dados de tinta, misture cores e lance feitiços num roguelite por turnos. A tinta que sobra fica para o próximo turno: lançar agora ou misturar algo maior? Suba uma torre de dez andares com 9 personagens e 40 feitiços, cada um com seu aprimoramento.
+Role dados de tinta, misture cores e lance feitiços num roguelite por turnos. A tinta que sobra fica para o próximo turno: lançar agora ou misturar algo maior? Suba uma torre de dez andares com 9 personagens e 41 feitiços, cada um com seu aprimoramento.
 
 ### About This Game
 
@@ -185,7 +185,7 @@ A tinta que você não usa fica para o próximo turno, então cada rolagem é um
 [*]A tinta Dourado rende ouro no meio do combate, e o ouro que você guarda rende juros.
 [/list]
 
-[h2]Seis tintas, catorze misturas, 40 feitiços[/h2]
+[h2]Seis tintas, quinze misturas, 41 feitiços[/h2]
 Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampírico, a Praga que espalha doenças, a Geada que congela e muito mais. Os andares mais altos também liberam misturas de dois passos: misture Laranja com Branco e você tem Amarelo. Queimadura, Veneno, Maldição, Silêncio, Frio, Lentidão e Prêmio se acumulam em combos, e cada feitiço tem uma forma [b]+[/b] mais forte para liberar durante a partida.
 
 [h2]Uma torre para escalar[/h2]
@@ -217,7 +217,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 
 ### Short description
 
-Бросайте кубики с красками, смешивайте цвета и применяйте заклинания в пошаговом рогалике. Неистраченная краска переходит на следующий ход: применить сейчас или смешать что-то посильнее? Покорите башню из десяти этажей с 9 персонажами и 40 заклинаниями, у каждого есть улучшение.
+Бросайте кубики с красками, смешивайте цвета и применяйте заклинания в пошаговом рогалике. Неистраченная краска переходит на следующий ход: применить сейчас или смешать что-то посильнее? Покорите башню из десяти этажей с 9 персонажами и 41 заклинанием, у каждого есть улучшение.
 
 ### About This Game
 
@@ -236,7 +236,7 @@ Spill — пошаговый рогалик за верстаком художн
 [*]Золотая краска приносит золото прямо в бою, а накопленное золото приносит проценты.
 [/list]
 
-[h2]Шесть красок, четырнадцать смесей, 40 заклинаний[/h2]
+[h2]Шесть красок, пятнадцать смесей, 41 заклинание[/h2]
 Для начала — Огонь, Вода и Яд. Дальше — целебный Розовый, вампирский Багровый, заразная Гниль, леденящий Иней и многое другое. На верхних этажах открываются и двухшаговые смеси: смешайте Оранжевый с Белым — получится Жёлтый. Ожог, Яд, Проклятие, Безмолвие, Озноб, Замедление и Награда за голову складываются в комбинации, а у каждого заклинания есть более сильная форма [b]+[/b], которую можно открыть за забег.
 
 [h2]Башня, которую нужно покорить[/h2]
@@ -268,7 +268,7 @@ Spill — пошаговый рогалик за верстаком художн
 
 ### Short description
 
-掷出颜料骰子，调配颜色，施放法术——一款回合制 Roguelite。没用完的颜料会留到下一回合：现在施放，还是调出更强的颜色？带上 9 名角色和 40 个可升级的法术，攀登十层高塔。
+掷出颜料骰子，调配颜色，施放法术——一款回合制 Roguelite。没用完的颜料会留到下一回合：现在施放，还是调出更强的颜色？带上 9 名角色和 41 个可升级的法术，攀登十层高塔。
 
 ### About This Game
 
@@ -287,7 +287,7 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*]金色颜料能在战斗中直接赚取金币，手上的金币还会生利息。
 [/list]
 
-[h2]六种颜料，十四种调配色，40 个法术[/h2]
+[h2]六种颜料，十五种调配色，41 个法术[/h2]
 从火、水和中毒开始。之后还有治疗的粉、吸血的绯红、散播瘟疫的疫绿、冰冻敌人的霜，等等。更高的楼层还会开放两步调配：橙加白得黄。灼烧、中毒、诅咒、沉默、寒冷、迟缓和悬赏可以叠加成连招，而每个法术都有更强的 [b]+[/b] 形态，可在冒险中解锁。
 
 [h2]一座等你攀登的高塔[/h2]

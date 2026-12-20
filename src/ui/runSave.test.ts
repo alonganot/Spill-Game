@@ -592,9 +592,8 @@ describe('save storage', () => {
   });
 });
 
-// Still v14 saves: Milestone 23 Stage 3 retakes them for v15 and turns this back on (they're dropped until then).
-describe.skip('the Steam saves (docs/steam/saves/)', () => {
-  // Retaken for v14 in Milestone 22.4 Stage 3: each replays to the moment its store screenshot shows.
+describe('the Steam saves (docs/steam/saves/)', () => {
+  // Moved to v15 in Milestone 23 Stage 3: each replays to the moment its store screenshot shows.
   it.each([
     ['mixing', 'battle'],
     ['statuses', 'battle'],
