@@ -41,10 +41,17 @@ interface VaultScreenProps {
   onBack: () => void;
 }
 
-const TIERS: readonly CharacterTier[] = [0, 1, 2];
+/** The Vault's character rows: the starter (tier 0) leads the Tier 1 row rather than sitting alone. */
+const TIERS: readonly CharacterTier[] = [1, 2];
 
 function tierTitle(tier: CharacterTier): string {
-  return tier === 0 ? t('vault.starter') : t('vault.tier', { tier });
+  return t('vault.tier', { tier });
+}
+
+/** The characters shown in a tier's row: Tier 1 also holds the starter, first. */
+function inTierRow(id: CharacterId, tier: CharacterTier): boolean {
+  const own = CHARACTERS[id].tier;
+  return own === tier || (tier === 1 && own === 0);
 }
 
 /** Something waiting for the unlock confirm: what it is, its name and cost, and what confirming does. */
@@ -84,7 +91,7 @@ export function VaultScreen({ meta, arena = 1, onUnlockCharacter, onUnlockDie, o
             <h4 className="subhead tier-title">{tierTitle(tier)}</h4>
             <VaultRow
               label={tierTitle(tier)}
-              items={CHARACTER_ORDER.filter((id) => CHARACTERS[id].tier === tier).map((id) => ({
+              items={CHARACTER_ORDER.filter((id) => inTierRow(id, tier)).map((id) => ({
                 key: id,
                 node: (
                   <CharacterCard

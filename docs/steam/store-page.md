@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 15 fights a run in 3 acts, 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 14 mixes (9 Secondary, 5 two-step Tertiary), 40 spells each with a `+` form, 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -74,11 +74,12 @@ Spill is a turn-based roguelite played at an alchemist-painter's workbench, floa
 
 Paint you don't use carries over to the next turn, so every roll is a choice: cast now, or save up for something bigger?
 
-[h2]Fifteen fights to the top[/h2]
+[h2]Choose your path to the top[/h2]
 [list]
-[*]Each run is 15 fights in 3 acts, with elites along the way and a boss at the end of every act.
+[*]Each run climbs 3 acts on a branching map you see whole from the start: fights, tougher elites, Mystery Events, and rests, with a boss at the top of every act.
 [*]Read every enemy's next move before you act, and aim each spell where it counts.
-[*]After each fight, take a free reward, then shop: new dice, repaints for your dice faces, spell upgrades, and room for more dice.
+[*]After each won fight, take a free reward, then shop: new dice, repaints for your dice faces, spell upgrades, room for more dice, and a Brush.
+[*][b]12 Brushes[/b] that help for the whole run, from elites, bosses, the shop, and Mystery Events.
 [*]Gold paint earns gold mid-fight, and the gold you hold earns interest.
 [/list]
 
@@ -124,11 +125,12 @@ Spill es un roguelite por turnos que se juega en el banco de trabajo de un pinto
 
 La pintura que no usas se guarda para el siguiente turno, así que cada tirada es una decisión: ¿lanzar ya o ahorrar para algo más grande?
 
-[h2]Quince combates hasta la cima[/h2]
+[h2]Elige tu camino hasta la cima[/h2]
 [list]
-[*]Cada partida son 15 combates en 3 actos, con élites por el camino y un jefe al final de cada acto.
+[*]Cada partida sube 3 actos por un mapa ramificado que ves entero desde el principio: combates, élites más duros, misterios y descansos, con un jefe en lo alto de cada acto.
 [*]Mira la próxima jugada de cada enemigo antes de actuar y apunta cada hechizo donde más importa.
-[*]Tras cada combate, elige una recompensa gratis y pasa por la tienda: dados nuevos, repintados para las caras de tus dados, mejoras de hechizos y espacio para más dados.
+[*]Tras cada combate ganado, elige una recompensa gratis y pasa por la tienda: dados nuevos, repintados para las caras de tus dados, mejoras de hechizos, espacio para más dados y un pincel.
+[*][b]12 pinceles[/b] que te ayudan toda la partida, de élites, jefes, la tienda y los misterios.
 [*]La pintura de color Dorado da oro en pleno combate, y el oro que guardas genera interés.
 [/list]
 
@@ -174,11 +176,12 @@ Spill é um roguelite por turnos jogado na bancada de um pintor alquimista, flut
 
 A tinta que você não usa fica para o próximo turno, então cada rolagem é uma escolha: lançar agora ou guardar para algo maior?
 
-[h2]Quinze combates até o topo[/h2]
+[h2]Escolha seu caminho até o topo[/h2]
 [list]
-[*]Cada partida tem 15 combates em 3 atos, com elites pelo caminho e um chefe no fim de cada ato.
+[*]Cada partida sobe 3 atos por um mapa ramificado que você vê inteiro desde o início: combates, elites mais duras, mistérios e descansos, com um chefe no alto de cada ato.
 [*]Veja a próxima jogada de cada inimigo antes de agir e mire cada feitiço onde ele mais importa.
-[*]Depois de cada combate, pegue uma recompensa grátis e passe na loja: dados novos, repinturas para as faces dos seus dados, aprimoramentos de feitiços e espaço para mais dados.
+[*]Depois de cada combate vencido, pegue uma recompensa grátis e passe na loja: dados novos, repinturas para as faces dos seus dados, aprimoramentos de feitiços, espaço para mais dados e um pincel.
+[*][b]12 pincéis[/b] que ajudam a partida inteira, vindos de elites, chefes, da loja e dos mistérios.
 [*]A tinta Dourado rende ouro no meio do combate, e o ouro que você guarda rende juros.
 [/list]
 
@@ -224,11 +227,12 @@ Spill — пошаговый рогалик за верстаком художн
 
 Неистраченная краска переходит на следующий ход, поэтому каждый бросок — это выбор: применить заклинание сейчас или накопить на что-то посильнее?
 
-[h2]Пятнадцать боёв до вершины[/h2]
+[h2]Выберите путь к вершине[/h2]
 [list]
-[*]Каждый забег — 15 боёв в 3 актах, с элитными врагами по пути и боссом в конце каждого акта.
+[*]Каждый забег — 3 акта на ветвящейся карте, которую видно целиком с самого начала: бои, элита посильнее, тайны и привалы, а на вершине каждого акта — босс.
 [*]Смотрите следующий ход каждого врага, прежде чем действовать, и направляйте каждое заклинание туда, где оно важнее всего.
-[*]После каждого боя берите бесплатную награду и заходите в лавку: новые кубики, перекраска граней, улучшения заклинаний и место для новых кубиков.
+[*]После каждого выигранного боя берите бесплатную награду и заходите в лавку: новые кубики, перекраска граней, улучшения заклинаний, место для новых кубиков и кисть.
+[*][b]12 кистей[/b], которые помогают весь забег: от элиты, боссов, из лавки и тайн.
 [*]Золотая краска приносит золото прямо в бою, а накопленное золото приносит проценты.
 [/list]
 
@@ -274,11 +278,12 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 
 没用完的颜料会留到下一回合，所以每次掷骰都是一次抉择：现在施放，还是攒着调出更强的颜色？
 
-[h2]十五场战斗，直达顶层[/h2]
+[h2]自选路线，直达顶层[/h2]
 [list]
-[*]每次冒险共 15 场战斗，分为 3 幕，途中有精英敌人，每幕结尾都有首领。
+[*]每次冒险分为 3 幕，在一开始就能看清全貌的分支地图上前进：战斗、更强的精英、神秘事件和休息点，每幕顶端都有首领。
 [*]行动前看清每个敌人的下一步意图，把每个法术用在最关键的目标上。
-[*]每场战斗后，领取一份免费奖励，再逛逛商店：新骰子、为骰子的面重涂、法术升级，以及更多骰子槽。
+[*]每赢一场战斗，领取一份免费奖励，再逛逛商店：新骰子、为骰子的面重涂、法术升级、更多骰子槽，以及一支画笔。
+[*][b]12 支画笔，[/b]整场冒险都有帮助，可从精英、首领、商店和神秘事件中获得。
 [*]金色颜料能在战斗中直接赚取金币，手上的金币还会生利息。
 [/list]
 

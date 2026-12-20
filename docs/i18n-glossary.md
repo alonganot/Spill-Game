@@ -97,7 +97,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Victory / Defeat (run card badge, Milestone 19) | Victoria / Derrota | Vitória / Derrota | Победа / Поражение | 胜利 / 战败 |
 | Endless / Endless Mode (Milestone 20) | Infinito / modo Infinito | Infinito / modo Infinito | бесконечный режим | 无尽模式 |
 | New best / best (Endless fight) | Nuevo récord / récord | Novo recorde / recorde | Новый рекорд / рекорд | 新纪录 / 最佳纪录 |
-| Claim & Finish / Continue to Endless (fight 15's popup) | Cobrar y terminar / Seguir en Infinito | Receber e encerrar / Continuar no Infinito | Забрать и завершить / В бесконечный режим | 领取并结束 / 进入无尽模式 |
+| Claim & Finish / Continue to Endless (the final Boss's popup) | Cobrar y terminar / Seguir en Infinito | Receber e encerrar / Continuar no Infinito | Забрать и завершить / В бесконечный режим | 领取并结束 / 进入无尽模式 |
 | End run (Endless only; not Abandon run) | Terminar partida | Encerrar partida | Завершить забег | 结束冒险 |
 | Campaign (New run's other choice, Milestone 20) | Campaña | Campanha | Кампания | 战役 |
 | Daily Challenge / Daily (tag) | Desafío diario / Diario | Desafio diário / Diário | Испытание дня / Испытание | 每日挑战 / 每日 |

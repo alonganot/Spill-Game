@@ -104,6 +104,9 @@ export function buildTimeline(
   let pet = petVitals(before);
   const steps: Step[] = [];
   const reroll = events.find((e) => e.type === 'rerolled');
+  // Loaded Brush's die and Turpentine Sponge's scrub change the pool after the roll, each on its own beat (RULES.md §4,
+  // Brushes), so with either the roll's beat shows only the roll's drops.
+  const brushPool = events.some((e) => e.type === 'brushDrops' || e.type === 'dropsScrubbed');
   /** Applies `change` to the player, or to the enemy the event names. */
   const update = (target: 'player' | 'enemy', index: number | undefined, change: (v: Vitals) => Vitals) => {
     if (target === 'player') player = change(player);
@@ -229,8 +232,21 @@ export function buildTimeline(
         player = { ...player, block: 0 };
         // Scapegoat lasted the enemy phase that just ended.
         enemies = enemies.map((v) => (v.cursed || v.scapegoat ? { ...v, cursed: false, scapegoat: false } : v));
-        pool = after.pool;
+        // The kept drops join the pool as the engine adds them (the lost ones are the roll's last).
+        pool = brushPool ? [...pool, ...event.colors.slice(0, event.colors.length - event.discarded.length)] : after.pool;
         break;
+      case 'brushActed':
+        break;
+      case 'brushDrops':
+        pool = [...pool, ...event.added];
+        break;
+      case 'dropsScrubbed': {
+        // The Sponge takes the first Dirty drops, as the engine does.
+        const next = [...pool];
+        for (let n = 0; n < event.removed && next.includes('dirty'); n++) next.splice(next.indexOf('dirty'), 1);
+        pool = next;
+        break;
+      }
       case 'mixed':
       case 'triggered':
         // Mixing and attacking change the pool once, at the start of the action; a Reroll's new
@@ -277,13 +293,22 @@ export function buildTimeline(
 
 /**
  * The state just before a fresh battle starts, so its opening events can play back too: same
- * combatants, minus the colors the opening roll added and the Poison a pet put on anyone
- * (Smear's, on you as the fight starts and on an enemy after the roll).
+ * combatants, minus the colors the opening roll added (with Loaded Brush's, less the Sponge's scrubs), the Poison a
+ * pet put on anyone (Smear's, on you as the fight starts and on an enemy after the roll), and Fresh Bristles' Amped.
  */
 export function beforeOpeningRoll(after: BattleState, events: readonly BattleEvent[]): BattleState {
-  const roll = events.find((e) => e.type === 'rolled');
-  const added = roll ? roll.colors.length - roll.discarded.length : 0;
-  let before: BattleState = { ...after, pool: after.pool.slice(0, Math.max(0, after.pool.length - added)) };
+  let added = 0;
+  for (const e of events) {
+    if (e.type === 'rolled') added += e.colors.length - e.discarded.length;
+    else if (e.type === 'brushDrops') added += e.added.length;
+    else if (e.type === 'dropsScrubbed') added -= e.removed;
+  }
+  const amped = events.some((e) => e.type === 'statusApplied' && e.target === 'player' && e.status === 'amped');
+  let before: BattleState = {
+    ...after,
+    pool: after.pool.slice(0, Math.max(0, after.pool.length - added)),
+    ...(amped && { amped: false }),
+  };
   const unpoison = <C extends Combatant>(c: C, stacks: number): C => ({
     ...c,
     statuses: { ...c.statuses, poison: Math.max(0, c.statuses.poison - stacks) },

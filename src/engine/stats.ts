@@ -7,9 +7,12 @@ export function emptyBattleStats(): BattleStats {
   return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [] };
 }
 
-/** A new run's stats. It's already on turn 1: `createRun` rolls fight 1's dice, which `foldStats` never sees. */
-export function emptyRunStats(): RunStats {
-  return { turns: 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats(), tally: EMPTY_TALLY };
+/**
+ * A new run's stats. A run without a map is already on turn 1: `createRun` rolls fight 1's dice, which `foldStats`
+ * never sees. A map run starts on the map (`onMap`), so choosing its first node rolls them, and `foldStats` counts that.
+ */
+export function emptyRunStats(onMap = false): RunStats {
+  return { turns: onMap ? 0 : 1, colorsSpent: {}, mixes: 0, blockGained: 0, shopGoldSpent: 0, diceBought: 0, capUpgrades: 0, battle: emptyBattleStats(), tally: EMPTY_TALLY };
 }
 
 /** `pool` minus `rest`, counted by color: what an action took out of the pool. */
@@ -92,7 +95,7 @@ export function tallyStep(tally: RunTally, before: RunState | null, after: RunSt
     else if (event.type === 'damaged' && event.target === 'enemy') damage += event.amount;
     else if (event.type === 'statusApplied' && event.target === 'enemy' && event.status === 'poison') poison += event.stacks;
   }
-  // Gold spent in a shop only goes down, so every rise is gold gained. Suds's fee comes out of a win's
+  // Gold spent in a shop only goes down, so every rise is gold gained (an event's choice counts what it nets). Suds's fee comes out of a win's
   // gold, so it's added back: the win's gold counts in full (RULES.md §4, Pets).
   const fees = events.reduce((sum, e) => (e.type === 'petFee' ? sum + e.amount : sum), 0);
   const gold = before ? Math.max(0, after.gold - before.gold + fees) : 0;

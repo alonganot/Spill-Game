@@ -3,6 +3,7 @@ import {
   capUpgradePrice,
   draftRepaintPrice,
   paintTier,
+  runShopPrice,
   targetedUpgradePrice,
   upgradableSpells,
   type AttackDefinition,
@@ -15,12 +16,13 @@ import { t } from '../i18n';
 import { GoldPrice } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { tRich } from './rich';
-import { colorName, dieName, spellName } from './names';
+import { brushEffect, brushName, colorName, dieName } from './names';
+import { BrushIcon } from './BrushRow';
 import { DieFaces } from './DieFaces';
 import { PaintDrop } from './PaintDrop';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
-import { UpgradePreview } from './SpellUpgrade';
+import { SpellPicker, UpgradePreview } from './SpellUpgrade';
 
 interface ShopScreenProps {
   run: RunState;
@@ -29,9 +31,13 @@ interface ShopScreenProps {
 }
 
 export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
-  const { healPrice, healAmount } = config.economy.shop;
+  // Every price as the engine charges it: Haggler's Brush lowers them all (RULES.md §4, Brushes).
+  const price = (base: number) => runShopPrice(run, config, base);
+  const { healAmount, draftRepaintChoices } = config.economy.shop;
+  const healPrice = price(config.economy.shop.healPrice);
   const draftRepaint = draftRepaintPrice(run, config);
-  const { spotlightRepaintPrice, draftRepaintChoices } = config.economy.shop;
+  const spotlightRepaintPrice = price(config.economy.shop.spotlightRepaintPrice);
+  const brushPrice = price(config.economy.shop.brushPrice);
   const {
     spotlight: spotlightColor,
     spotlightSold: spotlightRepaintSold,
@@ -54,7 +60,8 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
   const [targeted, setTargeted] = useState<string | null>(null);
   const [drafted, setDrafted] = useState<string | null>(null);
 
-  const { spotlightPrice, draftPrice } = config.economy.shop;
+  const spotlightPrice = price(config.economy.shop.spotlightPrice);
+  const draftPrice = price(config.economy.shop.draftPrice);
   const targetedPrice = targetedUpgradePrice(run, config);
   const upgradable = upgradableSpells(run, config);
   const spell = (id: string | null) => (id === null ? undefined : config.battle.attacks.find((a) => a.id === id));
@@ -78,7 +85,8 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
       <section className="panel shop" data-tutorial="shop">
         <div className="section-head shop-head">
           <h2>{t('shop.title')}</h2>
-          <span className="muted">{t('shop.next', { fight: run.stageIndex + 2 })}</span>
+          {/* On the map, the next stop is chosen there; the tutorial's fixed list says which fight is next. */}
+          {!run.route && <span className="muted">{t('shop.next', { fight: run.stageIndex + 2 })}</span>}
         </div>
 
         {/* On desktop: what's for sale on the left, your dice on the right. On phones the columns vanish. */}
@@ -87,7 +95,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <h3 className="subhead">{t('shop.diceForSale')}</h3>
         <ul className="shop-list" data-tutorial="shop-dice">
           {run.shopStock.map((offer, i) => {
-            const reason = priceReason(offer.sold, offer.price);
+            const reason = priceReason(offer.sold, price(offer.price));
             return (
               <li key={i} className="shop-item">
                 <span className="item-main">
@@ -95,7 +103,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
                   <DieFaces die={offer.die} />
                 </span>
                 <BuyButton
-                  label={offer.sold ? t('shop.sold') : <GoldPrice amount={offer.price} />}
+                  label={offer.sold ? t('shop.sold') : <GoldPrice amount={price(offer.price)} />}
                   reason={reason}
                   note={reason === null && slotsFull ? t('shop.swapDie') : undefined}
                   onClick={() => (slotsFull ? setSwapping(i) : onAction({ type: 'buyDie', offerIndex: i }))}
@@ -106,7 +114,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         </ul>
 
         <h3 className="subhead">{t('shop.services')}</h3>
-        <ul className="shop-list" data-tutorial="shop-services">
+        <ul className="shop-list shop-services" data-tutorial="shop-services">
           <li className="shop-item">
             <span className="item-main">
               <span className="item-title">{t('shop.heal', { amount: healAmount })}</span>
@@ -129,6 +137,23 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
               onClick={() => onAction({ type: 'buyCapUpgrade' })}
             />
           </li>
+          {/* This visit's Brush (RULES.md §4, Brushes): none once the run has them all. */}
+          {run.shopBrush && (
+            <li className="shop-item shop-brush">
+              <span className="item-main">
+                <span className="item-title shop-brush-title">
+                  <BrushIcon brush={run.shopBrush.brush} />
+                  {t('reward.brush', { name: brushName(run.shopBrush.brush) })}
+                </span>
+                <span className="muted small">{brushEffect(run.shopBrush.brush)}</span>
+              </span>
+              <BuyButton
+                label={run.shopBrush.sold ? t('shop.sold') : <GoldPrice amount={brushPrice} />}
+                reason={priceReason(run.shopBrush.sold, brushPrice)}
+                onClick={() => onAction({ type: 'buyBrush' })}
+              />
+            </li>
+          )}
         </ul>
 
         </div>
@@ -232,7 +257,7 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
         <ConfirmDialog
           title={t('shop.swapTitle', { name: dieName(swapOffer.die) })}
           body={t('shop.swapBody')}
-          confirmLabel={tRich('shop.replaceButton', { price: <GoldPrice amount={swapOffer.price} /> })}
+          confirmLabel={tRich('shop.replaceButton', { price: <GoldPrice amount={price(swapOffer.price)} /> })}
           confirmDisabled={replaced === null}
           onConfirm={() => {
             if (swapping === null || replaced === null) return;
@@ -346,35 +371,6 @@ export function ShopScreen({ run, config, onAction }: ShopScreenProps) {
 
 function isSpell(attack: AttackDefinition | undefined): attack is AttackDefinition {
   return attack !== undefined;
-}
-
-/** A list of spells to upgrade, each shown as its `+` form; one can be picked. */
-function SpellPicker({
-  spells,
-  picked,
-  onPick,
-}: {
-  spells: readonly AttackDefinition[];
-  picked: string | null;
-  onPick: (id: string) => void;
-}) {
-  return (
-    <ul className="dice-list swap-list upgrade-list" role="group" aria-label={t('shop.spellToUpgrade')}>
-      {spells.map((attack) => (
-        <li key={attack.id}>
-          <button
-            type="button"
-            className={`die-row swap-pick upgrade-pick${picked === attack.id ? ' selected' : ''}`}
-            aria-pressed={picked === attack.id}
-            aria-label={t('shop.upgradeSpell', { name: spellName(attack) })}
-            onClick={() => onPick(attack.id)}
-          >
-            <UpgradePreview attack={attack} />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /** Price button; when it can't be bought, the reason is shown inside the button (or else an optional note). */

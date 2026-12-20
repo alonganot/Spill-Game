@@ -19,10 +19,12 @@ import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
 import { ENDLESS_SCALING, endlessSlots } from './endless';
+import { RUN_MAP } from './map';
 import { toughened } from './enemies';
 import { diePaints, VAULT_DICE, VAULT_DIE_ORDER, type VaultDieId } from './vault';
 import { DEFAULT_FLOOR, FLOORS, type FloorId } from './floors';
 import { runPetConfig, type PetId } from './pets';
+import { runBrushConfig } from './brushes';
 
 export const STARTING_GOLD = 0;
 export const STARTING_DICE_CAP = 3;
@@ -38,6 +40,7 @@ export function defaultRunConfig(): RunConfig {
       status: STATUS_CONFIG,
     },
     encounters: FLOOR_ENCOUNTERS[DEFAULT_FLOOR],
+    map: RUN_MAP,
     endless: endlessConfig(DEFAULT_FLOOR),
     startingDice: STARTING_DICE,
     startingGold: STARTING_GOLD,
@@ -51,6 +54,7 @@ export function defaultRunConfig(): RunConfig {
     paintTiers: paintTiersFor(BASE_COLORS),
     pet: null,
     secondaryColors: SECONDARY_COLORS,
+    brushes: runBrushConfig(),
   };
 }
 

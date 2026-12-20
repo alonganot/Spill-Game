@@ -131,6 +131,15 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'petUpgraded':
     case 'petFee':
       return null;
+    // A Brush acting swishes; its results sound as they are (a heal, Amped), Loaded Brush's die lands, the Sponge scrubs.
+    case 'brushActed':
+      return 'brush';
+    case 'brushDrops':
+      return 'dieLand';
+    case 'dropsScrubbed':
+      return 'scrub';
+    case 'fury':
+      return null;
     case 'victory':
       return 'victory';
     case 'defeat':
@@ -153,10 +162,14 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'buySpotlightUpgrade':
     case 'buyDraftUpgrade':
     case 'buyTargetedUpgrade':
+    case 'buyBrush':
       return 'buy';
     case 'chooseReward':
     case 'pickDraftUpgrade':
     case 'pickDraftRepaint':
+    case 'restHeal':
+    case 'restPolish':
+    case 'chooseEvent':
       return 'reward';
     case 'battle':
     case 'continue':
@@ -164,6 +177,9 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'endRun':
     case 'cancelDraftRepaint':
     case 'leaveShop':
+    case 'leaveEvent':
       return null;
+    case 'chooseNode':
+      return 'mapStep';
   }
 }

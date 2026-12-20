@@ -90,7 +90,12 @@ export type SfxId =
   | 'unlock'
   // The book (Journal, Spellbook): one page turned, or a few riffled past
   | 'pageFlip'
-  | 'pageRiffle';
+  | 'pageRiffle'
+  // The map: a step onto the next stop
+  | 'mapStep'
+  // Brushes (Milestone 22.4): a Brush acts / Turpentine Sponge scrubs
+  | 'brush'
+  | 'scrub';
 
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
@@ -100,7 +105,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'slow', 'scare', 'confuse', 'scapegoat', 'amp', 'spikes', 'echo', 'recycle', 'redirect', 'forge',
   'drag', 'hide', 'scramble', 'thorns', 'prick', 'fizzle', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
-  'pageFlip', 'pageRiffle',
+  'pageFlip', 'pageRiffle', 'mapStep', 'brush', 'scrub',
 ];
 
 /** Damage at or above this plays the heavier hit. */
@@ -302,6 +307,22 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
     { wave: 'noise', freq: 5200, slideTo: 1100, attack: 0.04, sustain: 0.1, decay: 0.12, volume: 0.13 },
     { wave: 'noise', freq: 900, slideTo: 300, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.1, delay: 0.24 },
     { wave: 'triangle', freq: 150, slideTo: 90, attack: 0.004, sustain: 0.02, decay: 0.08, volume: 0.07, delay: 0.25 },
+  ],
+  // The map: two soft footfalls onto the next stop, then a small bright chime as it opens.
+  mapStep: [
+    { wave: 'noise', freq: 700, slideTo: 250, attack: 0.003, sustain: 0.02, decay: 0.06, volume: 0.12 },
+    { wave: 'noise', freq: 800, slideTo: 280, attack: 0.003, sustain: 0.02, decay: 0.06, volume: 0.12, delay: 0.13 },
+    { wave: 'triangle', freq: 784, arp: [0, 7], attack: 0.005, sustain: 0.12, decay: 0.15, volume: 0.14, delay: 0.24 },
+  ],
+  // Brushes (Milestone 22.4): a quick bristle swish over a soft two-note sparkle; the Sponge scrubs back and forth.
+  brush: [
+    { wave: 'noise', freq: 4200, slideTo: 1600, attack: 0.01, sustain: 0.04, decay: 0.08, volume: 0.1 },
+    { wave: 'triangle', freq: 880, attack: 0.004, sustain: 0.03, decay: 0.1, volume: 0.12, arp: [0, 7], lowpass: 3000, delay: 0.03 },
+  ],
+  scrub: [
+    { wave: 'noise', freq: 3000, slideTo: 1800, attack: 0.01, sustain: 0.03, decay: 0.04, volume: 0.12 },
+    { wave: 'noise', freq: 1800, slideTo: 3000, attack: 0.01, sustain: 0.03, decay: 0.05, volume: 0.12, delay: 0.09 },
+    { wave: 'sine', freq: 900, slideTo: 1500, attack: 0.002, sustain: 0.02, decay: 0.05, volume: 0.1, delay: 0.18 },
   ],
   pageRiffle: [
     { wave: 'noise', freq: 5600, slideTo: 1800, attack: 0.02, sustain: 0.05, decay: 0.07, volume: 0.1 },

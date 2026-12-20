@@ -277,7 +277,7 @@ describe('Scramble', () => {
   });
 
   it("gets the run's unlocked base paints in a run", () => {
-    const cfg = defaultRunConfig();
+    const cfg = { ...defaultRunConfig(), map: null };
     const { state } = createRun(cfg, noopRng);
     expect(battleConfigFor(state, cfg).basePaints).toEqual(cfg.repaintColors);
   });
@@ -322,7 +322,7 @@ describe('the bot against the Milestone 18 intents', () => {
   /** The bot's next action in a fight against `enemies`, with this pool, these spells, and a patch on the fight. */
   function botMove(enemies: EnemyDefinition[], pool: Color[], attacks: AttackDefinition[], patch: (s: BattleState) => BattleState = (s) => s) {
     const defaults = defaultRunConfig();
-    const cfg = { ...defaults, battle: { ...defaults.battle, attacks }, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
+    const cfg = { ...defaults, battle: { ...defaults.battle, attacks }, map: null, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
     const { state } = createRun(cfg, noopRng);
     return botAction({ ...state, battle: patch({ ...state.battle!, pool }) }, cfg);
   }

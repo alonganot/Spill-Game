@@ -1,7 +1,7 @@
 import nebulaUrl from '../assets/ui/nebula.png';
 import crucibleUrl from '../assets/ui/nebula-crucible.png';
 import { arenaFor, type ArenaId } from '../data/floors';
-import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
+import { BRUSH_SPRITE, HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
 import { dropPalette, dropRows } from './PaintDrop';
 import { toRuns } from './PixelSprite';
 import {
@@ -90,6 +90,7 @@ export async function renderRunCard(data: RunCardData): Promise<HTMLCanvasElemen
   pen.ground(layout.hero);
   if (data.pet && layout.pet) pen.sprite(petSprite(data.pet.id, petFavoriteHex(data.pet)), 'idle', layout.pet);
   pen.sprite(HERO_SPRITES[data.characterId], 'idle', layout.hero);
+  layout.brushes.forEach((box, i) => pen.sprite(BRUSH_SPRITE, data.brushes[i]!, box));
 
   pen.frame(layout.plate);
   pen.text(text.character, layout.character, { size: 32, align: 'center' });

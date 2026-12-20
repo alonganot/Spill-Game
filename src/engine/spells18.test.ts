@@ -341,7 +341,7 @@ describe('Milestone 18 spells in a run', () => {
   /** The bot's next action in a fight against `enemies` with this pool and these spells. */
   function botMove(enemies: EnemyDefinition[], pool: Color[], attacks = Object.values(TERTIARY_ATTACKS)) {
     const defaults = defaultRunConfig();
-    const cfg = { ...defaults, battle: { ...defaults.battle, attacks }, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
+    const cfg = { ...defaults, battle: { ...defaults.battle, attacks }, map: null, encounters: [{ kind: 'normal' as const, act: 1, groups: [enemies] }] };
     const { state } = createRun(cfg, noopRng);
     return botAction({ ...state, battle: { ...state.battle!, pool } }, cfg);
   }

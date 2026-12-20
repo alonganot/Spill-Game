@@ -2,11 +2,17 @@
 import { isAreaEffect, isTouchable, resistsSkip } from './attacks';
 import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
+import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
+import { brushSpellEffects } from './brushes';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
-import { battleConfigFor, capUpgradePrice, draftRepaintPrice, onFinalFight, repaintDice } from './run';
+import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
 import type {
+  EventChoice,
+  EventEffect,
+  MapNode,
+  MapNodeKind,
   AttackDefinition,
   BattleConfig,
   BattleState,
@@ -131,12 +137,15 @@ const HEALED_DAMAGE_WORTH = 0.5;
 /** What 1 gold is worth to the bot, in damage-equivalent points. */
 const GOLD_WORTH = 0.5;
 
-/** The effects `attack` would have if cast now: a charged Hum and Amped multiply its numbers (RULES.md §2, §4 Pets). */
+/**
+ * The effects `attack` would have if cast now: a charged Hum and Amped multiply its numbers (RULES.md §2, §4 Pets),
+ * then Palette Knife, Gesso, and Stippling add to them (RULES.md §4, Brushes).
+ */
 function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
   const hum = petNumbers(config.pet, 'hum');
   const whole = (n: number) => Math.max(1, Math.round(n));
   const multiplier = (hum && state.petMeter >= hum.meterSize ? whole(hum.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1);
-  return multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects;
+  return brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects, config.brushes).effects;
 }
 
 /** What one new drop in the pool is worth to the bot (Tidal Recycle, Reroll). */
@@ -410,6 +419,13 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
   const mix = craftable[0]?.plan[0];
   if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
 
+  // A pool of one color can't mix, and once the next roll would overflow it, the drops of other colors are thrown away:
+  // a pool of a color that only blocks never makes room for one that hits (a stalemate, Milestone 22.4). Then the bot
+  // spends paint on any spell it may cast.
+  const overflows = state.pool.length + config.dice.length > config.maxPoolSize && new Set(state.pool).size === 1;
+  const dump = overflows ? ready.find((x) => x.value > -Infinity) : undefined;
+  if (dump) return { type: 'battle', action: { type: 'trigger', attackId: dump.a.id, target: dump.target } };
+
   // About to end the turn: the drops left over can feed Scrape.
   const guard = scrapeTarget(state, config);
   if (guard !== null) return { type: 'battle', action: { type: 'armPet', target: guard } };
@@ -567,7 +583,8 @@ const DRAFT_RESERVE = 20;
 
 /** The shop upgrade the bot wants to buy now, if any. */
 function shopUpgradeAction(run: RunState, cfg: RunConfig): RunAction | null {
-  const { spotlightPrice, draftPrice } = cfg.economy.shop;
+  const spotlightPrice = runShopPrice(run, cfg, cfg.economy.shop.spotlightPrice);
+  const draftPrice = runShopPrice(run, cfg, cfg.economy.shop.draftPrice);
   const { spotlight, spotlightSold, draftSold, targetedSold } = run.shopUpgrades;
   const left = upgradableSpells(run, cfg).map((a) => a.id);
   if (left.length === 0) return null;
@@ -682,7 +699,7 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
   const affords = (price: number) => run.gold - price >= reserve;
   const { spotlight, spotlightSold } = run.shopRepaint;
   // The Spotlight is cheap enough to buy without keeping gold back for the next dice slot.
-  if (spotlight && !spotlightSold && run.gold >= cfg.economy.shop.spotlightRepaintPrice) {
+  if (spotlight && !spotlightSold && run.gold >= runShopPrice(run, cfg, cfg.economy.shop.spotlightRepaintPrice)) {
     const best = bestRepaint(run, cfg, [spotlight]);
     if (best && best.gain >= MIN_REPAINT_GAIN) {
       const { dieIndex, faceIndex } = best.target;
@@ -699,9 +716,134 @@ function shopRepaintAction(run: RunState, cfg: RunConfig): RunAction | null {
   return null;
 }
 
+/** After its other buys, the bot heals in the Shop below this share of max HP. */
+const TOP_UP_HEAL_BELOW = 0.7;
+
+/** The bot heals at a Rest node below this share of max HP (else it Polishes, when a repaint gains something). */
+const REST_HEAL_BELOW = 0.7;
+
 /**
- * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a worthwhile
- * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then die, cap, repaints, heal, and upgrades.
+ * How much the bot wants a node, given its HP now: Rest when hurt, Elites only when healthy, Fights over Events (a
+ * Mystery Event is a gamble the bot weighs only once it's there). Every won fight leads to a shop, so none is a node.
+ */
+function nodeWorth(kind: MapNodeKind, run: RunState): number {
+  const health = run.hp / run.maxHp;
+  switch (kind) {
+    case 'fight':
+      return 2;
+    case 'event':
+      return 1.5;
+    case 'elite':
+      return health > 0.7 ? 2.5 : -2;
+    case 'rest':
+      return health < 0.5 ? 4 : 0.5;
+    case 'boss':
+      return 0;
+  }
+}
+
+/** The next node on the path the bot likes best, judging every node ahead by what it wants now (`nodeWorth`). */
+function chooseNode(run: RunState): MapNode {
+  const { map } = run.route!;
+  const best = new Map<string, number>();
+  for (let r = map.rows.length - 1; r >= 0; r--) {
+    for (const node of map.rows[r]!) {
+      const ahead = Math.max(0, ...node.next.map((id) => best.get(id) ?? 0));
+      best.set(node.id, nodeWorth(node.kind, run) + ahead);
+    }
+  }
+  const options = nextNodes(run);
+  if (options.length === 0) throw new Error('No node to choose');
+  return options.reduce((a, b) => (best.get(b.id)! > best.get(a.id)! ? b : a));
+}
+
+// ---------- Mystery Events ----------
+
+/**
+ * What the bot thinks things are worth at an event, in gold: an HP point (more when hurt), a point of max HP, an
+ * upgrade or a paint that clears its usual bar, and a Dirty face (`STAIN_HARM` HP a roll, so about a repaint's price).
+ */
+const EVENT_HP_WORTH = 1.5;
+const EVENT_MAX_HP_WORTH = 3;
+const EVENT_UPGRADE_WORTH = 30;
+/** What a random Brush is worth to the bot, in gold (about what the Shop asks for one). */
+const EVENT_BRUSH_WORTH = 50;
+const EVENT_RANDOM_UPGRADE_WORTH = 20;
+const EVENT_PAINT_WORTH = 15;
+const EVENT_DIRTY_WORTH = 12;
+/** The bot never pays HP that would leave it under this share of max HP. */
+const EVENT_HP_FLOOR = 0.4;
+
+/** What one event effect is worth to the bot now, in gold. */
+function eventEffectWorth(effect: EventEffect, run: RunState, cfg: RunConfig, paint: Color | null, repaints: boolean): number {
+  const hurtScale = run.hp < run.maxHp / 2 ? 2 : 1;
+  switch (effect.type) {
+    case 'gold':
+      return effect.amount;
+    case 'hp':
+      return effect.amount * EVENT_HP_WORTH * hurtScale;
+    case 'healShare':
+      return Math.min(run.maxHp - run.hp, Math.ceil(run.maxHp * effect.share)) * EVENT_HP_WORTH * hurtScale;
+    case 'maxHp':
+      return effect.amount * EVENT_MAX_HP_WORTH;
+    case 'upgrade': {
+      const best = bestUpgrade(upgradableSpells(run, cfg).map((a) => a.id), run, cfg);
+      if (effect.pick === 'choose') return best && best.gain >= MIN_UPGRADE_GAIN ? EVENT_UPGRADE_WORTH : 0;
+      return best ? EVENT_RANDOM_UPGRADE_WORTH : 0;
+    }
+    case 'paint': {
+      const best = repaints && paint ? bestRepaint(run, cfg, [paint]) : null;
+      return best && best.gain >= MIN_REPAINT_GAIN ? EVENT_PAINT_WORTH : -Infinity;
+    }
+    case 'dirty':
+      return -effect.faces * EVENT_DIRTY_WORTH;
+    case 'cleanAll':
+      return cleanableFaces(run.dice, run.stains).length * EVENT_DIRTY_WORTH;
+    case 'brush':
+      return EVENT_BRUSH_WORTH;
+  }
+}
+
+/** A choice's worth to the bot: its outcomes' worth, weighted by their odds, less its cost. */
+function eventChoiceWorth(choice: EventChoice, run: RunState, cfg: RunConfig, paint: Color | null, repaints: boolean): number {
+  const { gold = 0, hp = 0, maxHp = 0 } = choice.cost;
+  if (hp > 0 && run.hp - hp < run.maxHp * EVENT_HP_FLOOR) return -Infinity;
+  const total = choice.outcomes.reduce((sum, o) => sum + o.weight, 0);
+  const outcomes = choice.outcomes.reduce(
+    (sum, o) => sum + (o.weight / total) * o.effects.reduce((s, e) => s + eventEffectWorth(e, run, cfg, paint, repaints), 0),
+    0,
+  );
+  return outcomes - gold - hp * EVENT_HP_WORTH - maxHp * EVENT_MAX_HP_WORTH;
+}
+
+/** At an event: the choice the bot thinks best (walking away is worth 0), or leaving once it's taken. */
+function eventAction(run: RunState, cfg: RunConfig, repaints: boolean): RunAction {
+  const event = run.route!.event!;
+  if (event.result) return { type: 'leaveEvent' };
+  const choices = eventDefinition(cfg, event.id).choices;
+  let best = -1;
+  let bestWorth = -Infinity;
+  choices.forEach((choice, i) => {
+    if (eventChoiceBlock(run, cfg, i)) return;
+    const worth = eventChoiceWorth(choice, run, cfg, event.paint, repaints);
+    if (best < 0 || worth > bestWorth) [best, bestWorth] = [i, worth];
+  });
+  if (best < 0) throw new Error(`No choice can be taken at event ${event.id}`);
+  const effects = choices[best]!.outcomes.flatMap((o) => o.effects);
+  const action: RunAction = { type: 'chooseEvent', index: best };
+  if (effects.some((e) => e.type === 'paint') && event.paint) {
+    const target = bestRepaint(run, cfg, [event.paint])!.target;
+    action.face = { dieIndex: target.dieIndex, faceIndex: target.faceIndex };
+  }
+  if (effects.some((e) => e.type === 'upgrade' && e.pick === 'choose')) {
+    action.attackId = bestUpgrade(upgradableSpells(run, cfg).map((a) => a.id), run, cfg)!.id;
+  }
+  return action;
+}
+
+/**
+ * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a Brush, else a worthwhile
+ * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then a Brush, die, cap, repaints, heal, and upgrades.
  */
 export interface BotOptions {
   /** Whether the bot repaints (paint tubes, Spotlight and Draft repaints). Default true. */
@@ -717,8 +859,18 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     if (battle.phase !== 'player') return { type: 'continue' };
     return battleAction(battle, battleConfigFor(run, cfg));
   }
+  if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run).id };
+  if (run.phase === 'event') return eventAction(run, cfg, repaints);
+  if (run.phase === 'rest') {
+    const paint = run.route?.restPaint;
+    const best = repaints && paint && run.hp >= run.maxHp * REST_HEAL_BELOW ? bestRepaint(run, cfg, [paint]) : null;
+    return best && best.gain > 0 ? { type: 'restPolish', face: { dieIndex: best.target.dieIndex, faceIndex: best.target.faceIndex } } : { type: 'restHeal' };
+  }
   if (run.phase === 'reward') {
     if (run.hp < run.maxHp / 2) return { type: 'chooseReward', index: 1 };
+    // A Brush lasts the whole run: the bot takes one whenever it isn't badly hurt.
+    const brush = run.rewardOffers.findIndex((o) => o.type === 'brush');
+    if (brush >= 0) return { type: 'chooseReward', index: brush };
     const upgrade = run.rewardOffers.findIndex(
       (o) => o.type === 'upgrade' && (bestUpgrade([o.attackId], run, cfg)?.gain ?? 0) >= MIN_UPGRADE_GAIN,
     );
@@ -743,14 +895,18 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
   }
   const draft = run.shopUpgrades.draftChoices;
   if (draft) return { type: 'pickDraftUpgrade', attackId: bestUpgrade(draft, run, cfg)!.id };
-  if (run.hp < run.maxHp * 0.4 && run.gold >= cfg.economy.shop.healPrice) return { type: 'buyHeal' };
-  const offer = run.shopStock.findIndex((o) => !o.sold && o.price <= run.gold);
+  const healPrice = runShopPrice(run, cfg, cfg.economy.shop.healPrice);
+  if (run.hp < run.maxHp * 0.4 && run.gold >= healPrice) return { type: 'buyHeal' };
+  // An empty dice slot is filled first, as a player would; then a Brush, which lasts the run, before services.
+  const offer = run.shopStock.findIndex((o) => !o.sold && runShopPrice(run, cfg, o.price) <= run.gold);
   if (offer >= 0 && run.dice.length < run.diceCap) return { type: 'buyDie', offerIndex: offer };
+  if (run.shopBrush && !run.shopBrush.sold && run.gold >= runShopPrice(run, cfg, cfg.economy.shop.brushPrice)) return { type: 'buyBrush' };
   if (run.dice.length >= run.diceCap && run.diceCap < cfg.maxDiceCap && capUpgradePrice(run, cfg) <= run.gold) {
     return { type: 'buyCapUpgrade' };
   }
   const repaint = repaints ? shopRepaintAction(run, cfg) : null;
   if (repaint) return repaint;
-  if (run.hp < run.maxHp && run.gold >= cfg.economy.shop.healPrice) return { type: 'buyHeal' };
+  // Topping up only when clearly hurt, so a little lost HP doesn't eat the gold saved for a die (Milestone 22.4).
+  if (run.hp < run.maxHp * TOP_UP_HEAL_BELOW && run.gold >= healPrice) return { type: 'buyHeal' };
   return shopUpgradeAction(run, cfg) ?? { type: 'leaveShop' };
 }

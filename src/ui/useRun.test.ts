@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { runConfigFor } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, onFinalFight, runEssence, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
+import { applyRunAction, createRun, createSeededRng, nextNodes, onFinalFight, runEssence, runStep, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
 import { botAction } from '../engine/testBot';
 import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
@@ -14,7 +14,7 @@ const config = runConfigFor('apprentice');
 /** Plays with the bot until `stop` says so (or the run ends). */
 function playUntil(seed: number, cfg: RunConfig, stop: (run: RunState) => boolean): RunState {
   const rng = createSeededRng(seed);
-  let run = createRun(cfg, rng).state;
+  let run = createRun(cfg, rng, seed).state;
   for (let i = 0; i < 20000 && !stop(run) && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
     run = applyRunAction(run, botAction(run, cfg), cfg, rng).state;
   }
@@ -29,14 +29,14 @@ function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
 
 describe('leaving a finished fight unconfirmed', () => {
   it("pays a lost fight left at the defeat popup what See results would pay", () => {
-    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
     expect(lost.battle?.phase).toBe('defeat');
     const confirmed = applyRunAction(lost, { type: 'continue' }, config, () => 0);
     if (!confirmed.ok) throw new Error(confirmed.error);
     const reward = unconfirmedEssence(lost, config, false);
     expect(reward).not.toBeNull();
-    expect(reward!.fightsWon).toBe(lost.stageIndex);
-    expect(reward!.total).toBe(Math.floor(lost.gold / 5) + lost.stageIndex * 3);
+    expect(reward!.steps).toBe(lost.route!.steps);
+    expect(reward!.total).toBe(Math.floor(lost.gold / 5) + lost.route!.steps * 3);
   });
 
   it('pays nothing while a fight is going, after a fight that was won mid-run, or for a seeded run', () => {
@@ -45,7 +45,7 @@ describe('leaving a finished fight unconfirmed', () => {
     const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
     expect(wonFight1.battle?.phase).toBe('victory');
     expect(unconfirmedEssence(wonFight1, config, false)).toBeNull();
-    const lost = playUntil(3, config, (r) => r.battle?.phase === 'defeat');
+    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
     expect(unconfirmedEssence(lost, config, true)).toBeNull();
   });
 
@@ -122,6 +122,7 @@ describe('Floor clears', () => {
     // A run with a single, weak fight: winning it is the final fight.
     const one: RunConfig = {
       ...config,
+      map: null,
       encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     const won = playUntil(3, one, (r) => r.battle?.phase === 'victory');
@@ -140,6 +141,7 @@ describe('Floor clears', () => {
   it('names the medal a won final fight earns, new or already held; none for seeded runs or other fights', () => {
     const one: RunConfig = {
       ...config,
+      map: null,
       encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     const won = playUntil(3, one, (r) => r.battle?.phase === 'victory');
@@ -155,6 +157,7 @@ describe('Floor clears', () => {
   describe('medals on the real run-end paths', () => {
     const one: RunConfig = {
       ...config,
+      map: null,
       encounters: [{ kind: 'boss', act: 1, groups: [[{ id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack', amount: 1 }] }]] }],
     };
     /** A view of a one-fight run whose final fight is won but not finished. */
@@ -232,7 +235,8 @@ describe('run achievements (Milestone 16)', () => {
 
   /** A fight where the next End turn fills the pool (Palette Overflow). */
   function overflowStep() {
-    const run = createRun(config, createSeededRng(4)).state;
+    // A run without a map starts in its first fight.
+    const run = createRun({ ...config, map: null }, createSeededRng(4)).state;
     const full = { ...run, battle: { ...run.battle!, pool: Array(config.battle.maxPoolSize).fill('red') } };
     const action = { type: 'battle', action: { type: 'endTurn' } } as const;
     const result = applyRunAction(full, action, config, createSeededRng(4));
@@ -263,9 +267,11 @@ describe('run achievements (Milestone 16)', () => {
 describe('Endless Mode (Milestone 20)', () => {
   const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
   const floor2 = runConfigFor('tank', 2);
-  // 15 fights of one weak enemy, and the same in Endless, so the bot always gets there.
+  // 15 fights of one weak enemy, and the same in Endless, so the bot always gets there. A fixed list of fights (no
+  // map), so the fight numbers below are easy to follow; the map's Endless is checked on its own at the end.
   const easy: RunConfig = {
     ...floor2,
+    map: null,
     encounters: floor2.encounters.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })),
     endless: { ...floor2.endless!, slots: floor2.endless!.slots.map(({ kind, act }) => ({ kind, act, groups: [[foe]] })) },
   };
@@ -287,7 +293,7 @@ describe('Endless Mode (Milestone 20)', () => {
 
   function firstView(cfg: RunConfig, patch: Partial<RunView> = {}): RunView {
     const rng = createSeededRng(3);
-    const { state, events } = createRun(cfg, rng);
+    const { state, events } = createRun(cfg, rng, 3);
     return {
       runId: 1,
       seed: 3,
@@ -343,7 +349,7 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(getMeta().essence).toBe(0);
     const on = dispatch(won, { type: 'enterEndless' });
     const meta = getMeta();
-    expect(on.essence).toMatchObject({ fightsWon: 15, victory: 30 });
+    expect(on.essence).toMatchObject({ steps: 15, victory: 30 });
     expect(meta.essence).toBe(on.essence!.total);
     expect(meta).toMatchObject({ highestFloorCleared: 2, characterFloorClears: { tank: [2] }, bestEndless: {} });
     expect(on.floorClear).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
@@ -369,8 +375,8 @@ describe('Endless Mode (Milestone 20)', () => {
 
   it('a run that ended pays nothing more when it is left', () => {
     const over = dispatch(twoWon(), { type: 'endRun' });
-    expect(over.endlessEssence).toMatchObject({ fightsWon: 2, total: TWO_WON });
-    expect(over.essence).toMatchObject({ fightsWon: 15 });
+    expect(over.endlessEssence).toMatchObject({ steps: 2, total: TWO_WON });
+    expect(over.essence).toMatchObject({ steps: 15 });
     const { essence } = getMeta();
     payUnconfirmedEnd(over);
     expect(getMeta().essence).toBe(essence);
@@ -393,14 +399,14 @@ describe('Endless Mode (Milestone 20)', () => {
     const shop = playView(firstView(easy), (r) => r.endless !== null && r.phase === 'shop');
     expect(getMeta().bestEndless).toEqual({});
     const fight16 = dispatch(shop, { type: 'leaveShop' });
-    expect(getMeta().bestEndless).toEqual({ tank: { fight: 16, floor: 2 } });
+    expect(getMeta().bestEndless).toEqual({ tank: { step: 16, floor: 2 } });
     const won = playView(fight16, wonFight(16));
     expect(onFinalFight(won.run)).toBe(false);
     expect(unconfirmedVictory(won.run)).toBe(false);
     expect(pendingMedal(won, {})).toBeNull();
     playView(won, (r) => r.stageIndex === 16 && r.battle !== null);
     resetMetaStore();
-    expect(getMeta().bestEndless).toEqual({ tank: { fight: 17, floor: 2 } });
+    expect(getMeta().bestEndless).toEqual({ tank: { step: 17, floor: 2 } });
   });
 
   it.each([
@@ -409,11 +415,11 @@ describe('Endless Mode (Milestone 20)', () => {
     ['a tie', 17, false],
     ['a higher one', 20, false],
   ])('New best against %s from before the run', (_, fight, expected) => {
-    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { fight, floor: 1 }, warrior: { fight: 30, floor: 1 } } }));
+    if (fight) changeMeta((m) => ({ ...m, bestEndless: { tank: { step: fight, floor: 1 }, warrior: { step: 30, floor: 1 } } }));
     const over = dispatch(twoWon(), { type: 'endRun' });
     expect(isNewEndlessBest(over)).toBe(expected);
     // The saved best agrees: this run's fight and Floor only when it beat the old one.
-    expect(getMeta().bestEndless.tank).toEqual(expected ? { fight: 17, floor: 2 } : { fight, floor: 1 });
+    expect(getMeta().bestEndless.tank).toEqual(expected ? { step: 17, floor: 2 } : { step: fight, floor: 1 });
   });
 
   it('has no New best before the first Endless fight, or for a seeded run', () => {
@@ -434,13 +440,13 @@ describe('Endless Mode (Milestone 20)', () => {
     // A real run, since a reload rebuilds its config from the setup.
     const cfg = runConfigFor('support', 1, ['red', 'blue', 'green'], [], null, []);
     let live = firstView(cfg);
-    const inEndless = (r: RunState) => (r.endless?.won ?? 0) >= 1 && r.phase === 'shop';
+    const inEndless = (r: RunState) => (r.endless?.won ?? 0) >= 1 && r.phase === 'map';
     // The bot wins most of these runs, but not every seed.
     for (let seed = 1; seed <= 10 && !inEndless(live.run); seed++) {
       // A new player each time, so the win is always Floor 1's first clear.
       changeMeta(() => DEFAULT_META);
       const rng = createSeededRng(seed);
-      const { state: run } = createRun(cfg, rng);
+      const { state: run } = createRun(cfg, rng, seed);
       live = firstView(cfg, { characterId: 'support', floor: 1, seed, rng, run });
       while (!inEndless(live.run) && live.run.phase !== 'defeat') live = dispatch(live, botAction(live.run, cfg, { endless: true }));
     }
@@ -457,13 +463,27 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(restored.floorClear).toEqual({ floor: 1, openedFloor: 2 });
     expect(getMeta()).toEqual(before);
     const over = dispatch(restored, { type: 'endRun' });
-    expect(over.endlessEssence).toMatchObject({ fightsWon: live.run.endless!.won });
+    expect(over.endlessEssence).toMatchObject({ steps: live.run.endless!.won });
     expect(isNewEndlessBest(over)).toBe(true);
     expect(getMeta().essence).toBe(before.essence + over.endlessEssence!.total);
     expect(getMeta().bestEndless).toEqual(before.bestEndless);
     // A finished run isn't kept, so it can't be reloaded and paid again.
     persist(over);
     expect(restoreView()).toBeNull();
+  });
+
+  it("on the map, the best is the Endless step reached, saved as its fight starts", () => {
+    const weak = <T extends { groups: unknown }>(slots: readonly T[]) => slots.map((s) => ({ ...s, groups: [[foe]] }));
+    const mapped: RunConfig = { ...floor2, encounters: weak(floor2.encounters), endless: { ...floor2.endless!, slots: weak(floor2.endless!.slots) } };
+    const onMap = playView(firstView(mapped), (r) => r.endless !== null && r.phase === 'map');
+    expect(onMap.run.route!.steps).toBe(27);
+    expect(onMap.essence).toMatchObject({ steps: 27, victory: 30 });
+    expect(getMeta().bestEndless).toEqual({});
+    const first = playView(onMap, (r) => r.battle !== null);
+    expect(getMeta().bestEndless).toEqual({ tank: { step: runStep(first.run), floor: 2 } });
+    expect(runStep(first.run)).toBeGreaterThanOrEqual(28);
+    const over = dispatch(first, { type: 'endRun' });
+    expect(isNewEndlessBest(over)).toBe(true);
   });
 });
 
@@ -501,7 +521,7 @@ describe('Daily Challenge (Milestone 20)', () => {
   /** `day`'s run with a single weak fight, so the bot wins it at once. */
   function shortDaily(day: number): RunView {
     const view = startView(dailySetup(day), day);
-    const cfg: RunConfig = { ...view.config, encounters: [{ kind: 'boss', act: 3, groups: [[foe]] }] };
+    const cfg: RunConfig = { ...view.config, map: null, encounters: [{ kind: 'boss', act: 3, groups: [[foe]] }] };
     return { ...view, config: cfg, run: createRun(cfg, view.rng).state };
   }
 
@@ -644,7 +664,8 @@ describe('the Journal (Milestone 21)', () => {
   function easyView(patch: Partial<RunView> = {}): RunView {
     const view = startView(tank, 3);
     const weak = <T extends { groups: unknown }>(slots: readonly T[]) => slots.map((s) => ({ ...s, groups: [[foe]] }));
-    const cfg: RunConfig = { ...view.config, encounters: weak(view.config.encounters), endless: { ...view.config.endless!, slots: weak(view.config.endless!.slots) } };
+    // A fixed list of fights (no map), so each fight is easy to count.
+    const cfg: RunConfig = { ...view.config, map: null, encounters: weak(view.config.encounters), endless: { ...view.config.endless!, slots: weak(view.config.endless!.slots) } };
     return { ...view, seeded: false, config: cfg, run: createRun(cfg, view.rng).state, ...patch };
   }
 
@@ -717,7 +738,11 @@ describe('the Journal (Milestone 21)', () => {
   });
 
   it('every daily attempt counts, retries included', () => {
-    const attempt = () => dispatch(lose(startView(dailySetup(20261217), 20261217)), { type: 'continue' });
+    const attempt = () => {
+      const view = startView(dailySetup(20261217), 20261217);
+      const fight = dispatch(view, { type: 'chooseNode', nodeId: nextNodes(view.run)[0]!.id });
+      return dispatch(lose(fight), { type: 'continue' });
+    };
     const { characterId, run } = attempt();
     attempt();
     expect(saved().runs).toEqual({ [characterId]: 2 });

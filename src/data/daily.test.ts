@@ -116,8 +116,8 @@ describe('modifiers', () => {
 
   it('Boom Town: fight and reward gold x2, every price x1.5; amounts, interest, and leftover paint stay', () => {
     const { economy, shopDice } = apply('boomTown');
-    expect(economy.goldPerWin).toEqual({ normal: 20, elite: 46, boss: 58 });
-    expect(economy.rewards).toEqual({ normal: { gold: 40, heal: 8 }, elite: { gold: 68, heal: 13 }, boss: { gold: 84, heal: 16 } });
+    expect(economy.goldPerWin).toEqual({ normal: 14, elite: 36, boss: 48 });
+    expect(economy.rewards).toEqual({ normal: { gold: 32, heal: 8 }, elite: { gold: 56, heal: 13 }, boss: { gold: 72, heal: 16 } });
     expect(economy.shop).toEqual({
       spotlightRepaintPrice: 18,
       draftRepaintPrice: 23,
@@ -133,6 +133,7 @@ describe('modifiers', () => {
       draftChoices: 3,
       targetedPrice: 90,
       targetedPriceStep: 15,
+      brushPrice: 90,
     });
     expect(shopDice.map((o) => o.price)).toEqual(base.shopDice.map((o) => Math.round(o.price * 1.5)));
     expect(economy).toMatchObject({ interest: base.economy.interest, leftoverColorGold: base.economy.leftoverColorGold });
@@ -141,7 +142,7 @@ describe('modifiers', () => {
   it('Head Start: 80 gold, and fights pay half; rewards stay', () => {
     const config = apply('headStart');
     expect(config.startingGold).toBe(80);
-    expect(config.economy).toEqual({ ...base.economy, goldPerWin: { normal: 5, elite: 12, boss: 15 } });
+    expect(config.economy).toEqual({ ...base.economy, goldPerWin: { normal: 4, elite: 9, boss: 12 } });
     expect(createRun(config, createSeededRng(1)).state.gold).toBe(80);
   });
 

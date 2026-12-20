@@ -188,7 +188,8 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       { kind: 'normal', act: 1, groups: [[foe]] },
       { kind: 'boss', act: 1, groups: [[foe]] },
     ],
-    endless: { slots: [{ kind: 'normal', act: 2, groups: [[foe]] }], hpPerFight: 0.5, powerPerFight: 1 },
+    map: null,
+    endless: { slots: [{ kind: 'normal', act: 2, groups: [[foe]] }], hpPerFight: 0.5, powerPerFight: 1, bossExtraSteps: 0 },
     startingDice: [{ id: 'striped', faces: ['red', 'blue', 'green'] }, fixedDie('red')],
     startingGold: 0,
     startingDiceCap: 3,
@@ -200,6 +201,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       interest: { step: 5, max: 0 },
       rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
       upgradeRewardChance: 0.5,
+      rest: { healShare: 0.3 },
       shop: {
         spotlightRepaintPrice: 4,
         draftRepaintPrice: 10,
@@ -215,6 +217,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
         draftChoices: 2,
         targetedPrice: 12,
         targetedPriceStep: 3,
+        brushPrice: 40,
       },
     },
     floor: 1,
@@ -223,6 +226,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     paintTiers: paintTiersFor(['red', 'blue', 'green']),
     pet: suds,
     secondaryColors: ['purple', 'cyan', 'orange'],
+    brushes: null,
     ...overrides,
   };
 }

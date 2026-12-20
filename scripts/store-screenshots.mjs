@@ -17,7 +17,7 @@ const OUT = resolve(root, 'docs/steam/screenshots');
 const SIZE = { width: 1920, height: 1080 };
 // The save keys in src/ui/metaSave.ts and src/ui/runSave.ts.
 const META_KEY = 'spill.meta.v1';
-const RUN_KEY = 'spill.run.v13';
+const RUN_KEY = 'spill.run.v14';
 // Settings (src/ui/settings.ts): English and muted, whatever this PC's language, since the steps below
 // find buttons and drops by their English text.
 const SETTINGS_KEY = 'spill.settings.v1';
@@ -52,13 +52,16 @@ const MIX = `(async () => {
 })()`;
 
 /** `run`: a save in docs/steam/saves/ (null: no run in progress). `steps`: page scripts, '@wait ms', or '@mix'. */
+// The Act map (Milestone 22) comes second, so the store's first two images show a fight and the branching run.
 const SHOTS = [
   { name: '01-mixing', run: 'mixing', steps: [clickText('Continue'), '@wait 3500', '@mix'] },
-  { name: '02-statuses', run: 'statuses', steps: [clickText('Continue'), '@wait 4000'] },
-  { name: '03-boss', run: 'boss', steps: [clickText('Continue'), '@wait 4000'] },
-  { name: '04-shop', run: 'shop', steps: [clickText('Continue'), '@wait 2500'] },
-  { name: '05-new-run', run: null, steps: [clickText('New run'), '@wait 500', clickText('Campaign'), '@wait 1500'] },
-  { name: '06-vault', run: null, steps: [clickText('Vault'), '@wait 1500'] },
+  { name: '02-map', run: 'map', steps: [clickText('Continue'), '@wait 2500'] },
+  { name: '03-statuses', run: 'statuses', steps: [clickText('Continue'), '@wait 4000'] },
+  { name: '04-boss', run: 'boss', steps: [clickText('Continue'), '@wait 4000'] },
+  { name: '05-shop', run: 'shop', steps: [clickText('Continue'), '@wait 2500'] },
+  { name: '06-event', run: 'event', steps: [clickText('Continue'), '@wait 2500'] },
+  { name: '07-new-run', run: null, steps: [clickText('New run'), '@wait 500', clickText('Campaign'), '@wait 1500'] },
+  { name: '08-vault', run: null, steps: [clickText('Vault'), '@wait 1500'] },
 ];
 
 /** A minimal DevTools-protocol client for the game's page. */

@@ -7,7 +7,7 @@ import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordJournalRun, recordEndlessFight, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
+import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordJournalRun, recordEndlessStep, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -33,6 +33,8 @@ import {
   createSeededRng,
   dailyPays,
   onFinalFight,
+  runLength,
+  runStep,
   recordDailyWin,
   runAchievements,
   runEndlessEssence,
@@ -121,7 +123,7 @@ export function startView(setup: RunSetup, chosenSeed?: number): RunView {
   const seed = chosenSeed ?? randomSeed();
   const rng = createSeededRng(seed);
   const config = setupConfig(setup);
-  const { state, events } = createRun(config, rng);
+  const { state, events } = createRun(config, rng, seed);
   return {
     runId: nextRunId++,
     seed,
@@ -201,7 +203,7 @@ export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
   else {
     const { seed, seeded, actions, endlessStart } = view;
-    saveRun({ version: 13, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
+    saveRun({ version: 14, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
   }
 }
 
@@ -210,9 +212,9 @@ export function persist(view: RunView | null): void {
  * the best from before the run: a tie keeps the older best, so the saved best alone can't tell.
  */
 export function isNewEndlessBest({ run, seeded, endlessStart, config }: Pick<RunView, 'run' | 'seeded' | 'endlessStart' | 'config'>): boolean {
-  const fight = run.stageIndex + 1;
-  if (seeded || !run.endless || !endlessStart || fight <= config.encounters.length) return false;
-  return fight > endlessStart.bestBefore;
+  const step = runStep(run);
+  if (seeded || !run.endless || !endlessStart || step <= runLength(config)) return false;
+  return step > endlessStart.bestBefore;
 }
 
 /** Identifies one finished run, so its Essence is paid once. */
@@ -300,7 +302,7 @@ export function settleFinishedRun(next: RunView): RunView {
   if (essence) changeMeta((meta) => grantEssence(meta, essenceGrantKey(next), essence.total));
   if (endlessOver) return { ...next, endlessEssence: essence };
   const floorClear = runWon(run) ? recordFloorClear(next) : next.floorClear;
-  const bestBefore = getMeta().bestEndless[next.characterId]?.fight ?? 0;
+  const bestBefore = getMeta().bestEndless[next.characterId]?.step ?? 0;
   const endlessStart = run.endless && { bestBefore, firstClear: floorClear !== null };
   return { ...next, essence, floorClear, endlessStart };
 }
@@ -370,9 +372,10 @@ export function advanceView(current: RunView, action: RunAction, result: { state
     actions: [...current.actions, action],
   };
   const { run, characterId, floor } = next;
-  // An Endless fight counts as reached as soon as it starts, so quitting never loses the best.
+  // An Endless fight counts as reached as soon as it starts, so quitting never loses the best. On the map the
+  // best is the step reached (Milestone 22): the fight's node.
   if (!next.seeded && run.endless && run.battle && !current.run.battle) {
-    changeMeta((meta) => recordEndlessFight(meta, characterId, floor, run.stageIndex + 1));
+    changeMeta((meta) => recordEndlessStep(meta, characterId, floor, runStep(run)));
   }
   // The action that wins or ends the run pays its Essence and records its win.
   const settles = (!isOver(current.run) && isOver(run)) || (!runWon(current.run) && runWon(run));

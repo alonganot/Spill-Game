@@ -23,7 +23,7 @@ import {
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
 import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
-import { colorName, enemyName, petName, spellName } from './names';
+import { brushName, colorName, dieName, enemyName, petName, spellName } from './names';
 
 /**
  * A spell's effects as they are shown: repeated Burn effects (each adds one stack) merge into
@@ -350,6 +350,17 @@ export function formatEvent(
     case 'petUpgraded':
     case 'petFee':
       return null;
+    case 'brushActed':
+      return brushActedLine(event, config, name);
+    case 'brushDrops': {
+      const die = config.dice[event.die];
+      const params = { brush: brushName('loaded_brush'), die: die ? t('die.title', { name: dieName(die) }) : '', color: colorName(event.added[0] ?? event.discarded[0] ?? 'dirty') };
+      return t(event.added.length > 0 ? 'log.brushDrops' : 'log.brushDropsLost', params);
+    }
+    case 'dropsScrubbed':
+      return t('log.dropsScrubbed', { brush: brushName('turpentine_sponge'), count: event.removed });
+    case 'fury':
+      return t('log.fury', { amount: event.bonus });
     case 'victory':
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':
@@ -401,6 +412,36 @@ function petActedLine(
     case 'quill':
     case 'suds':
       return null;
+  }
+}
+
+/**
+ * A Brush acting (RULES.md §4, Brushes): what it adds, named. Loaded Brush, the Sponge, and Siphon's heal and Fresh
+ * Bristles' Amped have their own lines after it; Loaded Brush and the Sponge need none here.
+ */
+function brushActedLine(
+  event: Extract<BattleEvent, { type: 'brushActed' }>,
+  config: BattleConfig,
+  name: (index: number | undefined) => string,
+): string | null {
+  const brush = brushName(event.brush);
+  const n = config.brushes?.numbers;
+  switch (event.brush) {
+    case 'palette_knife':
+      return t('log.brushDamage', { brush, amount: n?.palette_knife.damage ?? 0 });
+    case 'gesso_brush':
+      return t('log.brushBlock', { brush, amount: n?.gesso_brush.block ?? 0 });
+    case 'stippling_brush':
+      return t('log.brushPoison', { brush, amount: n?.stippling_brush.poison ?? 0 });
+    case 'charcoal_brush':
+      return t('log.brushBurn', { brush, name: name(event.enemy), amount: n?.charcoal_brush.burnDamage ?? 0 });
+    case 'siphon_brush':
+      return t('log.brushSiphon', { brush, name: name(event.enemy) });
+    case 'loaded_brush':
+    case 'turpentine_sponge':
+      return null;
+    default:
+      return t('log.brushActs', { brush });
   }
 }
 

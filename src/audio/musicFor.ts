@@ -26,8 +26,11 @@ export function musicFor(scene: MusicScene): MusicTrack | null {
       switch (scene.phase) {
         case 'battle':
           return scene.stageKind === 'boss' ? 'boss' : scene.stageKind === 'elite' ? 'elite' : 'fight';
+        case 'map':
         case 'reward':
         case 'shop':
+        case 'rest':
+        case 'event':
           return 'calm';
         case 'victory':
         case 'defeat':

@@ -15,10 +15,12 @@ import {
   drawFavoriteColor,
   drawPaints,
   goldFromEvents,
+  nextNodes,
   onFinalFight,
   paintTier,
   runFoe,
   runPoolSize,
+  runStep,
   runWon,
   victoryGold,
 } from './run';
@@ -39,6 +41,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       { kind: 'elite', act: 1, groups: [[enemy('elite'), enemy('minion', 4)]] },
       { kind: 'boss', act: 2, groups: [[enemy('boss')]] },
     ],
+    map: null,
     endless: {
       slots: [
         { kind: 'normal', act: 2, groups: [[enemy('e1')]] },
@@ -46,6 +49,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       ],
       hpPerFight: 0.5,
       powerPerFight: 1,
+      bossExtraSteps: 0,
     },
     startingDice: [fixedDie('red'), fixedDie('blue')],
     startingGold: 0,
@@ -63,6 +67,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
       interest: { step: 5, max: 0 },
       rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
       upgradeRewardChance: 0.5,
+      rest: { healShare: 0.3 },
       shop: {
         spotlightRepaintPrice: 4,
         draftRepaintPrice: 10,
@@ -78,6 +83,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
         draftChoices: 2,
         targetedPrice: 12,
         targetedPriceStep: 3,
+        brushPrice: 40,
       },
     },
     floor: 1,
@@ -86,6 +92,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
     pet: null,
     secondaryColors: ['purple', 'cyan', 'orange'],
+    brushes: null,
     ...overrides,
   };
 }
@@ -115,8 +122,13 @@ function winFight(run: RunState, playerHp?: number): RunState {
   return won;
 }
 
+/** A new run in its first fight: a map run (real data) moves to its first row 1 node. */
 function start(cfg: RunConfig = config): RunState {
-  return createRun(cfg, noopRng).state;
+  const run = createRun(cfg, noopRng).state;
+  if (run.phase !== 'map') return run;
+  const result = applyRunAction(run, { type: 'chooseNode', nodeId: nextNodes(run)[0]!.id }, cfg, noopRng);
+  if (!result.ok) throw new Error(result.error);
+  return result.state;
 }
 
 /** Plays from the start to the first shop (after fight 1), taking the gold reward. */
@@ -162,7 +174,7 @@ describe('pets at run start (Milestone 17)', () => {
     expect(rngA()).toBe(rngB());
   });
 
-  it("draws Hum's favorite color from the run RNG, among the secondary colors the run can mix", () => {
+  it("draws Hum's favorite color from the run RNG, among the primary paints and the secondary colors the run can mix", () => {
     const seen = new Set<Color>();
     for (let seed = 1; seed <= 60; seed++) {
       const cfg = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], 'hum');
@@ -172,8 +184,8 @@ describe('pets at run start (Milestone 17)', () => {
       expect(a.pet?.id).toBe('hum');
       seen.add(a.pet!.favoriteColor!);
     }
-    // Red, Blue, and Green mix only Purple, Cyan, and Orange; each shows up.
-    expect([...seen].sort()).toEqual(['cyan', 'orange', 'purple']);
+    // The primaries (Milestone 22.4), and the Purple, Cyan, and Orange that Red, Blue, and Green mix; each shows up.
+    expect([...seen].sort()).toEqual(['blue', 'cyan', 'green', 'orange', 'purple', 'red']);
   });
 
   it("lets the character's own dice widen Hum's colors (the Healer's White)", () => {
@@ -182,7 +194,7 @@ describe('pets at run start (Milestone 17)', () => {
       const cfg = runConfigFor('healer', 1, ['red', 'blue', 'green'], [], 'hum');
       seen.add(createRun(cfg, createSeededRng(seed)).state.pet!.favoriteColor!);
     }
-    expect([...seen].sort()).toEqual(['cyan', 'frost', 'orange', 'pink', 'purple']);
+    expect([...seen].sort()).toEqual(['blue', 'cyan', 'frost', 'green', 'orange', 'pink', 'purple', 'red']);
   });
 
   it('may favor Navy once Black is in play, and never a Tertiary color (Milestone 18)', () => {
@@ -206,6 +218,9 @@ describe('pets at run start (Milestone 17)', () => {
     expect(drawFavoriteColor(recipes, secondary, () => 0.5)).toBe('cyan');
     expect(drawFavoriteColor(recipes, secondary, () => 0.9999999)).toBe('cyan');
     expect(drawFavoriteColor([], secondary, () => 0.5)).toBeNull();
+    // Primaries come first in the draw (Milestone 22.4).
+    expect(drawFavoriteColor(recipes, secondary, () => 0, ['red'])).toBe('red');
+    expect(drawFavoriteColor([], secondary, () => 0.5, ['red', 'blue'])).toBe('blue');
     // Never a base color, even if a recipe made one.
     expect(drawFavoriteColor([{ inputs: ['red', 'red'], output: 'red' }], secondary, () => 0.5)).toBeNull();
   });
@@ -222,8 +237,8 @@ describe('characters', () => {
   });
 
   it("each character rolls its own dice in the first fight", () => {
-    const demon = createRun(runConfigFor('demon'), createSeededRng(9)).state;
-    const healer = createRun(runConfigFor('healer'), createSeededRng(9)).state;
+    const demon = createRun({ ...runConfigFor('demon'), map: null }, createSeededRng(9)).state;
+    const healer = createRun({ ...runConfigFor('healer'), map: null }, createSeededRng(9)).state;
     expect(demon.dice.map((d) => d.id)).toEqual(['standard', 'shade']);
     expect(healer.dice.map((d) => d.id)).toEqual(['standard', 'halo']);
     // Same seed, same roll positions; the second die's faces differ between them.
@@ -255,7 +270,8 @@ describe('characters', () => {
       replayed = result.state;
     }
     expect(replayed).toEqual(first.run);
-    expect(replayed.maxHp).toBe(CHARACTERS[id].maxHp);
+    // A run starts on its character's max HP (an event may change it later).
+    expect(createRun(cfg, createSeededRng(77)).state.maxHp).toBe(CHARACTERS[id].maxHp);
   });
 });
 
@@ -396,6 +412,7 @@ describe('gold interest', () => {
     expect(victoryGold(painted, interestConfig)).toEqual({
       base: 10,
       leftover: 2,
+      brushGold: 0,
       perColor: 2,
       bonus: 4,
       held: 18,
@@ -871,13 +888,12 @@ describe('determinism and simulation', () => {
     expect(play()).toEqual(play());
   });
 
-  it('a simple bot plays full runs with the real data without errors', () => {
+  it('a simple bot plays full runs through the map with the real data without errors', () => {
     const cfg = defaultRunConfig();
-    const outcomes: string[] = [];
     const furthestStage: number[] = [];
     for (let seed = 1; seed <= 20; seed++) {
       const rng = createSeededRng(seed);
-      let { state: run } = createRun(cfg, rng);
+      let { state: run } = createRun(cfg, rng, seed);
       let furthest = 0;
       for (let guard = 0; guard < 2000 && run.phase !== 'victory' && run.phase !== 'defeat'; guard++) {
         const action = botAction(run, cfg);
@@ -887,17 +903,16 @@ describe('determinism and simulation', () => {
         expect(run.dice.length).toBeLessThanOrEqual(run.diceCap);
         expect(run.diceCap).toBeLessThanOrEqual(cfg.maxDiceCap);
         expect(run.gold).toBeGreaterThanOrEqual(0);
-        furthest = Math.max(furthest, run.stageIndex);
+        furthest = Math.max(furthest, run.route!.steps);
       }
       expect(['victory', 'defeat']).toContain(run.phase);
-      outcomes.push(run.phase);
       furthestStage.push(furthest);
     }
     // Catches broken stage order or degenerate data, not exact balance.
     expect(furthestStage.every((s) => s >= 1), 'every run should get past the first fight').toBe(true);
-    expect(furthestStage).toContain(cfg.encounters.length - 1);
-    expect(outcomes).toContain('victory');
-  }, 30000); // The bot weighs every repaint in each shop, so 20 full runs take a few seconds.
+    // Some run gets past Act 1's Boss. Winning is a balance matter, retuned for the map in 22.4 Stage 3.
+    expect(Math.max(...furthestStage)).toBeGreaterThanOrEqual(9);
+  }, 90_000); // The bot weighs every repaint in each shop (one after every fight), so 20 full runs take a while.
 });
 
 describe('gold earned mid-fight (Gold spells, Bounty)', () => {
@@ -1026,7 +1041,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
 
   describe('Quill', () => {
     const upgradable = (id: string) => ({ id, cost: { blue: 1 }, effects: [{ type: 'block', amount: 1 }], upgrade: { effects: [{ type: 'block', amount: 2 }] } }) as const;
-    const quill = testPet('quill', { upgradesPerEliteWin: 1 });
+    const quill = testPet('quill', { winsPerUpgrade: 2 });
     const spells = (pet: RunConfig['pet']) =>
       testRunConfig({
         pet,
@@ -1039,7 +1054,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       return winFight(act(shop, { type: 'leaveShop' }, cfg));
     };
 
-    it('upgrades a random spell for free after an elite win, before the Reward', () => {
+    it('upgrades a random spell for free after every second win (here the elite), before the Reward', () => {
       const cfg = spells(quill);
       const won = eliteWon(cfg);
       expect(currentStageKind(won)).toBe('elite');
@@ -1051,7 +1066,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
       expect(state.rewardOffers[2]?.type).toBe('repaint');
     });
 
-    it('does nothing after a normal win, or once no spell is left to upgrade', () => {
+    it('does nothing after the first win, or once no spell is left to upgrade', () => {
       const cfg = spells(quill);
       const normal = continueRun(winFight(start(cfg)), cfg);
       expect(normal.state.upgradedSpells).toEqual([]);
@@ -1158,7 +1173,7 @@ describe('pets in a run (RULES.md §4, Pets)', () => {
           const result = applyRunAction(run, botAction(run, cfg), cfg, rng);
           if (!result.ok) throw new Error(`${pet}: ${result.error}`);
           run = result.state;
-          if (run.battle) expect(run.battle.pool.length).toBeLessThanOrEqual(runPoolSize(cfg));
+          if (run.battle) expect(run.battle.pool.length).toBeLessThanOrEqual(runPoolSize(cfg, run));
         }
         return run;
       };
@@ -1176,7 +1191,7 @@ function currentStageKind(run: RunState) {
 describe('a run with no Endless Mode (a daily, Milestone 20)', () => {
   it('refuses to go on after the final win, and still finishes', () => {
     const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
-    const cfg: RunConfig = { ...runConfigFor('apprentice'), encounters: [{ kind: 'boss', act: 1, groups: [[foe]] }], endless: null };
+    const cfg: RunConfig = { ...runConfigFor('apprentice'), map: null, encounters: [{ kind: 'boss', act: 1, groups: [[foe]] }], endless: null };
     const rng = createSeededRng(3);
     let run = createRun(cfg, rng).state;
     while (run.battle?.phase === 'player') {
@@ -1292,12 +1307,12 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(act(withBattlePhase(fight, 'defeat'), { type: 'endRun' })).toMatchObject({ phase: 'defeat', hp: 0, endless: { won: 0 } });
   });
 
-  it('the bot plays past fight 20 with no refused action, and its runs end', () => {
+  it('the bot reaches step 37 (a second Endless map) with no refused action, and its runs end', () => {
     const cfg = runConfigFor('support', 1);
     let deepest = 0;
-    for (let seed = 1; seed <= 20 && deepest <= 20; seed++) {
+    for (let seed = 1; seed <= 20 && deepest < 37; seed++) {
       const rng = createSeededRng(seed);
-      let run = createRun(cfg, rng).state;
+      let run = createRun(cfg, rng, seed).state;
       for (let i = 0; i < 20000 && run.phase !== 'victory' && run.phase !== 'defeat'; i++) {
         const action = botAction(run, cfg, { endless: true });
         const result = applyRunAction(run, action, cfg, rng);
@@ -1305,9 +1320,9 @@ describe('Endless Mode (Milestone 20)', () => {
         run = result.state;
       }
       expect(run.phase, `seed ${seed}`).toBe('defeat');
-      if (run.endless) expect(run.endless.won).toBe(run.stageIndex - 15);
-      deepest = Math.max(deepest, run.stageIndex + 1);
+      if (run.endless) expect(run.endless.won).toBe(run.route!.steps - 27);
+      deepest = Math.max(deepest, runStep(run));
     }
-    expect(deepest).toBeGreaterThan(20);
+    expect(deepest).toBeGreaterThanOrEqual(37);
   }, 60_000);
 });

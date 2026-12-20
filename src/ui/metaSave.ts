@@ -17,6 +17,7 @@ import {
 import { STARTING_ATTACKS } from '../data/attacks';
 import { MIX_RECIPES } from '../data/colors';
 import { FLOOR_ENCOUNTERS } from '../data/encounters';
+import { RUN_MAP } from '../data/map';
 import { ENEMIES } from '../data/enemies';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
@@ -78,7 +79,7 @@ export interface MetaSave {
   unlockedPets: PetId[];
   /** The pet picked for the next run, or none (null); always unlocked. */
   selectedPet: PetId | null;
-  /** The best Endless fight reached with each character (RULES.md §4, Endless Mode). */
+  /** The best Endless step reached with each character (RULES.md §4, Endless Mode). */
   bestEndless: BestEndless;
   /** The last days paid and won, and how many were won (RULES.md §4, Daily Challenge). */
   daily: DailyProgress;
@@ -101,7 +102,8 @@ const NO_JOURNAL: Journal = { totals: EMPTY_TALLY, runs: {}, wins: {} };
 
 /** The highest Endless fight a character reached, and the Floor it was on. */
 export interface EndlessBest {
-  fight: number;
+  /** The Endless step reached (the first is 28, RULES.md §4, Endless Mode). */
+  step: number;
   floor: FloorId;
 }
 
@@ -161,14 +163,21 @@ function parseAchievements(value: unknown): Achievements {
   return earned;
 }
 
-/** Saved Endless bests read back defensively: unknown characters and Floors, and fights before Endless, are dropped. */
+/**
+ * Saved Endless bests read back defensively: unknown characters and Floors, and bad steps, are dropped. Saves from
+ * before Milestone 22 counted fights (`fight`, the first Endless one past the Floor's fights): each is moved to the
+ * step it stands for, so Endless fight 1 is step 28, and a fight before Endless is dropped.
+ */
 function parseBestEndless(value: unknown): BestEndless {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
   const bests: Partial<Record<CharacterId, EndlessBest>> = {};
   for (const [id, best] of Object.entries(value)) {
     if (!isCharacterId(id) || typeof best !== 'object' || best === null) continue;
-    const { fight, floor } = best as Record<string, unknown>;
-    if (isFloorId(floor) && isEndlessFight(fight, floor)) bests[id] = { fight, floor };
+    const { step, fight, floor } = best as Record<string, unknown>;
+    if (!isFloorId(floor)) continue;
+    const before = FLOOR_ENCOUNTERS[floor].length;
+    const reached = step !== undefined ? step : isWholeStep(fight) && fight > before ? fight - before + RUN_STEPS : undefined;
+    if (isWholeStep(reached)) bests[id] = { step: reached, floor };
   }
   return bests;
 }
@@ -227,9 +236,12 @@ function parseJournal(value: unknown): Journal {
   };
 }
 
-/** Whether `fight` (from 1) is a whole number past a Floor's final fight. */
-function isEndlessFight(fight: unknown, floor: FloorId): fight is number {
-  return typeof fight === 'number' && Number.isSafeInteger(fight) && fight > FLOOR_ENCOUNTERS[floor].length;
+/** Steps in a won run (27); Endless steps come after them. */
+const RUN_STEPS = RUN_MAP.acts * RUN_MAP.rules.rows;
+
+/** Whether `step` is a whole step number (from 1). Only an Endless step is ever recorded (`recordEndlessStep`). */
+function isWholeStep(step: unknown): step is number {
+  return typeof step === 'number' && Number.isSafeInteger(step) && step > 0;
 }
 
 /**
@@ -492,11 +504,14 @@ export function recordHeroClear(meta: MetaSave, characterId: CharacterId, floor:
   return clears === meta.characterFloorClears ? meta : { ...meta, characterFloorClears: clears };
 }
 
-/** Records an Endless fight reached (RULES.md §4, Endless Mode); only a higher one replaces the character's best. */
-export function recordEndlessFight(meta: MetaSave, characterId: CharacterId, floor: FloorId, fight: number): MetaSave {
+/**
+ * Records an Endless step reached (RULES.md §4, Endless Mode; the caller checks it's in Endless); only a higher one
+ * replaces the character's best.
+ */
+export function recordEndlessStep(meta: MetaSave, characterId: CharacterId, floor: FloorId, step: number): MetaSave {
   const best = meta.bestEndless[characterId];
-  if (!isEndlessFight(fight, floor) || (best && best.fight >= fight)) return meta;
-  return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { fight, floor } } };
+  if (!isWholeStep(step) || (best && best.step >= step)) return meta;
+  return { ...meta, bestEndless: { ...meta.bestEndless, [characterId]: { step, floor } } };
 }
 
 /** Counts a run finished with `characterId` in the Journal, and its win. */
@@ -517,12 +532,12 @@ export function addJournalTally(journal: Journal, tally: RunTally): Journal {
   return { ...journal, totals: addTallies(journal.totals, tally) };
 }
 
-/** The best Endless fight over every character, with who reached it; null before any. */
+/** The best Endless step over every character, with who reached it; null before any. */
 export function overallEndlessBest(meta: Pick<MetaSave, 'bestEndless'>): (EndlessBest & { characterId: CharacterId }) | null {
   let top: (EndlessBest & { characterId: CharacterId }) | null = null;
   for (const characterId of CHARACTER_ORDER) {
     const best = meta.bestEndless[characterId];
-    if (best && (!top || best.fight > top.fight)) top = { ...best, characterId };
+    if (best && (!top || best.step > top.step)) top = { ...best, characterId };
   }
   return top;
 }
@@ -633,7 +648,7 @@ export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
  * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence,
- * then the further Endless fight, then more daily wins. Used when two PCs
+ * then the further Endless step, then more daily wins. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
@@ -644,7 +659,7 @@ export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
     medals(m),
     earnedAchievements(m).length,
     m.essence,
-    overallEndlessBest(m)?.fight ?? 0,
+    overallEndlessBest(m)?.step ?? 0,
     m.daily.daysWon,
   ];
   const [sa, sb] = [score(a), score(b)];

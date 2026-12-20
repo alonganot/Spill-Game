@@ -1,3 +1,4 @@
+import { battleBrushes, shopPrice } from './brushes';
 import type { AttackDefinition, Rng, RunConfig, RunState, ShopUpgrades } from './types';
 
 /** A spell's `+` form: the upgrade's effects, the same cost (the UI shows it as `Name+`). A spell without an upgrade is returned as is. */
@@ -26,10 +27,10 @@ export function canUpgrade(run: Pick<RunState, 'upgradedSpells'>, config: RunCon
   return upgradableSpells(run, config).some((a) => a.id === attackId);
 }
 
-/** Targeted Upgrade price: rises with every spell upgrade bought earlier in the run (free ones don't count). */
+/** Targeted Upgrade price: rises with every spell upgrade bought earlier in the run (free ones don't count); Haggler's Brush lowers it. */
 export function targetedUpgradePrice(run: RunState, config: RunConfig): number {
   const { targetedPrice, targetedPriceStep } = config.economy.shop;
-  return targetedPrice + targetedPriceStep * run.purchases.upgrade;
+  return shopPrice(targetedPrice + targetedPriceStep * run.purchases.upgrade, battleBrushes(run, config));
 }
 
 /** Up to `count` distinct items, drawn with the run RNG. */
@@ -56,3 +57,4 @@ export const NO_SHOP_UPGRADES: ShopUpgrades = {
   targetedSold: false,
   draftChoices: null,
 };
+

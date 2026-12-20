@@ -42,11 +42,12 @@ import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fig
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
-import { colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
+import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
 import { INTENT_ICON } from './intentIcon';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
+import { BrushIcon, BrushRow } from './BrushRow';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
@@ -61,6 +62,7 @@ import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import type { ArenaId } from '../data/floors';
 import type { PetId } from '../data/pets';
+import type { BrushId } from '../data/brushes';
 import {
   bowlResult,
   carryStaging,
@@ -113,6 +115,8 @@ interface BattleScreenProps {
   continueLabel?: string;
   /** Called when the workbench changes (pool, staged chips, lifted chip), for the tutorial's spotlight. */
   onWorkbench?: (bench: WorkbenchSnapshot) => void;
+  /** The run's Brushes, beside your gold; each pulses on the beat it acts (DESIGN.md §7, Battle). */
+  brushes?: readonly BrushId[];
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
   /** Goes on to Endless from the won final fight; left out when the run can only finish there. */
@@ -159,6 +163,7 @@ export function BattleScreen({
   medal = null,
   continueLabel,
   onWorkbench,
+  brushes = [],
   onAction,
   onContinue,
   onEndless,
@@ -232,6 +237,8 @@ export function BattleScreen({
     return () => timers.forEach(clearTimeout);
     // The beat key changes exactly when a new beat starts.
   }, [beatKey]);
+  // The Brush acting on this beat pulses beside your gold, only on its own beat (DESIGN.md §7, Battle).
+  const brushPulse = beatEvent?.type === 'brushActed' ? { brush: beatEvent.brush, key: beatKey } : null;
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
   const heroStageRef = useRef<HTMLDivElement>(null);
   const petStageRef = useRef<HTMLDivElement>(null);
@@ -860,7 +867,7 @@ export function BattleScreen({
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
                 <span aria-label={t('battle.runGold', { gold: shownGold })}><CoinIcon /> {formatNumber(shownGold)}</span>
               </Tip>
-              <span className="muted">{t('battle.turn', { turn: state.turn })}</span>
+              <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
           <HpBar combatant={player} />
@@ -1144,7 +1151,7 @@ function intentPlan(
   return { intent, mark: null };
 }
 
-/** The Victory popup's gold: base, the unused paint bonus and interest (when there are any), and the total. */
+/** The Victory popup's gold: base, the unused paint bonus, interest, and Golden Bristle's (when there are any), and the total. */
 function GoldBreakdown({ reward }: { reward: VictoryGold }) {
   return (
     <dl className="gold-breakdown" aria-label={t('battle.goldEarned')}>
@@ -1162,6 +1169,16 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
         <div className="gold-line">
           <dt>{coinText(t('battle.interest', { held: reward.held, interest: reward.interest }))}</dt>
           <dd>{coinText(t('gold.plus', { amount: reward.interest }))}</dd>
+        </div>
+      )}
+      {/* Golden Bristle's gold (RULES.md §4, Brushes) has its own line. */}
+      {reward.brushGold > 0 && (
+        <div className="gold-line">
+          <dt className="gold-brush">
+            <BrushIcon brush="golden_bristle" size={12} />
+            {brushName('golden_bristle')}
+          </dt>
+          <dd>{coinText(t('gold.plus', { amount: reward.brushGold }))}</dd>
         </div>
       )}
       <div className="gold-line gold-total">

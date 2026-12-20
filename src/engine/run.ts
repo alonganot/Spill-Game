@@ -1,4 +1,8 @@
 import { applyAction, applyStain, cleanableFaces, createBattle } from './battle';
+import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
+import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
+import { generateActMap, mapNode } from './map';
+import { drawPaints, paintTier, repaintDice } from './paint';
 import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats, tallyStep } from './stats';
 import { toughened } from './toughened';
@@ -12,6 +16,7 @@ import {
   upgradableSpells,
 } from './upgrades';
 import type {
+  BaseColor,
   BattleConfig,
   BattleEvent,
   DieDefinition,
@@ -20,8 +25,9 @@ import type {
   EnemyDefinition,
   Color,
   InterestRule,
+  MapNode,
+  RunMapConfig,
   MixRecipe,
-  PaintTier,
   RepaintTarget,
   RewardOption,
   Rng,
@@ -30,6 +36,7 @@ import type {
   RunConfig,
   RunError,
   RunPet,
+  RunRoute,
   RunState,
   SecondaryColor,
   ShopDieOffer,
@@ -39,6 +46,8 @@ import type {
   StageDefinition,
   VictoryGold,
 } from './types';
+
+export { drawPaints, paintTier, repaintDice };
 
 type Started = { state: RunState; events: BattleEvent[] };
 
@@ -62,13 +71,19 @@ export function drawStages(encounters: readonly EncounterSlot[], rng: Rng): Stag
  * mix (`secondary`: the secondary colors, so never a base one), drawn evenly from the run RNG.
  * Null when the run can mix none.
  */
-export function drawFavoriteColor(recipes: readonly MixRecipe[], secondary: readonly SecondaryColor[], rng: Rng): SecondaryColor | null {
-  const colors = [...new Set(recipes.map((r) => r.output))].filter((c): c is SecondaryColor =>
-    (secondary as readonly Color[]).includes(c),
-  );
+export function drawFavoriteColor(
+  recipes: readonly MixRecipe[],
+  secondary: readonly SecondaryColor[],
+  rng: Rng,
+  primaries: readonly BaseColor[] = [],
+): BaseColor | SecondaryColor | null {
+  const made = [...new Set(recipes.map((r) => r.output))].filter((c): c is SecondaryColor => (secondary as readonly Color[]).includes(c));
+  const colors: (BaseColor | SecondaryColor)[] = [...primaries, ...made];
   if (colors.length === 0) return null;
   return colors[Math.min(Math.floor(rng() * colors.length), colors.length - 1)]!;
 }
+
+const BASE: ReadonlySet<Color> = new Set<BaseColor>(['red', 'blue', 'green', 'white', 'black', 'gold']);
 
 /**
  * The pet a run carries (RULES.md §4, Pets). Only a fed pet draws from the run RNG, so a run
@@ -76,18 +91,35 @@ export function drawFavoriteColor(recipes: readonly MixRecipe[], secondary: read
  */
 function startPet(config: RunConfig, rng: Rng): RunPet | null {
   if (config.pet === null) return null;
-  const favoriteColor = config.pet.kind === 'fed' ? drawFavoriteColor(config.battle.recipes, config.secondaryColors, rng) : null;
+  // Hum's favorite is a primary paint (the run's primary tier) or a Secondary color the run can make (RULES.md §4, Pets).
+  const primaries = (config.paintTiers.find((t) => t.tier === 'primary')?.colors ?? []).filter((c): c is BaseColor => BASE.has(c));
+  const favoriteColor = config.pet.kind === 'fed' ? drawFavoriteColor(config.battle.recipes, config.secondaryColors, rng, primaries) : null;
   return { id: config.pet.id, favoriteColor };
 }
 
-/** Starts a new run: draws its fights and its pet's favorite color, then starts the first fight. */
-export function createRun(config: RunConfig, rng: Rng): Started {
-  const stages = drawStages(config.encounters, rng);
+/**
+ * Starts a new run. A map run (RULES.md §4, Map) draws its pet's favorite color and opens Act 1's map, drawn from
+ * `seed` (`mapRng`), to choose a row 1 node. A run without a map (the tutorial) draws its fights and its pet's
+ * favorite color, then starts the first fight.
+ */
+export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
+  const stages = config.map ? [] : drawStages(config.encounters, rng);
   const pet = startPet(config, rng);
+  const route: RunRoute | null = config.map && {
+    seed,
+    acts: config.map.acts,
+    map: generateActMap(config.map.rules, seed, 1),
+    node: null,
+    steps: 0,
+    restPaint: null,
+    event: null,
+    seenEvents: [],
+  };
   const initial: RunState = {
     stages,
     stageIndex: 0,
-    phase: 'battle',
+    route,
+    phase: route ? 'map' : 'battle',
     endless: null,
     hp: config.battle.playerMaxHp,
     maxHp: config.battle.playerMaxHp,
@@ -101,17 +133,28 @@ export function createRun(config: RunConfig, rng: Rng): Started {
     shopStock: [],
     shopUpgrades: NO_SHOP_UPGRADES,
     shopRepaint: NO_SHOP_REPAINT,
-    stats: emptyRunStats(),
+    stats: emptyRunStats(route !== null),
     pet,
     stains: [],
+    brushes: [],
+    shopBrush: null,
   };
+  if (route) return { state: initial, events: [] };
   const { state, events } = startStage(initial, 0, config, rng);
   return { state: { ...state, stats: { ...state.stats, tally: tallyStep(state.stats.tally, null, state, events) } }, events };
 }
 
-/** Draws Endless fight `n` (1 is the first one after the final fight) from the run RNG, its enemies toughened for it. */
-export function drawEndlessStage({ slots, hpPerFight, powerPerFight }: EndlessConfig, n: number, rng: Rng): StageDefinition {
-  const slot = slots[(n - 1) % slots.length];
+/**
+ * Draws Endless fight `n` (1 is the first one after the final fight) from the run RNG, its enemies toughened for it.
+ * Without a map the fights repeat `slots` in order; a map node names its slot (`slotIndex`), and `n` is its Endless step.
+ */
+export function drawEndlessStage(
+  { slots, hpPerFight, powerPerFight }: EndlessConfig,
+  n: number,
+  rng: Rng,
+  slotIndex = (n - 1) % slots.length,
+): StageDefinition {
+  const slot = slots[slotIndex];
   if (!slot) throw new Error('Endless Mode needs at least one fight slot');
   const [stage] = drawStages([slot], rng);
   const enemies = stage!.enemies.map((e) => toughened(e, 1 + n * hpPerFight, 1 + n * powerPerFight));
@@ -123,9 +166,39 @@ export function runWon(run: Pick<RunState, 'phase' | 'endless'>): boolean {
   return run.phase === 'victory' || run.endless !== null;
 }
 
-/** Whether the current fight is the one that wins the run. Endless has no final fight. */
-export function onFinalFight(run: Pick<RunState, 'stages' | 'stageIndex' | 'endless'>): boolean {
-  return run.endless === null && run.stageIndex >= run.stages.length - 1;
+/**
+ * Whether the current fight is the one that wins the run: the last Act's Boss on a map run, the last fight without
+ * one. Endless has no final fight.
+ */
+export function onFinalFight(run: Pick<RunState, 'stages' | 'stageIndex' | 'endless' | 'route' | 'phase'>): boolean {
+  if (run.endless !== null) return false;
+  if (!run.route) return run.stageIndex >= run.stages.length - 1;
+  const { map, node, acts } = run.route;
+  return run.phase === 'battle' && map.act === acts && node !== null && mapNode(map, node)?.kind === 'boss';
+}
+
+/** Steps a map run takes to win (RULES.md §4, Map: 27); fights for a run without a map. */
+export function runLength(config: Pick<RunConfig, 'map' | 'encounters'>): number {
+  return config.map ? config.map.acts * config.map.rules.rows : config.encounters.length;
+}
+
+/**
+ * The step the run is on, counted over the whole run (Endless's first is 28): the current node's on a map run (or the
+ * steps cleared at an Act's start), the current fight's without a map.
+ */
+export function runStep(run: Pick<RunState, 'route' | 'stageIndex'>): number {
+  if (!run.route) return run.stageIndex + 1;
+  const { map, node, steps } = run.route;
+  const here = node === null ? undefined : mapNode(map, node);
+  return here ? (map.act - 1) * map.rows.length + here.row : steps;
+}
+
+/** The nodes a map run can move to now: row 1 at an Act's start, then those the last cleared node leads to. Empty off the map. */
+export function nextNodes(run: Pick<RunState, 'route' | 'phase'>): MapNode[] {
+  if (run.phase !== 'map' || !run.route) return [];
+  const { map, node } = run.route;
+  if (node === null) return [...(map.rows[0] ?? [])];
+  return (mapNode(map, node)?.next ?? []).map((id) => mapNode(map, id)!);
 }
 
 export function currentStage(run: Pick<RunState, 'stages' | 'stageIndex'>): StageDefinition | undefined {
@@ -146,18 +219,25 @@ export function runFoe(run: Pick<RunState, 'stages' | 'stageIndex' | 'phase'>): 
 }
 
 /** The run's pool size: Prism Beetle holds fewer drops (RULES.md §4, Pets). */
-export function runPoolSize(config: RunConfig): number {
-  return petPoolSize(config.battle.maxPoolSize, config.pet);
+/** The pool's size in this run: smaller with Prism Beetle or Tock (RULES.md §4, Pets), larger with Wide Flat (Brushes). */
+export function runPoolSize(config: RunConfig, run: Pick<RunState, 'brushes'> = { brushes: [] }): number {
+  return brushPoolSize(petPoolSize(config.battle.maxPoolSize, config.pet), battleBrushes(run, config));
 }
 
-/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, and its favorite color. */
+/** A Shop price for this run: Haggler's Brush lowers it (RULES.md §4, Brushes). */
+export function runShopPrice(run: Pick<RunState, 'brushes'>, config: RunConfig, price: number): number {
+  return shopPrice(price, battleBrushes(run, config));
+}
+
+/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, its favorite color, and Brushes. */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
   const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
   return {
     ...config.battle,
-    maxPoolSize: runPoolSize(config),
+    maxPoolSize: runPoolSize(config, run),
     pet: config.pet,
+    brushes: battleBrushes(run, config),
     petColor: run.pet?.favoriteColor ?? null,
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
@@ -172,12 +252,12 @@ export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig 
 /** Draft Repaint's price: it climbs with every repaint bought in a shop (Spotlight included). */
 export function draftRepaintPrice(run: RunState, config: RunConfig): number {
   const { draftRepaintPrice: base, draftRepaintPriceStep: step } = config.economy.shop;
-  return base + step * run.purchases.repaint;
+  return runShopPrice(run, config, base + step * run.purchases.repaint);
 }
 
 export function capUpgradePrice(run: RunState, config: RunConfig): number {
   const { capPrice: base, capPriceStep: step } = config.economy.shop;
-  return base + step * run.purchases.cap;
+  return runShopPrice(run, config, base + step * run.purchases.cap);
 }
 
 /** Interest a won fight pays on `gold` held: +1g per `step` gold, capped at `max` (RULES.md §4). */
@@ -188,7 +268,8 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
 
 /**
  * What winning the current fight pays: base gold for its kind, a bonus per color left in the pool
- * (none with Gilt, RULES.md §4 Pets), and interest on the gold held before this fight's gold is added.
+ * (none with Gilt, RULES.md §4 Pets), interest on the gold held before this fight's gold is added,
+ * and Golden Bristle's gold (RULES.md §4, Brushes).
  */
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const stage = currentStage(run);
@@ -199,7 +280,8 @@ export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const bonus = leftover * perColor;
   const interestRule = config.economy.interest;
   const interest = calculateGoldInterest(run.gold, interestRule);
-  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, total: base + bonus + interest };
+  const brushGold = stage ? (brushNumbers(battleBrushes(run, config), 'golden_bristle')?.goldPerWin ?? 0) : 0;
+  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, brushGold, total: base + bonus + interest + brushGold };
 }
 
 /** Gold the run earned mid-fight from these events (Gold spells and Bounty payouts). */
@@ -237,7 +319,7 @@ export function stainRecords(stains: readonly StainRecord[], events: readonly Ba
 export function applyRunAction(run: RunState, action: RunAction, config: RunConfig, rng: Rng): RunActionResult {
   const result = applyRunActionRules(run, action, config, rng);
   if (!result.ok) return result;
-  const stains = stainRecords(run.stains, result.events, result.state.dice);
+  const stains = stainRecords(result.state.stains, result.events, result.state.dice);
   return { ...result, state: { ...result.state, stains, stats: foldStats(run, result.state, action, result.events) } };
 }
 
@@ -284,28 +366,32 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const goOn = action.type === 'enterEndless';
       if (run.phase !== 'battle' || !run.battle) return fail('wrong_phase');
       const { battle } = run;
-      if (goOn && (!onFinalFight(run) || !config.endless)) return fail('wrong_phase');
+      const final = onFinalFight(run);
+      if (goOn && (!final || !config.endless)) return fail('wrong_phase');
       if (battle.phase === 'player') return fail('battle_not_over');
       if (battle.phase === 'defeat') return goOn ? fail('wrong_phase') : done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
       const stage = currentStage(run)!;
-      const paid: RunState = {
+      const won: RunState = {
         ...run,
         hp: battle.player.hp,
         gold: run.gold + victoryGold(run, config).total,
         battle: null,
       };
-      if (onFinalFight(run) && !goOn) return done({ ...paid, phase: 'victory' });
-      // In Endless, the next fight is drawn now (before the Reward's draws), so the menu can show its enemy.
-      if (config.endless && (goOn || run.endless)) {
+      // On the map the won fight is a step cleared; going on to Endless starts its count.
+      const paid = run.route ? clearStep(won) : won;
+      if (goOn) paid.endless = { won: 0 };
+      if (final && !goOn) return done({ ...paid, phase: 'victory' });
+      // In Endless without a map, the next fight is drawn now (before the Reward's draws), so the menu can show its enemy.
+      if (!run.route && config.endless && (goOn || run.endless)) {
         const endlessWon = run.endless ? run.endless.won + 1 : 0;
         paid.endless = { won: endlessWon };
         paid.stages = [...run.stages, drawEndlessStage(config.endless, endlessWon + 1, rng)];
       }
       // Quill's free upgrade and Suds's cleaning come before the Reward, so the Reward's draws see them.
       const events: BattleEvent[] = [];
-      const won = sudsCleans(stage.kind === 'elite' ? quillUpgrades(paid, config, rng, events) : paid, config, rng, events);
-      return done({ ...won, phase: 'reward', rewardOffers: rewardOffersFor(won, stage, config, rng) }, events);
+      const after = sudsCleans(quillUpgrades(paid, config, rng, events), config, rng, events);
+      return done({ ...after, phase: 'reward', rewardOffers: rewardOffersFor(after, stage, config, rng) }, events);
     }
 
     case 'chooseReward': {
@@ -318,17 +404,68 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       else if (offer.type === 'upgrade') {
         if (!canUpgrade(run, config, offer.attackId)) return fail('not_upgradable');
         next = upgrade(run, offer.attackId);
+      } else if (offer.type === 'brush') {
+        next = gainBrush(run, config, offer.brush);
       } else {
         if (!action.repaint) return fail('invalid_target');
         const dice = repaintDice(run.dice, { ...action.repaint, color: offer.color }, config);
         if (!dice) return fail('invalid_target');
         next = { ...run, dice };
       }
-      // Shop draws, in order: dice for sale, the Spotlight spell, the Spotlight color.
-      const shopStock = rollShopStock(config, rng);
-      const shopUpgrades = rollShopUpgrades(next, config, rng);
-      const shopRepaint: ShopRepaint = { ...NO_SHOP_REPAINT, spotlight: drawPaint(next.dice, config, rng) };
-      return done({ ...next, phase: 'shop', rewardOffers: [], shopStock, shopUpgrades, shopRepaint });
+      // A Reward always leads to a shop, on the map too (RULES.md §4, Run Loop).
+      return done(arriveAtShop({ ...next, rewardOffers: [] }, config, rng));
+    }
+
+    case 'chooseNode': {
+      if (run.phase !== 'map' || !run.route || !config.map) return fail('wrong_phase');
+      const node = nextNodes(run).find((n) => n.id === action.nodeId);
+      if (!node) return fail('not_reachable');
+      const at: RunState = { ...run, route: { ...run.route, node: node.id } };
+      switch (node.kind) {
+        case 'fight':
+        case 'elite':
+        case 'boss': {
+          const started = startStage({ ...at, stages: [...at.stages, nodeStage(at, node, config, rng)] }, at.stages.length, config, rng);
+          return done(started.state, started.events);
+        }
+        case 'rest': {
+          const [paint] = drawPaints(at.dice, config, 1, rng);
+          return done({ ...at, phase: 'rest', route: { ...at.route!, restPaint: paint ?? null } });
+        }
+        case 'event': {
+          const event = drawEvent(at.route!.seenEvents, at.dice, config, rng);
+          return done({ ...at, phase: 'event', route: { ...at.route!, event, seenEvents: [...at.route!.seenEvents, event.id] } });
+        }
+      }
+      return fail('not_reachable');
+    }
+
+    case 'restHeal': {
+      if (run.phase !== 'rest') return fail('wrong_phase');
+      return done(leaveRest(heal(run, Math.ceil(run.maxHp * config.economy.rest.healShare))));
+    }
+
+    case 'restPolish': {
+      if (run.phase !== 'rest' || !run.route) return fail('wrong_phase');
+      const color = run.route.restPaint;
+      if (!color) return fail('invalid_target');
+      const dice = repaintDice(run.dice, { ...action.face, color }, config);
+      if (!dice) return fail('invalid_target');
+      return done(leaveRest({ ...run, dice }));
+    }
+
+    case 'chooseEvent': {
+      if (run.phase !== 'event' || !run.route?.event) return fail('wrong_phase');
+      const choice = eventDefinition(config, run.route.event.id).choices[action.index];
+      // Walking away leaves at once; any other choice shows its result until the event is left.
+      if (choice && isLeaveChoice(choice) && !run.route.event.result) return done(leaveEvent(run));
+      const taken = takeEventChoice(run, config, action.index, { face: action.face, attackId: action.attackId }, rng);
+      return taken.ok ? done(taken.state) : fail(taken.error);
+    }
+
+    case 'leaveEvent': {
+      if (run.phase !== 'event' || !run.route?.event?.result) return fail('wrong_phase');
+      return done(leaveEvent(run));
     }
 
     case 'buySpotlightRepaint': {
@@ -336,7 +473,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const { spotlight, spotlightSold } = run.shopRepaint;
       if (spotlightSold) return fail('sold_out');
       if (!spotlight) return fail('invalid_target');
-      return buyRepaint(config.economy.shop.spotlightRepaintPrice, { ...action.face, color: spotlight }, { spotlightSold: true });
+      return buyRepaint(runShopPrice(run, config, config.economy.shop.spotlightRepaintPrice), { ...action.face, color: spotlight }, { spotlightSold: true });
     }
 
     case 'buyDraftRepaint': {
@@ -371,7 +508,8 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
 
     case 'buyHeal': {
       if (run.phase !== 'shop') return fail('wrong_phase');
-      const { healPrice, healAmount } = config.economy.shop;
+      const { healAmount } = config.economy.shop;
+      const healPrice = runShopPrice(run, config, config.economy.shop.healPrice);
       if (run.hp >= run.maxHp) return fail('already_full_hp');
       if (run.gold < healPrice) return fail('not_enough_gold');
       return done(heal({ ...run, gold: run.gold - healPrice }, healAmount));
@@ -399,10 +537,11 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const replacing = replaceIndex !== undefined;
       if (replacing && (!Number.isInteger(replaceIndex) || !run.dice[replaceIndex])) return fail('invalid_target');
       if (!replacing && run.dice.length >= run.diceCap) return fail('dice_cap_reached');
-      if (run.gold < offer.price) return fail('not_enough_gold');
+      const price = runShopPrice(run, config, offer.price);
+      if (run.gold < price) return fail('not_enough_gold');
       return done({
         ...run,
-        gold: run.gold - offer.price,
+        gold: run.gold - price,
         // A replaced die keeps its place, so the roll order stays the same.
         dice: replacing ? run.dice.map((d, i) => (i === replaceIndex ? offer.die : d)) : [...run.dice, offer.die],
         shopStock: run.shopStock.map((o, i) => (i === action.offerIndex ? { ...o, sold: true } : o)),
@@ -414,7 +553,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       const { spotlight, spotlightSold } = run.shopUpgrades;
       if (spotlightSold) return fail('sold_out');
       if (!spotlight || !canUpgrade(run, config, spotlight)) return fail('not_upgradable');
-      return buyUpgrade(run, config.economy.shop.spotlightPrice, spotlight, { spotlightSold: true });
+      return buyUpgrade(run, runShopPrice(run, config, config.economy.shop.spotlightPrice), spotlight, { spotlightSold: true });
     }
 
     case 'buyDraftUpgrade': {
@@ -422,7 +561,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       if (run.shopUpgrades.draftSold) return fail('sold_out');
       const spells = upgradableSpells(run, config);
       if (spells.length === 0) return fail('not_upgradable');
-      const price = config.economy.shop.draftPrice;
+      const price = runShopPrice(run, config, config.economy.shop.draftPrice);
       if (run.gold < price) return fail('not_enough_gold');
       const choices = drawDistinct(spells, config.economy.shop.draftChoices, rng).map((a) => a.id);
       return done({
@@ -451,10 +590,23 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       return buyUpgrade(run, targetedUpgradePrice(run, config), action.attackId, { targetedSold: true });
     }
 
+    case 'buyBrush': {
+      if (run.phase !== 'shop') return fail('wrong_phase');
+      const offer = run.shopBrush;
+      if (!offer) return fail('invalid_target');
+      if (offer.sold) return fail('sold_out');
+      const price = runShopPrice(run, config, config.economy.shop.brushPrice);
+      if (run.gold < price) return fail('not_enough_gold');
+      return done({ ...gainBrush({ ...run, gold: run.gold - price }, config, offer.brush), shopBrush: { ...offer, sold: true } });
+    }
+
     case 'leaveShop': {
       if (run.phase !== 'shop') return fail('wrong_phase');
+      const left: RunState = { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT, shopBrush: null };
+      // On the map the shop follows a won fight, whose step is already cleared: back to the map (a new Act's after a Boss).
+      if (left.route && config.map) return done(afterShop(left, config.map.rules));
       const started = startStage(
-        { ...run, shopStock: [], shopUpgrades: NO_SHOP_UPGRADES, shopRepaint: NO_SHOP_REPAINT },
+        left,
         run.stageIndex + 1,
         config,
         rng,
@@ -474,13 +626,16 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       shopStock: [],
       shopUpgrades: NO_SHOP_UPGRADES,
       shopRepaint: NO_SHOP_REPAINT,
+      shopBrush: null,
+      route: run.route && { ...run.route, restPaint: null, event: null },
     };
     const { battle } = run;
     if (!battle) return done(over);
     if (battle.phase === 'defeat') return done({ ...over, phase: 'defeat', hp: 0 });
     const left = { ...over, hp: battle.player.hp };
     if (battle.phase !== 'victory') return done(left);
-    return done({ ...left, gold: run.gold + victoryGold(run, config).total, endless: { won: run.endless.won + 1 } });
+    const paid = { ...left, gold: run.gold + victoryGold(run, config).total };
+    return done(run.route ? clearStep(paid) : { ...paid, endless: { won: run.endless.won + 1 } });
   }
 
   /** Pays for a shop repaint, paints the face, and counts it toward the Draft price. */
@@ -509,6 +664,67 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
   }
 }
 
+/** A map node cleared (RULES.md §4, Map): one more step, and in Endless one more Endless step. */
+function clearStep(run: RunState): RunState {
+  if (!run.route) return run;
+  return {
+    ...run,
+    route: { ...run.route, steps: run.route.steps + 1, restPaint: null },
+    endless: run.endless && { won: run.endless.won + 1 },
+  };
+}
+
+/** Leaves a Rest node, its choice made: the step is cleared, back to the map. */
+function leaveRest(run: RunState): RunState {
+  return { ...clearStep(run), phase: 'map' };
+}
+
+/** Leaves an Event node: the step is cleared, back to the map. */
+function leaveEvent(run: RunState): RunState {
+  const left = clearStep(run);
+  return { ...left, phase: 'map', route: { ...left.route!, event: null } };
+}
+
+/** After a map fight's Reward and shop: back to the map, or after a Boss on to the next Act's (an Endless map past the last Act). */
+function afterShop(run: RunState, rules: RunMapConfig['rules']): RunState {
+  const route = run.route!;
+  const node = route.node === null ? undefined : mapNode(route.map, route.node);
+  if (node?.kind !== 'boss') return { ...run, phase: 'map' };
+  const map = generateActMap(rules, route.seed, route.map.act + 1);
+  return { ...run, phase: 'map', route: { ...route, map, node: null } };
+}
+
+/**
+ * Arrives at a shop. Its draws, in order: dice for sale, the Spotlight spell, the Spotlight color, and the Brush for sale
+ * (RULES.md §4, Brushes: none, and no draw, once the run has every Brush or can get none).
+ */
+function arriveAtShop(run: RunState, config: RunConfig, rng: Rng): RunState {
+  const shopStock = rollShopStock(config, rng);
+  const shopUpgrades = rollShopUpgrades(run, config, rng);
+  const shopRepaint: ShopRepaint = { ...NO_SHOP_REPAINT, spotlight: drawPaint(run.dice, config, rng) };
+  const brush = drawBrush(run, config, rng);
+  return { ...run, phase: 'shop', shopStock, shopUpgrades, shopRepaint, shopBrush: brush && { brush, sold: false } };
+}
+
+/**
+ * The fight a map node starts, its group drawn from the run RNG (RULES.md §4, Map): from its Act's slot for its kind and
+ * row (`map.slots`). Past the last Act it's Endless's slot, toughened for its Endless step (a Boss for a few more).
+ */
+function nodeStage(run: RunState, node: MapNode, config: RunConfig, rng: Rng): StageDefinition {
+  const { slots, acts } = config.map!;
+  const index = node.kind === 'boss' ? slots.boss : node.kind === 'elite' ? slots.elite : slots.fightByRow[node.row - 1];
+  if (index === undefined) throw new Error(`No encounter slot for a ${node.kind} node on row ${node.row}`);
+  const act = run.route!.map.act;
+  if (act > acts) {
+    if (!config.endless || !run.endless) throw new Error('An Endless map needs Endless Mode');
+    const step = run.endless.won + 1 + (node.kind === 'boss' ? config.endless.bossExtraSteps : 0);
+    return drawEndlessStage(config.endless, step, rng, index);
+  }
+  const slot = config.encounters[(act - 1) * slots.perAct + index];
+  if (!slot) throw new Error(`No encounter slot ${index} in act ${act}`);
+  return drawStages([slot], rng)[0]!;
+}
+
 /** Moves to a stage and starts its fight; past the last stage, the run is won. */
 function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: Rng): Started {
   const next: RunState = { ...run, stageIndex };
@@ -518,19 +734,17 @@ function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: R
 }
 
 /**
- * Quill (RULES.md §4, Pets), after an elite win: random upgradable spells upgraded for free, drawn
- * from the run RNG (no draw once none is left). Other pets change nothing.
+ * Quill (RULES.md §4, Pets), after a won fight: on every `winsPerUpgrade`th fight won (the run's fights are its stages,
+ * so the fight just won is win `stageIndex + 1`), a random upgradable spell upgraded for free, drawn from the run RNG
+ * (no draw once none is left). Other pets change nothing.
  */
 function quillUpgrades(run: RunState, config: RunConfig, rng: Rng, events: BattleEvent[]): RunState {
-  const count = petNumbers(config.pet, 'quill')?.upgradesPerEliteWin ?? 0;
-  let next = run;
-  for (let i = 0; i < count; i++) {
-    const [spell] = drawDistinct(upgradableSpells(next, config), 1, rng);
-    if (!spell) break;
-    events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
-    next = upgrade(next, spell.id);
-  }
-  return next;
+  const every = petNumbers(config.pet, 'quill')?.winsPerUpgrade ?? 0;
+  if (every <= 0 || (run.stageIndex + 1) % every !== 0) return run;
+  const [spell] = drawDistinct(upgradableSpells(run, config), 1, rng);
+  if (!spell) return run;
+  events.push({ type: 'petActed', pet: 'quill' }, { type: 'petUpgraded', attackId: spell.id });
+  return upgrade(run, spell.id);
 }
 
 /**
@@ -557,6 +771,7 @@ function sudsCleans(run: RunState, config: RunConfig, rng: Rng, events: BattleEv
 /**
  * Gold, Heal, and a third offer: a Free Spell Upgrade (at `upgradeRewardChance`, while a spell is left)
  * or a Free paint tube of a drawn color. With Quill it's always the paint tube (no upgrade chance drawn).
+ * An Elite or Boss Reward then draws a fourth offer, a Brush the run lacks (RULES.md §4, Brushes; none once it has them all).
  */
 function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfig, rng: Rng): RewardOption[] {
   const amounts = config.economy.rewards[stage.kind];
@@ -564,9 +779,12 @@ function rewardOffersFor(run: RunState, stage: StageDefinition, config: RunConfi
   const spells = petNumbers(config.pet, 'quill') ? [] : upgradableSpells(run, config);
   if (spells.length > 0 && rng() < config.economy.upgradeRewardChance) {
     const [spell] = drawDistinct(spells, 1, rng);
-    return [...offers, { type: 'upgrade', attackId: spell!.id }];
+    offers.push({ type: 'upgrade', attackId: spell!.id });
+  } else {
+    offers.push({ type: 'repaint', color: drawPaint(run.dice, config, rng) });
   }
-  return [...offers, { type: 'repaint', color: drawPaint(run.dice, config, rng) }];
+  const brush = stage.kind === 'normal' ? null : drawBrush(run, config, rng);
+  return brush ? [...offers, { type: 'brush', brush }] : offers;
 }
 
 /** A paint color for a Spotlight Repaint or a paint tube (one `drawPaints` color). */
@@ -574,35 +792,6 @@ function drawPaint(dice: readonly DieDefinition[], config: RunConfig, rng: Rng):
   const [color] = drawPaints(dice, config, 1, rng);
   if (!color) throw new Error('A run needs at least one repaint color');
   return color;
-}
-
-/**
- * Up to `count` distinct paint colors, drawn from the run RNG (RULES.md §4): each draw rolls a
- * rarity tier by weight, then one of its colors evenly. Only colors some face lacks are drawn,
- * so each can be used; a tier left with none shares its weight out among the others. If no
- * color fits any face, every unlocked color is in play instead.
- */
-export function drawPaints(dice: readonly DieDefinition[], config: RunConfig, count: number, rng: Rng): Color[] {
-  const fits = (c: Color) => dice.some((die) => die.faces.some((f) => f !== c));
-  let tiers = config.paintTiers.map((t) => ({ ...t, colors: t.colors.filter(fits) }));
-  if (tiers.every((t) => t.colors.length === 0)) tiers = config.paintTiers.map((t) => ({ ...t, colors: [...t.colors] }));
-  const drawn: Color[] = [];
-  while (drawn.length < count) {
-    const open = tiers.filter((t) => t.colors.length > 0 && t.weight > 0);
-    const total = open.reduce((sum, t) => sum + t.weight, 0);
-    if (open.length === 0 || total <= 0) break;
-    let roll = rng() * total;
-    const tier = open.find((t) => (roll -= t.weight) < 0) ?? open[open.length - 1]!;
-    const color = tier.colors[Math.floor(rng() * tier.colors.length)]!;
-    drawn.push(color);
-    tiers = tiers.map((t) => ({ ...t, colors: t.colors.filter((c) => c !== color) }));
-  }
-  return drawn;
-}
-
-/** The rarity tier a repaint color belongs to (null if this run can't paint it). */
-export function paintTier(color: Color, config: RunConfig): PaintTier | null {
-  return config.paintTiers.find((t) => t.colors.includes(color))?.tier ?? null;
 }
 
 /** Picks distinct random dice for sale. */
@@ -616,20 +805,4 @@ function upgrade(run: RunState, attackId: string): RunState {
 
 function heal(run: RunState, amount: number): RunState {
   return { ...run, hp: Math.min(run.maxHp, run.hp + amount) };
-}
-
-/**
- * Returns new dice with one face repainted, or null if the target is invalid, the color
- * can't be painted this run (in no `paintTiers` tier), or it wouldn't change anything.
- */
-export function repaintDice(
-  dice: readonly DieDefinition[],
-  { dieIndex, faceIndex, color }: RepaintTarget,
-  config: RunConfig,
-): DieDefinition[] | null {
-  const die = dice[dieIndex];
-  if (paintTier(color, config) === null) return null;
-  if (!die || faceIndex < 0 || faceIndex >= die.faces.length || die.faces[faceIndex] === color) return null;
-  const faces = die.faces.map((f, i) => (i === faceIndex ? color : f));
-  return dice.map((d, i) => (i === dieIndex ? { ...d, faces } : d));
 }

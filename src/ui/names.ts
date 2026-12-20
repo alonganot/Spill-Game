@@ -1,13 +1,14 @@
 import { formatNumber, t, tId } from '../i18n';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
 import { floorUnlocking, MEDAL_FLOORS } from '../data/floors';
-import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition } from '../engine';
+import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition, MapNodeKind } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP } from '../data/balance';
 import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
+import { BRUSH_NUMBERS, type BrushId } from '../data/brushes';
 
 // Display names for what the engine and data know only by id. The catalog test checks that every
 // id in `src/data/` has its key; a test fixture's made-up id shows as the id itself.
@@ -152,7 +153,7 @@ function petParams(id: PetId): { effect: Record<string, string | number>; cost: 
     case 'scrape':
       return { effect: { count: n.scrape.usesPerFight }, cost: { count: n.scrape.dropsEaten } };
     case 'quill':
-      return { effect: { count: n.quill.upgradesPerEliteWin }, cost: {} };
+      return { effect: { count: n.quill.winsPerUpgrade }, cost: {} };
     case 'hum':
       return {
         effect: { count: n.hum.meterSize, multiplier: `×${formatNumber(n.hum.spellMultiplier)}` },
@@ -183,4 +184,34 @@ export function petDescription(id: PetId): string {
 /** A pet's drawback. Suds's holds `{coin}`: show it through `coinText`. */
 export function petCost(id: PetId): string {
   return tId(`pet.${id}.cost`, petParams(id).cost);
+}
+
+/** A map node kind's name (RULES.md §4, Map): Fight, Elite, Mystery, Shop, Rest, Boss. */
+export function mapNodeName(kind: MapNodeKind): string {
+  return tId(`map.kind.${kind}`);
+}
+
+/** A Brush's name (RULES.md §4, Brushes). */
+export function brushName(id: BrushId): string {
+  return named(`brush.${id}.name`, id);
+}
+
+/** What a Brush does, with its number from `src/data/brushes.ts` (Haggler's share as a percent). */
+export function brushEffect(id: BrushId): string {
+  const n = BRUSH_NUMBERS;
+  const amount: Record<BrushId, number> = {
+    palette_knife: n.palette_knife.damage,
+    gesso_brush: n.gesso_brush.block,
+    stippling_brush: n.stippling_brush.poison,
+    charcoal_brush: n.charcoal_brush.burnDamage,
+    siphon_brush: n.siphon_brush.healPerKill,
+    golden_bristle: n.golden_bristle.goldPerWin,
+    turpentine_sponge: n.turpentine_sponge.dropsPerTurn,
+    wide_flat: n.wide_flat.poolSizeChange,
+    loaded_brush: n.loaded_brush.extraDice,
+    hake_brush: n.hake_brush.maxHp,
+    hagglers_brush: Math.round(n.hagglers_brush.discount * 100),
+    fresh_bristles: 0,
+  };
+  return t(`brush.${id}.effect`, { amount: amount[id] });
 }

@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultRunConfig } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, type DieDefinition } from '../engine';
+import { applyRunAction, createRun, createSeededRng, runStep, type DieDefinition } from '../engine';
 import { botAction } from '../engine/testBot';
 import { setLocale } from '../i18n';
 import { arenaFor, type FloorId } from '../data/floors';
+import { BRUSH_ORDER } from '../data/brushes';
 import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, fitText, petFavoriteHex, runCardData, runCardLayout, runCardText, type Box, type RunCardData } from './runCard';
 
 const die: DieDefinition = { id: 'standard', faces: ['red', 'blue', 'green', 'red', 'dirty', 'green'] };
@@ -19,10 +20,11 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     characterId: 'warrior',
     pet: null,
     floor: 3,
-    fight: 15,
-    fights: 15,
+    fight: 27,
+    fights: 27,
     turns: 1234,
     dice: [die, die],
+    brushes: [],
     ...changes,
   };
 }
@@ -47,19 +49,22 @@ describe('runCardData', () => {
       characterId: 'apprentice',
       pet: null,
       floor: 1,
-      fight: run.stageIndex + 1,
-      fights: 15,
+      fight: runStep(run),
+      fights: 27,
       turns: run.stats.turns,
       dice: run.dice,
+      brushes: run.brushes,
     });
   });
 });
 
 describe('runCardData in Endless', () => {
   it('still says Victory after a loss, with the fight reached and no total', () => {
-    const run = createRun(defaultRunConfig(), createSeededRng(7)).state;
-    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, stageIndex: 18 }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
-    expect(data).toMatchObject({ won: true, fight: 19 });
+    const run = createRun(defaultRunConfig(), createSeededRng(7), 7).state;
+    // Endless step 31 (the 4th row of the first Endless map), lost.
+    const route = { ...run.route!, map: { ...run.route!.map, act: 4 }, node: run.route!.map.rows[3]![0]!.id, steps: 30 };
+    const data = runCardData({ ...run, phase: 'defeat', endless: { won: 3 }, route }, { seed: 7, seeded: false, daily: null, characterId: 'apprentice', floor: 1 });
+    expect(data).toMatchObject({ won: true, fight: 31 });
     expect(data.fights).toBeUndefined();
   });
 });
@@ -72,7 +77,7 @@ describe('runCardText', () => {
       pet: 'No pet',
       facts: [
         { label: 'Arena 1', value: 'Floor 3' },
-        { label: 'Fight', value: '15/15' },
+        { label: 'Step', value: '27/27' },
         { label: 'Turns', value: '1,234' },
         { label: 'Seed', value: '123456' },
       ],
@@ -85,7 +90,7 @@ describe('runCardText', () => {
     const text = runCardText(card({ won: false, fight: 4, floor: 6, seeded: true, pet: { id: 'hum', favoriteColor: 'orange' } }));
     expect(text.badge).toBe('Defeat');
     expect(text.pet).toBe('Hum');
-    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/15' }, {}, { value: '123456', tag: 'Seeded' }]);
+    expect(text.facts).toMatchObject([{ label: 'Arena 2', value: 'Floor 6' }, { value: '4/27' }, {}, { value: '123456', tag: 'Seeded' }]);
   });
 
   it("shows a daily's modifier in place of the pet's name, and tags its seed", () => {
@@ -94,8 +99,8 @@ describe('runCardText', () => {
     expect(text.facts[3]).toEqual({ label: 'Seed', value: '20261217', tag: 'Daily' });
   });
 
-  it('shows a fight with no total for a run with no end', () => {
-    expect(runCardText(card({ fight: 18, fights: undefined })).facts[1]).toEqual({ label: 'Fight', value: '18' });
+  it('shows a step with no total for a run with no end', () => {
+    expect(runCardText(card({ fight: 25, fights: undefined })).facts[1]).toEqual({ label: 'Step', value: '25' });
   });
 
   it('follows the language', async () => {
@@ -164,6 +169,22 @@ describe('runCardLayout', () => {
     expect(second!.x).toBeGreaterThan(first!.x);
     expect(third!.x).toBe(first!.x);
     expect(third!.y).toBeGreaterThan(first!.y);
+  });
+
+  it.each([1, 9, 10, 12])('puts %i Brushes in one row between the logo and the hero, on whole pixels', (count) => {
+    const brushes = BRUSH_ORDER.slice(0, count);
+    for (const pet of [null, { id: 'quill' as const, favoriteColor: null }]) {
+      const layout = runCardLayout(card({ brushes, pet }));
+      expect(layout.brushes).toHaveLength(count);
+      const left: Box = { x: 36, y: 0, width: 384, height: CARD_HEIGHT };
+      for (const box of layout.brushes) {
+        expect(inside(box, left)).toBe(true);
+        expect([box.x, box.y, box.width, box.height].every(Number.isInteger)).toBe(true);
+        for (const other of [layout.logo, layout.hero, ...(layout.pet ? [layout.pet] : [])]) expect(apart(box, other)).toBe(true);
+      }
+      layout.brushes.forEach((a, i) => layout.brushes.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+    }
+    expect(runCardLayout(card()).brushes).toEqual([]);
   });
 
   it('leaves the hero in place without a pet', () => {

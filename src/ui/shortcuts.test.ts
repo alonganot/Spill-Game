@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyOutcome, resolveCursor, stepCursor, stepTarget, type KeyPress, type ShortcutContext } from './shortcuts';
+import { keyOutcome, mapKeyStep, choiceKeyStep, resolveCursor, stepCursor, stepTarget, type KeyPress, type ShortcutContext } from './shortcuts';
 
 const press = (key: string, change: Partial<KeyPress> = {}): KeyPress => ({
   key,
@@ -112,5 +112,39 @@ describe('only some shortcuts', () => {
       expect(outcome(key, { only })).toBe('ignore');
       expect(outcome(key, { only }, { repeat: true })).toBe('ignore');
     }
+  });
+});
+
+describe('map keys', () => {
+  const press = (key: string, mods: Partial<{ shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {}) =>
+    mapKeyStep({ key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+
+  it('moves between the stops with ← and →', () => {
+    expect(press('ArrowLeft')).toBe(-1);
+    expect(press('ArrowRight')).toBe(1);
+  });
+
+  it('leaves every other key, and any key with a modifier, alone', () => {
+    for (const key of ['ArrowUp', 'ArrowDown', 'Enter', ' ', 'Tab']) expect(press(key)).toBeNull();
+    expect(press('ArrowLeft', { shiftKey: true })).toBeNull();
+    expect(press('ArrowRight', { altKey: true })).toBeNull();
+  });
+});
+
+describe('event choice keys', () => {
+  const press = (key: string, mods: Partial<{ shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean }> = {}) =>
+    choiceKeyStep({ key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+
+  it('moves between the choices with the arrows', () => {
+    expect(press('ArrowLeft')).toBe(-1);
+    expect(press('ArrowUp')).toBe(-1);
+    expect(press('ArrowRight')).toBe(1);
+    expect(press('ArrowDown')).toBe(1);
+  });
+
+  it('leaves every other key, and any arrow with a modifier, alone', () => {
+    for (const key of ['Enter', ' ', 'Tab', 'a']) expect(press(key)).toBeNull();
+    expect(press('ArrowUp', { shiftKey: true })).toBeNull();
+    expect(press('ArrowDown', { ctrlKey: true })).toBeNull();
   });
 });

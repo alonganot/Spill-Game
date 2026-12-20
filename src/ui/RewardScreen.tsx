@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { paintTier, type AttackDefinition, type FaceTarget, type RewardOption, type RunConfig, type RunState } from '../engine';
 import { t } from '../i18n';
-import { colorName, dieName, spellBaseName } from './names';
+import { brushEffect, brushName, colorName, dieName, spellBaseName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { BrushIcon } from './BrushRow';
 import { RarityBadge } from './RarityBadge';
 import { canPaintSomewhere, RepaintDialog } from './RepaintDialog';
 import { FloorClearBanner } from './FloorClearBanner';
@@ -64,6 +65,12 @@ function describe(option: RewardOption, run: RunState, config: RunConfig): { ico
         detail: <UpgradePreview attack={attack} />,
       };
     }
+    case 'brush':
+      return {
+        icon: <BrushIcon brush={option.brush} size={36} />,
+        title: t('reward.brush', { name: brushName(option.brush) }),
+        detail: brushEffect(option.brush),
+      };
   }
 }
 
@@ -78,7 +85,7 @@ export function RewardScreen({ run, config, pet = null, petUpgrades = [], petCle
       {floorClear && <FloorClearBanner clear={floorClear} />}
       {pet && upgraded.length > 0 && <PetUpgradeNotice pet={pet} attacks={upgraded} />}
       {pet && petCleans.length > 0 && <PetCleanNotice pet={pet} cleans={petCleans} run={run} />}
-      <div className="choices">
+      <div className={`choices${run.rewardOffers.length >= 4 ? ' reward-choices-4' : ''}`}>
         {run.rewardOffers.map((option, index) => {
           const { icon, title, detail } = describe(option, run, config);
           const wasted =

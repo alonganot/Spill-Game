@@ -81,6 +81,7 @@ function shopPrices(shop: EconomyConfig['shop'], scale: number): EconomyConfig['
     draftPrice: price(shop.draftPrice),
     targetedPrice: price(shop.targetedPrice),
     targetedPriceStep: price(shop.targetedPriceStep),
+    brushPrice: price(shop.brushPrice),
   };
 }
 

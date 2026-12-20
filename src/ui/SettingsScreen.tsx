@@ -289,6 +289,8 @@ const KEY_LIST: readonly { key: MessageKey | { text: string; spoken?: MessageKey
   { key: 'key.tab', does: 'settings.keyBook' },
   { key: { text: '← → PgUp PgDn', spoken: 'key.pageTurn' }, does: 'settings.keyPages' },
   { key: { text: 'P' }, does: 'settings.keyPet' },
+  { key: { text: '← →', spoken: 'key.leftRight' }, does: 'settings.keyMap' },
+  { key: { text: '← → ↑ ↓', spoken: 'key.arrows' }, does: 'settings.keyChoices' },
   { key: 'key.esc', does: 'settings.keyBack' },
 ];
 

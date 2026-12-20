@@ -3,10 +3,10 @@
 ## Where We Are
 **Phases 1 and 2 are done.** Milestones 0–11 (V1) are archived in [`docs/history/PLAN-v1.md`](docs/history/PLAN-v1.md), and Milestones 12–18 in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md), with their balance results and save-format decisions. Milestone 18 (10 Floors, Tertiary paints, 13 new spells, Arena 2) merged to `main` on 2026-12-13 ([PR 62](https://github.com/alonganot/Spill-Game/pull/62)).
 
-What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` and the meta save is `spill.meta.v1`.
+What ships today: a 15-fight run on one of 10 Floors in two Arenas, 9 characters, 7 pets, 40 spells with `+` forms, 29 achievements, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v13` on `main` (`spill.run.v14` on `milestone-22`) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done on branch `books`: all three stages, the Journal and the fight's Spellbook as an open book; its PR to `main` is open ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). Next is Milestone 22.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22** has started on branch `milestone-22`: its decisions are settled (below), 22.1 (the map generator), 22.2 Stage 1 (the map in the run engine, save `spill.run.v14`), 22.2 Stage 2 (the map UI), and 22.3 Stage 1 (the events engine), 22.2 Stage 3 (Acts of 9 rows, a Shop after every fight, no Shop nodes), 22.3 Stage 2 (the event screen), 22.4 Stage 1 (Brushes: rules and engine), and 22.4 Stage 2 (Brushes: UI) are done. 22.4 Stage 3 (Balance & Wrap-up) are done, and the branch's PR to `main` is open. Scrape and Hum wait on player feedback after launch.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -234,64 +234,165 @@ Branch `books`. The Journal and the fight's Spellbook become an open book (the u
 ### Milestone 22: Branching Run Tree + Brushes (Relics) + Mystery Events
 Integration branch `milestone-22`; each stage merges into it, and one PR to `main` at the end is the only release, a **major** one. `SAVE_KEY` moves to `spill.run.v14` once, in 22.2 Stage 1, and later stages keep it.
 
-**Decide first (before 22.1):** the map changes what a run is, so settle these in `RULES.md`:
-- **Run length.** Today a run is 15 fights, each followed by a Reward and a Shop. With 5 rows per Act and some rows that aren't fights, a run has **fewer than 15 fights**. Suggested: 3 Acts × 5 rows = 15 **steps**, the last row of each Act is its Boss, and Endless goes on from step 16.
-- **Shops.** With Shop as a node, the shop after every fight goes away. Fights keep their Reward, so gold income and prices need retuning.
-- **What else counts fights:** Essence per fight won, gold interest, Elites on fights 3/8/13 (and Quill), the encounter tables by fight number, the run card, the tutorial, and the store page's "15 fights".
-- **Daily and typed seeds** use the map too: the same seed gives the same map.
+**Decided (2026-12-19):**
+- **Run length:** 3 Acts of **9 rows** = **27 steps** a run (about 17–18 fights). Row 1 is all Fights, row 9 is the Act's Boss, and row 8 (just before the Boss) holds only Rest/Polish and Event nodes, at least one Rest. The whole Act's map is visible from its start. *(Changed 2026-12-19 after 22.3 Stage 1, from 7 rows / 21 steps with a Rest-and-Shop row 6; built in 22.2 Stage 3.)*
+- **Shops:** a Shop follows **every won fight** again, Elites and Bosses included (Reward, then Shop, then the map), and the map has **no Shop nodes**. Gold, prices, and interest (still per fight won) are retuned in 22.4 Stage 3. *(Changed 2026-12-19 after 22.3 Stage 1: the 22.2 balance run showed the bot short of gold-bought power with shops only as nodes. Built in 22.2 Stage 3.)*
+- **Elites** are nodes, no longer fights 3/8/13. Quill acts after any won Elite node.
+- **Encounters:** the 5-slot-per-Act tables in `src/data/encounters.ts` stay. A Fight node takes its group from a slot picked by its row (`FIGHT_ROW_SLOTS` in `src/data/map.ts`), so Act 1's single-enemy fights stay at the start; an Elite node from the Act's elite slot; the Boss from its boss slot. Each node draws its own group, so a repeated slot varies.
+- **Essence** pays +3 per **step cleared** (any node), not per fight won, so the path never changes Essence.
+- **Endless** goes on in maps: after the final Boss, every 9 Endless steps is a newly generated Act map with Act 3's rules, Endless's enemy pool and climb, and a boosted Boss. Endless starts at step 28. *(7 steps and step 22 until 22.2 Stage 3.)*
+- **Same seed, same maps:** daily and typed seeds use the map too. The map comes from its own RNG stream (the seed and the Act number), apart from the run's draws, so it never depends on what the player does, and Endless maps can be made later from the same seed.
+- **Also changing:** the tutorial stays outside the map; the run card's fight count (22.2 Stage 2) and the store page's "15 fights" (22.4 Stage 3, now 27 steps).
 
-- [ ] **22.1 — Data & Tree Generator (Headless)**
+- [x] **22.1 — Data & Tree Generator (Headless)**
   - **Goal:** a seed always gives the same map for each Act.
-  - **What:** `src/engine/map.ts` generates a 5-row branching graph per Act with the nodes `Fight`, `Elite`, `Event ?`, `Shop/Workshop`, `Rest/Polish`, and `Boss`. Node weights and limits are data.
+  - **What:** `src/engine/map.ts` generates a 7-row branching graph per Act with the nodes `Fight`, `Elite`, `Event ?`, `Shop/Workshop`, `Rest/Polish`, and `Boss`. Node weights and limits are data.
   - **Files:** new `src/engine/map.ts` and `map.test.ts`, `src/data/map.ts`; `types.ts`; `RULES.md` §4. Not wired into runs yet.
-  - **Done when:** tests over many seeds show that every node can be reached, every path ends at the Boss, row 1 is always Fights, every Act offers a path with a Shop and one that avoids the Elite, and the same seed gives the same graph.
+  - **Done when:** tests over many seeds show that every node can be reached, every path ends at the Boss, row 1 is always Fights, row 6 only Rest and Shop, every Act offers a path with a Shop and one that avoids every Elite, and the same seed gives the same graph.
   - **Code review:** yes. **Balance check:** none (not in runs yet).
+  - **How it was built (2026-12-19):** each pair of rows is joined by a staircase from the leftmost nodes to the rightmost (one row steps on, the other, or both), so every node has a way in and out and no paths cross; a node's position is its index in its row. The row before the Boss draws Rest or Shop at even odds, then fixes a missing one. `mapRng(seed, act)` is the stream; `allPaths`, `reachableFrom`, and `mapNode` help 22.2.
 
-- [ ] **22.2 Stage 1 — Map in the Run Engine & Save Migration**
+- [x] **22.2 Stage 1 — Map in the Run Engine & Save Migration**
   - **Goal:** a run moves through the map instead of a fixed list of fights.
-  - **What:** a map phase and a "choose node" action; Shop nodes; Rest/Polish (heal, or a small upgrade such as cleaning or repainting a face); the bot picks paths. Event nodes give a small gold amount until 22.3.
+  - **What:** a map phase and a "choose node" action; Shop nodes; Rest/Polish (heal, or a small upgrade such as cleaning or repainting a face); the bot picks paths. Event nodes give a small gold amount until 22.3. Fight nodes draw their group through `FIGHT_ROW_SLOTS`; Essence counts steps cleared; Endless moves on to a new map every 7 steps.
   - **Save:** `SAVE_KEY` → `spill.run.v14`, storing the graph and current node, and v13 joins `OLD_SAVE_KEYS`. A v13 run can't replay on the new engine, so it's dropped, as in earlier bumps; the meta save isn't touched.
   - **Files:** `src/engine/run.ts`, `types.ts`, `stats.ts`, `meta.ts`, `testBot.ts`; `src/data/run.ts`, `encounters.ts`, `economy.ts`; `src/ui/runSave.ts`, `src/desktop/saves.ts`; `RULES.md`; tests.
   - **Done when:** the bot finishes whole runs on every Floor, plus Endless and a daily, through the map; saves replay exactly; and a v13 save is dropped cleanly with the meta save intact.
   - **Code review:** yes. **Balance check:** quick.
+  - **How it was built (2026-12-19):**
+    - `RunState.route` holds the map seed, the current Act's map, the node, the steps cleared, and a Rest's paint. New phases are `map` and `rest`; new actions are `chooseNode`, `restHeal`, and `restPolish`. `createRun(config, rng, seed)` takes the seed that draws the maps.
+    - Fight, Elite, and Boss nodes draw their group as they're chosen (`RUN_MAP` and `MAP_SLOTS` in `src/data/map.ts`). A Reward leads back to the map, or after a Boss to the next Act's map. Shop nodes are the old shop.
+    - Rest offers Heal (30% of max HP, rounded up) or Polish (one free repaint with a paint drawn on arrival, which can clean a Dirty face). Events pay 15 gold (`ECONOMY.rest`, `ECONOMY.eventGold`).
+    - Essence is `perStep` × steps. Endless maps are Acts 4, 5, … of the same seed; their fights draw from Endless's slots and climb per Endless step, and a Boss climbs `bossExtraSteps` (3) more. `endless.won` counts Endless steps, and the Endless best is the step reached (older fight-based bests stay as they are).
+    - `RunConfig.map: null` keeps the old fixed list: the tutorial uses it (and unit tests, to start straight in a fight). A map run starts on 0 turns, since its first fight's roll is now counted.
+    - **Unlike the plan,** the save stores no graph: the map is drawn again from the seed, and the replayed actions find the node.
+    - The four v13 Steam saves (`docs/steam/saves/`) are now dropped; 22.4 Stage 3 retakes them.
+    - The browser game has no map screen until Stage 2, so it stalls after the run starts.
+    - **Balance (Apprentice, Floor 1, no vault dice, 200 seeds):** the bot wins **1.5%** (the band is 3–40%; it was within the band before). Losses cluster at Act 1's Boss (step 7), Act 2's opening (step 10), and Act 2's Boss (steps 14–15), so the map's fewer shops leave the bot short of gold-bought power. The sim now counts steps (passing each run's seed), but its bands still hold 15-fight numbers; 22.4 Stage 3 sets new ones and retunes gold and prices.
+  - **Left for Stage 2:** the run header, shop, Reward, and run card still say "fight" and count fights; Run End's Essence line still says "Fights won" for steps.
 
-- [ ] **22.2 Stage 2 — Map UI**
+- [x] **22.2 Stage 2 — Map UI**
   - **Goal:** a compact map in the Cosmic Paint Workshop style.
   - **What:** shown between nodes: paths, node icons, where you are, where you can go, and where you've been. It works by mouse, touch, and keyboard, and includes the Rest/Polish screen.
   - **Files:** new `src/ui/MapScreen.tsx`, `RestScreen.tsx`, `map.css`; `RunScreen.tsx`, `shortcuts.ts`, `src/data/sprites.ts` (node icons), `src/audio/`, `src/i18n/`, `DESIGN.md`.
   - **Done when:** a whole run can be played through the map at both 1280×768 and 375×812 with no sideways scrolling, a reload returns to the same node, and the node types don't rely on color alone.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built (2026-12-19):**
+    - `MapScreen.tsx` draws the whole Act: row 1 at the bottom, the Boss at the top, the hero standing on the last node cleared (or under row 1 at an Act's start). `mapLayout.ts` places the nodes (each at its index's share of its row) and gives each node and path its state: current, cleared, choice, ahead, missed; trail, open, quiet, faded. Paths are one SVG; nodes are stone plates with an 11×11 icon per kind (`MAP_NODE_SPRITE`), so kinds differ by shape. A detail box shows what a hovered, focused, or tapped node holds, beside a map key.
+    - **Unlike the plan,** no path is saved: the trail comes from the run's `chooseNode` actions for the Act (`visitedNodes`), which the save already keeps, so a reload shows the same trail and node.
+    - Keys: the first choice takes focus on arrival; `←` `→` move between choices (`mapKeyStep` in `shortcuts.ts`), `Enter` goes. Choosing plays the new `mapStep` sound. Settings' key list has the row.
+    - `RestScreen.tsx`: Heal or Polish as two Reward cards; Polish opens the repaint dialog with the Rest's paint.
+    - Text now counts steps: the top bar (`stageLabel`: "Floor 1 · Step 4/21 · Act 1 · Map", "Endless · Step 25 · Elite"), the run card (`Step 21/21`), Run End's summary, its Endless line, and its Essence line ("Steps cleared"), and the Journal's Endless bests ("Step N"). The Shop drops its "Next: fight N" line on the map (the tutorial keeps it). The old `run.stage*` keys are gone.
+    - Checked in the browser at 1280×768 and 375×812, in English and the pseudo-locale: the map fits with no scrolling either way; a fight, a Rest's Polish, and a reload mid-Act all work.
 
-- [ ] **22.3 — Mystery Events (`?`)**
+- **22.3 — Mystery Events (`?`)**
   - **Goal:** 10–15 short events, each a choice with a risk and a reward.
   - **Rewards:** gold, a `+` upgrade, a Rainbow repaint, or a Brush. Costs can be HP, gold, or a Dirty face.
-  - **Depends on:**
-    - **Rainbow paint doesn't exist yet** ([issue 19](https://github.com/alonganot/Spill-Game/issues/19), open). Build it first as its own stage, or let those events paint a Secondary color until it lands. Decide before this stage.
-    - **Brushes** arrive in 22.4, so Brush rewards are added there.
-  - **Files:** new `src/data/events.ts`, `src/engine/events.ts`, `src/ui/EventScreen.tsx`; `run.ts`, `types.ts`, `testBot.ts`, `runSave.ts` (the new action), `src/i18n/`, `RULES.md` §4, `DESIGN.md`; tests.
-  - **Done when:** every choice of every event is tested, a choice the player can't pay for is disabled with a reason, no event can end a run without warning, and a reload returns to the same event.
-  - **Code review:** yes. **Balance check:** quick.
+  - **Decided (2026-12-19):** Rainbow paint ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)) stays its own later work, since it changes combat (cost slots, mixing, `findMixPlan`, the bot) for every run. Until it lands, events paint a **Secondary** color drawn on arrival; swapping in Rainbow is one data change. **Brushes** arrive in 22.4, so Brush rewards are added there. 22.3 is built in two stages, like 22.2.
 
-- [ ] **22.4 Stage 1 — Brushes: Rules & Engine**
+- [x] **22.2 Stage 3 — Longer Acts & a Shop After Every Fight** *(added 2026-12-19; built after 22.3 Stage 1, before 22.3 Stage 2)*
+  - **Goal:** the run is 3 Acts of 9 rows (27 steps), and every won fight is followed by its Reward and then a Shop, with no Shop nodes on the map.
+  - **What:**
+    - **Map data** (`src/data/map.ts`): `MAP_RULES.rows` 9; drop `shop` from the weights (its weight shared out, e.g. Fight 50, Event 27, Elite 13, Rest 10) and from `noRepeat`; Rests drawn in the middle rows (e.g. rows 4–6) plus row 8; `maxElites` looked at again for the longer Act (2 or 3). `MAP_SLOTS.fightByRow` grows to 8 entries so Act 1's single-enemy slots still open the Act (e.g. `[0, 1, 1, 3, 3, 3, 3, 3]`).
+    - **Generator** (`src/engine/map.ts`): the row before the Boss holds Rests and Events (at least one Rest), not Rests and Shops; the "path with a Shop" guarantee goes away (every fight has one now); 'shop' leaves `MapNodeKind` (or stays unused, whichever is cleaner).
+    - **Run engine** (`src/engine/run.ts`): on the map, `chooseReward` leads to `arriveAtShop`, and `leaveShop` leads back to the map, or after a Boss to the next Act's map (`afterReward`'s logic moves to leaving the shop). After the final Boss the run is won as now; an Endless run's Boss Reward leads to its shop, then the next Endless map. Endless maps are 9 rows too (`run.endless.won` counts steps as before).
+    - **Steps count:** `runLength`, `runStep`, Endless starting at step 28, `stageLabel` ("Step 4/27"), the run card, Run End, and the Journal's Endless bests follow the new length on their own where they read `route.acts × rows`; check every place that says 21 or 22.
+    - **Bot:** `nodeWorth` loses `shop`; the shop logic it already has runs after every fight again.
+    - **UI:** the map at 9 rows must still fit 1280×768 and 375×812 without scrolling (shrink the node size or the row gap if needed); the map key and node icons drop Shop; the Shop screen's "Next" line on the map, if any.
+    - **Docs:** `RULES.md` §4 (Run Loop and Map), `DESIGN.md` §7 Map, `src/engine/CLAUDE.md`, `CLAUDE.md` (run length), PLAN.md's notes.
+  - **Save:** `spill.run.v14` stays (nothing has shipped); a dev save from before this stage won't replay.
+  - **Files:** `src/data/map.ts`, `src/engine/map.ts`, `map.test.ts`, `run.ts`, `mapRun.test.ts`, `types.ts`, `testBot.ts`; `src/ui/MapScreen.tsx`, `map.css`, `mapLayout.ts`, `RunScreen.tsx`; `src/i18n/` if text changes; `RULES.md`, `DESIGN.md`; tests.
+  - **Done when:** map tests over many seeds hold for 9 rows (reachability, row 1 Fights, row 8 only Rests and Events with at least one Rest, a path that avoids every Elite, same seed same maps); a won fight on the map always goes Reward → Shop → map (→ next Act after a Boss); the bot finishes whole runs on every Floor, Endless, and a daily; saves replay; the map fits both window sizes with no scrolling.
+  - **Code review:** yes. **Balance check:** quick (ask first), compared with 22.3 Stage 1's numbers.
+  - **How it was built (2026-12-19):**
+    - `MAP_RULES`: 9 rows, weights Fight 50, Event 27, Elite 13, Rest 10, at most **3** Elites an Act (six drawn rows instead of four), Rests in rows 4–6 (`restRows`, was `restShopRows`), `noRepeat` Elite and Rest. Row 8 draws Rest or Event at even odds, then makes one a Rest if none is. **Unlike the plan,** `MAP_SLOTS.fightByRow` has **7** entries, `[0, 1, 1, 3, 3, 3, 3]` (rows 1–7: row 8 never holds a Fight, and `src/data/map.test.ts` checks the length is rows − 2).
+    - `'shop'` left `MapNodeKind`, the map key, and `MAP_NODE_SPRITE` (the coin pouch is gone); `map.kind.shop` became `run.placeShop` (same text, five catalogs) for the top bar's "… · Shop", and `map.about.shop` is gone.
+    - `chooseReward` always leads to `arriveAtShop`; `leaveShop` on the map goes back to it (`afterShop`, was `afterReward`), or after a Boss to the next Act's map. The Shop doesn't clear a step: the fight's step was cleared when it was won. An Endless Boss's Reward and Shop lead to the next Endless map, the same way.
+    - Step counts follow `route.acts × rows` on their own (27, Endless from 28); tests, comments, and docs that said 21 or 22 now say 27 or 28. The bot's `nodeWorth` lost `shop`. Whole-run bot tests got longer timeouts (a shop after every fight makes runs slower).
+    - The map's nodes are 44px at every size (Boss 56px) and the board gets a fifth of a band over the Boss. The map screen is exactly the window's height: the board fills what's left, and the map is never shorter than 700px (about 68px a row), so on a shorter window only the map scrolls, inside its frame, opening where you stand. From 900px the header (now two lines, "Act 1:" over "choose your path", with no hint under it) sits over the detail box and the key, beside the board. The detail box keeps the height of its longest text, and hovering or tapping a map key entry fills it. Checked in the browser from 360×640 to 2560×1440, in English and the pseudo-locale; a fight's Reward → Shop (reload mid-shop) → map works. The balance check was skipped at the user's choice.
+
+- [x] **22.3 Stage 1 — Events Engine (Headless)**
+  - **Goal:** an Event node holds a Mystery Event whose every choice works, headless.
+  - **Files:** new `src/data/events.ts`, `src/engine/events.ts`, `src/engine/paint.ts`; `run.ts`, `types.ts`, `testBot.ts`, `stats.ts`, `runSave.ts` (the new actions), `src/audio/`, `RULES.md` §4; tests.
+  - **Done when:** every choice of every event is tested, a choice that can't be paid is blocked with a reason, no event can end a run, and a reload returns to the same event.
+  - **Code review:** yes. **Balance check:** quick.
+  - **How it was built (2026-12-19):**
+    - 12 events in `EVENTS` (`src/data/events.ts`), reached through `RUN_MAP.events`: choices with a `cost` (gold, HP, max HP) and weighted `outcomes` of effects (`gold`, `hp`, `healShare`, `maxHp`, `upgrade` chosen or random, `paint`, `dirty`, `cleanAll`). Every event has a choice that is free and can't be blocked (`events.test.ts` in `src/data/` checks it), and a face or spell is picked only in a sure choice, never a gamble.
+    - New phase `event`; `RunRoute.event` (`{ id, paint, result }`) and `seenEvents`. `chooseNode` on an Event node draws an unmet event (then any but the last met) and, if it paints, a Secondary paint some face lacks. New actions: `chooseEvent { index, face?, attackId? }` and `leaveEvent`. A taken choice keeps its `EventResult` (gold, HP, and max HP changes, the spell upgraded, the faces painted, dirtied, and cleaned) until the event is left, so a reload shows it; **Leave** (free, doing nothing) goes straight back to the map. `ECONOMY.eventGold` is gone.
+    - `eventChoiceBlock` gives the reason a choice is blocked (`not_enough_gold`, `not_enough_hp`, `not_enough_max_hp`, `no_upgradable_spell`, `no_paint`, `no_dirty_face`; they're `RunError`s too). An HP cost needs more HP than it takes and an outcome's HP loss stops at 1, so no event can end a run.
+    - A face an event turns Dirty gets its Stain record (so Suds or the spring can clean it): `applyRunAction` now builds stain records from the new state's, not the old one's. `drawPaints`, `paintTier`, and `repaintDice` moved to `paint.ts` (still exported from `run.ts`).
+    - The bot weighs each allowed choice in gold (`eventAction`) and leaves when nothing beats walking away. The Journal's gold counts what an event's choice nets.
+    - The map's detail line for an Event node no longer names a gold amount (`map.about.event`, five catalogs, font subset rerun).
+    - **The browser game stalls at an Event node until Stage 2** (no screen for the `event` phase yet). Dev saves on this branch that went through an Event node under 22.2 won't replay.
+    - **Balance (quick, 50 seeds, Floor 1):** the bot wins **0%** as the Apprentice (22.2: 1.5% at 200 seeds), 0–8% as most characters, 42–48% as Support, and 24–26% as Plaguemancer. Losses still cluster at Act 1's Boss (step 7), Act 2's opening (step 10), and Act 2's Boss (step 15), as in 22.2, so events neither fix nor cause the map's gold shortfall. 12 of 25 sim checks fail on bands that still assume 15 fights; 22.4 Stage 3 sets new bands and tunes events with the rest.
+
+- [x] **22.3 Stage 2 — Event Screen**
+  - **Goal:** events are clear and quick to play at both sizes.
+  - **What:** `EventScreen.tsx` in the Rest/Reward card style: the `?` icon, the event's title and scene, one `.choice` `.ornate-frame` card per choice with its cost (❤, coin, Dirty splat), what it gives, and a gamble's odds; a blocked card greyed out with its reason; a paint choice opens the repaint dialog with the event's paint, a chosen upgrade the spell picker; after a choice, its result and **Continue**. Keys like the Reward's; `reward` sound; the run's errors get text for the new block reasons.
+  - **Files:** new `src/ui/EventScreen.tsx`; `RunScreen.tsx`, `shortcuts.ts`, `run.css`, `src/i18n/` (all five catalogs, `font:subset`), `DESIGN.md` §7.
+  - **Done when:** every event plays through in the browser at 1280×768 and 375×812 and in the pseudo-locale, a blocked choice shows why, and a reload mid-event (before and after the choice) shows the same screen.
+  - **Code review:** yes. **Balance check:** none.
+  - **How it was built (2026-12-19):**
+    - `EventScreen.tsx` (styles in `map.css`, beside the Rest's): the `?` icon, the title and scene, and one Reward card per choice, its cost (or "Free"), what it gives line by line, and a gamble's outcomes with their odds; the card text is built from the event's effects (`event.fx.*`, `event.cost.*`), so a number changed in `src/data/events.ts` shows by itself. Each event's own text is `event.<id>.title`, `.scene`, `.choice.<choice>`, and `.result.<outcome>` (a sure choice's outcome has the choice's id); Leave is shared (`event.leave`). `catalogs.test.ts` checks every event has its keys.
+    - A blocked card shows `error.<reason>`, the same text the run's error toast now has for the six new reasons (`not_enough_hp`, `not_enough_max_hp`, `no_upgradable_spell`, `no_paint`, `no_dirty_face`, and `not_upgradable`). A heal at full HP says so (`event.fx.healFull`).
+    - A paint choice opens the repaint dialog with the event's paint; a chosen upgrade opens the Shop's spell picker, moved to `SpellUpgrade.tsx` (`SpellPicker`) so both share it. The result panel lists what changed (gold, max HP, HP, the spell with its `UpgradePreview`, each face painted, dirtied, or cleaned) with **Continue**.
+    - Keys: the first open card takes focus on arrival and Continue after a choice; ← → ↑ ↓ move between the open cards (`choiceKeyStep` in `shortcuts.ts`, tested), listed in Settings' keyboard shortcuts (`settings.keyChoices`, `key.arrows`). The `reward` sound and the `calm` music were already wired in Stage 1.
+    - Five catalogs (translations flagged for review with the rest), `font:subset` rerun. Checked in the browser on a save at each of the 12 events: every choice that the save could take plays through (the blocked ones, the tutor's lesson, the imp's bet, and the spring's wash, show their reasons), Leave returns to the map, a reload after a choice keeps the result, and the screen never scrolls at 1280×768 or 375×812, in English and the pseudo-locale.
+
+- [x] **22.4 Stage 1 — Brushes: Rules & Engine**
   - **Goal:** 8–12 passive items that last the run.
   - **What:** names to start from are *Palette Knife*, *Golden Bristle*, *Turpentine Sponge*, and *Siphon Brush*. Agree the full list and the effects in `RULES.md` first. Sources: Elites, Bosses, events, and maybe the Shop. No duplicates in a run.
   - **Files:** new `src/data/brushes.ts`, `src/engine/brushes.ts`; `battle.ts`, `attacks.ts`, `run.ts`, `types.ts`, `testBot.ts`, `src/data/events.ts`; `RULES.md`; unit tests for each Brush, alone and together with pets, Amp up, and Echo Cast.
   - **Done when:** every Brush has tests, the bot collects them, and runs with Brushes replay exactly.
   - **Code review:** yes. **Balance check:** quick.
+  - **How it was built (2026-12-19):**
+    - **Agreed with the user:** 12 Brushes, all upside (no drawback): Palette Knife (+2 to each spell damage effect), Gesso Brush (+2 Block), Stippling Brush (+1 Poison), Charcoal Brush (+2 per enemy Burn stack tick), Siphon Brush (heal 2 per enemy defeated), Golden Bristle (+3 gold a won fight), Turpentine Sponge (removes 1 Dirty drop each turn), Wide Flat (+2 pool), Loaded Brush (an extra die on each fight's first roll), Hake Brush (+8 max HP and HP on pickup), Haggler's Brush (every Shop price 20% lower), Fresh Bristles (start each fight Amped). Sources: a **fourth Reward offer** on Elite and Boss wins, **one Brush for sale in every Shop** (60g, `ECONOMY.shop.brushPrice`, scaled by Boom Town), and events. RULES.md §4 Brushes.
+    - `src/data/brushes.ts` (`BRUSH_ORDER`, `BRUSH_NUMBERS`, `runBrushConfig`) reaches the engine as `RunConfig.brushes` (null for the tutorial, so its reward and shop are unchanged) and the fight as `BattleConfig.brushes` (`owned` and `numbers`). `src/engine/brushes.ts` holds the rules: `brushSpellEffects` (after Amped and Hum), `brushStatusConfig`, `brushPoolSize`, `shopPrice`, `siphonHeal`, `drawBrush`, `gainBrush`.
+    - `RunState.brushes` and `shopBrush`; new action `buyBrush`; reward offer `{ type: 'brush' }`; `VictoryGold.brushGold`; event effect `brush` with block `no_brush_left` and `EventResult.brush`. New battle events `brushActed`, `brushDrops` (Loaded Brush), `dropsScrubbed` (Turpentine Sponge). Siphon heals once the step that made the kill is done (the spell, an enemy's ticks, an enemy's action or skip), never once you're down.
+    - Events: a 13th event, **Lost Brush** (a Brush plus a Dirty face, or Leave), and a Brush outcome in the Abandoned Workshop's rummage (weights 3 / 1 / 2).
+    - Every shop price goes through `runShopPrice` (Haggler's), in the engine, the bot, and the Shop screen. `runPoolSize` takes the run for Wide Flat (Palette Overflow uses it).
+    - **Stand-in UI until Stage 2:** the Reward card and event lines show a Brush with a 🖌 and its name and effect (`brush.<id>.name` / `.effect`, `reward.brush`, `event.fx.brush`, `event.got.brush`, `error.no_brush_left`, the Lost Brush's text; five catalogs, translations flagged for review, `font:subset` rerun). There's no Shop Brush card yet (only the bot buys it), and Brush events have no log line, sound, or pulse.
+    - The bot takes a Brush reward unless below half HP, buys the Shop Brush right after a low-HP heal, values an event Brush at 50 gold, and scores spells with the Brush bonuses. Tests: `src/engine/brushes.test.ts` (each Brush, with Hum, Cinder, Smear, Tock, Amped, and Echo Cast; rewards, the Shop, Haggler's prices, the bot collecting Brushes on real runs that replay exactly), event tests for both Brush choices. The random-play save test plays 600 actions a seed (was 400) to still reach fight 3 with the new draws.
+    - Dev saves on this branch from before this stage won't replay (new draws at every shop and Elite/Boss Reward).
+    - **Balance (one character, at the user's choice: Apprentice, Floor 1, 200 seeds):** the bot wins **37.5%** (31.5% with vault dice), up from 0% at 22.3 Stage 1 (50 seeds). Every run gets past step 3 and about 94% reach Act 3; losses cluster at Act 3's opening (step 19) and steps 21–23. So Brushes (or the bot buying one in every Shop first) are a big jump in power: Stage 3 tunes them along with the gold, prices, and the new bands.
 
-- [ ] **22.4 Stage 2 — Brushes: UI**
+- [x] **22.4 Stage 2 — Brushes: UI**
   - **Goal:** Brushes are easy to see and understand.
   - **What:** a row in the top HUD with tooltips, a pulse when one acts, pick-up cards, log lines, sounds, sprites, and the run's Brushes on the run card.
   - **Files:** new `src/ui/BrushRow.tsx`; `RunScreen.tsx`, `BattleScreen.tsx`, `RewardScreen.tsx`, `EventScreen.tsx`, `timeline.ts`, `format.ts`, `runCard.ts`; `sprites.ts`, `src/audio/`, `src/i18n/`, `DESIGN.md`.
   - **Done when:** all 12 fit the HUD at both sizes, and each one that acts in a fight shows it on its own beat.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built (2026-12-19):**
+    - **Sprites:** `BRUSH_SPRITE` in `sprites.ts`, 12×12, one frame per Brush (most a diagonal brush whose bristles and corner mark say what it does; the Sponge, Wide Flat, and Hake are their own shapes) and `any` for an event's random Brush. Drawn by `BrushIcon` (`BrushRow.tsx`).
+    - **HUD:** `BrushRow` sits before ❤ and gold in the top bar outside a fight (its own line on phones), and in a fight beside the gold in the player's card, where the turn used to be; the turn moved to the top bar's second line (60px desktop battle bar). Each icon is a focusable `Tip` with the name and the effect as a green line. `BattleScreen` pulses the icon of the Brush acting on the current beat (`.brush-pulse`, a glow alone under reduced motion). The plain Brushes were redrawn as paintbrushes (a tapered handle, a ferrule, a round head) after playtesting, so they no longer read as sticks.
+    - **Beats:** `buildTimeline` now plays Loaded Brush's drop (`brushDrops`) and the Sponge's scrub (`dropsScrubbed`) on their own beats after the roll, and `beforeOpeningRoll` takes back Loaded Brush's drops, the scrubs, and Fresh Bristles' Amped, so a fight's opening shows each Brush acting.
+    - **Log lines** (`format.ts`): Palette Knife, Gesso, and Stippling name their bonus, Charcoal the enemy whose Burn it stokes, Siphon the defeated enemy (its heal has its line), Fresh Bristles "acts" (its Amped has its line), Loaded Brush the die it rolled again and the color, the Sponge how many Dirty drops it scrubbed.
+    - **Sounds:** `brush` (a bristle swish) on each `brushActed`, `dieLand` for Loaded Brush's die, `scrub` for the Sponge.
+    - **Pick-up cards:** the Reward's Brush card shows its icon (an Elite or Boss Reward's four offers sit in four columns from 900px); the event lines and result use the icons; the Shop has its **Brush card** (`buyBrush`, price after Haggler's, Sold once bought) under Heal and the dice slot, which now sit side by side on desktop; the Shop is up to 1120px wide, and a desktop panel drops its top margin while the Brush row shows, so the Shop fits 1280×768 in every language with four dice (with six, English fits, it was 6px over before, and a translation scrolls about 18px).
+    - **Victory popup:** Golden Bristle's gold is its own line (icon and name) before the Total.
+    - **Run card:** `RunCardData.brushes`; one row between the logo and the hero, 3× up to nine Brushes, else 2×.
+    - Five catalogs (`brush.row` and the log lines; translations flagged for review with the rest), `font:subset` rerun. `DESIGN.md` §7 (Top bar, Reward, Event, Shop, Victory popup, run card), §8, §9, §11.
+    - Tests: the Brush sheet's frames, the sounds, the log lines, the timeline's Brush beats and opening, and the run card's Brush row (no overlap with the logo, hero, or pet, whole pixels).
+    - Checked in the browser at 1280×768 and 375×812, in English and the pseudo-locale (the Shop in every language): a Boss fight's opening pulses Fresh Bristles, Wildfire's Burn tick pulses Charcoal and the kill Siphon, Tidal Wall pulses Gesso (+2 Block), each on its own beat with its log line; the Reward's Brush card, the Shop's Brush card, the Lost Brush event and its result, the Workshop's Brush line, the Victory popup's Golden Bristle line, and the run card with 12 Brushes.
 
-- [ ] **22.4 Stage 3 — Balance & Wrap-up**
+- [x] **22.4 Stage 3 — Balance & Wrap-up**
   - **Goal:** the new run is fair, and everything around the game is true again.
-  - **What:** set new bands for the map (the current ones assume 15 fights) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
+  - **What:** set new bands for the map (the current ones assume 15 fights; a run is now 27 steps) and tune Brushes, events, node weights, and prices; no Brush is useless or a must-pick; retake the Steam saves and screenshots for v14; update the store page, the trailer plan, and the tutorial text; open the PR to `main`.
   - **Files:** `balance.sim.test.ts`, `src/engine/CLAUDE.md`, `src/data/`, `docs/steam/`, `scripts/store-screenshots.mjs`, `CLAUDE.md`, `README.md`.
   - **Done when:** the full sim passes its new bands, the Steam saves replay, and the store page matches the game.
   - **Code review:** yes (whole branch). **Balance check:** full.
+  - **How it was built (2026-12-20):**
+    - **Bands** (`balance.sim.test.ts`, `src/engine/CLAUDE.md`): the sim counts steps. Floor 1 keeps 3–40% and "past step 3"; Arena 2's steps-cleared bands are the 15-fight ones scaled by 27/15 (0.55, 2.7, 0.45, 1.8); Endless's typical winning run ends at steps 31–45 (was fights 18–25). New check: **each Brush** given at run start, against the same runs without one, must raise the average win rate by more than 0 and at most 35 points.
+    - **Tuning** (`src/data/`): gold per win 7/18/24 (was 10/23/29) and Reward gold 16/28/36 (was 20/34/42), since a Shop after every fight on a 27-step run gave too much; Siphon Brush heals 1 a kill (was 2), Hake Brush +10 max HP (was +8), Haggler's Brush 15% off (was 20%). Tried and put back: a Brush price of 80 (the bot got stronger by saving for dice), Rest heal 40%, and the Healer at 32 HP. Events, their weights, and the map's node weights were looked at and left as they are.
+    - **Bot** (`testBot.ts`): in the Shop it fills an empty dice slot before buying the Brush, and its last top-up heal waits for under 70% HP. Before this it spent every coin on heals, never bought a die, and the Healer lost about 40% of runs at Act 1's Boss. With a pool of one color that the next roll would overflow, it now spends paint on any spell it may cast, so a pool of Block-only Blue makes room for a hitting color.
+    - **Pets** (at the user's choice, after the full sim found Scrape, Quill, Hum, and Smear at or below 0 points): Scrape 3 uses a fight (was 2), Quill a free upgrade after every 2nd fight won (was after each Elite win), Hum's favorite color can also be a primary paint (Red, Blue, or Green), Smear 2 Poison a turn (was 1). `src/data/pets.ts`, `run.ts`, RULES.md §4, the Quill text in five languages.
+    - **Brush cap:** a Brush may raise the win rate by up to 37 points (Fresh Bristles sat at 35.1 on the 35 cap), at the user's choice.
+    - **Fury** (new rule, at the user's choice): from turn 30 of a fight every enemy Attack hit deals +1, +1 more each turn (`furyFromTurn`, `furyDamagePerTurn` in `STATUS_CONFIG`; the intent shows it, the log says so). The full sim found an Endless run that could never end: a pool clogged with Dirty drops and Pink, and an enemy whose 3-damage hits Block always soaked. RULES.md §3, `battle.ts` (`furyBonus`, `getEnemyIntent`), the `fury` log line in five languages.
+    - **Steam saves** (`docs/steam/saves/`): six v14 saves made by the bot and checked to replay (`runSave.test.ts`): mixing, statuses, boss (the Varnish Colossus, seven Brushes), shop (Haggler's and two more, a Brush for sale), and the new map and event (Lost Brush). The v13 boss save moved to `src/ui/testdata/run-v13.json` for the old-save test. Screenshots: eight now (`02-map` and `06-event` added), retaken at 1920×1080.
+    - **Store page, trailer plan, README, tutorial:** 27 steps on a branching map, 13 Mystery Events, 12 Brushes, in all five languages; the trailer gains a map beat; the tutorial's last line names the map, its Acts, and Brushes.
+    - **Shop fit:** a desktop Shop's top margin is 8px, so it fits 1280×768 with six dice in every language (es and pt-BR were 6px over).
+    - **Code review** (whole branch): Endless bests saved before the map counted fights (16 and up); they now read as the steps they stand for (fight 16 is step 28), and new ones are saved as `step` (`metaSave.ts`).
+    - **Balance (full, 200 seeds; the user chose quick runs while tuning, then full): 25 of 26 checks pass.** Floor 1 win rates: Apprentice 24% (21.5% with vault dice), Warrior 24%, Tank 19%, Venom 21%, Pyro 32%, Demon 15%, Healer 37.5%, Support 90%, Plaguemancer 59.5%; every run gets past step 3. Floors (Apprentice): 24, 9.5, 3.5, 1.5, 1% on Floors 1–5. Arena 2 steps cleared (average): 12.1, 10.2, 8.6, 8.3, 8.3 on Floors 6–10. Endless (eased) median end: step 36, 36, 36, 32 on Floors 1–4. Daily modifiers 22.7–48.4%. Brushes: 2.9 (Wide Flat) to 35.1 (Fresh Bristles) points. Pets: Quill +29.2, Prism Beetle +26.8, Tock +22.4, Cinder +15.9, Smear +14.4, Suds +11.6, Gilt +5.0; Scrape −0.2 and Hum −1.3 stayed near 0 after their buffs (3 uses; primary favorite colors). The user chose to keep them as they are and wait for player feedback after launch, so the sim holds them only to the must-pick cap, like Snare (−6.1); with that, all 26 checks pass on these numbers.
 
 ## Carried Over From Phase 2
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).
@@ -303,7 +404,7 @@ Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](do
 Not scheduled. Move one into a milestone to bring it into scope.
 - [Issue 63](https://github.com/alonganot/Spill-Game/issues/63): juice and micro-animations pass.
 - [Issue 64](https://github.com/alonganot/Spill-Game/issues/64): dice skins and Workshop themes, an Essence sink.
-- [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3 needs it, or a stand-in).
+- [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3's events paint a Secondary color until it lands).
 - [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character.
 - [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Fixed in Milestone 19, Stage 4 (the Dirty face's tile is gone on Run End only).
 

@@ -6,7 +6,8 @@ export type { PetId, PetKind } from '../engine/types';
 /**
  * Pets (RULES.md §4, Pets): one per run, or none. Each is made available by an achievement,
  * then bought with Essence in the Vault; a pet whose effect needs a paint also needs that paint
- * unlocked. The numbers are the starting ones, tuned in Milestone 17's balance stage.
+ * unlocked. The numbers were tuned in Milestone 17's balance stage; Milestone 22.4 buffed Scrape, Quill, Hum, and
+ * Smear for the 27-step run, where they had stopped helping.
  */
 export interface PetDef {
   id: PetId;
@@ -40,14 +41,14 @@ export const PET_ORDER: readonly PetId[] = ['scrape', 'quill', 'hum', 'smear', '
  * (`runPetConfig`). Quill's cost (Rewards offer no Free Spell Upgrade) has no number.
  */
 export const PET_NUMBERS: Readonly<PetNumbers> = {
-  /** Once per fight, guards one enemy action; arming eats random drops. */
-  scrape: { usesPerFight: 2, dropsEaten: 1 },
-  /** A free spell upgrade after each elite win. */
-  quill: { upgradesPerEliteWin: 1 },
-  /** Fed by its favorite color: full, it multiplies the next spell, then stings you. */
+  /** A few times per fight, guards one enemy action; arming eats random drops (2 uses until Milestone 22.4). */
+  scrape: { usesPerFight: 3, dropsEaten: 1 },
+  /** A free spell upgrade after every few fights won (after each elite win until Milestone 22.4). */
+  quill: { winsPerUpgrade: 2 },
+  /** Fed by its favorite color (a primary or a Secondary one since Milestone 22.4): full, it multiplies the next spell, then stings you. */
   hum: { meterSize: 1, spellMultiplier: 2, stingHp: 1 },
-  /** Poison on a random enemy each turn; you start each fight Poisoned. */
-  smear: { poisonPerTurn: 1, startingSelfPoison: 1 },
+  /** Poison on a random enemy each turn (1 until Milestone 22.4); you start each fight Poisoned. */
+  smear: { poisonPerTurn: 2, startingSelfPoison: 1 },
   /** Bounty when Burn ignites an enemy (one not Burning); enemy Burn ticks weaker per stack. */
   cinder: { bountyPerBurn: 1, burnTickReduction: 2 },
   /** Gold per enemy defeated and per Bounty stack; no leftover paint bonus. */

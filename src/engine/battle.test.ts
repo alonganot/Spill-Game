@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { toughened } from '../data/enemies';
-import { applyAction, createBattle, getEnemyIntent, healTargets } from './battle';
+import { applyAction, createBattle, furyBonus, getEnemyIntent, healTargets } from './battle';
 import { multiplySpellEffects } from './pets';
 import { createSeededRng } from './rng';
 import { countingRng, DUMMY, fixedDie, noopRng, patchEnemy, sequenceRng, testConfig, testPet, withState } from './testUtils';
@@ -1052,5 +1052,31 @@ describe('pets in a fight (RULES.md §4, Pets)', () => {
     it('has no uses without Scrape', () => {
       expect(start(testConfig())).toMatchObject({ petUses: 0, guarding: null, petMeter: 0 });
     });
+  });
+});
+
+describe('Fury (Milestone 22.4)', () => {
+  it('adds nothing before turn 30, then 1 more per hit each turn', () => {
+    const status = testConfig().status;
+    expect([1, 29, 30, 31, 35].map((turn) => furyBonus(turn, status))).toEqual([0, 0, 1, 2, 6]);
+  });
+
+  it("raises an Attack intent's amount, as shown and as dealt, and says so as the turn starts", () => {
+    const config = testConfig();
+    const late = withState(start(config), { turn: 29 });
+    expect(getEnemyIntent(late, config, 0)).toEqual({ type: 'attack', amount: 6 });
+    const { state, events } = act(late, { type: 'endTurn' }, config);
+    expect(state.turn).toBe(30);
+    expect(events).toContainEqual({ type: 'fury', bonus: 1 });
+    expect(getEnemyIntent(state, config, 0)).toEqual({ type: 'attack', amount: 7 });
+    const hp = state.player.hp;
+    const next = act(state, { type: 'endTurn' }, config);
+    expect(next.state.player.hp).toBe(hp - 7);
+    expect(next.events).toContainEqual({ type: 'fury', bonus: 2 });
+  });
+
+  it('leaves intents that are not Attacks alone', () => {
+    const config = testConfig({ enemies: [{ id: 'wall', maxHp: 30, intents: [{ type: 'block', amount: 5 }] }] });
+    expect(getEnemyIntent(withState(start(config), { turn: 40 }), config, 0)).toEqual({ type: 'block', amount: 5 });
   });
 });

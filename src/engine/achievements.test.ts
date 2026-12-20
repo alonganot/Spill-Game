@@ -26,7 +26,8 @@ const config: RunConfig = {
     { kind: 'normal', act: 1, groups: [[enemy('a'), enemy('b'), enemy('c')]] },
     { kind: 'boss', act: 1, groups: [[enemy('boss')]] },
   ],
-  endless: { slots: [{ kind: 'boss', act: 1, groups: [[enemy('endless')]] }], hpPerFight: 0, powerPerFight: 0 },
+  map: null,
+  endless: { slots: [{ kind: 'boss', act: 1, groups: [[enemy('endless')]] }], hpPerFight: 0, powerPerFight: 0, bossExtraSteps: 0 },
   startingDice: [fixedDie('red'), fixedDie('blue')],
   startingGold: 0,
   startingDiceCap: 3,
@@ -38,6 +39,7 @@ const config: RunConfig = {
     interest: { step: 5, max: 0 },
     rewards: { normal: { gold: 15, heal: 5 }, elite: { gold: 25, heal: 9 }, boss: { gold: 40, heal: 12 } },
     upgradeRewardChance: 0,
+    rest: { healShare: 0.3 },
     shop: {
       spotlightRepaintPrice: 4,
       draftRepaintPrice: 10,
@@ -53,6 +55,7 @@ const config: RunConfig = {
       draftChoices: 2,
       targetedPrice: 12,
       targetedPriceStep: 3,
+      brushPrice: 40,
     },
   },
   floor: 1,
@@ -61,6 +64,7 @@ const config: RunConfig = {
   paintTiers: paintTiersFor(['red', 'blue', 'green']),
   pet: null,
   secondaryColors: [],
+  brushes: null,
 };
 
 /** Applies an action and returns what it earned. */

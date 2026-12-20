@@ -1,17 +1,17 @@
-import { runWon } from './run';
+import { runLength, runWon } from './run';
 import type { EssenceConfig, EssenceReward, ProgressCount, ProgressionSummary, RunConfig, RunState } from './types';
 
 /**
  * The Essence a finished run pays (RULES.md §4, Characters & Essence):
- * remaining gold ÷ divisor (rounded down), plus an amount per fight won,
- * plus a bonus for winning the run, all times the Floor's multiplier (rounded
+ * remaining gold ÷ divisor (rounded down), plus an amount per step cleared on the map
+ * (per fight won without one), plus a bonus for winning the run, all times the Floor's multiplier (rounded
  * down). Null while the run is still going, and for seeded runs, which never pay.
  * A run that goes on to Endless was won by its `enterEndless`: pass the run right after it. Once Endless
  * is over this is null, since the win was already paid and `runEndlessEssence` pays the rest.
  */
 export function runEssence(
-  run: Pick<RunState, 'phase' | 'endless' | 'gold' | 'stageIndex'>,
-  config: Pick<RunConfig, 'essenceMultiplier' | 'encounters'>,
+  run: Pick<RunState, 'phase' | 'endless' | 'gold' | 'stageIndex'> & Partial<Pick<RunState, 'route'>>,
+  config: Pick<RunConfig, 'essenceMultiplier' | 'encounters' | 'map'>,
   essence: EssenceConfig,
   seeded: boolean,
 ): EssenceReward | null {
@@ -19,20 +19,21 @@ export function runEssence(
   const won = runWon(run);
   const over = run.phase === 'victory' || run.phase === 'defeat';
   if (run.endless ? over : !over) return null;
-  // On a loss the run stops at the fight it lost, so every earlier fight was won.
-  const fightsWon = won ? config.encounters.length : run.stageIndex;
+  // A won run cleared every step. A lost one stops at the fight it lost: on the map every step before it was
+  // cleared, and without one every earlier fight was won.
+  const steps = won ? runLength(config) : (run.route?.steps ?? run.stageIndex);
   const goldHeld = Math.max(0, run.gold);
   const gold = Math.floor(goldHeld / essence.goldDivisor);
-  const fights = fightsWon * essence.perFightWon;
+  const fromSteps = steps * essence.perStep;
   const victory = won ? essence.victoryBonus : 0;
   const multiplier = config.essenceMultiplier;
-  const total = Math.floor((gold + fights + victory) * multiplier);
-  return { fightsWon, goldHeld, gold, fights, victory, multiplier, total };
+  const total = Math.floor((gold + fromSteps + victory) * multiplier);
+  return { steps, goldHeld, gold, fromSteps, victory, multiplier, total };
 }
 
 /**
- * The Essence Endless pays when it ends (RULES.md §4, Endless Mode): an amount per Endless fight won,
- * times the Floor's multiplier (rounded down). The win before it was already paid (`runEssence`).
+ * The Essence Endless pays when it ends (RULES.md §4, Endless Mode): an amount per Endless step cleared (fight won
+ * without a map), times the Floor's multiplier (rounded down). The win before it was already paid (`runEssence`).
  * Null while the run is still going, for runs that never went on to Endless, and for seeded runs.
  */
 export function runEndlessEssence(
@@ -42,10 +43,10 @@ export function runEndlessEssence(
   seeded: boolean,
 ): EssenceReward | null {
   if (seeded || !run.endless || (run.phase !== 'victory' && run.phase !== 'defeat')) return null;
-  const fightsWon = run.endless.won;
-  const fights = fightsWon * essence.perFightWon;
+  const steps = run.endless.won;
+  const fromSteps = steps * essence.perStep;
   const multiplier = config.essenceMultiplier;
-  return { fightsWon, goldHeld: 0, gold: 0, fights, victory: 0, multiplier, total: Math.floor(fights * multiplier) };
+  return { steps, goldHeld: 0, gold: 0, fromSteps, victory: 0, multiplier, total: Math.floor(fromSteps * multiplier) };
 }
 
 /** What the player has finished, read from their saved progress. */

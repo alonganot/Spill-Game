@@ -10,6 +10,14 @@
   color: var(--muted);
 }
 
+/* A fight's turn, on its own line under the stage line (DESIGN.md §7, Top bar). */
+.stage-turn {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A daily's modifier, on its own line over the fight. */
 .stage-daily {
   display: block;
@@ -541,6 +549,17 @@ button.face.face-drop.selected {
     gap: 14px;
   }
 
+  /* The Shop takes a little more width, so Services fit two up beside the Brush for sale (Milestone 22.4). */
+  .run-screen > .panel.shop,
+  .run-screen > .panel.shop ~ .footer {
+    width: min(100%, 1120px);
+  }
+
+  /* Half the top margin, so the Shop with six dice fits 1280×768 in every language (Milestone 22.4). */
+  .run-screen > .panel.shop {
+    margin-top: 8px;
+  }
+
   .panel h2 {
     font-size: 1.5rem;
   }
@@ -550,6 +569,11 @@ button.face.face-drop.selected {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+  }
+
+  /* An Elite or Boss Reward's fourth offer, a Brush (Milestone 22.4): four cards side by side. */
+  .choices.reward-choices-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .choice {
@@ -595,6 +619,17 @@ button.face.face-drop.selected {
 
   .shop-item {
     padding: 10px 14px;
+  }
+
+  /* Services: Heal and the dice slot side by side, and the Brush for sale (Milestone 22.4) under them across both,
+     so the column is no taller than it was with two rows. */
+  .shop-services {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-services .shop-brush {
+    grid-column: 1 / -1;
   }
 
   /* Your dice (read-only): two per row, each die's name above its faces, so six dice
@@ -748,4 +783,114 @@ button.face.face-drop.selected {
 
 .upgrade-pick .upgrade-preview {
   margin-top: 0;
+}
+
+/* ---------- Brushes (Milestone 22.4, DESIGN.md §7 Top bar) ---------- */
+
+/* The run's Brushes: a row of icons, right-aligned and wrapping when it runs out of room. */
+.brush-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Outside a fight they sit before your HP and gold in the top bar's right column. */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-right .brush-row {
+  min-width: 0;
+}
+
+/* Phones: no room beside the stats, so the Brushes take their own centered line under the top bar's first. */
+@media (max-width: 599px) {
+  .topbar-right {
+    display: contents;
+  }
+
+  .topbar-right .brush-row {
+    grid-column: 1 / -1;
+    order: 1;
+    justify-content: center;
+    margin-top: -4px;
+  }
+
+  .topbar-right .stats {
+    justify-self: end;
+  }
+}
+
+/* A finished run lists them under its Essence, centered under their heading. */
+.run-end-brushes {
+  justify-content: center;
+}
+
+/* In a fight they sit beside your gold, above your HP bar. */
+.card-meta .brush-row {
+  justify-content: flex-end;
+}
+
+.brush-row li {
+  display: flex;
+}
+
+.brush-tip {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.brush-tip:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.brush-icon {
+  display: inline-flex;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.6));
+}
+
+/* A Brush acting on a fight's beat hops and flashes its glow, inside the beat. */
+.brush-pulse {
+  animation: brush-pulse 0.4s ease-out;
+}
+
+@keyframes brush-pulse {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-3px) scale(1.3);
+    filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 6px var(--accent));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brush-pulse {
+    animation: none;
+    filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 6px var(--accent));
+  }
+}
+
+/* The Shop's Brush and the Victory popup's Golden Bristle line show the icon before the name. */
+.shop-brush-title,
+.gold-brush {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gold-brush {
+  gap: 6px;
 }

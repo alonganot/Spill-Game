@@ -97,7 +97,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 13;
+  version: 14;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -110,7 +110,7 @@ export interface RunSave extends RunSetup {
  * back then: Run End's New best and the Reward screen's new Floor banner need it after a reload.
  */
 export interface EndlessStart {
-  /** The character's best Endless fight before this run; 0 for none. */
+  /** The character's best Endless step (a fight before Milestone 22) before this run; 0 for none. */
   bestBefore: number;
   /** The win was the Floor's first clear. */
   firstClear: boolean;
@@ -138,8 +138,11 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // the run's draws and fights. Nothing ships between 18's stages, so the key moves once, here.
 // Endless Mode and the Daily Challenge (Milestone 20) stay on v13: they add run actions and an optional `daily`,
 // and a run without them draws as before.
+// v14 (Milestone 22): a run moves through a branching map, with new phases and actions (`chooseNode`, Rest's), and
+// every fight is drawn as its node is chosen, so a v13 run can't replay. Nothing ships between 22's stages, so the key
+// moves once, here. The map isn't saved: it's drawn again from the seed, and the replayed actions find the node.
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
-export const SAVE_KEY = 'spill.run.v13';
+export const SAVE_KEY = 'spill.run.v14';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -154,6 +157,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v10',
   'spill.run.v11',
   'spill.run.v12',
+  'spill.run.v13',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -197,7 +201,13 @@ const ACTION_TYPES = new Set<RunAction['type']>([
   'buyDraftUpgrade',
   'pickDraftUpgrade',
   'buyTargetedUpgrade',
+  'buyBrush',
   'leaveShop',
+  'chooseNode',
+  'restHeal',
+  'restPolish',
+  'chooseEvent',
+  'leaveEvent',
 ]);
 
 function isAction(value: unknown): value is RunAction {
@@ -236,9 +246,8 @@ export function parseSave(text: string | null): RunSave | null {
   const { version, seed, seeded, characterId, floor, unlockedColors, pet, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
-  // v13 saves from before Milestone 18.2 opened no Tertiary color: they replay without one.
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
-  if (version !== 13) return null;
+  if (version !== 14) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
@@ -321,7 +330,7 @@ export function findRoll(events: readonly BattleEvent[]): RolledEvent | null {
 export function replayRun(save: RunSave, config: RunConfig): ReplayedRun | null {
   try {
     const rng = createSeededRng(save.seed);
-    const started = createRun(config, rng);
+    const started = createRun(config, rng, save.seed);
     let run = started.state;
     let lastRoll = findRoll(started.events);
     let petUpgrades: string[] = [];

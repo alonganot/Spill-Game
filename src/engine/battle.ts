@@ -3,10 +3,12 @@ import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './co
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
 import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, startingSelfPoison } from './pets';
+import { brushNumbers, brushSpellEffects, brushStatusConfig, siphonHeal } from './brushes';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import { upgradeAttack } from './upgrades';
 import type {
+  StatusConfig,
   ActionError,
   ActionResult,
   AttackDefinition,
@@ -66,7 +68,7 @@ function settleIntents(state: BattleState, config: BattleConfig): BattleState {
 
 /**
  * Starts a battle and rolls the first turn's dice. With Smear or Snare (RULES.md §4, Pets) you start
- * it Poisoned: that comes first, before the roll.
+ * it Poisoned, and with Fresh Bristles (RULES.md §4, Brushes) Amped: those come first, before the roll.
  */
 export function createBattle(config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
   const events: BattleEvent[] = [];
@@ -76,6 +78,8 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
     events.push({ type: 'petActed', pet: config.pet.id }, { type: 'statusApplied', target: 'player', status: 'poison', stacks: selfPoison });
     player = { ...player, statuses: { ...player.statuses, poison: player.statuses.poison + selfPoison } };
   }
+  const amped = brushNumbers(config.brushes, 'fresh_bristles') !== null;
+  if (amped) events.push({ type: 'brushActed', brush: 'fresh_bristles' }, { type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 });
   const initial: BattleState = {
     turn: 0,
     phase: 'player',
@@ -84,7 +88,7 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
     petMeter: 0,
     petUses: petNumbers(config.pet, 'scrape')?.usesPerFight ?? 0,
     guarding: null,
-    amped: false,
+    amped,
     spikes: false,
     lastCast: null,
     dragged: 0,
@@ -112,12 +116,22 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
   return { state: started.state, events: [...events, ...started.events] };
 }
 
-/** Enemy `index`'s next action, shown to the player as its intent. */
+/**
+ * Fury's extra damage per enemy Attack hit on `turn` (RULES.md §3, Turn Structure): none before `furyFromTurn`, then
+ * `furyDamagePerTurn` more each turn, so a fight neither side can win still ends.
+ */
+export function furyBonus(turn: number, status: Pick<StatusConfig, 'furyFromTurn' | 'furyDamagePerTurn'>): number {
+  return turn >= status.furyFromTurn ? (turn - status.furyFromTurn + 1) * status.furyDamagePerTurn : 0;
+}
+
+/** Enemy `index`'s next action, shown to the player as its intent: an Attack's amount includes Fury's. */
 export function getEnemyIntent(state: BattleState, config: BattleConfig, index: number): EnemyIntent | undefined {
   const intents = config.enemies[index]?.intents;
   const enemy = state.enemies[index];
   if (!intents || !enemy || intents.length === 0) return undefined;
-  return intents[enemy.intentIndex % intents.length];
+  const intent = intents[enemy.intentIndex % intents.length]!;
+  const fury = intent.type === 'attack' ? furyBonus(state.turn, config.status) : 0;
+  return fury > 0 && intent.type === 'attack' ? { ...intent, amount: intent.amount + fury } : intent;
 }
 
 /** Every enemy's next intent, by index (`getEnemyIntent`). */
@@ -247,8 +261,11 @@ function triggerAttack(
     events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
     multiplier *= Math.max(1, Math.round(config.status.ampMultiplier));
   }
+  // Palette Knife, Gesso, and Stippling add their bonus after the multipliers, so it's never doubled (RULES.md §4, Brushes).
+  const brushed = brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects, config.brushes);
+  for (const brush of brushed.acted) events.push({ type: 'brushActed', brush });
   // Adjacent Burns land together, one application of that many stacks (Pyroclasm, RULES.md §2).
-  const effects = mergeBurns(multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects);
+  const effects = mergeBurns(brushed.effects);
 
   // Amped is used up before the effects, so Amp up never doubles itself.
   let current: BattleState = { ...state, pool, amped: false, lastCast: echo ? state.lastCast : attackId };
@@ -280,7 +297,8 @@ function triggerAttack(
       events.push({ type: 'petFed', amount: fed, meter: petMeter });
     }
   }
-  return { ok: true, state: checkOutcome({ ...current, player, petMeter }, events), events };
+  // Siphon Brush heals for each enemy the spell defeated, once it's done (never once you're down).
+  return { ok: true, state: checkOutcome(siphonHeal(state, { ...current, player, petMeter }, config.brushes, events), events), events };
 }
 
 /**
@@ -388,12 +406,14 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   let current = state;
   const over = () => current.phase !== 'player';
 
-  // 1. Status effects: each living enemy in order, then the player. Cinder weakens only enemies' Burn.
-  const enemyStatus = enemyStatusConfig(config.status, config.pet);
+  // 1. Status effects: each living enemy in order, then the player. Cinder weakens only enemies' Burn, and Charcoal Brush strengthens it.
+  const enemyStatus = brushStatusConfig(enemyStatusConfig(config.status, config.pet), config.brushes);
+  const charcoal = brushNumbers(config.brushes, 'charcoal_brush') !== null;
   for (let i = 0; i < current.enemies.length; i++) {
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
+    if (charcoal && enemy.statuses.burn > 0) events.push({ type: 'brushActed', brush: 'charcoal_brush', enemy: i });
     const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus);
     events.push(...resolved.events);
     // A Poison or Burn kill pays the enemy's Bounty, before any victory. Poison ticks first,
@@ -401,7 +421,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const poisonHit = resolved.events.find((e) => e.type === 'damaged' && e.source === 'poison');
     const by = poisonHit?.type === 'damaged' && poisonHit.amount >= enemy.hp ? 'poison' : 'burn';
     const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by, config.pet ?? null);
-    current = checkOutcome(withEnemy(current, i, ticked), events);
+    current = checkOutcome(siphonHeal(current, withEnemy(current, i, ticked), config.brushes, events), events);
     if (over()) return { ok: true, state: current, events };
   }
   const playerStatus = resolveStatuses(current.player, 'player', config.status);
@@ -419,12 +439,14 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     }
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
+    // Siphon Brush looks at what this enemy's action or skip defeated (RULES.md §4, Brushes).
+    const stepStart = current;
     // Its Block, Hidden, and Thorns last until its turn to act comes, whether it acts or not (RULES.md §3).
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0, hidden: false, thorns: false };
     const skipped = skipAction(enemy, intent, i, events);
     if (skipped) {
       current = guardBack(withEnemy(current, i, snareHit(skipped, i, config, events)), i, events);
-      current = checkOutcome(current, events);
+      current = checkOutcome(siphonHeal(stepStart, current, config.brushes, events), events);
       if (over()) return { ok: true, state: current, events };
       continue;
     }
@@ -467,7 +489,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
       scareImmune: false,
       intentIndex: acted.intentIndex + 1,
     });
-    current = checkOutcome(current, events);
+    current = checkOutcome(siphonHeal(stepStart, current, config.brushes, events), events);
     if (over()) return { ok: true, state: current, events };
   }
   // Scapegoat lasts one enemy phase.
@@ -788,7 +810,46 @@ function startPlayerTurn(
   if (state.dragged > 0) events.push({ type: 'statusEnded', target: 'player', status: 'dragged' });
   events.push(left.length > 0 ? { type: 'rolled', colors: rolled, faces, discarded, dragged: left } : { type: 'rolled', colors: rolled, faces, discarded });
   const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null, dragged: 0 };
-  return { state: tockTurn(smearTurn(next, config, rng, events), config, rng, events), events };
+  const fury = furyBonus(next.turn, config.status);
+  if (fury > 0) events.push({ type: 'fury', bonus: fury });
+  const brushed = spongeTurn(loadedRoll(next, config, rng, events), config, events);
+  return { state: tockTurn(smearTurn(brushed, config, rng, events), config, rng, events), events };
+}
+
+/**
+ * Loaded Brush (RULES.md §4, Brushes): after the first roll of a fight, extra dice (each drawn from the fight RNG among
+ * all of yours) roll again, their drops joining the pool (lost when it's full). Other turns, or without it, nothing.
+ */
+function loadedRoll(state: BattleState, config: BattleConfig, rng: Rng, events: BattleEvent[]): BattleState {
+  const extra = brushNumbers(config.brushes, 'loaded_brush')?.extraDice ?? 0;
+  if (state.turn !== 1 || extra <= 0 || config.dice.length === 0) return state;
+  let pool = state.pool;
+  for (let n = 0; n < extra; n++) {
+    const index = pick(config.dice.map((_, i) => i), rng);
+    const die = config.dice[index]!;
+    const [face] = rollFaces([die], rng);
+    const added = addToPool(pool, [die.faces[face!]!], config.maxPoolSize);
+    events.push(
+      { type: 'brushActed', brush: 'loaded_brush' },
+      { type: 'brushDrops', die: index, face: face!, added: added.pool.slice(pool.length), discarded: added.discarded },
+    );
+    pool = added.pool;
+  }
+  return { ...state, pool };
+}
+
+/** Turpentine Sponge (RULES.md §4, Brushes): removes Dirty drops from the pool at the start of your turn; none, nothing. */
+function spongeTurn(state: BattleState, config: BattleConfig, events: BattleEvent[]): BattleState {
+  const count = brushNumbers(config.brushes, 'turpentine_sponge')?.dropsPerTurn ?? 0;
+  if (count <= 0 || !state.pool.includes('dirty')) return state;
+  const pool = [...state.pool];
+  let removed = 0;
+  while (removed < count && pool.includes('dirty')) {
+    pool.splice(pool.indexOf('dirty'), 1);
+    removed++;
+  }
+  events.push({ type: 'brushActed', brush: 'turpentine_sponge' }, { type: 'dropsScrubbed', removed });
+  return { ...state, pool };
 }
 
 /**

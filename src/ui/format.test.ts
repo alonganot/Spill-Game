@@ -9,6 +9,9 @@ import { createSeededRng } from '../engine/rng';
 import { isTertiaryColor, MIX_RECIPES } from '../data/colors';
 import { TERTIARY_ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
+import { BRUSH_NUMBERS, BRUSH_ORDER } from '../data/brushes';
+import { t } from '../i18n';
+import { colorName, dieName } from './names';
 
 const config = defaultBattleConfig();
 
@@ -110,6 +113,28 @@ describe('pet log lines', () => {
     ['suds', { type: 'petFee', amount: 2 }, null],
   ] as [PetId, BattleEvent, string | null][])('%s: %o -> %s', (id, event, expected) => {
     expect(formatEvent(event, withPet(id))).toBe(expected);
+  });
+});
+
+describe('formatEvent with Brushes', () => {
+  const withBrushes: BattleConfig = { ...config, brushes: { owned: BRUSH_ORDER, numbers: BRUSH_NUMBERS } };
+  const die = config.dice[0]!;
+  it.each([
+    [{ type: 'brushActed', brush: 'palette_knife' }, 'Palette Knife: each hit of this spell deals +2'],
+    [{ type: 'brushActed', brush: 'gesso_brush' }, 'Gesso Brush: this spell gives +2 Block'],
+    [{ type: 'brushActed', brush: 'stippling_brush' }, 'Stippling Brush: this spell adds +1 Poison'],
+    [{ type: 'brushActed', brush: 'charcoal_brush', enemy: 0 }, "Charcoal Brush stokes Ink Blob's Burn: +2 a stack"],
+    [{ type: 'brushActed', brush: 'siphon_brush', enemy: 0 }, "Siphon Brush drinks from Ink Blob's defeat"],
+    [{ type: 'brushActed', brush: 'fresh_bristles' }, 'Fresh Bristles acts'],
+    [{ type: 'brushActed', brush: 'loaded_brush' }, null],
+    [{ type: 'brushActed', brush: 'turpentine_sponge' }, null],
+    [{ type: 'brushDrops', die: 0, face: 0, added: [die.faces[0]!], discarded: [] }, `Loaded Brush rolls your ${t('die.title', { name: dieName(die) })} again: +1 ${colorName(die.faces[0]!)}`],
+    [{ type: 'brushDrops', die: 0, face: 0, added: [], discarded: ['red'] }, `Loaded Brush rolls your ${t('die.title', { name: dieName(die) })} again: Red, but the pool is full`],
+    [{ type: 'dropsScrubbed', removed: 1 }, 'Turpentine Sponge scrubs away 1 Dirty drop'],
+    [{ type: 'dropsScrubbed', removed: 2 }, 'Turpentine Sponge scrubs away 2 Dirty drops'],
+    [{ type: 'fury', bonus: 2 }, 'The fight drags on: enemy attacks deal +2 damage per hit'],
+  ] as [BattleEvent, string | null][])('%o -> %s', (event, expected) => {
+    expect(formatEvent(event, withBrushes)).toBe(expected);
   });
 });
 

@@ -305,7 +305,10 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
           <span className="topbar-left">
             <BrandLogo />
           </span>
-          <span className="stage">{stageLabel(run)}</span>
+          <span className="stage">
+            {stageLabel(run)}
+            {run.battle && run.phase === 'battle' && <span className="stage-turn">{t('battle.turn', { turn: run.battle.turn })}</span>}
+          </span>
           <span className="stats">
             {outsideBattle && (
               <span aria-label={t('ui.hp')}>
