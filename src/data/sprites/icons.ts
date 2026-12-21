@@ -13,6 +13,18 @@ export const COIN_ICON: SpriteSheet<'coin'> = {
   },
 };
 
+/**
+ * The Chroma icon (Milestone 24, DESIGN.md §8): a cut prism gem, 7×6, for the cosmetic currency, so it never
+ * reads as the gold coin or Essence's ✦. Its facets are the Chroma Aura hues (--chroma-cyan, --chroma-magenta,
+ * --chroma-gold, --chroma-emerald) with a --frame-light glint, outlined in --frame-dark.
+ */
+export const CHROMA_ICON: SpriteSheet<'gem'> = {
+  palette: { k: '#1a2638', W: '#e6f4ff', C: '#6be6ff', M: '#ff6ad5', G: '#f2c94c', E: '#5ff0a0' },
+  frames: {
+    gem: ['.kkkkk.', 'kWWCMMk', 'kCCMMGk', '.kCMGk.', '..kEk..', '...k...'],
+  },
+};
+
 /** The flame beside the count of Daily Challenges won on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
 export const DAILY_ICON: SpriteSheet<'flame'> = {
   palette: FLAME_PALETTE,

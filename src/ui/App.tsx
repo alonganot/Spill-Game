@@ -12,8 +12,11 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
 import {
+  buySkin,
   completeTutorial,
+  convertEssence,
   earnedAchievements,
+  equipSkin,
   progressionSummary,
   selectCharacter,
   selectFloor,
@@ -189,6 +192,15 @@ export function App() {
           onUnlockPet={(id) => {
             if (unlockPet(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockPet(m, id) ?? m);
+          }}
+          onBuySkin={(id) => {
+            if (buySkin(meta, id)) playSfx('unlock');
+            changeMeta((m) => buySkin(m, id) ?? m);
+          }}
+          onEquipSkin={(owner, id) => changeMeta((m) => equipSkin(m, owner, id))}
+          onConvert={(essence) => {
+            if (convertEssence(meta, essence)) playSfx('buy');
+            changeMeta((m) => convertEssence(m, essence) ?? m);
           }}
           onBack={flow.back}
         />

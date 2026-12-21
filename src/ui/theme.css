@@ -1076,7 +1076,6 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
 
 .shop-item,
 .die-row,
-.character-card,
 .floor-btn,
 .floor-detail,
 .log-panel,
@@ -1087,7 +1086,6 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
 
 .shop-item,
 .die-row,
-.character-card,
 .floor-detail,
 .settings-group,
 .repaint-faces {
@@ -1101,7 +1099,6 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
 }
 
 /* Picked things glow cyan instead of the old outline. */
-.character-card.selected,
 .floor-btn.selected,
 .die-row.selected,
 .swap-pick.selected {

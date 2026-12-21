@@ -124,6 +124,8 @@
     var(--chroma-emerald),
     var(--chroma-magenta)
   );
+  /* Chroma, the cosmetic currency (Milestone 24, DESIGN.md §2.2): its amounts, beside the gem icon. */
+  --chroma-currency: var(--chroma-magenta);
   --bg-deep: #05060c;
   --recess: #070a14;
   --stone: #3e4a62;

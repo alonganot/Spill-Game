@@ -675,63 +675,6 @@
   white-space: nowrap;
 }
 
-.character-tier {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.character-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-
-.character-card {
-  height: 100%;
-  display: flex;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.character-card.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-/* Locked cards are dimmed, but the cost and Unlock button stay readable. */
-.character-card.locked .character-sprite,
-.character-card.locked .character-desc,
-.character-card.locked .character-dice,
-.character-card.locked .floor-medals,
-.character-card.locked .pet-text {
-  opacity: 0.5;
-}
-
-.character-card.locked .character-sprite {
-  filter: grayscale(0.7);
-}
-
-.character-sprite {
-  flex: none;
-  align-self: center;
-  line-height: 0;
-}
-
-.character-info {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .character-name-row {
   display: flex;
   align-items: baseline;
@@ -779,19 +722,6 @@
 .character-die .face-drop {
   transform: scale(0.8);
   margin: -2px;
-}
-
-.character-action {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-}
-
-.character-action .btn {
-  width: auto;
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: 0.9rem;
 }
 
 .character-selected-tag {
@@ -940,82 +870,6 @@
   }
 }
 
-/* Vault (Issue #15): every Essence unlock, characters then dice. */
-.vault-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.vault-title {
-  margin: 4px 0 0;
-  font-size: 1.1rem;
-}
-
-.vault-note {
-  margin: 0;
-}
-
-/* A Vault row: up to three cards (one on phones) between ◀ ▶, moving one card at a time and wrapping around. */
-.vault-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-
-.vault-row.paged {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.vault-row .vault-row-cards {
-  grid-template-columns: repeat(var(--row-size, 3), minmax(0, 1fr));
-}
-
-/*
- * A row that fits (the Starter) has no arrows: its cards keep the width of a
- * paged row's cards (arrow space on both sides) and sit centered.
- */
-.vault-row:not(.paged) .vault-row-cards {
-  display: flex;
-  justify-content: center;
-  padding: 0 calc(44px + 8px);
-}
-
-.vault-row:not(.paged) .vault-row-cards > li {
-  flex: 0 0 calc((100% - (var(--row-size, 3) - 1) * 8px) / var(--row-size, 3));
-  min-width: 0;
-}
-
-.vault-row .character-card {
-  flex-direction: column;
-}
-
-.vault-row .character-sprite {
-  align-self: center;
-}
-
-.vault-row-count {
-  grid-column: 1 / -1;
-  margin: 0;
-  text-align: center;
-}
-
-.vault-die-card .character-info {
-  gap: 8px;
-}
-
-.vault-die-faces {
-  display: inline-flex;
-}
-
-.vault-die-price {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
 .menu-btn-note {
   margin-left: 6px;
   font-size: 0.85em;
@@ -1041,11 +895,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Pets (Milestone 17): the Vault's pet cards and the New run pet picker. */
-.vault-pet-card .character-info {
-  gap: 8px;
-}
-
+/* Pets (Milestone 17): the Vault's pet details and the New run pet picker. */
 .pet-kind {
   font-size: 0.75rem;
   font-weight: 700;
@@ -1544,11 +1394,6 @@
   vertical-align: middle;
 }
 
-/* Vault cards are left-aligned. */
-.character-card .floor-medals {
-  justify-content: flex-start;
-}
-
 /* Run End: the Essence the run paid. */
 .essence-earned {
   width: min(100%, 320px);
@@ -1620,18 +1465,6 @@
 @media (min-width: 900px) {
   .character-select {
     max-width: 1040px;
-  }
-
-  .character-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .character-card {
-    flex-direction: column;
-  }
-
-  .character-sprite {
-    align-self: center;
   }
 
   .character-footer {

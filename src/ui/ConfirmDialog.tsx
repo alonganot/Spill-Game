@@ -73,7 +73,8 @@ export function ConfirmDialog({
         return;
       }
       if (e.key !== 'Tab' || !boxRef.current) return;
-      const buttons = [...boxRef.current.querySelectorAll<HTMLElement>('button')];
+      // What Tab can reach: buttons, and a field between them (the Convert amount).
+      const buttons = [...boxRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')];
       const first = buttons[0];
       const last = buttons.at(-1);
       if (!first || !last) return;

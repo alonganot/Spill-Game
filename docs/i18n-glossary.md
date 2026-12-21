@@ -60,6 +60,11 @@ Change a term here first, then in every message that uses it. English is the sou
 | interest | interés | juros | проценты | 利息 |
 | Essence | Esencia | Essência | Эссенция | 精华 |
 | Vault | Bóveda | Cofre | Хранилище | 宝库 |
+| Chroma (cosmetic currency) | Croma | Croma | Хрома | 彩晶 |
+| Skin | Aspecto | Visual | Облик | 皮肤 |
+| Wardrobe | Vestuario | Guarda-roupa | Гардероб | 衣橱 |
+| Equip / Equipped | Equipar / Equipado | Equipar / Equipado | Надеть / Надето | 装备 / 已装备 |
+| Convert (Essence → Chroma) | Convertir | Converter | Обменять | 兑换 |
 | run (one playthrough) | partida | partida | забег | 冒险 |
 | seed / seeded run | semilla / partida con semilla | semente / partida com semente | сид / забег по сиду | 种子 / 种子冒险 |
 | fight | combate | combate | бой | 战斗 |
