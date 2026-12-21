@@ -643,6 +643,15 @@ describe('Chroma and cosmetics in the meta save (Milestone 24)', () => {
     expect(grantEssence(DEFAULT_META, 'neg', -5)).toMatchObject({ essence: 0, chroma: 0 });
   });
 
+  it("a run's Chroma buys a skin and a finish that the next session still wears", () => {
+    // 500 Essence pays 5,000 Chroma: a Recolor (2,000) and Wood (3,000).
+    let meta = grantEssence({ ...DEFAULT_META, unlocked: ['apprentice'] }, 'run-1', 500);
+    meta = equipSkin(buySkin(meta, 'apprentice.1')!, 'apprentice', 'apprentice.1');
+    meta = equipFinish(buyFinish(meta, 'wood')!, 'wood');
+    const next = parseMeta(JSON.stringify(meta));
+    expect(next).toMatchObject({ chroma: 0, lifetimeChroma: 5000, equippedFinish: 'wood', equippedSkins: { apprentice: 'apprentice.1' } });
+  });
+
   it('a daily pays Chroma only with the Essence of its first finished attempt', () => {
     const paid = grantDailyEssence(DEFAULT_META, 20261221, 'a', 30);
     expect(paid.chroma).toBe(300);

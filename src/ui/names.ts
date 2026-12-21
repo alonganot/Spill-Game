@@ -9,7 +9,7 @@ import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
 import { BRUSH_NUMBERS, type BrushId } from '../data/brushes';
-import type { SkinId } from '../data/cosmetics';
+import type { FinishId, SkinId } from '../data/cosmetics';
 
 // Display names for what the engine and data know only by id. The catalog test checks that every
 // id in `src/data/` has its key; a test fixture's made-up id shows as the id itself.
@@ -145,6 +145,11 @@ export function petName(id: PetId): string {
 /** A skin's name (RULES.md §4, Chroma & Cosmetics). */
 export function skinName(id: SkinId): string {
   return tId(`skin.${id}.name`);
+}
+
+/** A dice finish's name (Arcane Crystal, Wood, Carved Stone, Gilded Gold). */
+export function finishName(id: FinishId): string {
+  return tId(`finish.${id}.name`);
 }
 
 /** How a pet works (Passive, Every turn, Fed, Tap). */

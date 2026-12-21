@@ -131,7 +131,12 @@
   --stone: #3e4a62;
   --stone-dark: #26304a;
   --stone-light: #56647a;
-  /* Dice (DESIGN.md §6.1): the steel edge, the navy face, and its darker bottom. */
+  /* Dice (DESIGN.md §6.1): the steel edge, the navy face, and its darker bottom. The Arena's own look
+     (`--arena-die-*`, retuned by Arena 2) stays readable under a dice finish, which sets `--die-*` on
+     <body> (Milestone 24), so the Vault can still show the Default finish. */
+  --arena-die-edge: #6d84a8;
+  --arena-die-face: #1c2440;
+  --arena-die-shade: #111830;
   --die-edge: #6d84a8;
   --die-face: #1c2440;
   --die-shade: #111830;

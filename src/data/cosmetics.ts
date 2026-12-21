@@ -121,25 +121,39 @@ export function isSkinOwner(value: unknown): value is SkinOwner {
 /** A dice finish, worn by every die. */
 export type FinishId = 'arcane' | 'wood' | 'stone' | 'gold';
 
-/** A finish's die colors (`--die-edge`, `--die-face`, `--die-shade`); null keeps the Arena's own. */
+/**
+ * A finish's die colors (`--die-edge`, `--die-face`, `--die-shade`) and its texture pixels (`--die-glint` on the
+ * edge's top-left corner, `--die-grain` streaks on the face).
+ */
 export interface DieTokens {
   edge: string;
   face: string;
   shade: string;
+  glint: string;
+  grain: string;
 }
 
 export interface FinishDef {
   id: FinishId;
   /** Chroma to buy it; 0 for the default, owned from the start. */
   price: number;
+  /** Its die colors; null keeps the Arena's own. */
   tokens: DieTokens | null;
 }
 
+/**
+ * The finishes (DESIGN.md §6.1). Each keeps the die dark, so every paint reads on it at least as well as Crimson
+ * (the darkest-reading paint) does on Arena 1's die; its edge says what it's made of. `finishContrast.test.ts`
+ * checks every paint on every face.
+ */
 export const FINISHES: Readonly<Record<FinishId, FinishDef>> = {
   arcane: { id: 'arcane', price: 0, tokens: null },
-  wood: { id: 'wood', price: 3000, tokens: { edge: '#a8743f', face: '#4a2e18', shade: '#331f0f' } },
-  stone: { id: 'stone', price: 5000, tokens: { edge: '#8e8c86', face: '#3a3a40', shade: '#26262b' } },
-  gold: { id: 'gold', price: 8000, tokens: { edge: '#e2b84a', face: '#4a3610', shade: '#302208' } },
+  // Warm oak: a pale-grain edge and darker streaks of grain on a walnut face.
+  wood: { id: 'wood', price: 3000, tokens: { edge: '#a8743f', face: '#33200f', shade: '#22140a', glint: '#d8a468', grain: '#4c3019' } },
+  // Chiselled slate: a grey edge with a chalky nick, flecks on a dark stone face.
+  stone: { id: 'stone', price: 5000, tokens: { edge: '#9a978f', face: '#26262c', shade: '#18181c', glint: '#d6d2c8', grain: '#3a3a42' } },
+  // Gilded: a bright gold edge with a shine, brushed bronze on a dark face.
+  gold: { id: 'gold', price: 8000, tokens: { edge: '#e2b84a', face: '#33250a', shade: '#211804', glint: '#fff1a8', grain: '#4a3712' } },
 };
 
 export const FINISH_ORDER: readonly FinishId[] = ['arcane', 'wood', 'stone', 'gold'];

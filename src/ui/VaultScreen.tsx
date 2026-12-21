@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CharacterId } from '../data/characters';
-import type { SkinId, SkinOwner } from '../data/cosmetics';
+import { DEFAULT_FINISH, type FinishId, type SkinId, type SkinOwner } from '../data/cosmetics';
 import type { ArenaId } from '../data/floors';
 import { PET_ORDER, type PetId } from '../data/pets';
 import { VAULT_DIE_ORDER, type VaultDieId } from '../data/vault';
@@ -31,6 +31,10 @@ interface VaultScreenProps {
   onBuySkin: (id: SkinId) => void;
   /** Puts an owned skin on (or the default look back, with null). */
   onEquipSkin: (owner: SkinOwner, id: SkinId | null) => void;
+  /** Spends Chroma on a dice finish. */
+  onBuyFinish: (id: FinishId) => void;
+  /** Puts an owned finish on every die. */
+  onEquipFinish: (id: FinishId) => void;
   /** Turns this much Essence into Chroma. */
   onConvert: (essence: number) => void;
   onBack: () => void;
@@ -50,6 +54,8 @@ export function VaultScreen(props: VaultScreenProps) {
   const [character, setCharacter] = useState<CharacterId>(meta.selected);
   const [pet, setPet] = useState<PetId>(meta.selectedPet ?? PET_ORDER[0]!);
   const [die, setDie] = useState<VaultDieId>(VAULT_DIE_ORDER[0]!);
+  // The finish on the Dice tab's stage: it opens on the worn one.
+  const [finish, setFinish] = useState<FinishId>(meta.equippedFinish ?? DEFAULT_FINISH);
   const [question, setQuestion] = useState<VaultQuestion | null>(null);
   const [converting, setConverting] = useState(false);
 
@@ -109,7 +115,19 @@ export function VaultScreen(props: VaultScreenProps) {
               onEquipSkin={props.onEquipSkin}
             />
           )}
-          {tab === 'dice' && <VaultDiceTab meta={meta} selected={die} onSelect={setDie} onAsk={setQuestion} onUnlock={props.onUnlockDie} />}
+          {tab === 'dice' && (
+            <VaultDiceTab
+              meta={meta}
+              selected={die}
+              onSelect={setDie}
+              finish={finish}
+              onPreviewFinish={setFinish}
+              onAsk={setQuestion}
+              onUnlock={props.onUnlockDie}
+              onBuyFinish={props.onBuyFinish}
+              onEquipFinish={props.onEquipFinish}
+            />
+          )}
         </Tabs>
       </div>
 

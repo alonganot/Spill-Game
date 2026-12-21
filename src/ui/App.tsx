@@ -12,10 +12,12 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
 import {
+  buyFinish,
   buySkin,
   completeTutorial,
   convertEssence,
   earnedAchievements,
+  equipFinish,
   equipSkin,
   progressionSummary,
   selectCharacter,
@@ -34,6 +36,7 @@ import { useLocaleSync } from './useLocale';
 import { SettingsScreen } from './SettingsScreen';
 import { TutorialScreen } from './TutorialScreen';
 import { changeMeta, useMeta } from './useMeta';
+import { useDieFinish } from './dieFinish';
 import { canRestart, dailySetup, seededSetup, type RunSetup } from './runSave';
 import { journalWithRun, useRun, viewSetup } from './useRun';
 import { useToday } from './useToday';
@@ -60,6 +63,8 @@ export function App() {
   useLocaleSync();
   const flow = useScreenFlow();
   const meta = useMeta();
+  // Every die on every screen wears the finish picked in the Vault (Milestone 24).
+  useDieFinish(meta.equippedFinish);
   const today = useToday();
   const { view, dispatch, start, abandon, clearError } = useRun();
   const runOver = view !== null && (view.run.phase === 'victory' || view.run.phase === 'defeat');
@@ -199,6 +204,11 @@ export function App() {
             changeMeta((m) => buySkin(m, id) ?? m);
           }}
           onEquipSkin={(owner, id) => changeMeta((m) => equipSkin(m, owner, id))}
+          onBuyFinish={(id) => {
+            if (buyFinish(meta, id)) playSfx('unlock');
+            changeMeta((m) => buyFinish(m, id) ?? m);
+          }}
+          onEquipFinish={(id) => changeMeta((m) => equipFinish(m, id))}
           onConvert={(essence) => {
             if (convertEssence(meta, essence)) playSfx('buy');
             changeMeta((m) => convertEssence(m, essence) ?? m);

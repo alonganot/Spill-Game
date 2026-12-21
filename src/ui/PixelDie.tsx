@@ -12,16 +12,26 @@ import { rollSlots } from './rollSlots';
 // A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
 // steel edge (`e`) and a shaded bottom edge, with a row of face above and below
 // the drop so it touches neither edge. The drop keeps its own dark outline (`k`).
+// A dice finish (Milestone 24) adds texture: a glint on the edge's top-left
+// corner (`l`) and grain streaks along the face's top row and sides (`w`); with
+// no finish they take the edge's and face's own colors, so they don't show.
 function dieRows(drop: readonly string[]): string[] {
   return [
-    '.eeeeeeeeeeeeee.',
-    'effffffffffffffe',
-    ...drop.map((row) => `ef${row.replaceAll('.', 'f')}fe`),
+    '.llleeeeeeeeeee.',
+    'lfffwwwffffwwwfe',
+    ...drop.map((row, i) => {
+      const face = row.replaceAll('.', 'f');
+      // Grain on the face's side columns, a few rows apart.
+      const left = i % 4 === 1 ? 'w' : 'f';
+      const right = i % 4 === 3 ? 'w' : 'f';
+      return `${i === 0 ? 'l' : 'e'}${left}${face}${right}e`;
+    }),
     'esffffffffffffse',
     '.eeeeeeeeeeeeee.',
   ];
 }
-const DIE_ROWS = dieRows(DROP_ROWS);
+/** The die's rows; exported for `finishContrast.test.ts`. */
+export const DIE_ROWS = dieRows(DROP_ROWS);
 // A Dirty face (Issue #36) carries the drop's tar specks.
 const DIRTY_DIE_ROWS = dieRows(DIRTY_DROP_ROWS);
 
@@ -29,7 +39,14 @@ function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
     // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge. The die tokens
     // (`--die-*`) let Arena 2 warm them (DESIGN.md §2.6); the fallbacks are Arena 1's values.
-    palette: { ...dropPalette(color), e: 'var(--die-edge, #6d84a8)', f: 'var(--die-face, #1c2440)', s: 'var(--die-shade, #111830)' },
+    palette: {
+      ...dropPalette(color),
+      e: 'var(--die-edge, #6d84a8)',
+      f: 'var(--die-face, #1c2440)',
+      s: 'var(--die-shade, #111830)',
+      l: 'var(--die-glint, var(--die-edge, #6d84a8))',
+      w: 'var(--die-grain, var(--die-face, #1c2440))',
+    },
     frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : DIE_ROWS },
   };
 }
@@ -215,6 +232,16 @@ function StageDie({
       <PixelDie color={shown} size={size} />
     </span>
   );
+}
+
+/**
+ * One die rolled for show (the Vault's stage): it tumbles through its own faces and lands on a random one, or
+ * just shows it under reduced motion. Mount it with a new `key` to roll again. Cosmetic: Math.random, never the
+ * game rng.
+ */
+export function ShowcaseDie({ die, size }: { die: DieDefinition; size: number }) {
+  const [result] = useState<Color>(() => die.faces[Math.floor(Math.random() * die.faces.length)] ?? die.faces[0]!);
+  return <StageDie die={die} result={result} landMs={dieLandMs(0)} discarded={false} size={size} />;
 }
 
 interface RollStageProps {

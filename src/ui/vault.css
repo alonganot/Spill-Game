@@ -332,6 +332,25 @@
   display: inline-flex;
 }
 
+/* The Dice tab's stage: the picked die rolling in the previewed finish, its six faces beside it (3 × 2). */
+.vault-finish-show {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.vault-finish-faces {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+}
+
+/* The die's own Essence unlock, under its details (the action bar holds the finish's button). */
+.vault-details > .btn-buy,
+.vault-details > .character-selected-tag {
+  align-self: flex-start;
+}
+
 /* ---------- Options (Wardrobe) ---------- */
 
 .vault-options {

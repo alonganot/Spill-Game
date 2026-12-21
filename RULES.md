@@ -375,7 +375,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 | 2 Empowered | an effect | 6,000 Chroma | 4,500 Chroma |
 | 3 Full Transformation | a stronger effect | 15,000 Chroma | 10,000 Chroma |
 
-- **Dice finishes** change how every die looks: **Arcane Crystal** (the default, owned from the start), **Wood** (3,000 Chroma), **Carved Stone** (5,000), and **Gilded Gold** (8,000). One owned finish is worn at a time.
+- **Dice finishes** change how every die looks: **Arcane Crystal** (the default, owned from the start), **Wood** (3,000 Chroma), **Carved Stone** (5,000), and **Gilded Gold** (8,000). One owned finish is worn at a time, by every die on every screen and in both Arenas (Arcane Crystal is each Arena's own look); it's bought and worn on the Vault's Dice tab, which previews any finish on a rolling die first.
 - **Not progress:** Chroma, skins, and finishes never count toward Completion or Workshop Completionist. When two PCs' saves are merged (Steam Cloud), Chroma gained counts as the Essence it's worth (÷ 10) in the Essence tie-break, so converting never loses a save its place. Saves from before Chroma load with 0 Chroma, no skins, and Arcane Crystal; a damaged field is repaired on its own (a skin worn but not owned comes off, a finish not owned goes back to Arcane Crystal).
 
 ### Brushes (Milestone 22.4)
