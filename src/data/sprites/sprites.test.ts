@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES } from './enemies';
-import { CHARACTER_ORDER } from './characters';
-import { PET_ORDER } from './pets';
+import { ENEMIES } from '../enemies';
+import { CHARACTER_ORDER } from '../characters';
+import { PET_ORDER } from '../pets';
 import {
   CAULDRON_SPRITE,
   COIN_ICON,
@@ -30,7 +30,7 @@ import {
   TITLE_SPRITE,
   TRANSPARENT,
   type SpriteSheet,
-} from './sprites';
+} from '.';
 
 const sheets: [string, SpriteSheet][] = [
   ...Object.entries(ENEMY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [id, sheet]),
