@@ -1,13 +1,12 @@
 import { useState, type CSSProperties } from 'react';
 import { dailyFor } from '../data/daily';
-import { HERO_SPRITES, petSprite } from '../data/sprites';
+import { SkinnedHero, SkinnedPet } from './SkinFx';
 import { dailyPays, type DailyProgress, type DayKey } from '../engine';
 import { t } from '../i18n';
 import { coinText } from './CoinIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { formatDay } from './format';
 import { characterName, floorName, modifierDescription, modifierName, petName } from './names';
-import { PixelSprite } from './PixelSprite';
 
 /** The daily's hero: 2px per sprite pixel. */
 const HERO_SIZE = 44;
@@ -101,9 +100,9 @@ function DailyOption({ today, progress, onPick }: { today: DayKey; progress: Dai
       <span className="daily-setup">
         <span className="picker-party" style={{ '--pet-size': `${PET_SIZE}px` } as CSSProperties} aria-hidden="true">
           <span className="picker-pet">
-            <PixelSprite sprite={petSprite(pet)} frame="idle" size={PET_SIZE} label="" />
+            <SkinnedPet id={pet} size={PET_SIZE} />
           </span>
-          <PixelSprite sprite={HERO_SPRITES[characterId]} frame="idle" size={HERO_SIZE} label="" />
+          <SkinnedHero id={characterId} size={HERO_SIZE} />
         </span>
         <span className="daily-names">
           <span>{t('daily.setup', { character: characterName(characterId), floor: floorName(floor) })}</span>

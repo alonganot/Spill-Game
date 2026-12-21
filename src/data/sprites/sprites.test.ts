@@ -30,7 +30,13 @@ import {
   TITLE_SPRITE,
   TRANSPARENT,
   type SpriteSheet,
+  HERO_SKIN_SPRITES,
+  PET_SKIN_SPRITES,
+  heroSkinSprite,
+  petSkinSprite,
+  skinVfx,
 } from '.';
+import { SKIN_TIERS } from '../cosmetics';
 
 const sheets: [string, SpriteSheet][] = [
   ...Object.entries(ENEMY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [id, sheet]),
@@ -58,7 +64,19 @@ const sheets: [string, SpriteSheet][] = [
   ['brushes', BRUSH_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
   ...Object.entries(PET_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`pet:${id}`, sheet]),
+  ...Object.entries(HERO_SKIN_SPRITES).flatMap(([id, tiers]) =>
+    SKIN_TIERS.map((tier): [string, SpriteSheet] => [`skin:hero:${id}.${tier}`, tiers[tier]]),
+  ),
+  ...Object.entries(PET_SKIN_SPRITES).flatMap(([id, tiers]) =>
+    SKIN_TIERS.map((tier): [string, SpriteSheet] => [`skin:pet:${id}.${tier}`, tiers[tier]]),
+  ),
 ];
+
+/** A sheet's frame names and its size, which a skin must share with its base. */
+function shape(sheet: SpriteSheet): { frames: string[]; width: number; height: number } {
+  const idle = Object.values(sheet.frames)[0]!;
+  return { frames: Object.keys(sheet.frames), width: idle[0]!.length, height: idle.length };
+}
 
 describe('sprites', () => {
   it('has a sprite for every enemy', () => {
@@ -141,5 +159,43 @@ describe('sprites', () => {
     expect(petSprite('hum', '#ff9229').palette.F).toBe('#ff9229');
     expect(petSprite('hum').palette.F).toBe(PET_SPRITES.hum.palette.F);
     expect(petSprite('gilt', '#ff9229')).toBe(PET_SPRITES.gilt);
+  });
+
+  it('every skin has its base\'s size and frames (Scrape\'s armed and asleep, Hum\'s furious), and looks different', () => {
+    for (const id of CHARACTER_ORDER) {
+      for (const tier of SKIN_TIERS) {
+        const skin = HERO_SKIN_SPRITES[id][tier];
+        expect(shape(skin), `${id}.${tier}`).toEqual(shape(HERO_SPRITES[id]));
+        // A Recolor may keep the rows: its palette is what changes.
+        expect(JSON.stringify([skin.frames, skin.palette]), `${id}.${tier}`).not.toBe(JSON.stringify([HERO_SPRITES[id].frames, HERO_SPRITES[id].palette]));
+      }
+    }
+    for (const id of PET_ORDER) {
+      for (const tier of SKIN_TIERS) {
+        const skin = PET_SKIN_SPRITES[id][tier];
+        expect(shape(skin), `${id}.${tier}`).toEqual(shape(PET_SPRITES[id]));
+        expect(JSON.stringify([skin.frames, skin.palette]), `${id}.${tier}`).not.toBe(JSON.stringify([PET_SPRITES[id].frames, PET_SPRITES[id].palette]));
+      }
+    }
+    expect(Object.keys(PET_SKIN_SPRITES.scrape[3].frames)).toEqual(['idle', 'blink', 'armed', 'asleep']);
+    expect(Object.keys(PET_SKIN_SPRITES.hum[3].frames)).toEqual(['idle', 'blink', 'furious']);
+    // Hum's skins keep its favorite-color belly.
+    for (const tier of SKIN_TIERS) expect(PET_SKIN_SPRITES.hum[tier].frames.idle.join('')).toContain('F');
+  });
+
+  it('a worn skin draws its sheet; none, or another owner\'s, falls back to the default look', () => {
+    expect(heroSkinSprite('warrior', 'warrior.2')).toBe(HERO_SKIN_SPRITES.warrior[2]);
+    expect(heroSkinSprite('warrior', null)).toBe(HERO_SPRITES.warrior);
+    expect(heroSkinSprite('warrior', 'tank.2')).toBe(HERO_SPRITES.warrior);
+    expect(petSkinSprite('gilt', 'gilt.3')).toBe(PET_SKIN_SPRITES.gilt[3]);
+    expect(petSkinSprite('gilt', undefined)).toBe(PET_SPRITES.gilt);
+    expect(petSkinSprite('gilt', 'hum.1')).toBe(PET_SPRITES.gilt);
+    expect(petSkinSprite('hum', 'hum.3', '#ff9229').palette.F).toBe('#ff9229');
+    expect(petSkinSprite('hum', 'hum.3').palette.F).toBe(PET_SKIN_SPRITES.hum[3].palette.F);
+    expect(petSkinSprite('hum', null, '#ff9229').palette.F).toBe('#ff9229');
+    expect(skinVfx('warrior', 'warrior.1')).toBe('none');
+    expect(skinVfx('warrior', 'warrior.2')).toBe('shimmer');
+    expect(skinVfx('hum', 'hum.3')).toBe('aura');
+    expect(skinVfx('hum', 'warrior.3')).toBe('none');
   });
 });

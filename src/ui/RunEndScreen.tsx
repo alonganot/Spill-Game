@@ -14,7 +14,7 @@ import type { EndlessBest, FloorClear } from './metaSave';
 import { FrameGems } from './components';
 import { SeedLine } from './SeedLine';
 import { ShareDialog } from './ShareDialog';
-import { runCardData } from './runCard';
+import { runCardData, type RunCardSkins } from './runCard';
 import type { CharacterId } from '../data/characters';
 import type { DailyModifierId } from '../data/daily';
 
@@ -30,6 +30,8 @@ interface RunEndScreenProps {
   seeded: boolean;
   characterId: CharacterId;
   characterName: string;
+  /** The skins the character and pet wear, drawn on the run card. */
+  skins?: RunCardSkins;
   floor: FloorId;
   /** The steps (fights without a map) a won run clears before any Endless one (`runLength`). */
   fights: number;
@@ -60,6 +62,7 @@ export function RunEndScreen({
   seeded,
   characterId,
   characterName,
+  skins,
   floor,
   fights,
   floorClear,
@@ -77,8 +80,8 @@ export function RunEndScreen({
   const [sharing, setSharing] = useState(false);
   const modifier = daily?.modifier ?? null;
   const card = useMemo(
-    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor }),
-    [run, seed, seeded, modifier, characterId, floor],
+    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor, skins }),
+    [run, seed, seeded, modifier, characterId, floor, skins],
   );
   // Losing in Endless never takes the win back.
   const won = runWon(run);

@@ -9,6 +9,7 @@ import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
 import { BRUSH_NUMBERS, type BrushId } from '../data/brushes';
+import type { SkinId } from '../data/cosmetics';
 
 // Display names for what the engine and data know only by id. The catalog test checks that every
 // id in `src/data/` has its key; a test fixture's made-up id shows as the id itself.
@@ -139,6 +140,11 @@ export function achievementDescription(id: AchievementId): string {
 
 export function petName(id: PetId): string {
   return tId(`pet.${id}.name`);
+}
+
+/** A skin's name (RULES.md §4, Chroma & Cosmetics). */
+export function skinName(id: SkinId): string {
+  return tId(`skin.${id}.name`);
 }
 
 /** How a pet works (Passive, Every turn, Fed, Tap). */

@@ -3,7 +3,6 @@ import { battleConfigFor, mapNode, onFinalFight, runLength, runStep, victoryGold
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
-import { HERO_SPRITES } from '../data/sprites';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
@@ -16,6 +15,8 @@ import { interestTip } from './format';
 import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
+import { useHeroSkin } from './useSkins';
+import { equippedSkin } from './metaSave';
 import { canRestart } from './runSave';
 import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
@@ -123,6 +124,12 @@ export function RunScreen({
   const outsideBattle = run.phase !== 'battle';
   const error = errorMessage(view.error);
   const meta = useMeta();
+  // The run's character and pet wear their equipped skins (RULES.md §4, Chroma & Cosmetics).
+  const hero = useHeroSkin(view.characterId);
+  const heroSkin = equippedSkin(meta, view.characterId);
+  const petSkin = view.pet ? equippedSkin(meta, view.pet) : null;
+  // Kept stable, so Run End's card (and its Share preview) is drawn again only when a skin changes.
+  const cardSkins = useMemo(() => ({ hero: heroSkin, pet: petSkin }), [heroSkin, petSkin]);
   // The Floor medal the won final fight earns, for its Victory popup.
   const medal = pendingMedal(view, meta.characterFloorClears);
   const act = run.route?.map.act ?? 0;
@@ -193,7 +200,9 @@ export function RunScreen({
           interest={config.economy.interest}
           paused={paused}
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
-          heroSprite={HERO_SPRITES[view.characterId]}
+          heroSprite={hero.sprite}
+          heroVfx={hero.vfx}
+          petSkin={petSkin}
           arena={arenaFor(view.floor)}
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           brushes={run.brushes}
@@ -254,6 +263,7 @@ export function RunScreen({
           seeded={view.seeded}
           characterId={view.characterId}
           characterName={characterName(view.characterId)}
+          skins={cardSkins}
           floor={view.floor}
           fights={runLength(config)}
           // After Endless, the Reward screen has already shown it.

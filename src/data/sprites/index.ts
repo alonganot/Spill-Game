@@ -10,3 +10,4 @@ export * from './medals';
 export * from './overlays';
 export * from './icons';
 export * from './ui';
+export * from './skins';

@@ -3,7 +3,8 @@ import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe, trustedDaily } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
-import { enemySprite, HERO_SPRITES } from '../data/sprites';
+import { enemySprite } from '../data/sprites';
+import { heroSkin } from './useSkins';
 import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
@@ -131,7 +132,8 @@ export function App() {
           essence={meta.essence}
           progress={progressionSummary(meta)}
           daily={meta.daily.daysWon > 0 ? { wins: meta.daily.daysWon, clearedToday: meta.daily.lastWon === today } : null}
-          heroSprite={HERO_SPRITES[meta.selected]}
+          heroSprite={heroSkin(meta, meta.selected).sprite}
+          heroVfx={heroSkin(meta, meta.selected).vfx}
           foeSprite={enemySprite(menuFoe) ?? enemySprite('puddleSlime')}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
           onContinue={() => flow.push('run')}

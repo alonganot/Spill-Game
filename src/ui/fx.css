@@ -20,6 +20,11 @@
   animation: pet-fly 1.2s ease-in-out infinite;
 }
 
+/* In the fight, a skin's effect sits inside the flight, so it flies with the pet. */
+.pet-stage .pet-fly {
+  position: relative;
+}
+
 @keyframes pet-fly {
   0%, 100% { transform: translate(0, 0); }
   30% { transform: translate(-2px, -6px); }
@@ -323,6 +328,41 @@
   50% { transform: translate(-50%, calc(-50% - var(--fpx))); }
 }
 
+/* Skin effects (Milestone 24, DESIGN.md §8–9): the overlay particles and loops, on a worn Empowered or
+   Full Transformation skin. Decorative; still under reduced motion. */
+.skinned {
+  position: relative;
+  display: inline-grid;
+  line-height: 0;
+}
+
+.skin-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Empowered: a few gold-and-white sparks twinkling on the silhouette. */
+.skin-fx-shimmer { --move: ov-twinkle; --move-time: 1.9s; --stagger: -0.65s; --swap-time: 0.95s; opacity: 0.85; }
+
+/* Full Transformation: sparks drifting up through a soft Chroma halo. */
+.skin-fx-aura { --move: ov-rise; --move-time: 2.4s; --stagger: -0.6s; --swap-time: 0.8s; opacity: 0.9; }
+
+.skin-fx-aura::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 52%,
+    color-mix(in srgb, var(--chroma-cyan) 30%, transparent) 70%,
+    color-mix(in srgb, var(--chroma-magenta) 18%, transparent) 84%,
+    transparent 100%
+  );
+  animation: ov-shimmer 3s ease-in-out infinite;
+}
+
 /* The beat that applies or ticks a status: its layer flares. */
 .ov.ov-pulse {
   animation: ov-pulse 0.4s ease-out;
@@ -563,7 +603,15 @@
     animation: none !important;
   }
 
-  .status-overlay .ov-p > .ov-b { opacity: 0; }
+  .status-overlay .ov-p > .ov-b,
+  .skin-fx .ov-p > .ov-b { opacity: 0; }
+
+  /* A skin's sparks and halo stay, still, on their first frame. */
+  .skin-fx::before,
+  .skin-fx .ov-p,
+  .skin-fx .ov-p > .sprite {
+    animation: none !important;
+  }
   .ov-heal .ov-p { display: none; }
   .ov-heal::before { opacity: 0.8; }
   .ov.ov-out { display: none; }

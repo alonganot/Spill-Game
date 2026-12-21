@@ -4,6 +4,8 @@ import { DAILY_ICON, TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteS
 import type { ArenaId } from '../data/floors';
 import type { ProgressionSummary } from '../engine';
 import { PixelSprite } from './PixelSprite';
+import { SkinFx } from './SkinFx';
+import type { SkinVfx } from '../data/cosmetics';
 import { Tip } from './Tooltip';
 import { formatNumber, t } from '../i18n';
 import { formatEssence } from './format';
@@ -32,6 +34,8 @@ interface MainMenuProps {
   daily: DailyWins | null;
   /** The selected character's hero, on the title scene. */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** Its worn skin's effect (DESIGN.md §8–9); none by default. */
+  heroVfx?: SkinVfx;
   /** The enemy it faces: the run's current fight, or the one the last run ended on (`menuFoe`). */
   foeSprite: SpriteSheet<EnemyFrame> | undefined;
   /** Opens the New run dialog (a new player is first offered the tutorial, by the app). */
@@ -118,6 +122,7 @@ export function MainMenu({
   progress,
   daily,
   heroSprite,
+  heroVfx = 'none',
   foeSprite,
   onNewRun,
   onContinue,
@@ -152,7 +157,10 @@ export function MainMenu({
       <div className="title-scene" aria-hidden="true">
         <div className="title-fighter title-hero">
           <div className="bob bob-slow">
-            <PixelSprite sprite={heroSprite} frame="idle" size={fighterSize} label="" />
+            <span className="skinned">
+              <PixelSprite sprite={heroSprite} frame="idle" size={fighterSize} label="" />
+              <SkinFx vfx={heroVfx} size={fighterSize} />
+            </span>
           </div>
         </div>
         {foeSprite && (
