@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { titleFighterPixel, titleLogoPixel } from './MainMenu';
+import { titleFighterPixel, titleLogoPixel, titlePetPixel } from './MainMenu';
 
 // The desktop main menu never scrolls (DESIGN.md §7, Main Menu): the logo follows the window's
 // height and the fighters the side columns, in whole pixels.
@@ -17,5 +17,10 @@ describe('main menu sizes on desktop', () => {
     expect(titleFighterPixel(1280, 720)).toBe(12);
     expect(titleFighterPixel(1920, 1080)).toBe(12);
     expect(titleFighterPixel(900, 200)).toBe(4);
+    // With the pet at the hero's back, the pair still fits the column.
+    expect(titleFighterPixel(1280, 720, true)).toBe(10);
+    expect(titleFighterPixel(960, 640, true)).toBe(6);
+    expect(titlePetPixel(10)).toBe(5);
+    expect(titlePetPixel(4)).toBe(2);
   });
 });

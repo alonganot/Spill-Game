@@ -164,7 +164,7 @@ export function BattleScreen({
   allowShortcut,
   reward,
   heroSprite,
-  heroVfx = 'none',
+  heroVfx = null,
   petSkin = null,
   arena = 1,
   medal = null,

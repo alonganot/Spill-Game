@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { SkinVfx } from '../data/cosmetics';
+import type { SkinVfx, SkinVfxSpec, VfxKind } from '../data/cosmetics';
+import { SKIN_FX_SPRITES } from '../data/sprites';
 import { spritePixel } from './overlayLayers';
 import { Particle } from './StatusOverlay';
 import { PixelSprite } from './PixelSprite';
@@ -7,30 +8,60 @@ import { useHeroSkin, usePetSkin } from './useSkins';
 import type { CharacterId } from '../data/characters';
 import type { PetId } from '../data/pets';
 
-/**
- * Where a skin's sparks sit, as % of the sprite box (their centers): along the sides and the shoulders,
- * clear of the head-top marks (Silence, Slow, Confuse) and the feet (Burn), so they never read as a status.
- */
-const SPOTS: Readonly<Record<Exclude<SkinVfx, 'none'>, readonly (readonly [number, number])[]>> = {
-  shimmer: [[16, 30], [84, 46], [22, 68]],
-  aura: [[12, 56], [88, 40], [30, 24], [74, 72]],
-};
+type Spot = readonly [number, number];
 
 /**
- * A worn skin's light effect (DESIGN.md §8–9): Empowered skins shimmer (a few gold-and-white sparks
- * twinkling on the silhouette), Full Transformations wear an aura (a soft Chroma glow behind the sprite and
- * sparks drifting up). Built from the status overlays' particles and loops; decorative only, and still under
- * reduced motion. Sits inside a positioned box the sprite's size.
+ * Where a skin's particles start, as % of the sprite box (their centers): out along the sides, clear of the
+ * body, the head-top marks (Silence, Slow, Confuse), and the feet (Burn), so they never hide the skin or read as
+ * a status. Rising effects start low, falling ones high; a laser crosses the box at chest and knee height.
+ * The first spots are the Empowered ones; a Full Transformation draws them all.
+ */
+const RISE: readonly Spot[] = [[10, 62], [90, 48], [16, 34], [86, 76], [92, 22]];
+const FALL: readonly Spot[] = [[10, 22], [90, 30], [14, 50], [88, 12], [8, 40]];
+const SIDES: readonly Spot[] = [[10, 36], [90, 56], [14, 74], [88, 22], [8, 54]];
+const LASER: readonly Spot[] = [[50, 40], [50, 70], [50, 54]];
+
+const SPOTS: Readonly<Record<VfxKind, readonly Spot[]>> = {
+  sparkle: SIDES,
+  stars: SIDES,
+  embers: RISE,
+  frost: FALL,
+  thunder: SIDES,
+  hearts: RISE,
+  lasers: LASER,
+  shadow: RISE,
+  toxic: RISE,
+  bubbles: RISE,
+  coins: SIDES,
+  feathers: FALL,
+  blood: FALL,
+};
+
+/** How many particles: an Empowered skin draws a few, a Full Transformation more; small sprites fewer. */
+export function vfxCount(vfx: SkinVfxSpec, px: number): number {
+  const spots = SPOTS[vfx.kind].length;
+  if (px <= 3) return 2;
+  return Math.min(spots, vfx.strong ? 5 : 3);
+}
+
+/**
+ * A worn skin's light effect (DESIGN.md §8–9): small pixel particles of its kind (sparkles, stars, embers,
+ * frost, thunder, hearts, lasers, shadow, toxic, bubbles, coins, feathers, blood) moving around the sprite,
+ * never over it; a Full Transformation draws more of them. Built on the status overlays' particles and loops;
+ * decorative only, and still under reduced motion. Sits inside a positioned box the sprite's size.
  */
 export function SkinFx({ vfx, size }: { vfx: SkinVfx; size: number }) {
-  if (vfx === 'none') return null;
+  if (!vfx) return null;
   const px = spritePixel(size);
-  // Small sprites (2–3px pixels) draw fewer sparks, as the status overlays do.
-  const spots = SPOTS[vfx].slice(0, px > 3 ? undefined : 2);
+  const spots = SPOTS[vfx.kind].slice(0, vfxCount(vfx, px));
   return (
-    <div className={`skin-fx skin-fx-${vfx}`} style={{ '--fpx': `${px}px` } as CSSProperties} aria-hidden="true">
+    <div
+      className={`skin-fx skin-fx-${vfx.kind}${vfx.strong ? ' skin-fx-strong' : ''}`}
+      style={{ '--fpx': `${px}px` } as CSSProperties}
+      aria-hidden="true"
+    >
       {spots.map(([x, y], i) => (
-        <Particle key={i} particle="ward" px={px} x={x} y={y} i={i} />
+        <Particle key={i} particle={SKIN_FX_SPRITES[vfx.kind]} px={px} x={x} y={y} i={i} />
       ))}
     </div>
   );
@@ -56,7 +87,7 @@ interface SkinnedSpriteProps {
 /** A character's idle sprite as it looks in a run: in its equipped skin, with that skin's effect. */
 export function SkinnedHero({ id, size, label = '', className }: SkinnedSpriteProps & { id: CharacterId }) {
   const { sprite, vfx } = useHeroSkin(id);
-  if (vfx === 'none') return <PixelSprite sprite={sprite} frame="idle" size={size} label={label} className={className} />;
+  if (!vfx) return <PixelSprite sprite={sprite} frame="idle" size={size} label={label} className={className} />;
   return (
     <Skinned vfx={vfx} size={size} className={className}>
       <PixelSprite sprite={sprite} frame="idle" size={size} label={label} />
@@ -67,7 +98,7 @@ export function SkinnedHero({ id, size, label = '', className }: SkinnedSpritePr
 /** A pet's idle sprite in its equipped skin, with that skin's effect; Hum's belly takes `favorite` (a hex). */
 export function SkinnedPet({ id, size, label = '', className, favorite }: SkinnedSpriteProps & { id: PetId; favorite?: string | null }) {
   const { sprite, vfx } = usePetSkin(id, favorite);
-  if (vfx === 'none') return <PixelSprite sprite={sprite} frame="idle" size={size} label={label} className={className} />;
+  if (!vfx) return <PixelSprite sprite={sprite} frame="idle" size={size} label={label} className={className} />;
   return (
     <Skinned vfx={vfx} size={size} className={className}>
       <PixelSprite sprite={sprite} frame="idle" size={size} label={label} />

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { desktopBridge } from '../desktop/bridge';
-import { DAILY_ICON, TITLE_SPRITE, type EnemyFrame, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { DAILY_ICON, TITLE_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import type { ArenaId } from '../data/floors';
 import type { ProgressionSummary } from '../engine';
 import { PixelSprite } from './PixelSprite';
@@ -36,6 +36,8 @@ interface MainMenuProps {
   heroSprite: SpriteSheet<HeroFrame>;
   /** Its worn skin's effect (DESIGN.md §8–9); none by default. */
   heroVfx?: SkinVfx;
+  /** The selected pet, flying at the hero's back (in its worn skin), with its skin's effect; none when no pet is picked. */
+  pet?: { sprite: SpriteSheet<PetFrame>; vfx: SkinVfx } | null;
   /** The enemy it faces: the run's current fight, or the one the last run ended on (`menuFoe`). */
   foeSprite: SpriteSheet<EnemyFrame> | undefined;
   /** Opens the New run dialog (a new player is first offered the tutorial, by the app). */
@@ -103,11 +105,21 @@ function useLogoShrink(
 }
 
 /** Pixels per sprite pixel for the desktop fighters, which stand in the side columns. */
-export function titleFighterPixel(width: number, height: number): number {
+export function titleFighterPixel(width: number, height: number, withPet = false): number {
   // Each side column: half of what the 360px button column and the gaps leave.
   const side = (width - 360 - 96) / 2;
-  // A fighter (22 sprite pixels) takes at most 70% of its column and 40% of the window's height.
-  return Math.max(4, Math.min(12, Math.floor((side * 0.7) / 22), Math.floor((height * 0.4) / 22)));
+  // A fighter (22 sprite pixels) takes at most 70% of its column and 40% of the window's height; with the
+  // pet at its back (32 sprite pixels across), the pair takes up to 85% of the column.
+  const across = withPet ? (side * 0.85) / (22 + TITLE_PET_REACH) : (side * 0.7) / 22;
+  return Math.max(4, Math.min(12, Math.floor(across), Math.floor((height * 0.4) / 22)));
+}
+
+/** How far the pet reaches out behind the hero, in the hero's sprite pixels (menu.css .title-pet). */
+const TITLE_PET_REACH = 10;
+
+/** The pet's pixel on the title scene: about half the hero's, in whole pixels (as in a fight). */
+export function titlePetPixel(heroPixel: number): number {
+  return Math.max(2, Math.floor(heroPixel / 2));
 }
 
 /**
@@ -122,7 +134,8 @@ export function MainMenu({
   progress,
   daily,
   heroSprite,
-  heroVfx = 'none',
+  heroVfx = null,
+  pet = null,
   foeSprite,
   onNewRun,
   onContinue,
@@ -142,7 +155,9 @@ export function MainMenu({
   const fullLogo = titleLogoPixel(height);
   const shrink = useLogoShrink(menuRef, desktop, width, height, Math.max(0, fullLogo - MIN_LOGO_PIXEL));
   const logoSize = desktop ? 27 * (fullLogo - shrink) : 270;
-  const fighterSize = desktop ? 22 * titleFighterPixel(width, height) : 88;
+  const fighterPixel = desktop ? titleFighterPixel(width, height, pet !== null) : 4;
+  const fighterSize = 22 * fighterPixel;
+  const petSize = 22 * titlePetPixel(fighterPixel);
   // Only the Windows app can close itself; a browser tab can't, so there's no Quit there.
   const bridge = desktopBridge();
   const quit = bridge && typeof bridge.quit === 'function' ? () => void bridge.quit() : null;
@@ -157,9 +172,18 @@ export function MainMenu({
       <div className="title-scene" aria-hidden="true">
         <div className="title-fighter title-hero">
           <div className="bob bob-slow">
-            <span className="skinned">
-              <PixelSprite sprite={heroSprite} frame="idle" size={fighterSize} label="" />
-              <SkinFx vfx={heroVfx} size={fighterSize} />
+            {/* The pet flies at the hero's back, up by his shoulder (menu.css .title-party). */}
+            <span className="title-party" style={{ '--pet-size': `${petSize}px` } as CSSProperties}>
+              {pet && (
+                <span className="title-pet skinned">
+                  <PixelSprite sprite={pet.sprite} frame="idle" size={petSize} label="" />
+                  <SkinFx vfx={pet.vfx} size={petSize} />
+                </span>
+              )}
+              <span className="skinned">
+                <PixelSprite sprite={heroSprite} frame="idle" size={fighterSize} label="" />
+                <SkinFx vfx={heroVfx} size={fighterSize} />
+              </span>
             </span>
           </div>
         </div>

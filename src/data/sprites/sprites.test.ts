@@ -23,6 +23,7 @@ import {
   FLAME_RIM_SPRITE,
   flameForged,
   OVERLAY_SPRITES,
+  SKIN_FX_SPRITES,
   PET_SPRITES,
   petSprite,
   STAIN_SPRITE,
@@ -65,6 +66,7 @@ const sheets: [string, SpriteSheet][] = [
   ['map:nodes', MAP_NODE_SPRITE],
   ['brushes', BRUSH_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
+  ...Object.entries(SKIN_FX_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`skinfx:${id}`, sheet]),
   ...Object.entries(PET_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`pet:${id}`, sheet]),
   ...Object.entries(HERO_SKIN_SPRITES).flatMap(([id, tiers]) =>
     SKIN_TIERS.map((tier): [string, SpriteSheet] => [`skin:hero:${id}.${tier}`, tiers[tier]]),
@@ -195,9 +197,9 @@ describe('sprites', () => {
     expect(petSkinSprite('hum', 'hum.3', '#ff9229').palette.F).toBe('#ff9229');
     expect(petSkinSprite('hum', 'hum.3').palette.F).toBe(PET_SKIN_SPRITES.hum[3].palette.F);
     expect(petSkinSprite('hum', null, '#ff9229').palette.F).toBe('#ff9229');
-    expect(skinVfx('warrior', 'warrior.1')).toBe('none');
-    expect(skinVfx('warrior', 'warrior.2')).toBe('shimmer');
-    expect(skinVfx('hum', 'hum.3')).toBe('aura');
-    expect(skinVfx('hum', 'warrior.3')).toBe('none');
+    expect(skinVfx('warrior', 'warrior.1')).toBeNull();
+    expect(skinVfx('warrior', 'warrior.2')).toEqual({ kind: 'sparkle', strong: false });
+    expect(skinVfx('hum', 'hum.3')).toEqual({ kind: 'thunder', strong: true });
+    expect(skinVfx('hum', 'warrior.3')).toBeNull();
   });
 });

@@ -32,7 +32,7 @@ export function petSkinSprite(id: PetId, skin: SkinId | null | undefined, favori
   return { ...sheet, palette: { ...sheet.palette, F: favorite } };
 }
 
-/** The light effect a worn skin adds (none for a Recolor or the default look). */
+/** The light effect a worn skin adds (null for a Recolor or the default look). */
 export function skinVfx(owner: string, skin: SkinId | null | undefined): SkinDef['vfx'] {
-  return skinOf(owner, skin)?.vfx ?? 'none';
+  return skinOf(owner, skin)?.vfx ?? null;
 }

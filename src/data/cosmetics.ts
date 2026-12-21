@@ -16,8 +16,33 @@ export const CHROMA = {
 export type SkinTier = 1 | 2 | 3;
 export const SKIN_TIERS: readonly SkinTier[] = [1, 2, 3];
 
-/** The light effect a skin adds (static under reduced motion): none for a Recolor. */
-export type SkinVfx = 'none' | 'shimmer' | 'aura';
+/**
+ * The kinds of light effect a skin can add (DESIGN.md §8): each Empowered and Full Transformation skin has one that
+ * suits it, drawn from small pixel particles around the sprite, never over it.
+ */
+export type VfxKind =
+  | 'sparkle'
+  | 'stars'
+  | 'embers'
+  | 'frost'
+  | 'thunder'
+  | 'hearts'
+  | 'lasers'
+  | 'shadow'
+  | 'toxic'
+  | 'bubbles'
+  | 'coins'
+  | 'feathers'
+  | 'blood';
+
+/** A skin's effect (static under reduced motion): its kind, and whether it's a Full Transformation's stronger one. */
+export interface SkinVfxSpec {
+  kind: VfxKind;
+  strong: boolean;
+}
+
+/** A skin's effect, or null for none (a Recolor, or the default look). */
+export type SkinVfx = SkinVfxSpec | null;
 
 /** What wears a skin: a character or a pet (their ids never overlap). */
 export type SkinOwner = CharacterId | PetId;
@@ -41,11 +66,38 @@ export const SKIN_PRICES: Readonly<Record<SkinDef['kind'], Readonly<Record<SkinT
   pet: { 1: 1500, 2: 4500, 3: 10000 },
 };
 
-const TIER_VFX: Readonly<Record<SkinTier, SkinVfx>> = { 1: 'none', 2: 'shimmer', 3: 'aura' };
+/** Each owner's Empowered (tier 2) and Full Transformation (tier 3) effect, picked to suit the skin's look. */
+export const SKIN_VFX: Readonly<Record<SkinOwner, readonly [VfxKind, VfxKind]>> = {
+  apprentice: ['stars', 'embers'], // Starlit Scholar, Crimson Archmage
+  warrior: ['sparkle', 'blood'], // Golden Champion, Blood Knight
+  tank: ['sparkle', 'lasers'], // Royal Bastion, Iron Fortress
+  venom: ['coins', 'shadow'], // Gilded Viper, Shadow Asp
+  demon: ['embers', 'shadow'], // Infernal Lord, Abyssal Horror
+  healer: ['hearts', 'feathers'], // Dawn Cleric, Celestial Saint
+  pyro: ['embers', 'embers'], // Ember Royal, Ashen Inferno
+  support: ['sparkle', 'thunder'], // Golden Banner, Storm Oracle
+  plaguemancer: ['toxic', 'coins'], // Rot Baron, Gilded Pestilence
+  scrape: ['frost', 'embers'], // Frost Sentinel, Molten Scrape
+  quill: ['feathers', 'embers'], // Royal Quill, Ember Quill
+  hum: ['hearts', 'thunder'], // Honey Hum, Storm Hum
+  smear: ['bubbles', 'embers'], // Lagoon Smear, Lava Smear
+  cinder: ['embers', 'shadow'], // Blaze Cinder, Void Cinder
+  gilt: ['coins', 'stars'], // Golden Gilt, Midnight Gilt
+  prism_beetle: ['sparkle', 'stars'], // Amber Beetle, Aurora Beetle
+  suds: ['bubbles', 'toxic'], // Minty Suds, Forest Suds
+  tock: ['sparkle', 'lasers'], // Brass Tock, Neon Tock
+  snare: ['sparkle', 'blood'], // Royal Snare, Lava Snare
+};
+
+/** A skin's effect: none for a Recolor, its owner's kind for the higher tiers (stronger for a Full Transformation). */
+function tierVfx(owner: SkinOwner, tier: SkinTier): SkinVfx {
+  if (tier === 1) return null;
+  return { kind: SKIN_VFX[owner][tier - 2]!, strong: tier === 3 };
+}
 
 function skinsFor(kind: SkinDef['kind'], owners: readonly SkinOwner[]): SkinDef[] {
   return owners.flatMap((owner) =>
-    SKIN_TIERS.map((tier) => ({ id: skinId(owner, tier), kind, owner, tier, price: SKIN_PRICES[kind][tier], vfx: TIER_VFX[tier] })),
+    SKIN_TIERS.map((tier) => ({ id: skinId(owner, tier), kind, owner, tier, price: SKIN_PRICES[kind][tier], vfx: tierVfx(owner, tier) })),
   );
 }
 

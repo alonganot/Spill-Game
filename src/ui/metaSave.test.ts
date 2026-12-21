@@ -664,7 +664,7 @@ describe('Chroma and cosmetics in the meta save (Milestone 24)', () => {
     for (const id of PET_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([1500, 4500, 10000]);
     expect(SKIN_PRICES.pet[3]).toBe(10000);
     // A Recolor adds no effect; the higher tiers do.
-    for (const s of SKIN_ORDER) expect(s.vfx === 'none').toBe(s.tier === 1);
+    for (const s of SKIN_ORDER) expect(s.vfx === null).toBe(s.tier === 1);
     expect(FINISH_ORDER.map((id) => FINISHES[id].price)).toEqual([0, 3000, 5000, 8000]);
   });
 

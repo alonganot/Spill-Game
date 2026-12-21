@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { OVERLAY_SPRITES, type OverlayParticle } from '../data/sprites';
+import { OVERLAY_SPRITES, type OverlayFrame, type OverlayParticle, type SpriteSheet } from '../data/sprites';
 import type { StageFx, Who } from './fx';
 import { PixelSprite } from './PixelSprite';
 import { spritePixel, overlayLayers, particleCount, type OverlayKind } from './overlayLayers';
@@ -47,8 +47,8 @@ function layout(kind: OverlayKind, who: Who): (typeof LAYOUT)[OverlayKind] {
 const HEAL_SPOTS: readonly (readonly [number, number])[] = [[30, 70], [50, 60], [70, 72], [40, 42], [62, 38], [50, 80]];
 
 /** One particle: both frames stacked, swapped by CSS (also SkinFx's). */
-export function Particle({ particle, px, x, y, i }: { particle: OverlayParticle; px: number; x: number; y: number; i: number }) {
-  const sheet = OVERLAY_SPRITES[particle];
+export function Particle({ particle, px, x, y, i }: { particle: OverlayParticle | SpriteSheet<OverlayFrame>; px: number; x: number; y: number; i: number }) {
+  const sheet = typeof particle === 'string' ? OVERLAY_SPRITES[particle] : particle;
   const rows = sheet.frames.a;
   const side = Math.max(rows.length, rows[0]?.length ?? 0) * px;
   return (

@@ -1,6 +1,6 @@
 // Generated from the Sprite Lab wardrobe export (the user's own art): character skins, one sheet per tier
 // (1 Recolor, 2 Empowered, 3 Full Transformation), each its base's size and frames. Edit the art in the
-// Sprite Lab and regenerate (npm run skins) rather than by hand; the shimmer and aura effects are not in the art (SkinFx).
+// Sprite Lab and regenerate (npm run skins) rather than by hand; the skin effects are not in the art (SkinFx).
 import type { CharacterId } from '../../characters';
 import type { SkinTier } from '../../cosmetics';
 import type { HeroFrame, SpriteSheet } from '../types';

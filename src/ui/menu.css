@@ -18,6 +18,19 @@
 }
 
 /* The hero squares up to a slime, standing on a strip of floor. */
+/* The title scene's hero and the selected pet: the pet flies at his back, by his shoulder, a little
+   behind him but clear of him (MainMenu's TITLE_PET_REACH sizes the pair to its column). */
+.title-party {
+  display: flex;
+  align-items: flex-start;
+  line-height: 0;
+}
+
+.title-pet {
+  margin-top: calc(var(--pet-size) * 0.15);
+  margin-right: calc(var(--pet-size) * -0.1);
+}
+
 .title-scene {
   display: flex;
   align-items: flex-end;

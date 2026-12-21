@@ -112,7 +112,7 @@ function heroFrame(fx: StageFx | null): HeroFrame {
 }
 
 export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx }>(function HeroStage(
-  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE, vfx = 'none' },
+  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE, vfx = null },
   ref,
 ) {
   return (
@@ -156,7 +156,7 @@ export const PetStage = forwardRef<
     /** Its worn skin's effect. */
     vfx?: SkinVfx;
   }
->(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow, pose, vfx = 'none' }, ref) {
+>(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow, pose, vfx = null }, ref) {
   const blinking = useBlink();
   const sheet = sprite as SpriteSheet<string>;
   const held = pose && sheet.frames[pose] ? pose : null;
