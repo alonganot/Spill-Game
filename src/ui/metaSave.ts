@@ -24,6 +24,18 @@ import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
 import { enemySprite } from '../data/sprites';
 import {
+  CHROMA,
+  DEFAULT_FINISH,
+  FINISHES,
+  isFinishId,
+  isSkinId,
+  isSkinOwner,
+  SKINS,
+  type FinishId,
+  type SkinId,
+  type SkinOwner,
+} from '../data/cosmetics';
+import {
   addTallies,
   calculateProgressionSummary,
   dailyPays,
@@ -85,7 +97,21 @@ export interface MetaSave {
   daily: DailyProgress;
   /** What the Journal shows about every run so far, seeded runs left out (RULES.md §4, Journal). */
   journal: Journal;
+  /** The Chroma balance (RULES.md §4, Chroma & Cosmetics): cosmetic only. */
+  chroma: number;
+  /** All the Chroma ever earned or converted, spent or not. */
+  lifetimeChroma: number;
+  /** Skins bought with Chroma, in the order bought. */
+  ownedSkins: SkinId[];
+  /** The skin each character or pet wears; none listed wears its default look. Always owned. */
+  equippedSkins: EquippedSkins;
+  /** Dice finishes owned, in the order bought; always includes the default. */
+  ownedFinishes: FinishId[];
+  /** The finish every die wears; always owned. */
+  equippedFinish: FinishId;
 }
+
+export type EquippedSkins = Readonly<Partial<Record<SkinOwner, SkinId>>>;
 
 export interface Journal {
   /** Every run's tally added up, abandoned runs included. */
@@ -136,6 +162,12 @@ export const DEFAULT_META: MetaSave = {
   bestEndless: {},
   daily: NO_DAILY_PROGRESS,
   journal: NO_JOURNAL,
+  chroma: 0,
+  lifetimeChroma: 0,
+  ownedSkins: [],
+  equippedSkins: {},
+  ownedFinishes: [DEFAULT_FINISH],
+  equippedFinish: DEFAULT_FINISH,
 };
 
 /**
@@ -236,6 +268,21 @@ function parseJournal(value: unknown): Journal {
   };
 }
 
+/** Saved worn skins read back defensively: only an owned skin, worn by its own owner, stays. */
+function parseEquippedSkins(value: unknown, owned: readonly SkinId[]): EquippedSkins {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const worn: Partial<Record<SkinOwner, SkinId>> = {};
+  for (const [owner, id] of Object.entries(value)) {
+    if (isSkinOwner(owner) && isSkinId(id) && owned.includes(id) && SKINS[id].owner === owner) worn[owner] = id;
+  }
+  return worn;
+}
+
+/** The Chroma spent on cosmetics owned, for a save whose lifetime Chroma is missing or too low. */
+function chromaSpentOn(skins: readonly SkinId[], finishes: readonly FinishId[]): number {
+  return skins.reduce((sum, id) => sum + SKINS[id].price, 0) + finishes.reduce((sum, id) => sum + FINISHES[id].price, 0);
+}
+
 /** Steps in a won run (27); Endless steps come after them. */
 const RUN_STEPS = RUN_MAP.acts * RUN_MAP.rules.rows;
 
@@ -301,6 +348,12 @@ export function parseMeta(text: string | null): MetaSave {
     bestEndless,
     daily,
     journal,
+    chroma,
+    lifetimeChroma,
+    ownedSkins,
+    equippedSkins,
+    ownedFinishes,
+    equippedFinish,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -322,6 +375,11 @@ export function parseMeta(text: string | null): MetaSave {
     typeof lifetimeEssence === 'number' && Number.isSafeInteger(lifetimeEssence) && lifetimeEssence >= 0
       ? lifetimeEssence
       : balance + essenceSpentOn([...ids], dice, pets);
+  // Saves from before Chroma (Milestone 24) start at 0 Chroma with nothing owned.
+  const chromaHeld = parseCount(chroma);
+  const skins = Array.isArray(ownedSkins) ? [...new Set(ownedSkins.filter(isSkinId))] : [];
+  // The default finish is always owned.
+  const ownedFinishList = [...new Set([DEFAULT_FINISH, ...(Array.isArray(ownedFinishes) ? ownedFinishes.filter(isFinishId) : [])])];
   return {
     version: 1,
     essence: balance,
@@ -342,6 +400,13 @@ export function parseMeta(text: string | null): MetaSave {
     bestEndless: parseBestEndless(bestEndless),
     daily: parseDaily(daily),
     journal: parseJournal(journal),
+    chroma: chromaHeld,
+    // Never below the balance plus what was spent: every Chroma held or spent was gained once.
+    lifetimeChroma: Math.max(parseCount(lifetimeChroma), chromaHeld + chromaSpentOn(skins, ownedFinishList)),
+    ownedSkins: skins,
+    equippedSkins: parseEquippedSkins(equippedSkins, skins),
+    ownedFinishes: ownedFinishList,
+    equippedFinish: isFinishId(equippedFinish) && ownedFinishList.includes(equippedFinish) ? equippedFinish : DEFAULT_FINISH,
   };
 }
 
@@ -578,16 +643,85 @@ export function selectCharacter(meta: MetaSave, id: CharacterId): MetaSave {
   return isUnlocked(meta, id) ? { ...meta, selected: id } : meta;
 }
 
-/** Pays a finished run's Essence once: a run key that already paid changes nothing. */
+/**
+ * Pays a finished run's Essence once, and its Chroma with it (RULES.md §4, Chroma & Cosmetics): a run key that
+ * already paid changes nothing.
+ */
 export function grantEssence(meta: MetaSave, runKey: string, amount: number): MetaSave {
   if (meta.grantedRuns.includes(runKey)) return meta;
   const earned = Math.max(0, Math.floor(amount));
+  const chroma = earned * CHROMA.perRunEssence;
   return {
     ...meta,
     essence: meta.essence + earned,
     lifetimeEssence: meta.lifetimeEssence + earned,
+    chroma: meta.chroma + chroma,
+    lifetimeChroma: meta.lifetimeChroma + chroma,
     grantedRuns: [...meta.grantedRuns, runKey].slice(-GRANTED_RUNS_KEPT),
   };
+}
+
+/**
+ * Converts Essence into Chroma in the Vault (one way, RULES.md §4, Chroma & Cosmetics); null for less than 1
+ * Essence, a fraction, or more than is held. Lifetime Essence keeps it (it was earned); lifetime Chroma gains it.
+ */
+export function convertEssence(meta: MetaSave, essence: number): MetaSave | null {
+  if (!Number.isSafeInteger(essence) || essence < 1 || essence > meta.essence) return null;
+  const chroma = essence * CHROMA.perConvertedEssence;
+  return { ...meta, essence: meta.essence - essence, chroma: meta.chroma + chroma, lifetimeChroma: meta.lifetimeChroma + chroma };
+}
+
+/** Whether the character or pet a skin belongs to is unlocked, so its skins can be bought and worn. */
+export function isSkinOwnerUnlocked(meta: Pick<MetaSave, 'unlocked' | 'unlockedPets'>, id: SkinId): boolean {
+  const { kind, owner } = SKINS[id];
+  return kind === 'character' ? meta.unlocked.includes(owner as CharacterId) : meta.unlockedPets.includes(owner as PetId);
+}
+
+export function isSkinOwned(meta: Pick<MetaSave, 'ownedSkins'>, id: SkinId): boolean {
+  return meta.ownedSkins.includes(id);
+}
+
+/** Spends Chroma on a skin; null if it's owned already, too expensive, or its character or pet is still locked. */
+export function buySkin(meta: MetaSave, id: SkinId): MetaSave | null {
+  const { price } = SKINS[id];
+  if (isSkinOwned(meta, id) || meta.chroma < price || !isSkinOwnerUnlocked(meta, id)) return null;
+  return { ...meta, chroma: meta.chroma - price, ownedSkins: [...meta.ownedSkins, id] };
+}
+
+/**
+ * Puts an owned skin on its character or pet, or its default look back on (null). Unchanged if the skin isn't
+ * owned, belongs to someone else, or is already worn.
+ */
+export function equipSkin(meta: MetaSave, owner: SkinOwner, id: SkinId | null): MetaSave {
+  const current = meta.equippedSkins[owner] ?? null;
+  if (id === current) return meta;
+  if (id === null) {
+    const { [owner]: _, ...rest } = meta.equippedSkins;
+    return { ...meta, equippedSkins: rest };
+  }
+  if (!isSkinOwned(meta, id) || SKINS[id].owner !== owner) return meta;
+  return { ...meta, equippedSkins: { ...meta.equippedSkins, [owner]: id } };
+}
+
+/** The skin a character or pet wears, or null for its default look. */
+export function equippedSkin(meta: Pick<MetaSave, 'equippedSkins'>, owner: SkinOwner): SkinId | null {
+  return meta.equippedSkins[owner] ?? null;
+}
+
+export function isFinishOwned(meta: Pick<MetaSave, 'ownedFinishes'>, id: FinishId): boolean {
+  return meta.ownedFinishes.includes(id);
+}
+
+/** Spends Chroma on a dice finish; null if it's owned already or too expensive. */
+export function buyFinish(meta: MetaSave, id: FinishId): MetaSave | null {
+  const { price } = FINISHES[id];
+  if (isFinishOwned(meta, id) || meta.chroma < price) return null;
+  return { ...meta, chroma: meta.chroma - price, ownedFinishes: [...meta.ownedFinishes, id] };
+}
+
+/** Puts an owned finish on every die; unchanged if it isn't owned or is already worn. */
+export function equipFinish(meta: MetaSave, id: FinishId): MetaSave {
+  return id === meta.equippedFinish || !isFinishOwned(meta, id) ? meta : { ...meta, equippedFinish: id };
 }
 
 /** Pays a finished daily's Essence, for the first finished attempt of its day only; otherwise unchanged. */
@@ -647,8 +781,8 @@ export function grantProgressAchievements(meta: MetaSave, now: number): MetaSave
 
 /**
  * Which of two saves holds more progress: the higher Floor cleared, then more unlocks
- * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence,
- * then the further Endless step, then more daily wins. Used when two PCs
+ * (characters, Vault dice, and pets), then more medals, then more achievements, then more Essence (Chroma
+ * gained counted as the Essence it is worth, so converting changes nothing and cosmetics aren't lost), then the further Endless step, then more daily wins. Used when two PCs
  * each had progress before Steam Cloud, to keep the further one (src/desktop/saves.ts).
  */
 export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
@@ -658,7 +792,7 @@ export function hasMoreProgress(a: MetaSave, b: MetaSave): boolean {
     m.unlocked.length + m.unlockedDice.length + m.unlockedPets.length,
     medals(m),
     earnedAchievements(m).length,
-    m.essence,
+    m.essence * CHROMA.perConvertedEssence + m.lifetimeChroma,
     overallEndlessBest(m)?.step ?? 0,
     m.daily.daysWon,
   ];

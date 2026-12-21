@@ -5,7 +5,15 @@ import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
 import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
 import { PET_ORDER } from '../data/pets';
 import { FLOOR_ORDER } from '../data/floors';
+import { CHROMA, FINISH_ORDER, FINISHES, SKIN_ORDER, SKIN_PRICES, SKINS } from '../data/cosmetics';
 import {
+  buyFinish,
+  buySkin,
+  convertEssence,
+  equipFinish,
+  equippedSkin,
+  equipSkin,
+  isSkinOwnerUnlocked,
   earnedAchievements,
   grantAchievements,
   grantProgressAchievements,
@@ -71,6 +79,12 @@ describe('parseMeta', () => {
         runs: { tank: 3, apprentice: 1 },
         wins: { tank: 1 },
       },
+      chroma: 3500,
+      lifetimeChroma: 20000,
+      ownedSkins: ['tank.2', 'hum.1'],
+      equippedSkins: { tank: 'tank.2', hum: 'hum.1' },
+      ownedFinishes: ['arcane', 'gold'],
+      equippedFinish: 'gold',
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -128,6 +142,12 @@ describe('Floors in the meta save', () => {
       lastFoe: null,
       unlockedPets: [],
       selectedPet: null,
+      chroma: 0,
+      lifetimeChroma: 0,
+      ownedSkins: [],
+      equippedSkins: {},
+      ownedFinishes: ['arcane'],
+      equippedFinish: 'arcane',
     });
   });
 
@@ -609,6 +629,141 @@ describe('grantEssence', () => {
     expect(meta.grantedRuns).toHaveLength(GRANTED_RUNS_KEPT);
     expect(meta.grantedRuns.at(-1)).toBe(`run-${GRANTED_RUNS_KEPT + 4}`);
     expect(meta.essence).toBe(GRANTED_RUNS_KEPT + 5);
+  });
+});
+
+describe('Chroma and cosmetics in the meta save (Milestone 24)', () => {
+  const owner: MetaSave = { ...DEFAULT_META, unlocked: ['apprentice', 'tank'], unlockedPets: ['hum'], chroma: 20000, lifetimeChroma: 20000 };
+
+  it('a run pays its Essence x10 in Chroma too, once per run key', () => {
+    const paid = grantEssence(DEFAULT_META, 'run-1', 87.9);
+    expect(paid).toMatchObject({ essence: 87, chroma: 87 * CHROMA.perRunEssence, lifetimeChroma: 870 });
+    expect(grantEssence(paid, 'run-1', 87)).toBe(paid);
+    expect(grantEssence(paid, 'run-2', 0)).toMatchObject({ chroma: 870, grantedRuns: ['run-1', 'run-2'] });
+    expect(grantEssence(DEFAULT_META, 'neg', -5)).toMatchObject({ essence: 0, chroma: 0 });
+  });
+
+  it('a daily pays Chroma only with the Essence of its first finished attempt', () => {
+    const paid = grantDailyEssence(DEFAULT_META, 20261221, 'a', 30);
+    expect(paid.chroma).toBe(300);
+    expect(grantDailyEssence(paid, 20261221, 'b', 90)).toBe(paid);
+  });
+
+  it('converts Essence to Chroma at 1 -> 10, one way, only what is held', () => {
+    const start: MetaSave = { ...DEFAULT_META, essence: 50, lifetimeEssence: 80 };
+    const done = convertEssence(start, 20)!;
+    expect(done).toMatchObject({ essence: 30, lifetimeEssence: 80, chroma: 20 * CHROMA.perConvertedEssence, lifetimeChroma: 200 });
+    expect(convertEssence(start, 50)).toMatchObject({ essence: 0, chroma: 500 });
+    for (const bad of [0, -1, 1.5, 51, Number.NaN, Infinity]) expect(convertEssence(start, bad), String(bad)).toBeNull();
+  });
+
+  it('has 3 skins for each of the 9 characters and 10 pets, at the decided prices', () => {
+    expect(SKIN_ORDER).toHaveLength(57);
+    expect(Object.keys(SKINS)).toHaveLength(57);
+    for (const id of CHARACTER_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([2000, 6000, 15000]);
+    for (const id of PET_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([1500, 4500, 10000]);
+    expect(SKIN_PRICES.pet[3]).toBe(10000);
+    // A Recolor adds no effect; the higher tiers do.
+    for (const s of SKIN_ORDER) expect(s.vfx === 'none').toBe(s.tier === 1);
+    expect(FINISH_ORDER.map((id) => FINISHES[id].price)).toEqual([0, 3000, 5000, 8000]);
+  });
+
+  it('buys a skin once, with Chroma, only for an unlocked character or pet', () => {
+    const bought = buySkin(owner, 'tank.3')!;
+    expect(bought).toMatchObject({ chroma: 5000, ownedSkins: ['tank.3'], lifetimeChroma: 20000, essence: 0 });
+    expect(buySkin(bought, 'tank.3')).toBeNull();
+    // Too expensive now.
+    expect(buySkin(bought, 'apprentice.2')).toBeNull();
+    expect(buySkin(bought, 'hum.2')).toMatchObject({ chroma: 500 });
+    // Locked owners.
+    expect(isSkinOwnerUnlocked(owner, 'warrior.1')).toBe(false);
+    expect(buySkin(owner, 'warrior.1')).toBeNull();
+    expect(buySkin(owner, 'quill.1')).toBeNull();
+    // Essence never buys a skin.
+    expect(buySkin({ ...owner, chroma: 0, essence: 99999 }, 'tank.1')).toBeNull();
+  });
+
+  it('equips only an owned skin on its own owner, and takes it off again', () => {
+    const bought = buySkin(owner, 'tank.1')!;
+    expect(equipSkin(owner, 'tank', 'tank.1')).toBe(owner);
+    expect(equipSkin(bought, 'apprentice', 'tank.1')).toBe(bought);
+    const worn = equipSkin(bought, 'tank', 'tank.1');
+    expect(equippedSkin(worn, 'tank')).toBe('tank.1');
+    expect(equipSkin(worn, 'tank', 'tank.1')).toBe(worn);
+    const off = equipSkin(worn, 'tank', null);
+    expect(equippedSkin(off, 'tank')).toBeNull();
+    expect(off.equippedSkins).toEqual({});
+    expect(equipSkin(off, 'tank', null)).toBe(off);
+  });
+
+  it('buys and equips a dice finish; the default is owned from the start', () => {
+    expect(DEFAULT_META).toMatchObject({ ownedFinishes: ['arcane'], equippedFinish: 'arcane' });
+    expect(equipFinish(owner, 'wood')).toBe(owner);
+    const bought = buyFinish(owner, 'gold')!;
+    expect(bought).toMatchObject({ chroma: 12000, ownedFinishes: ['arcane', 'gold'] });
+    expect(buyFinish(bought, 'gold')).toBeNull();
+    expect(buyFinish(bought, 'arcane')).toBeNull();
+    expect(buyFinish({ ...owner, chroma: 2999 }, 'wood')).toBeNull();
+    const worn = equipFinish(bought, 'gold');
+    expect(worn.equippedFinish).toBe('gold');
+    expect(equipFinish(worn, 'arcane').equippedFinish).toBe('arcane');
+  });
+
+  it('old saves start at 0 Chroma with nothing owned, and keep everything else', () => {
+    const old = parseMeta(JSON.stringify({ version: 1, essence: 40, lifetimeEssence: 90 }));
+    expect(old).toMatchObject({ essence: 40, chroma: 0, lifetimeChroma: 0, ownedSkins: [], equippedSkins: {}, ownedFinishes: ['arcane'], equippedFinish: 'arcane' });
+  });
+
+  it('repairs damaged cosmetics field by field, keeping the good ones', () => {
+    const parsed = parseMeta(
+      JSON.stringify({
+        version: 1,
+        essence: 12,
+        chroma: -3,
+        lifetimeChroma: 'lots',
+        ownedSkins: ['tank.1', 'tank.1', 'tank.9', 'wizard.1', 4, 'hum.3'],
+        // Not owned, someone else's, unknown owner, and one good.
+        equippedSkins: { tank: 'tank.2', apprentice: 'tank.1', wizard: 'tank.1', hum: 'hum.3' },
+        ownedFinishes: ['stone', 'stone', 'glass', null],
+        equippedFinish: 'gold',
+      }),
+    );
+    expect(parsed).toMatchObject({
+      essence: 12,
+      chroma: 0,
+      // What the owned cosmetics cost, at least.
+      lifetimeChroma: SKINS['tank.1'].price + SKINS['hum.3'].price + FINISHES.stone.price,
+      ownedSkins: ['tank.1', 'hum.3'],
+      equippedSkins: { hum: 'hum.3' },
+      ownedFinishes: ['arcane', 'stone'],
+      equippedFinish: 'arcane',
+    });
+    expect(parseMeta(JSON.stringify({ version: 1, chroma: 1.5, equippedSkins: [], ownedSkins: 'all', ownedFinishes: {} }))).toMatchObject({
+      chroma: 0,
+      ownedSkins: [],
+      equippedSkins: {},
+      ownedFinishes: ['arcane'],
+    });
+    // Lifetime Chroma is never below the balance.
+    expect(parseMeta(JSON.stringify({ version: 1, chroma: 500, lifetimeChroma: 100 })).lifetimeChroma).toBe(500);
+  });
+
+  it('Chroma and cosmetics never count toward Completion or its achievement', () => {
+    let all: MetaSave = { ...owner, chroma: 1e7 };
+    for (const s of SKIN_ORDER) all = { ...all, ownedSkins: [...all.ownedSkins, s.id] };
+    for (const f of FINISH_ORDER.slice(1)) all = buyFinish(all, f)!;
+    all = equipFinish(equipSkin(all, 'tank', 'tank.3'), 'gold');
+    expect(progressionSummary(all)).toEqual(progressionSummary(owner));
+    expect(grantProgressAchievements(all, 1).achievements).toEqual(grantProgressAchievements(owner, 1).achievements);
+  });
+
+  it('hasMoreProgress keeps the save with more Chroma when all else ties, and converting changes nothing', () => {
+    const rich: MetaSave = { ...DEFAULT_META, essence: 500, lifetimeEssence: 500 };
+    const converted = convertEssence(rich, 500)!;
+    expect(hasMoreProgress(converted, rich)).toBe(false);
+    expect(hasMoreProgress(rich, converted)).toBe(false);
+    const skinned = buyFinish({ ...converted, chroma: converted.chroma + 3000, lifetimeChroma: converted.lifetimeChroma + 3000 }, 'wood')!;
+    expect(hasMoreProgress(skinned, rich)).toBe(true);
   });
 });
 
