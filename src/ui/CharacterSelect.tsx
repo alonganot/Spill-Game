@@ -4,7 +4,7 @@ import { floorBoss } from '../data/encounters';
 import type { Color } from '../engine';
 import { arenaFor, floorBaseUnlocks, FLOOR_ORDER, FLOORS, floorTertiaryUnlocks, type ArenaId, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
-import { HERO_SPRITES, petSprite } from '../data/sprites';
+import { SkinnedHero, SkinnedPet } from './SkinFx';
 import { DieFaces } from './DieFaces';
 import { CharacterFloorMedals } from './FloorMedals';
 import { t, tId } from '../i18n';
@@ -15,7 +15,6 @@ import { isFloorUnlocked, isPetUnlocked, isUnlocked, type MetaSave } from './met
 import { PetText } from './PetText';
 import { PaintDrop } from './PaintDrop';
 import { FrameGems } from './components';
-import { PixelSprite } from './PixelSprite';
 import { useDesktop } from './useMediaQuery';
 
 interface CharacterSelectProps {
@@ -194,7 +193,7 @@ function HeroCarousel({
         {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
         <div className="carousel-hero" aria-live="polite">
           <div className="carousel-sprite bob bob-slow" aria-hidden="true">
-            <PixelSprite sprite={HERO_SPRITES[hero.id]} frame="idle" size={big ? 176 : 132} label="" />
+            <SkinnedHero id={hero.id} size={big ? 176 : 132} />
           </div>
           <div className="character-name-row carousel-name-row">
             <h3 className="carousel-name">{characterName(hero.id)}</h3>
@@ -235,7 +234,7 @@ function HeroCarousel({
 function SideHero({ character, side, onClick }: { character: CharacterDef; side: 'prev' | 'next'; onClick: () => void }) {
   return (
     <button type="button" className={`carousel-side ${side}`} tabIndex={-1} aria-hidden="true" onClick={onClick}>
-      <PixelSprite sprite={HERO_SPRITES[character.id]} frame="idle" size={66} label="" />
+      <SkinnedHero id={character.id} size={66} />
       <span className="carousel-side-name">{characterName(character.id)}</span>
     </button>
   );
@@ -281,11 +280,11 @@ function PetCarousel({
           >
             {picked && (
               <span key={picked} className="picker-pet pet-fly">
-                <PixelSprite sprite={petSprite(picked)} frame="idle" size={petSize} label="" />
+                <SkinnedPet id={picked} size={petSize} />
               </span>
             )}
             <span className="carousel-sprite bob bob-slow">
-              <PixelSprite sprite={HERO_SPRITES[hero]} frame="idle" size={heroSize} label="" />
+              <SkinnedHero id={hero} size={heroSize} />
             </span>
           </div>
           <div className="character-name-row carousel-name-row">

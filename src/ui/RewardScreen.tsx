@@ -14,9 +14,8 @@ import { UpgradePreview } from './SpellUpgrade';
 import { CoinIcon, coinText } from './CoinIcon';
 import type { PetCleaning } from './runSave';
 import type { PetId } from '../data/pets';
-import { petSprite } from '../data/sprites';
+import { SkinnedPet } from './SkinFx';
 import { petName } from './names';
-import { PixelSprite } from './PixelSprite';
 
 interface RewardScreenProps {
   run: RunState;
@@ -137,7 +136,7 @@ function PetUpgradeNotice({ pet, attacks }: { pet: PetId; attacks: readonly Atta
     <div className="pet-upgrade ornate-frame" role="status">
       <FrameGems />
       <span className="pet-upgrade-sprite" aria-hidden="true">
-        <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+        <SkinnedPet id={pet} size={44} />
       </span>
       <span className="pet-upgrade-body">
         <span className="pet-upgrade-title">{t('reward.petUpgraded', { pet: petName(pet) })}</span>
@@ -155,7 +154,7 @@ function PetCleanNotice({ pet, cleans, run }: { pet: PetId; cleans: readonly Pet
     <div className="pet-upgrade ornate-frame" role="status">
       <FrameGems />
       <span className="pet-upgrade-sprite" aria-hidden="true">
-        <PixelSprite sprite={petSprite(pet)} frame="idle" size={44} label="" />
+        <SkinnedPet id={pet} size={44} />
       </span>
       <span className="pet-upgrade-body">
         <span className="pet-upgrade-title">{t('reward.petCleaned', { pet: petName(pet), count: cleans.length })}</span>

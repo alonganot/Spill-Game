@@ -20,6 +20,11 @@
   animation: pet-fly 1.2s ease-in-out infinite;
 }
 
+/* In the fight, a skin's effect sits inside the flight, so it flies with the pet. */
+.pet-stage .pet-fly {
+  position: relative;
+}
+
 @keyframes pet-fly {
   0%, 100% { transform: translate(0, 0); }
   30% { transform: translate(-2px, -6px); }
@@ -323,6 +328,62 @@
   50% { transform: translate(-50%, calc(-50% - var(--fpx))); }
 }
 
+/* Skin effects (Milestone 24, DESIGN.md §8–9): the overlay particles and loops, on a worn Empowered or
+   Full Transformation skin. Decorative; still under reduced motion. */
+.skinned {
+  position: relative;
+  display: inline-grid;
+  line-height: 0;
+}
+
+.skin-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Each kind: its particles' motion. Small and a little faded, so the skin stays the star; no glow over the sprite. */
+.skin-fx { opacity: 0.8; --stagger: -0.7s; }
+.skin-fx-sparkle { --move: ov-twinkle; --move-time: 1.9s; --swap-time: 0.95s; }
+.skin-fx-stars { --move: ov-twinkle; --move-time: 2.4s; --swap-time: 1.2s; }
+.skin-fx-embers { --move: ov-rise; --move-time: 2s; --swap-time: 0.4s; }
+.skin-fx-frost { --move: skin-fall; --move-time: 3s; --swap-time: 1.5s; }
+.skin-fx-thunder { --move: skin-flash; --move-time: 1.6s; --stagger: -0.55s; --swap-time: 0.2s; opacity: 0.9; }
+.skin-fx-hearts { --move: ov-rise; --move-time: 2.6s; --swap-time: 1.3s; }
+.skin-fx-lasers { --move: skin-zip; --move-time: 1.8s; --stagger: -0.9s; --swap-time: 0.15s; }
+.skin-fx-shadow { --move: ov-rise; --move-time: 3s; --swap-time: 1s; opacity: 0.7; }
+.skin-fx-toxic { --move: ov-rise; --move-time: 2.2s; --swap-time: 1.1s; }
+.skin-fx-bubbles { --move: ov-rise; --move-time: 2.6s; --swap-time: 1.3s; }
+.skin-fx-coins { --move: ov-hover; --move-time: 1.8s; --swap-time: 0.45s; }
+.skin-fx-feathers { --move: skin-fall; --move-time: 3.4s; --swap-time: 0.85s; }
+.skin-fx-blood { --move: ov-drip; --move-time: 1.8s; --swap-time: 0.9s; }
+
+/* A Full Transformation's effect: more particles (SkinFx) at full strength. */
+.skin-fx-strong { opacity: 0.95; }
+
+/* Drifting down and swaying, for frost and feathers. */
+@keyframes skin-fall {
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translate(calc(-50% + var(--fpx) * 1.5), calc(-50% + var(--fpx) * 3)); }
+  100% { transform: translate(calc(-50% - var(--fpx)), calc(-50% + var(--fpx) * 6)); opacity: 0; }
+}
+
+/* Thunder: dark most of the time, then a quick double strike. */
+@keyframes skin-flash {
+  0%, 60%, 100% { opacity: 0; }
+  64%, 74% { opacity: 1; }
+  68% { opacity: 0.2; }
+}
+
+/* A laser beam zipping across the sprite box (about 22 sprite pixels wide), fading at both ends. */
+@keyframes skin-zip {
+  0% { transform: translate(calc(-50% - var(--fpx) * 14), -50%); opacity: 0; }
+  15% { opacity: 1; }
+  45% { transform: translate(calc(-50% + var(--fpx) * 14), -50%); opacity: 0; }
+  100% { transform: translate(calc(-50% + var(--fpx) * 14), -50%); opacity: 0; }
+}
+
 /* The beat that applies or ticks a status: its layer flares. */
 .ov.ov-pulse {
   animation: ov-pulse 0.4s ease-out;
@@ -563,7 +624,15 @@
     animation: none !important;
   }
 
-  .status-overlay .ov-p > .ov-b { opacity: 0; }
+  .status-overlay .ov-p > .ov-b,
+  .skin-fx .ov-p > .ov-b { opacity: 0; }
+
+  /* A skin's particles stay, still, on their first frame; a laser rests at the box's edge, off the sprite. */
+  .skin-fx .ov-p,
+  .skin-fx .ov-p > .sprite {
+    animation: none !important;
+  }
+  .skin-fx-lasers .ov-p { transform: translate(calc(-50% - var(--fpx) * 13), -50%); }
   .ov-heal .ov-p { display: none; }
   .ov-heal::before { opacity: 0.8; }
   .ov.ov-out { display: none; }

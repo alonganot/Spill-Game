@@ -3,7 +3,8 @@ import { playSfx } from '../audio/audioEngine';
 import { musicFor } from '../audio/musicFor';
 import { currentStage, runFoe, trustedDaily } from '../engine';
 import { ACHIEVEMENT_ORDER } from '../data/achievements';
-import { enemySprite, HERO_SPRITES } from '../data/sprites';
+import { enemySprite } from '../data/sprites';
+import { heroSkin, petSkin } from './useSkins';
 import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
@@ -11,8 +12,13 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
 import {
+  buyFinish,
+  buySkin,
   completeTutorial,
+  convertEssence,
   earnedAchievements,
+  equipFinish,
+  equipSkin,
   progressionSummary,
   selectCharacter,
   selectFloor,
@@ -129,9 +135,12 @@ export function App() {
           canContinue={view !== null && !runOver}
           arena={runArena}
           essence={meta.essence}
+          chroma={meta.chroma}
           progress={progressionSummary(meta)}
           daily={meta.daily.daysWon > 0 ? { wins: meta.daily.daysWon, clearedToday: meta.daily.lastWon === today } : null}
-          heroSprite={HERO_SPRITES[meta.selected]}
+          heroSprite={heroSkin(meta, meta.selected).sprite}
+          heroVfx={heroSkin(meta, meta.selected).vfx}
+          pet={meta.selectedPet ? petSkin(meta, meta.selectedPet) : null}
           foeSprite={enemySprite(menuFoe) ?? enemySprite('puddleSlime')}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
           onContinue={() => flow.push('run')}
@@ -147,6 +156,7 @@ export function App() {
           view={view}
           today={today}
           essenceTotal={meta.essence}
+          chromaTotal={meta.chroma}
           dispatch={dispatch}
           clearError={clearError}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
@@ -187,6 +197,20 @@ export function App() {
           onUnlockPet={(id) => {
             if (unlockPet(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockPet(m, id) ?? m);
+          }}
+          onBuySkin={(id) => {
+            if (buySkin(meta, id)) playSfx('unlock');
+            changeMeta((m) => buySkin(m, id) ?? m);
+          }}
+          onEquipSkin={(owner, id) => changeMeta((m) => equipSkin(m, owner, id))}
+          onBuyFinish={(die, id) => {
+            if (buyFinish(meta, die, id)) playSfx('unlock');
+            changeMeta((m) => buyFinish(m, die, id) ?? m);
+          }}
+          onEquipFinish={(die, id) => changeMeta((m) => equipFinish(m, die, id))}
+          onConvert={(essence) => {
+            if (convertEssence(meta, essence)) playSfx('buy');
+            changeMeta((m) => convertEssence(m, essence) ?? m);
           }}
           onBack={flow.back}
         />

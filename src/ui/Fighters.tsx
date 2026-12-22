@@ -6,6 +6,8 @@ import { spritePixel, type OverlayKind } from './overlayLayers';
 import { CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusOverlay } from './StatusOverlay';
+import { SkinFx } from './SkinFx';
+import type { SkinVfx } from '../data/cosmetics';
 import type { Vitals } from './timeline';
 import { t } from '../i18n';
 
@@ -109,8 +111,8 @@ function heroFrame(fx: StageFx | null): HeroFrame {
   return 'idle';
 }
 
-export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame> }>(function HeroStage(
-  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE },
+export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx }>(function HeroStage(
+  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE, vfx = null },
   ref,
 ) {
   return (
@@ -120,6 +122,7 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
           {fx === 'gold' && <CoinIcon className="fx-puff" />}
         </div>
+        {!defeated && <SkinFx vfx={vfx} size={size} />}
         {(!defeated || fx) && (
           <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
         )}
@@ -150,8 +153,10 @@ export const PetStage = forwardRef<
     charged: boolean;
     glow?: string;
     pose?: PetPose | null;
+    /** Its worn skin's effect. */
+    vfx?: SkinVfx;
   }
->(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow, pose }, ref) {
+>(function PetStage({ sprite, name, fx, floats, beatKey, size, charged, glow, pose, vfx = null }, ref) {
   const blinking = useBlink();
   const sheet = sprite as SpriteSheet<string>;
   const held = pose && sheet.frames[pose] ? pose : null;
@@ -166,6 +171,7 @@ export const PetStage = forwardRef<
         <div key={fx ? `fx-${beatKey}` : 'still'} className={`fighter pet-sprite${fx ? ` fx-${fx}` : ''}`}>
           <PixelSprite sprite={sheet} frame={frame} size={size} label={name} />
         </div>
+        {held !== 'asleep' && <SkinFx vfx={vfx} size={size} />}
       </div>
       {held === 'asleep' && (
         <span className="pet-zzz" aria-hidden="true">

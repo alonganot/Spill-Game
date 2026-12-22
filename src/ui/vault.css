@@ -1,0 +1,676 @@
+/* The Vault (Milestone 24, DESIGN.md §7): balances and ⇄ Convert over three tabs on one shared layout. */
+
+.vault.screen {
+  gap: 10px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.vault-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-left: -8px;
+}
+
+.vault-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.vault-balances {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A balance: a recessed chip, the amount in the bold body font. A huge one is cut, the full amount in its title. */
+.vault-balance {
+  min-height: 36px;
+  max-width: 16ch;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  background: var(--recess);
+  box-shadow: inset 0 2px 0 #000;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chroma-balance,
+.chroma-amount {
+  color: var(--chroma-currency);
+}
+
+/* On a button the amount takes the button's own text color, so it keeps its contrast. */
+.btn .chroma-amount {
+  color: inherit;
+}
+
+/* "Unlock · ◆ 6,000" stays on one line: a price split from its word reads badly. */
+.btn:has(> .chroma-amount),
+.btn > span:has(> .chroma-amount) {
+  white-space: nowrap;
+}
+
+/* A label that names what it buys ("Unlock Carved Stone · ◆ 5,000") may wrap between its words; the price,
+   an inline-flex, never splits. So may a confirm dialog's half-width button, when the language runs long. */
+.confirm-actions .btn:has(> .chroma-amount),
+.confirm-actions .btn > span:has(> .chroma-amount),
+.btn > span.buy-label-wrap {
+  white-space: normal;
+}
+
+.chroma-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chroma-icon {
+  flex: none;
+  line-height: 0;
+}
+
+.vault-convert {
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+/* The tabs, centered over the layout; the panel takes the rest of the height. */
+.vault-tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.vault .tabs {
+  justify-content: center;
+}
+
+.vault .tab-panel {
+  padding-top: 14px;
+}
+
+.vault-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.vault-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+}
+
+.vault-panel-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.vault-panel-head h3 {
+  margin: 0;
+  font-size: 20px;
+  text-wrap: balance;
+}
+
+.vault-panel-head p {
+  margin: 0;
+}
+
+/* ---------- Picker ---------- */
+
+.vault-picker {
+  gap: 8px;
+  padding: 10px 10px 12px;
+}
+
+.vault-picker-scroll {
+  min-height: 0;
+  /* Room for the picked tile's glow. */
+  padding: 4px;
+}
+
+.vault-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+/* A tier's heading (Tier 1, Tier 2): a full row of the grid, a pixel-font title with a muted note, over a rule. */
+.vault-tile-group {
+  grid-column: 1 / -1;
+}
+
+.vault-tile-group:not(:first-child) {
+  margin-top: 6px;
+}
+
+.vault-tile-group-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--border);
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.vault-tile-group-note {
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.vault-tile {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.vault-tile:hover {
+  background: var(--surface-3);
+}
+
+.vault-tile:focus-visible,
+.vault-option:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.vault-tile.selected,
+.vault-option.selected {
+  border-color: var(--charged);
+  box-shadow: 0 0 0 1px var(--charged), 0 0 10px color-mix(in srgb, var(--charged) 45%, transparent);
+}
+
+.vault-tile-art,
+.vault-option-art {
+  min-height: 44px;
+  display: grid;
+  place-items: end center;
+  line-height: 0;
+}
+
+.vault-tile.locked .vault-tile-art {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.vault-tile-name {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  /* A long name breaks at a hyphen where the language allows ("Plague-mancer"), else anywhere, never overflowing. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.vault-tile-status,
+.vault-option-status,
+.vault-option-kicker {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Inspector ---------- */
+
+.vault-inspector {
+  padding: 0;
+}
+
+.vault-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 14px 14px;
+}
+
+.vault-inspector-title {
+  color: var(--accent);
+}
+
+.vault-inspector-sub .floor-medals-row {
+  display: flex;
+  justify-content: center;
+}
+
+.vault-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* The lit stage: a spotlight from above onto a stone plinth, in a recessed box. */
+.vault-stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: calc(var(--stage, 132px) + 38px);
+  padding: 16px 8px 22px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background:
+    radial-gradient(ellipse 60% 85% at 50% 0%, color-mix(in srgb, var(--frame-light) 16%, transparent), transparent 70%),
+    var(--recess);
+  box-shadow: inset 0 2px 0 #000, inset 0 -2px 0 var(--stone-light);
+}
+
+/* The beam: a stepped trapezoid of faint light from the top to the plinth. */
+.vault-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 12px;
+  background: color-mix(in srgb, var(--frame-light) 7%, transparent);
+  clip-path: polygon(40% 0, 60% 0, 82% 100%, 18% 100%);
+  pointer-events: none;
+}
+
+.vault-stage-plinth {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: min(70%, 220px);
+  height: 18px;
+  transform: translateX(-50%);
+  background: var(--stone);
+  box-shadow: inset 0 2px 0 var(--stone-light), inset 0 -4px 0 var(--stone-dark);
+  clip-path: polygon(
+    var(--px) 0, calc(100% - var(--px)) 0, 100% var(--px), 100% calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%, var(--px) 100%, 0 calc(100% - var(--px)), 0 var(--px)
+  );
+}
+
+/* A soft pool of light on the plinth, under the feet. */
+.vault-stage-plinth::before {
+  content: '';
+  position: absolute;
+  inset: 0 15% 40%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--charged) 35%, transparent), transparent);
+}
+
+.vault-stage-item {
+  position: relative;
+  line-height: 0;
+}
+
+.vault-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vault-stat {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.vault-desc {
+  margin: 0;
+}
+
+.vault-dice-list {
+  gap: 4px;
+}
+
+/* A narrow details column puts each die's name over its faces rather than pushing them out. */
+.vault-dice-list .character-die {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.vault-die-faces {
+  display: inline-flex;
+}
+
+/* The Dice tab's stage: the picked die rolling in the previewed finish, its six faces beside it (3 × 2). */
+.vault-finish-show {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.vault-finish-faces {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+}
+
+/* The die's own Essence unlock, under its details (the action bar holds the finish's button). */
+.vault-details > .btn-buy,
+.vault-details > .character-selected-tag {
+  align-self: flex-start;
+}
+
+/* ---------- Options (Wardrobe) ---------- */
+
+.vault-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vault-options-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.vault-options-note {
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.vault-option-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vault-option {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+.vault-option:hover {
+  background: var(--surface-3);
+}
+
+.vault-option-name {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.vault-option-art {
+  margin: 4px 0 2px;
+}
+
+/* A skin not owned yet previews a little dimmed, so the owned ones read first. */
+.vault-option.locked .vault-option-art {
+  filter: brightness(0.75) saturate(0.7);
+}
+
+.vault-option-status {
+  margin-top: auto;
+}
+
+.vault-worn,
+.vault-option.worn .vault-option-status {
+  color: var(--hp);
+}
+
+/* ---------- Action bar ---------- */
+
+.vault-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.vault-action .btn {
+  width: auto;
+  min-width: min(100%, 240px);
+  max-width: 100%;
+  padding-inline: 20px;
+  text-wrap: balance;
+}
+
+.vault-action .btn-buy-icon {
+  padding-left: 4px;
+}
+
+.vault-action .character-selected-tag {
+  min-height: 44px;
+}
+
+/* What the Equip button becomes once worn: flat, green, and inert. */
+.vault-action .vault-equipped,
+.vault-action .vault-equipped:hover,
+.vault-action .vault-equipped:active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--hp);
+  cursor: default;
+}
+
+.vault-action-note {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------- Convert ---------- */
+
+.convert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.convert-label {
+  font-weight: 700;
+}
+
+.convert-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.convert-step {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.convert-max {
+  width: auto;
+  padding: 0 14px;
+}
+
+.convert-input {
+  width: 9ch;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: var(--recess);
+  box-shadow: inset 0 2px 0 #000;
+  color: var(--text);
+  font: 700 16px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.convert-input:focus-visible {
+  outline: var(--px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.convert-result {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.convert-after,
+.convert-none {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------- Wide windows: picker | inspector, the screen exactly the window's height ---------- */
+
+@media (min-width: 600px) {
+  .vault-option-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .vault-showcase {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .vault.screen {
+    max-width: 1240px;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .vault-tabs {
+    flex: 1 1 auto;
+  }
+
+  .vault .tab-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .vault-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+  }
+
+  .vault-panel {
+    min-height: 0;
+  }
+
+  .vault-picker-scroll,
+  .vault-panel-body {
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--frame) transparent;
+  }
+
+  .vault-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Short PC windows (960×640): the inspector tightens up, so it still fits without scrolling. */
+@media (min-width: 900px) and (max-height: 700px) {
+  .vault.screen {
+    gap: 6px;
+  }
+
+  .vault .tab-panel {
+    padding-top: 10px;
+  }
+
+  .vault-panel-body {
+    gap: 6px;
+    padding: 6px 12px 8px;
+  }
+
+  .vault-stage {
+    padding-top: 8px;
+  }
+
+  .vault-options {
+    gap: 4px;
+  }
+}
+
+/* Phones: three tiles a row, and the three tabs on one line. */
+@media (max-width: 599px) {
+  .vault-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .vault-tile {
+    padding: 6px 2px;
+  }
+
+  .vault .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .vault-balances {
+    width: 100%;
+    justify-content: center;
+  }
+}

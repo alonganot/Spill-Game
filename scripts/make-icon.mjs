@@ -11,7 +11,7 @@ const BORDER = [0x3e, 0x7b, 0xfa, 255];
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const server = await createServer({ root, logLevel: 'silent', server: { middlewareMode: true } });
-const { HERO_SPRITE, TRANSPARENT } = await server.ssrLoadModule('/src/data/sprites.ts');
+const { HERO_SPRITE, TRANSPARENT } = await server.ssrLoadModule('/src/data/sprites/index.ts');
 await server.close();
 
 const rows = HERO_SPRITE.frames.idle;

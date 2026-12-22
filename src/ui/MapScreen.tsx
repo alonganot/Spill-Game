@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nextNodes, type MapNode, type MapNodeKind, type RunConfig, type RunState } from '../engine';
 import type { CharacterId } from '../data/characters';
-import { HERO_SPRITES, MAP_NODE_SPRITE } from '../data/sprites';
+import { MAP_NODE_SPRITE } from '../data/sprites';
+import { SkinnedHero } from './SkinFx';
 import { formatNumber, t } from '../i18n';
 import { FrameGems } from './components';
 import { mapLayout, type NodeState } from './mapLayout';
@@ -136,7 +137,7 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
     return t('map.node', params);
   };
   const hero = (
-    <PixelSprite sprite={HERO_SPRITES[characterId]} frame="idle" size={44} label={t('map.you')} className="map-hero" />
+    <SkinnedHero id={characterId} size={44} label={t('map.you')} className="map-hero" />
   );
 
   // Every text the detail box can show sits in the same cell, only the shown one visible, so the box is always as

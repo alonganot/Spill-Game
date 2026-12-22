@@ -8,20 +8,43 @@ import { colorName, dieName } from './names';
 import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 import { rollSlots } from './rollSlots';
+import { useFinishStyle, useFinishStyles } from './dieFinish';
 
 // A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
 // steel edge (`e`) and a shaded bottom edge, with a row of face above and below
 // the drop so it touches neither edge. The drop keeps its own dark outline (`k`).
+// A dice finish (Milestone 24) adds texture, never touching the drop: a glint on
+// the edge's top-left corner (`l`), notches cut into the edge (`n`), grain
+// streaks along the face's top row and sides (`w`), studs in the face's corners
+// (`r`), and cracks in two of its corners (`v`). With no finish they take the
+// edge's and face's own colors, so they don't show.
+const DIE_TEXTURE: Readonly<Record<'l' | 'n' | 'w' | 'r' | 'v', readonly (readonly [number, number])[]>> = {
+  l: [[1, 0], [2, 0], [3, 0], [0, 1], [0, 2]],
+  n: [[6, 0], [11, 0], [15, 5], [15, 10], [0, 9], [0, 13], [5, 15], [10, 15]],
+  w: [[4, 1], [5, 1], [6, 1], [11, 1], [12, 1], [13, 1], [1, 3], [1, 7], [1, 10], [14, 4], [14, 8], [14, 11]],
+  r: [[1, 1], [14, 1], [1, 13], [14, 13]],
+  v: [[11, 2], [12, 3], [12, 4], [13, 5], [2, 12], [2, 13], [3, 13]],
+};
+
 function dieRows(drop: readonly string[]): string[] {
-  return [
+  const rows = [
     '.eeeeeeeeeeeeee.',
     'effffffffffffffe',
     ...drop.map((row) => `ef${row.replaceAll('.', 'f')}fe`),
     'esffffffffffffse',
     '.eeeeeeeeeeeeee.',
-  ];
+  ].map((row) => [...row]);
+  for (const [mark, spots] of Object.entries(DIE_TEXTURE)) {
+    for (const [x, y] of spots) {
+      const was = rows[y]![x];
+      // Texture only replaces plain edge and face pixels.
+      if (was === 'e' || was === 'f') rows[y]![x] = mark;
+    }
+  }
+  return rows.map((row) => row.join(''));
 }
-const DIE_ROWS = dieRows(DROP_ROWS);
+/** The die's rows; exported for `finishContrast.test.ts`. */
+export const DIE_ROWS = dieRows(DROP_ROWS);
 // A Dirty face (Issue #36) carries the drop's tar specks.
 const DIRTY_DIE_ROWS = dieRows(DIRTY_DROP_ROWS);
 
@@ -29,7 +52,17 @@ function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
     // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge. The die tokens
     // (`--die-*`) let Arena 2 warm them (DESIGN.md §2.6); the fallbacks are Arena 1's values.
-    palette: { ...dropPalette(color), e: 'var(--die-edge, #6d84a8)', f: 'var(--die-face, #1c2440)', s: 'var(--die-shade, #111830)' },
+    palette: {
+      ...dropPalette(color),
+      e: 'var(--die-edge, #6d84a8)',
+      f: 'var(--die-face, #1c2440)',
+      s: 'var(--die-shade, #111830)',
+      l: 'var(--die-glint, var(--die-edge, #6d84a8))',
+      n: 'var(--die-notch, var(--die-edge, #6d84a8))',
+      w: 'var(--die-grain, var(--die-face, #1c2440))',
+      r: 'var(--die-rivet, var(--die-face, #1c2440))',
+      v: 'var(--die-crack, var(--die-face, #1c2440))',
+    },
     frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : DIE_ROWS },
   };
 }
@@ -173,11 +206,14 @@ export function TrayDie({ die, result, discarded, dragged = false, away, size = 
       ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) })
       : dieName(die);
   const tipId = useId();
+  // The die's finish (Milestone 24) goes on the die itself, not on the button and its tip.
+  const finish = useFinishStyle(die.id);
   return (
     // Hover, or tap on touch screens (which focuses it), to see every face of the die.
     <button type="button" className="tray-die-btn" aria-label={label} aria-describedby={tipId}>
       <span
         className={`tray-die${discarded ? ' tray-die-overflow' : ''}${dragged ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
+        style={finish}
         aria-hidden="true"
       >
         {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
@@ -217,6 +253,16 @@ function StageDie({
   );
 }
 
+/**
+ * One die rolled for show (the Vault's stage): it tumbles through its own faces and lands on a random one, or
+ * just shows it under reduced motion. Mount it with a new `key` to roll again. Cosmetic: Math.random, never the
+ * game rng.
+ */
+export function ShowcaseDie({ die, size }: { die: DieDefinition; size: number }) {
+  const [result] = useState<Color>(() => die.faces[Math.floor(Math.random() * die.faces.length)] ?? die.faces[0]!);
+  return <StageDie die={die} result={result} landMs={dieLandMs(0)} discarded={false} size={size} />;
+}
+
 interface RollStageProps {
   dice: readonly DieDefinition[];
   colors: readonly Color[];
@@ -242,6 +288,7 @@ export function RollStage({ dice, colors, kept, dragged, trayRef, big = false }:
     [dragged, dice.length],
   );
   const [returning, setReturning] = useState(false);
+  const finishOf = useFinishStyles();
   const dieRefs = useRef<(HTMLSpanElement | null)[]>([]);
   // Big dice, but six still fit across a 375px screen; desktop goes bigger still.
   const size = big ? 96 : colors.length > 4 ? 48 : 64;
@@ -276,6 +323,7 @@ export function RollStage({ dice, colors, kept, dragged, trayRef, big = false }:
             <span
               key={i}
               className="roll-stage-slot"
+              style={finishOf(die.id)}
               ref={(el) => {
                 dieRefs.current[i] = el;
               }}

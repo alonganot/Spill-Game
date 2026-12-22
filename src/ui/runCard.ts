@@ -1,7 +1,8 @@
 import { arenaFor, type ArenaId, type FloorId } from '../data/floors';
 import type { CharacterId } from '../data/characters';
 import type { DailyModifierId } from '../data/daily';
-import { HERO_SPRITES, petSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
+import { heroSkinSprite, petSkinSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
+import type { SkinId } from '../data/cosmetics';
 import type { BrushId } from '../data/brushes';
 import { runStep, runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
@@ -14,6 +15,12 @@ import { characterName, dieName, floorName, modifierName, petName } from './name
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 675;
 
+/** The skins the run's character and pet wear on the card (RULES.md §4, Chroma & Cosmetics). */
+export interface RunCardSkins {
+  hero: SkinId | null;
+  pet: SkinId | null;
+}
+
 /** Everything the card shows about a run. */
 export interface RunCardData {
   won: boolean;
@@ -24,6 +31,8 @@ export interface RunCardData {
   daily: DailyModifierId | null;
   characterId: CharacterId;
   pet: RunPet | null;
+  /** Their worn skins; left out, the default looks. */
+  skins?: RunCardSkins;
   floor: FloorId;
   /** The step reached, from 1 (the fight without a map). */
   fight: number;
@@ -38,9 +47,10 @@ export interface RunCardData {
 /** The card's data for a finished run. */
 export function runCardData(
   run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet' | 'route' | 'brushes'>,
-  { seed, seeded, daily, characterId, floor }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor'>,
+  { seed, seeded, daily, characterId, floor, skins }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor' | 'skins'>,
 ): RunCardData {
   return {
+    ...(skins && { skins }),
     won: runWon(run),
     seed,
     seeded,
@@ -189,13 +199,13 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
   logo.x = leftMiddle - logo.width / 2;
 
   const plate: Box = { x: MARGIN, y: bottom - PLATE_HEIGHT, width: LEFT_WIDTH, height: PLATE_HEIGHT };
-  const hero = spriteBox(HERO_SPRITES[data.characterId], 'idle', 0, 0, HERO_SCALE);
+  const hero = spriteBox(heroSkinSprite(data.characterId, data.skins?.hero), 'idle', 0, 0, HERO_SCALE);
   hero.x = leftMiddle - hero.width / 2;
   hero.y = plate.y - 32 - hero.height;
   // Up and to the hero's left, behind him, like in a fight. The hero stays centered with or without one.
   let pet: SpriteBox | null = null;
   if (data.pet) {
-    pet = spriteBox(petSprite(data.pet.id), 'idle', 0, 0, PET_SCALE);
+    pet = spriteBox(petSkinSprite(data.pet.id, data.skins?.pet), 'idle', 0, 0, PET_SCALE);
     pet.x = hero.x - Math.round(pet.width * 0.45);
     pet.y = hero.y - Math.round(pet.height * 0.15);
   }

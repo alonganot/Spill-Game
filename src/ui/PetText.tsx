@@ -4,7 +4,7 @@ import { coinText } from './CoinIcon';
 import { petCost, petDescription } from './names';
 
 /**
- * A pet's effect and drawback (the Vault's pet cards and the New run pet step), each a recessed
+ * A pet's effect and drawback (the Vault's pet details and the New run pet step), each a recessed
  * strip in its color with a square gem: a green `+` for the effect, a red `-` for the drawback.
  * No "Effect:" / "Drawback:" label shows; screen readers still hear one, since the color and
  * mark alone can't say it to them. Either line may hold `{coin}` (Gilt's effect, Suds's fee).

@@ -32,7 +32,8 @@ import {
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
-import { enemySprite, petSprite, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import { enemySprite, petSkinSprite, skinVfx, type HeroFrame, type SpriteSheet } from '../data/sprites';
+import type { SkinId, SkinVfx } from '../data/cosmetics';
 import { Badges, FrameGems, HpBar, KeyHint } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
@@ -105,8 +106,12 @@ interface BattleScreenProps {
   allowShortcut?: (move: ShortcutMove) => boolean;
   /** What the won fight pays, shown on the Victory popup; null until it's won. */
   reward: VictoryGold | null;
-  /** The run's character, drawn as the hero. */
+  /** The run's character, drawn as the hero (in its worn skin, from a run; the tutorial's is the default look). */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** The hero's skin effect (DESIGN.md §8–9); none by default. */
+  heroVfx?: SkinVfx;
+  /** The skin the run's pet wears; none (the default look) by default. */
+  petSkin?: SkinId | null;
   /** The run's Arena (RULES.md §4, Floors): Arena 2 fights take the Molten Crucible's art. Default 1. */
   arena?: ArenaId;
   /** The Floor medal a won final fight earns (not on seeded runs), shown on the Victory popup. */
@@ -159,6 +164,8 @@ export function BattleScreen({
   allowShortcut,
   reward,
   heroSprite,
+  heroVfx = null,
+  petSkin = null,
   arena = 1,
   medal = null,
   continueLabel,
@@ -806,7 +813,8 @@ export function BattleScreen({
             const petStage = (
               <PetStage
                 ref={petStageRef}
-                sprite={petSprite(pet.id, config.petColor ? COLOR_HEX[config.petColor] : null)}
+                sprite={petSkinSprite(pet.id, petSkin, config.petColor ? COLOR_HEX[config.petColor] : null)}
+                vfx={skinVfx(pet.id, petSkin)}
                 name={t('battle.pet', { pet: petName(pet.id) })}
                 fx={beatEvent ? stageFxFor(beatEvent, 'pet') : null}
                 floats={floatsFor(beatEvent, 'pet')}
@@ -852,6 +860,7 @@ export function BattleScreen({
           <HeroStage
             ref={heroStageRef}
             sprite={heroSprite}
+            vfx={heroVfx}
             vitals={player}
             touched={cleansedOverlays(beatEvent)}
             fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}

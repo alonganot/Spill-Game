@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ESSENCE } from '../data/economy';
+import { CHROMA } from '../data/cosmetics';
 import { runConfigFor } from '../data/run';
 import { applyRunAction, createRun, createSeededRng, nextNodes, onFinalFight, runEssence, runStep, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
 import { botAction } from '../engine/testBot';
@@ -212,6 +213,32 @@ describe('Floor clears', () => {
       settleFinishedRun({ ...view, run: finished.state });
       expect(getMeta().characterFloorClears).toEqual({});
     });
+
+    it.each([
+      ['leaving first, then finishing', [true, false]],
+      ['finishing, then leaving', [false, true]],
+    ])('a won run pays its Essence and Chroma once, %s', (_, order) => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      const view = wonView();
+      const finished = applyRunAction(view.run, { type: 'continue' }, one, () => 0);
+      if (!finished.ok) throw new Error(finished.error);
+      const total = runEssence(finished.state, one, ESSENCE, false)!.total;
+      for (const leave of order) {
+        if (leave) payUnconfirmedEnd(view);
+        else settleFinishedRun({ ...view, run: finished.state, actionCount: view.actionCount + 1 });
+      }
+      expect(getMeta()).toMatchObject({ essence: total, chroma: total * CHROMA.perRunEssence, lifetimeChroma: total * CHROMA.perRunEssence });
+    });
+
+    it('a seeded run pays no Chroma either way', () => {
+      stubStorage({ ...DEFAULT_META, highestFloorCleared: 1 });
+      payUnconfirmedEnd(wonView(true));
+      const view = wonView(true);
+      const finished = applyRunAction(view.run, { type: 'continue' }, one, () => 0);
+      if (!finished.ok) throw new Error(finished.error);
+      settleFinishedRun({ ...view, run: finished.state });
+      expect(getMeta()).toMatchObject({ essence: 0, chroma: 0, lifetimeChroma: 0 });
+    });
   });
 });
 
@@ -351,6 +378,7 @@ describe('Endless Mode (Milestone 20)', () => {
     const meta = getMeta();
     expect(on.essence).toMatchObject({ steps: 15, victory: 30 });
     expect(meta.essence).toBe(on.essence!.total);
+    expect(meta.chroma).toBe(on.essence!.total * CHROMA.perRunEssence);
     expect(meta).toMatchObject({ highestFloorCleared: 2, characterFloorClears: { tank: [2] }, bestEndless: {} });
     expect(on.floorClear).toEqual({ floor: 2, openedFloor: 3, color: 'white' });
     expect(on.endlessEssence).toBeNull();
@@ -370,6 +398,7 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(getMeta().lastFoe).toBe('puddleSlime');
     leave(view);
     expect(getMeta().essence).toBe(win + TWO_WON);
+    expect(getMeta().chroma).toBe((win + TWO_WON) * CHROMA.perRunEssence);
     expect(getMeta().highestFloorCleared).toBe(2);
   });
 
@@ -377,9 +406,10 @@ describe('Endless Mode (Milestone 20)', () => {
     const over = dispatch(twoWon(), { type: 'endRun' });
     expect(over.endlessEssence).toMatchObject({ steps: 2, total: TWO_WON });
     expect(over.essence).toMatchObject({ steps: 15 });
-    const { essence } = getMeta();
+    const { essence, chroma } = getMeta();
+    expect(chroma).toBe(essence * CHROMA.perRunEssence);
     payUnconfirmedEnd(over);
-    expect(getMeta().essence).toBe(essence);
+    expect(getMeta()).toMatchObject({ essence, chroma });
   });
 
   it('a loss pays the same whether or not See results is pressed, and keeps the win', () => {
@@ -392,6 +422,7 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(over.floorClear).toEqual(view.floorClear);
     payUnconfirmedEnd(lost);
     expect(getMeta().essence).toBe(win + TWO_WON);
+    expect(getMeta().chroma).toBe((win + TWO_WON) * CHROMA.perRunEssence);
     expect(getMeta().characterFloorClears).toEqual({ tank: [2] });
   });
 
@@ -433,7 +464,7 @@ describe('Endless Mode (Milestone 20)', () => {
     const over = dispatch(playView(firstView(easy, { seeded: true }), wonFight(17)), { type: 'endRun' });
     expect(over.essence).toBeNull();
     expect(over.endlessEssence).toBeNull();
-    expect(getMeta()).toMatchObject({ essence: 0, bestEndless: {}, highestFloorCleared: 1, characterFloorClears: {} });
+    expect(getMeta()).toMatchObject({ essence: 0, chroma: 0, bestEndless: {}, highestFloorCleared: 1, characterFloorClears: {} });
   });
 
   it('a reload repays nothing, and the run still pays its Endless fights once', () => {
@@ -466,6 +497,7 @@ describe('Endless Mode (Milestone 20)', () => {
     expect(over.endlessEssence).toMatchObject({ steps: live.run.endless!.won });
     expect(isNewEndlessBest(over)).toBe(true);
     expect(getMeta().essence).toBe(before.essence + over.endlessEssence!.total);
+    expect(getMeta().chroma).toBe(getMeta().essence * CHROMA.perRunEssence);
     expect(getMeta().bestEndless).toEqual(before.bestEndless);
     // A finished run isn't kept, so it can't be reloaded and paid again.
     persist(over);
@@ -553,6 +585,7 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(isNewEndlessBest(over)).toBe(false);
     expect(getMeta()).toMatchObject({
       essence: over.essence!.total,
+      chroma: over.essence!.total * CHROMA.perRunEssence,
       highestFloorCleared: 0,
       characterFloorClears: {},
       bestEndless: {},
@@ -569,7 +602,7 @@ describe('Daily Challenge (Milestone 20)', () => {
     expect(getMeta().daily).toMatchObject({ lastPaid: DAY, lastWon: null, daysWon: 0 });
     expect(win(DAY).essence).toBeNull();
     expect(win(DAY).essence).toBeNull();
-    expect(getMeta()).toMatchObject({ essence, daily: { lastWon: DAY, daysWon: 1 } });
+    expect(getMeta()).toMatchObject({ essence, chroma: essence * CHROMA.perRunEssence, daily: { lastWon: DAY, daysWon: 1 } });
   });
 
   it('leaving a fight in progress is not finishing; leaving a finished one unconfirmed is', () => {
@@ -723,6 +756,8 @@ describe('the Journal (Milestone 21)', () => {
     expect(saved().totals.met).toEqual({ puddleSlime: 3 });
     expect(saved().totals.gold).toBe(first.run.stats.tally.gold + shop.run.stats.tally.gold);
     expect(saved().runs).toEqual({});
+    // Abandoning pays nothing, Chroma included.
+    expect(getMeta()).toMatchObject({ essence: 0, chroma: 0 });
   });
 
   it('a run reloaded first adds the same totals, once', () => {

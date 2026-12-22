@@ -25,6 +25,7 @@
     "store:screenshots": "npm run build && node scripts/store-screenshots.mjs",
     "icon": "node scripts/make-icon.mjs",
     "art": "node scripts/gen-art.mjs",
+    "skins": "node scripts/skin-sheets.mjs",
     "font:subset": "node scripts/font-subset.mjs"
   },
   "dependencies": {
