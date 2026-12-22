@@ -10,7 +10,7 @@ import { canBuyCharacter, equippedSkin, isUnlocked, type MetaSave } from './meta
 import { characterDescription, characterName, dieName } from './names';
 import { PixelSprite } from './PixelSprite';
 import { useDesktop, useWindowSize } from './useMediaQuery';
-import { EssenceUnlock, stageSize, VaultInspector, VaultLayout, VaultPicker, VaultStage, VaultTile, type VaultQuestion } from './VaultLayout';
+import { EssenceUnlock, stageSize, VaultInspector, VaultLayout, VaultPicker, VaultStage, VaultTile, VaultTileGroup, type VaultQuestion } from './VaultLayout';
 import { askSkin, SkinAction, SkinOptions, SkinSprite } from './VaultSkins';
 
 interface VaultCharactersTabProps {
@@ -23,6 +23,9 @@ interface VaultCharactersTabProps {
   onEquipSkin: (owner: CharacterId, id: SkinId | null) => void;
 }
 
+/** The picker's groups: Tier 1 (led by the free starter, tier 0) and Tier 2. */
+const PICKER_TIERS = [1, 2] as const;
+
 /** Why a locked character can't be bought yet (its Floor), or undefined. */
 function characterGate(meta: MetaSave, id: CharacterId): string | undefined {
   return canBuyCharacter(meta, id) ? undefined : t('vault.unlocksAfter', { floor: characterFloor(CHARACTERS[id]) });
@@ -34,29 +37,32 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
     <VaultLayout
       picker={
         <VaultPicker title={t('vault.characters')} note={t('vault.unlockWithEssence')}>
-          {CHARACTER_ORDER.map((id) => {
-            const unlocked = isUnlocked(meta, id);
-            const gate = unlocked ? undefined : characterGate(meta, id);
-            const name = characterName(id);
-            return (
-              <VaultTile
-                key={id}
-                selected={id === selected}
-                locked={!unlocked}
-                label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
-                art={<PixelSprite sprite={heroSkinSprite(id, equippedSkin(meta, id))} frame="idle" size={44} label="" />}
-                name={name}
-                status={
-                  unlocked
-                    ? t('vault.unlocked')
-                    : gate !== undefined
-                      ? t('vault.tileFloor', { floor: characterFloor(CHARACTERS[id]) })
-                      : t('vault.tileCost', { cost: formatEssence(CHARACTERS[id].unlockCost) })
-                }
-                onSelect={() => onSelect(id)}
-              />
-            );
-          })}
+          {PICKER_TIERS.flatMap((tier) => [
+            <VaultTileGroup key={`tier-${tier}`} title={t('vault.tierGroup', { tier })} />,
+            ...CHARACTER_ORDER.filter((id) => Math.max(1, CHARACTERS[id].tier) === tier).map((id) => {
+              const unlocked = isUnlocked(meta, id);
+              const gate = unlocked ? undefined : characterGate(meta, id);
+              const name = characterName(id);
+              return (
+                <VaultTile
+                  key={id}
+                  selected={id === selected}
+                  locked={!unlocked}
+                  label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
+                  art={<PixelSprite sprite={heroSkinSprite(id, equippedSkin(meta, id))} frame="idle" size={44} label="" />}
+                  name={name}
+                  status={
+                    unlocked
+                      ? t('vault.unlocked')
+                      : gate !== undefined
+                        ? t('vault.tileFloor', { floor: characterFloor(CHARACTERS[id]) })
+                        : t('vault.tileCost', { cost: formatEssence(CHARACTERS[id].unlockCost) })
+                  }
+                  onSelect={() => onSelect(id)}
+                />
+              );
+            }),
+          ])}
         </VaultPicker>
       }
       // Keyed, so the previewed look starts as the worn one for each character.

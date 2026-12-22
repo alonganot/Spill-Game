@@ -125,7 +125,8 @@ export function ConfirmDialog({
               disabled={confirmDisabled}
               onClick={onConfirm}
             >
-              {confirmLabel}
+              {/* One flex item, so a label with a price in it wraps as a line of text. */}
+              <span>{confirmLabel}</span>
             </button>
           </div>
         )}

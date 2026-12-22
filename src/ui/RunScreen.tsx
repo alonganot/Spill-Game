@@ -89,6 +89,8 @@ interface RunScreenProps {
   today: DayKey;
   /** The Essence balance now, shown on the Run End screen. */
   essenceTotal: number;
+  /** The Chroma balance, after a finished run's payout. */
+  chromaTotal: number;
   dispatch: (action: RunAction) => void;
   clearError: () => void;
   onNewRun: () => void;
@@ -111,6 +113,7 @@ export function RunScreen({
   view,
   today,
   essenceTotal,
+  chromaTotal,
   dispatch,
   clearError,
   onNewRun,
@@ -273,6 +276,8 @@ export function RunScreen({
           newBest={isNewEndlessBest(view)}
           best={meta.bestEndless[view.characterId] ?? null}
           essenceTotal={essenceTotal}
+          chromaTotal={chromaTotal}
+          lifetimeChroma={meta.lifetimeChroma}
           daily={view.daily ? { modifier: view.daily.modifier, wins: meta.daily.daysWon } : null}
           canReplay={canRestart(view, today)}
           onNewRun={onNewRun}

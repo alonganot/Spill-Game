@@ -26,12 +26,19 @@ import { enemySprite } from '../data/sprites';
 import {
   CHROMA,
   DEFAULT_FINISH,
+  dieFinishKey,
   FINISHES,
-  isFinishId,
+  isDieFinishKey,
+  isFinishDieId,
+  isPaidFinishId,
   isSkinId,
   isSkinOwner,
+  parseDieFinishKey,
   SKINS,
+  type DieFinishKey,
+  type FinishDieId,
   type FinishId,
+  type PaidFinishId,
   type SkinId,
   type SkinOwner,
 } from '../data/cosmetics';
@@ -105,11 +112,13 @@ export interface MetaSave {
   ownedSkins: SkinId[];
   /** The skin each character or pet wears; none listed wears its default look. Always owned. */
   equippedSkins: EquippedSkins;
-  /** Dice finishes owned, in the order bought; always includes the default. */
-  ownedFinishes: FinishId[];
-  /** The finish every die wears; always owned. */
-  equippedFinish: FinishId;
+  /** Dice finishes bought, each for one die (`standard.wood`), in the order bought. Arcane Crystal is every die's. */
+  ownedFinishes: DieFinishKey[];
+  /** The finish each die wears; a die not listed wears Arcane Crystal. Always owned. */
+  equippedFinishes: EquippedFinishes;
 }
+
+export type EquippedFinishes = Readonly<Partial<Record<FinishDieId, PaidFinishId>>>;
 
 export type EquippedSkins = Readonly<Partial<Record<SkinOwner, SkinId>>>;
 
@@ -166,8 +175,8 @@ export const DEFAULT_META: MetaSave = {
   lifetimeChroma: 0,
   ownedSkins: [],
   equippedSkins: {},
-  ownedFinishes: [DEFAULT_FINISH],
-  equippedFinish: DEFAULT_FINISH,
+  ownedFinishes: [],
+  equippedFinishes: {},
 };
 
 /**
@@ -279,8 +288,20 @@ function parseEquippedSkins(value: unknown, owned: readonly SkinId[]): EquippedS
 }
 
 /** The Chroma spent on cosmetics owned, for a save whose lifetime Chroma is missing or too low. */
-function chromaSpentOn(skins: readonly SkinId[], finishes: readonly FinishId[]): number {
-  return skins.reduce((sum, id) => sum + SKINS[id].price, 0) + finishes.reduce((sum, id) => sum + FINISHES[id].price, 0);
+function chromaSpentOn(skins: readonly SkinId[], finishes: readonly DieFinishKey[]): number {
+  return (
+    skins.reduce((sum, id) => sum + SKINS[id].price, 0) + finishes.reduce((sum, key) => sum + FINISHES[parseDieFinishKey(key).finish].price, 0)
+  );
+}
+
+/** Saved worn finishes read back defensively: only a finish owned for that die stays. */
+function parseEquippedFinishes(value: unknown, owned: readonly DieFinishKey[]): EquippedFinishes {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const worn: Partial<Record<FinishDieId, PaidFinishId>> = {};
+  for (const [die, finish] of Object.entries(value)) {
+    if (isFinishDieId(die) && isPaidFinishId(finish) && owned.includes(dieFinishKey(die, finish))) worn[die] = finish;
+  }
+  return worn;
 }
 
 /** Steps in a won run (27); Endless steps come after them. */
@@ -353,7 +374,7 @@ export function parseMeta(text: string | null): MetaSave {
     ownedSkins,
     equippedSkins,
     ownedFinishes,
-    equippedFinish,
+    equippedFinishes,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -378,8 +399,7 @@ export function parseMeta(text: string | null): MetaSave {
   // Saves from before Chroma (Milestone 24) start at 0 Chroma with nothing owned.
   const chromaHeld = parseCount(chroma);
   const skins = Array.isArray(ownedSkins) ? [...new Set(ownedSkins.filter(isSkinId))] : [];
-  // The default finish is always owned.
-  const ownedFinishList = [...new Set([DEFAULT_FINISH, ...(Array.isArray(ownedFinishes) ? ownedFinishes.filter(isFinishId) : [])])];
+  const finishes = Array.isArray(ownedFinishes) ? [...new Set(ownedFinishes.filter(isDieFinishKey))] : [];
   return {
     version: 1,
     essence: balance,
@@ -402,11 +422,11 @@ export function parseMeta(text: string | null): MetaSave {
     journal: parseJournal(journal),
     chroma: chromaHeld,
     // Never below the balance plus what was spent: every Chroma held or spent was gained once.
-    lifetimeChroma: Math.max(parseCount(lifetimeChroma), chromaHeld + chromaSpentOn(skins, ownedFinishList)),
+    lifetimeChroma: Math.max(parseCount(lifetimeChroma), chromaHeld + chromaSpentOn(skins, finishes)),
     ownedSkins: skins,
     equippedSkins: parseEquippedSkins(equippedSkins, skins),
-    ownedFinishes: ownedFinishList,
-    equippedFinish: isFinishId(equippedFinish) && ownedFinishList.includes(equippedFinish) ? equippedFinish : DEFAULT_FINISH,
+    ownedFinishes: finishes,
+    equippedFinishes: parseEquippedFinishes(equippedFinishes, finishes),
   };
 }
 
@@ -643,6 +663,19 @@ export function selectCharacter(meta: MetaSave, id: CharacterId): MetaSave {
   return isUnlocked(meta, id) ? { ...meta, selected: id } : meta;
 }
 
+/** The Chroma a run pays along with its Essence (RULES.md §4, Chroma & Cosmetics). */
+export function runChroma(essence: number): number {
+  return essence * CHROMA.perRunEssence;
+}
+
+/**
+ * The Chroma a finished run paid, for the run end screen. Never more than was ever gained: a run won before Chroma
+ * existed and still going in Endless was paid Essence only for its win.
+ */
+export function chromaPaid(meta: Pick<MetaSave, 'lifetimeChroma'>, essence: number): number {
+  return Math.min(runChroma(essence), meta.lifetimeChroma);
+}
+
 /**
  * Pays a finished run's Essence once, and its Chroma with it (RULES.md §4, Chroma & Cosmetics): a run key that
  * already paid changes nothing.
@@ -650,7 +683,7 @@ export function selectCharacter(meta: MetaSave, id: CharacterId): MetaSave {
 export function grantEssence(meta: MetaSave, runKey: string, amount: number): MetaSave {
   if (meta.grantedRuns.includes(runKey)) return meta;
   const earned = Math.max(0, Math.floor(amount));
-  const chroma = earned * CHROMA.perRunEssence;
+  const chroma = runChroma(earned);
   return {
     ...meta,
     essence: meta.essence + earned,
@@ -708,20 +741,37 @@ export function equippedSkin(meta: Pick<MetaSave, 'equippedSkins'>, owner: SkinO
   return meta.equippedSkins[owner] ?? null;
 }
 
-export function isFinishOwned(meta: Pick<MetaSave, 'ownedFinishes'>, id: FinishId): boolean {
-  return meta.ownedFinishes.includes(id);
+/** Whether a die can wear a finish now: Arcane Crystal always; a bought one once it's owned for that die. */
+export function isFinishOwned(meta: Pick<MetaSave, 'ownedFinishes'>, die: FinishDieId, id: FinishId): boolean {
+  return !isPaidFinishId(id) || meta.ownedFinishes.includes(dieFinishKey(die, id));
 }
 
-/** Spends Chroma on a dice finish; null if it's owned already or too expensive. */
-export function buyFinish(meta: MetaSave, id: FinishId): MetaSave | null {
+/** Whether a die is the player's, so its finishes can be bought: a starter die always, a vault die once unlocked. */
+export function isFinishDieUnlocked(meta: Pick<MetaSave, 'unlockedDice'>, die: FinishDieId): boolean {
+  return !isVaultDieId(die) || isDieUnlocked(meta, die);
+}
+
+/** Spends Chroma on a finish for one die; null if it's owned already, too expensive, or a vault die still locked. */
+export function buyFinish(meta: MetaSave, die: FinishDieId, id: FinishId): MetaSave | null {
+  if (!isPaidFinishId(id) || isFinishOwned(meta, die, id) || !isFinishDieUnlocked(meta, die)) return null;
   const { price } = FINISHES[id];
-  if (isFinishOwned(meta, id) || meta.chroma < price) return null;
-  return { ...meta, chroma: meta.chroma - price, ownedFinishes: [...meta.ownedFinishes, id] };
+  if (meta.chroma < price) return null;
+  return { ...meta, chroma: meta.chroma - price, ownedFinishes: [...meta.ownedFinishes, dieFinishKey(die, id)] };
 }
 
-/** Puts an owned finish on every die; unchanged if it isn't owned or is already worn. */
-export function equipFinish(meta: MetaSave, id: FinishId): MetaSave {
-  return id === meta.equippedFinish || !isFinishOwned(meta, id) ? meta : { ...meta, equippedFinish: id };
+/** Puts an owned finish on one die (Arcane Crystal takes it off); unchanged if it isn't owned or is already worn. */
+export function equipFinish(meta: MetaSave, die: FinishDieId, id: FinishId): MetaSave {
+  if (id === equippedFinish(meta, die) || !isFinishOwned(meta, die, id)) return meta;
+  if (!isPaidFinishId(id)) {
+    const { [die]: _, ...rest } = meta.equippedFinishes;
+    return { ...meta, equippedFinishes: rest };
+  }
+  return { ...meta, equippedFinishes: { ...meta.equippedFinishes, [die]: id } };
+}
+
+/** The finish a die wears (any die id: one that can't wear a finish wears Arcane Crystal). */
+export function equippedFinish(meta: Pick<MetaSave, 'equippedFinishes'>, die: string): FinishId {
+  return isFinishDieId(die) ? (meta.equippedFinishes[die] ?? DEFAULT_FINISH) : DEFAULT_FINISH;
 }
 
 /** Pays a finished daily's Essence, for the first finished attempt of its day only; otherwise unchanged. */

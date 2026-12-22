@@ -61,6 +61,21 @@ export function VaultPicker({ title, note, children }: VaultPickerProps) {
   );
 }
 
+/**
+ * A heading over a run of tiles in the picker (Tier 1, Tier 2): a full-width row of the grid. It holds no button,
+ * so ← → ↑ ↓ pass over it from the last tile of one group to the first of the next.
+ */
+export function VaultTileGroup({ title, note }: { title: string; note?: string }) {
+  return (
+    <li className="vault-tile-group">
+      <h4 className="vault-tile-group-title">
+        {title}
+        {note && <span className="muted small vault-tile-group-note">{note}</span>}
+      </h4>
+    </li>
+  );
+}
+
 interface VaultTileProps {
   selected: boolean;
   locked: boolean;

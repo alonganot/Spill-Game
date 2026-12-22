@@ -1051,12 +1051,9 @@ body:has(.arena-2:not([hidden] *)) {
   --end-light: #ffe0a8;
   --end-dark: #e8892a;
   --ink: #2a1006;
-  --arena-die-edge: #c8906a;
-  --arena-die-face: #3a1418;
-  --arena-die-shade: #250c10;
-  --die-edge: var(--arena-die-edge);
-  --die-face: var(--arena-die-face);
-  --die-shade: var(--arena-die-shade);
+  --die-edge: #c8906a;
+  --die-face: #3a1418;
+  --die-shade: #250c10;
 }
 
 /* The title scene's floor: basalt instead of stone. */

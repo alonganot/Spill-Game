@@ -62,6 +62,14 @@
   white-space: nowrap;
 }
 
+/* A label that names what it buys ("Unlock Carved Stone · ◆ 5,000") may wrap between its words; the price,
+   an inline-flex, never splits. So may a confirm dialog's half-width button, when the language runs long. */
+.confirm-actions .btn:has(> .chroma-amount),
+.confirm-actions .btn > span:has(> .chroma-amount),
+.btn > span.buy-label-wrap {
+  white-space: normal;
+}
+
 .chroma-amount {
   display: inline-flex;
   align-items: center;
@@ -146,6 +154,32 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
+}
+
+/* A tier's heading (Tier 1, Tier 2): a full row of the grid, a pixel-font title with a muted note, over a rule. */
+.vault-tile-group {
+  grid-column: 1 / -1;
+}
+
+.vault-tile-group:not(:first-child) {
+  margin-top: 6px;
+}
+
+.vault-tile-group-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--border);
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.vault-tile-group-note {
+  font-family: var(--font-body);
+  font-weight: 400;
 }
 
 .vault-tile {

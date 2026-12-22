@@ -1,5 +1,7 @@
 import { CHARACTER_ORDER, isCharacterId, type CharacterId } from './characters';
+import { DICE } from './dice';
 import { isPetId, PET_ORDER, type PetId } from './pets';
+import { VAULT_DIE_ORDER, type VaultDieId } from './vault';
 
 /**
  * Chroma and cosmetics (RULES.md §4, Chroma & Cosmetics): a cosmetic-only currency that buys skins and dice
@@ -118,24 +120,31 @@ export function isSkinOwner(value: unknown): value is SkinOwner {
   return isCharacterId(value) || isPetId(value);
 }
 
-/** A dice finish, worn by every die. */
+/** A dice finish (RULES.md §4, Chroma & Cosmetics): each die is bought and worn on its own. */
 export type FinishId = 'arcane' | 'wood' | 'stone' | 'gold';
 
+/** A finish bought with Chroma (Arcane Crystal, the default, is every die's from the start). */
+export type PaidFinishId = Exclude<FinishId, 'arcane'>;
+
 /**
- * A finish's die colors (`--die-edge`, `--die-face`, `--die-shade`) and its texture pixels (`--die-glint` on the
- * edge's top-left corner, `--die-grain` streaks on the face).
+ * A finish's die colors (`--die-edge`, `--die-face`, `--die-shade`) and its texture pixels (DESIGN.md §6.1):
+ * `--die-glint` on the edge's top-left corner, `--die-notch` cut into the edge, `--die-grain` streaks and
+ * `--die-rivet` studs on the face, and `--die-crack` lines in its corners. None of them touches the paint drop.
  */
 export interface DieTokens {
   edge: string;
   face: string;
   shade: string;
   glint: string;
+  notch: string;
   grain: string;
+  rivet: string;
+  crack: string;
 }
 
 export interface FinishDef {
   id: FinishId;
-  /** Chroma to buy it; 0 for the default, owned from the start. */
+  /** Chroma to buy it for one die; 0 for the default, owned from the start. */
   price: number;
   /** Its die colors; null keeps the Arena's own. */
   tokens: DieTokens | null;
@@ -143,24 +152,73 @@ export interface FinishDef {
 
 /**
  * The finishes (DESIGN.md §6.1). Each keeps the die dark, so every paint reads on it at least as well as Crimson
- * (the darkest-reading paint) does on Arena 1's die; its edge says what it's made of. `finishContrast.test.ts`
- * checks every paint on every face.
+ * (the darkest-reading paint) does on Arena 1's die; its edge and texture say what it's made of.
+ * `finishContrast.test.ts` checks every paint on every face.
  */
 export const FINISHES: Readonly<Record<FinishId, FinishDef>> = {
   arcane: { id: 'arcane', price: 0, tokens: null },
-  // Warm oak: a pale-grain edge and darker streaks of grain on a walnut face.
-  wood: { id: 'wood', price: 3000, tokens: { edge: '#a8743f', face: '#33200f', shade: '#22140a', glint: '#d8a468', grain: '#4c3019' } },
-  // Chiselled slate: a grey edge with a chalky nick, flecks on a dark stone face.
-  stone: { id: 'stone', price: 5000, tokens: { edge: '#9a978f', face: '#26262c', shade: '#18181c', glint: '#d6d2c8', grain: '#3a3a42' } },
-  // Gilded: a bright gold edge with a shine, brushed bronze on a dark face.
-  gold: { id: 'gold', price: 8000, tokens: { edge: '#e2b84a', face: '#33250a', shade: '#211804', glint: '#fff1a8', grain: '#4a3712' } },
+  // Oak: a pale-grain edge with darker grain cut into it, streaks and knots on a walnut face, iron nail heads.
+  wood: {
+    id: 'wood',
+    price: 3000,
+    tokens: { edge: '#a8743f', face: '#33200f', shade: '#22140a', glint: '#d8a468', notch: '#6e4520', grain: '#4c3019', rivet: '#8c8a82', crack: '#1c1007' },
+  },
+  // Slate: a grey edge with chalky highlights and dark chips, a cracked face flecked with lighter stone.
+  stone: {
+    id: 'stone',
+    price: 5000,
+    tokens: { edge: '#9a978f', face: '#26262c', shade: '#18181c', glint: '#d6d2c8', notch: '#55534e', grain: '#3c3c45', rivet: '#44444d', crack: '#0b0b0e' },
+  },
+  // Gilded: a bright gold edge with a shine and engraved bands, ruby studs and gold-leaf flecks on a bronze face.
+  gold: {
+    id: 'gold',
+    price: 8000,
+    tokens: { edge: '#e2b84a', face: '#33250a', shade: '#211804', glint: '#fff1a8', notch: '#a3761a', grain: '#4a3712', rivet: '#e0453a', crack: '#8a6a1c' },
+  },
 };
 
 export const FINISH_ORDER: readonly FinishId[] = ['arcane', 'wood', 'stone', 'gold'];
 
-/** The finish everyone owns and wears until they pick another. */
+/** The finish every die owns and wears until another is picked. */
 export const DEFAULT_FINISH: FinishId = 'arcane';
 
 export function isFinishId(value: unknown): value is FinishId {
   return typeof value === 'string' && (FINISH_ORDER as readonly string[]).includes(value);
+}
+
+export function isPaidFinishId(value: unknown): value is PaidFinishId {
+  return isFinishId(value) && value !== DEFAULT_FINISH;
+}
+
+/** A die that can wear a finish: one of the game's own dice (Tier 1) or a vault die (Tier 2). */
+export type StarterDieId = keyof typeof DICE;
+export type FinishDieId = StarterDieId | VaultDieId;
+
+/** Tier 1: the dice every player has from the start (starting sets and the shop), in `DICE`'s order. */
+export const STARTER_DIE_ORDER: readonly StarterDieId[] = Object.keys(DICE) as StarterDieId[];
+
+/** Every die that can wear a finish, Tier 1 then Tier 2 (the vault dice). */
+export const FINISH_DIE_ORDER: readonly FinishDieId[] = [...STARTER_DIE_ORDER, ...VAULT_DIE_ORDER];
+
+export function isFinishDieId(value: unknown): value is FinishDieId {
+  return typeof value === 'string' && (FINISH_DIE_ORDER as readonly string[]).includes(value);
+}
+
+/** A finish bought for one die, e.g. `standard.wood`. */
+export type DieFinishKey = `${FinishDieId}.${PaidFinishId}`;
+
+export function dieFinishKey(die: FinishDieId, finish: PaidFinishId): DieFinishKey {
+  return `${die}.${finish}`;
+}
+
+export function isDieFinishKey(value: unknown): value is DieFinishKey {
+  if (typeof value !== 'string') return false;
+  const at = value.lastIndexOf('.');
+  return isFinishDieId(value.slice(0, at)) && isPaidFinishId(value.slice(at + 1));
+}
+
+/** The finish a key buys, and for which die. */
+export function parseDieFinishKey(key: DieFinishKey): { die: FinishDieId; finish: PaidFinishId } {
+  const at = key.lastIndexOf('.');
+  return { die: key.slice(0, at) as FinishDieId, finish: key.slice(at + 1) as PaidFinishId };
 }

@@ -8,6 +8,7 @@ import { SkinFx } from './SkinFx';
 import type { SkinVfx } from '../data/cosmetics';
 import { Tip } from './Tooltip';
 import { formatNumber, t } from '../i18n';
+import { ChromaAmount, formatChroma } from './ChromaIcon';
 import { formatEssence } from './format';
 import { tRich } from './rich';
 import { UpdateNotice } from './UpdateNotice';
@@ -28,6 +29,8 @@ interface MainMenuProps {
   arena?: ArenaId;
   /** The Essence balance, kept between runs. */
   essence: number;
+  /** The Chroma balance, kept between runs. */
+  chroma: number;
   /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
   progress: ProgressionSummary;
   /** The Daily Challenges won; null until the first. */
@@ -131,6 +134,7 @@ export function MainMenu({
   canContinue,
   arena = 1,
   essence,
+  chroma,
   progress,
   daily,
   heroSprite,
@@ -144,9 +148,9 @@ export function MainMenu({
   onJournal,
   onSettings,
 }: MainMenuProps) {
-  // The balance for the Vault button's spoken name and tooltip: the number without the ✦
+  // The balances for the Vault button's spoken name and tooltip: the number without the ✦
   // glyph, which some screen readers read as "four pointed star".
-  const essenceLabel = formatNumber(essence);
+  const balances = { essence: formatNumber(essence), chroma: formatChroma(chroma) };
   // On desktop the logo and the fighters scale with the window, in whole pixels, so the menu
   // always fits without scrolling (on phones: a 270px logo and 88px fighters).
   const desktop = useDesktop();
@@ -214,11 +218,14 @@ export function MainMenu({
         <button
           type="button"
           className="btn btn-menu menu-btn-vault"
-          aria-label={t('menu.vaultLabel', { essence: essenceLabel })}
-          title={t('menu.essenceTitle', { essence: essenceLabel })}
+          aria-label={t('menu.vaultLabel', balances)}
+          title={t('menu.vaultTitle', balances)}
           onClick={onVault}
         >
           {t('menu.vault')} <span className="menu-btn-note">{formatEssence(essence)}</span>
+          <span className="menu-btn-note">
+            <ChromaAmount amount={chroma} />
+          </span>
         </button>
         <button
           type="button"

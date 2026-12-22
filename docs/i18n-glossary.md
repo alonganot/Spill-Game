@@ -65,7 +65,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Wardrobe | Vestuario | Guarda-roupa | Гардероб | 衣橱 |
 | Equip / Equipped | Equipar / Equipado | Equipar / Equipado | Надеть / Надето | 装备 / 已装备 |
 | Convert (Essence → Chroma) | Convertir | Converter | Обменять | 兑换 |
-| Dice finish (worn by every die) | acabado | acabamento | отделка | 饰面 |
+| Dice finish (worn by one kind of die) | acabado | acabamento | отделка | 饰面 |
 | run (one playthrough) | partida | partida | забег | 冒险 |
 | seed / seeded run | semilla / partida con semilla | semente / partida com semente | сид / забег по сиду | 种子 / 种子冒险 |
 | fight | combate | combate | бой | 战斗 |

@@ -16,6 +16,7 @@ import { HERO_SPRITE } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
 import { TUTORIAL_SHOP_SEED, tutorialRng, tutorialRunConfig } from '../data/tutorial';
 import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
+import { PlainDiceLook } from './dieFinish';
 import { BrandLogo, KeyHint } from './components';
 import { interestTip } from './format';
 import { RewardScreen } from './RewardScreen';
@@ -323,27 +324,30 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
           </span>
         </header>
 
+        {/* The tutorial's dice keep the default look, like its hero (no finishes, Milestone 24). */}
         {battle && battleConfig && (
-          <BattleScreen
-            key={attempt}
-            battle={battle}
-            prevBattle={practice.prevBattle}
-            config={battleConfig}
-            events={practice.events}
-            lastRoll={practice.lastRoll}
-            actionCount={practice.actionCount}
-            isFinalFight={false}
-            gold={run.gold}
-            interest={config.economy.interest}
-            paused={finished}
-            allowShortcut={allowShortcut}
-            reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
-            heroSprite={HERO_SPRITE}
-            continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
-            onWorkbench={onBench}
-            onAction={onBattleAction}
-            onContinue={() => (lost ? finish() : dispatch({ type: 'continue' }))}
-          />
+          <PlainDiceLook>
+            <BattleScreen
+              key={attempt}
+              battle={battle}
+              prevBattle={practice.prevBattle}
+              config={battleConfig}
+              events={practice.events}
+              lastRoll={practice.lastRoll}
+              actionCount={practice.actionCount}
+              isFinalFight={false}
+              gold={run.gold}
+              interest={config.economy.interest}
+              paused={finished}
+              allowShortcut={allowShortcut}
+              reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
+              heroSprite={HERO_SPRITE}
+              continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
+              onWorkbench={onBench}
+              onAction={onBattleAction}
+              onContinue={() => (lost ? finish() : dispatch({ type: 'continue' }))}
+            />
+          </PlainDiceLook>
         )}
         {run.phase === 'reward' && (
           <RewardScreen run={run} config={config} onChoose={(index, repaint) => dispatch({ type: 'chooseReward', index, repaint })} />

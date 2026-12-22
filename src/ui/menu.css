@@ -178,7 +178,8 @@
 
 .confirm-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a long label wraps inside its half instead of pushing the button out of the dialog. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -908,6 +909,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.menu-btn-vault .chroma-amount {
+  color: var(--chroma-currency);
+}
+
 /* Pets (Milestone 17): the Vault's pet details and the New run pet picker. */
 .pet-kind {
   font-size: 0.75rem;
@@ -1426,6 +1431,31 @@
   color: var(--accent);
 }
 
+/* The Chroma paid with it, and the two balances: side by side, wrapping between them. */
+.essence-earned .chroma-earned dd {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--chroma-currency);
+}
+
+.essence-earned .essence-balance {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 16px;
+}
+
+.essence-earned .essence-balance > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.essence-earned .essence-balance > span:last-child {
+  color: var(--chroma-currency);
+}
+
 /* After Endless: the win's payout and Endless's, side by side where they fit, over one balance. */
 .essence-two {
   gap: 12px;
@@ -1448,6 +1478,7 @@
     margin-top: auto;
   }
 
+  .essence-two .chroma-earned,
   .essence-two .essence-balance {
     grid-column: 1 / -1;
   }

@@ -6,6 +6,7 @@ import { colorName, dieName } from './names';
 import { Tip } from './Tooltip';
 import { FaceMarkFx, PixelDie, type FaceMark } from './PixelDie';
 import { rollSlots } from './rollSlots';
+import { useFinishStyles } from './dieFinish';
 
 interface DiceRackProps {
   dice: readonly DieDefinition[];
@@ -28,6 +29,8 @@ interface DiceRackProps {
  */
 export function DiceRack({ dice, roll, kept, away, trayRef, mark = null }: DiceRackProps) {
   const slots = rollSlots(roll, dice.length);
+  // Each die wears its own finish (Milestone 24).
+  const finishOf = useFinishStyles();
   return (
     <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
       <div className="section-head">
@@ -45,7 +48,7 @@ export function DiceRack({ dice, roll, kept, away, trayRef, mark = null }: DiceR
           const label = held ? t('die.dragged', params) : t(result ? (overflowed ? 'die.rolledLost' : 'die.rolled') : 'die.notRolled', params);
           return (
             <Tip key={i} text={dieTip(dieName(die), die.faces)} focusable>
-            <div className="rack-die" role="img" aria-label={label}>
+            <div className="rack-die" role="img" aria-label={label} style={finishOf(die.id)}>
               <span
                 className={`tray-die rack-big${overflowed ? ' tray-die-overflow' : ''}${held ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
                 aria-hidden="true"

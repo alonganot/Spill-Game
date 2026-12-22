@@ -3,6 +3,7 @@ import { runStep, runWon, type EssenceReward, type RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
+import { ChromaAmount } from './ChromaIcon';
 import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
 import { BrushRow } from './BrushRow';
@@ -10,7 +11,7 @@ import { formatEssence, formatMultiplier } from './format';
 import { dieName, enemyName, floorName, modifierDescription, modifierName } from './names';
 import { tRich } from './rich';
 import { FloorClearBanner } from './FloorClearBanner';
-import type { EndlessBest, FloorClear } from './metaSave';
+import { chromaPaid, type EndlessBest, type FloorClear } from './metaSave';
 import { FrameGems } from './components';
 import { SeedLine } from './SeedLine';
 import { ShareDialog } from './ShareDialog';
@@ -51,6 +52,10 @@ interface RunEndScreenProps {
   best: EndlessBest | null;
   /** The Essence balance after this run's payout. */
   essenceTotal: number;
+  /** The Chroma balance after this run's payout. */
+  chromaTotal: number;
+  /** All the Chroma ever gained: the run can't have paid more. */
+  lifetimeChroma: number;
   onNewRun: () => void;
   onReplaySeed: () => void;
   onMainMenu: () => void;
@@ -71,6 +76,8 @@ export function RunEndScreen({
   newBest,
   best,
   essenceTotal,
+  chromaTotal,
+  lifetimeChroma,
   daily,
   canReplay,
   onNewRun,
@@ -118,6 +125,8 @@ export function RunEndScreen({
         endlessEssence={endless ? endlessEssence : null}
         none={seeded ? t('runEnd.seededNoEssence') : daily ? t('runEnd.dailyNoEssence') : t('runEnd.noEssence')}
         total={essenceTotal}
+        chroma={chromaPaid({ lifetimeChroma }, (essence?.total ?? 0) + (endless ? (endlessEssence?.total ?? 0) : 0))}
+        chromaTotal={chromaTotal}
         floor={floor}
       />
       {/* The run's Brushes, between the Essence and the dice (DESIGN.md §7, Run end). */}
@@ -200,12 +209,14 @@ function EndlessResult({
   );
 }
 
-/** The run's Essence (the win's and Endless's apart, when there are both), then the new balance. */
+/** The run's Essence (the win's and Endless's apart, when there are both), the Chroma paid with it, then the new balances. */
 function EssenceEarned({
   essence,
   endlessEssence,
   none,
   total,
+  chroma,
+  chromaTotal,
   floor,
 }: {
   essence: EssenceReward | null;
@@ -213,6 +224,9 @@ function EssenceEarned({
   /** Said instead when the run paid nothing. */
   none: string;
   total: number;
+  /** The Chroma paid with the Essence. */
+  chroma: number;
+  chromaTotal: number;
   floor: FloorId;
 }) {
   if (essence === null) {
@@ -238,8 +252,25 @@ function EssenceEarned({
           lines={[[t('runEnd.stepsCleared', { count: endlessEssence.steps, per: ESSENCE.perStep }), endlessEssence.fromSteps]]}
         />
       )}
+      <dl className="gold-breakdown chroma-earned">
+        <div className="gold-line gold-total">
+          <dt>{t('runEnd.chromaEarned')}</dt>
+          <dd>
+            +<ChromaAmount amount={chroma} />
+          </dd>
+        </div>
+      </dl>
       <p className="muted small essence-balance">
-        {tRich('runEnd.balance', { amount: <strong>{formatEssence(total)}</strong> })}
+        <span>{tRich('runEnd.balance', { amount: <strong>{formatEssence(total)}</strong> })}</span>
+        <span>
+          {tRich('runEnd.chromaBalance', {
+            amount: (
+              <strong>
+                <ChromaAmount amount={chromaTotal} />
+              </strong>
+            ),
+          })}
+        </span>
       </p>
     </div>
   );

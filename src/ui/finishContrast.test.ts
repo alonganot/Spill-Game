@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINISH_ORDER, FINISHES } from '../data/cosmetics';
 import type { Color } from '../engine';
-import { applyFinish, finishStyle } from './dieFinish';
+import { finishStyle } from './dieFinish';
 import { COLOR_HEX } from './fx';
 import { dropPalette } from './PaintDrop';
 import { DIE_ROWS } from './PixelDie';
@@ -48,49 +48,33 @@ describe('dice finishes', () => {
     }
   });
 
-  it('keep their texture pixels off the paint drop', () => {
-    // The glint (`l`) and grain (`w`) never touch the drop, so the paint always reads against the plain face.
+  it('keep their texture pixels off the paint drop, and draw every kind', () => {
+    // The texture (glint, notch, grain, rivet, crack) never touches the drop, so the paint reads against the plain face.
     const drop = new Set(['k', 'c', 'h', 'd', 'x']);
+    const texture = new Set(['l', 'n', 'w', 'r', 'v']);
+    const seen = new Set<string>();
     DIE_ROWS.forEach((row, y) => {
       [...row].forEach((px, x) => {
-        if (px !== 'l' && px !== 'w') return;
+        if (!texture.has(px)) return;
+        seen.add(px);
         const around = [DIE_ROWS[y - 1]?.[x], DIE_ROWS[y + 1]?.[x], row[x - 1], row[x + 1]];
         expect(around.some((n) => n !== undefined && drop.has(n)), `${px} at ${x},${y}`).toBe(false);
       });
     });
+    expect([...seen].sort()).toEqual([...texture].sort());
   });
 
-  it('style the Vault preview, the default naming the Arena look', () => {
+  it('style a die in its finish; Arcane Crystal leaves the Arena look', () => {
+    expect(finishStyle('arcane')).toBeUndefined();
     expect(finishStyle('wood')).toEqual({
       '--die-edge': '#a8743f',
       '--die-face': '#33200f',
       '--die-shade': '#22140a',
       '--die-glint': '#d8a468',
+      '--die-notch': '#6e4520',
       '--die-grain': '#4c3019',
+      '--die-rivet': '#8c8a82',
+      '--die-crack': '#1c1007',
     });
-    expect(finishStyle('arcane')).toEqual({
-      '--die-edge': 'var(--arena-die-edge)',
-      '--die-face': 'var(--arena-die-face)',
-      '--die-shade': 'var(--arena-die-shade)',
-      '--die-glint': 'var(--arena-die-edge)',
-      '--die-grain': 'var(--arena-die-face)',
-    });
-  });
-
-  it('go on <body> when worn and come off for the default', () => {
-    const props = new Map<string, string>();
-    const body = {
-      style: { setProperty: (k: string, v: string) => props.set(k, v), removeProperty: (k: string) => props.delete(k) },
-    } as unknown as HTMLElement;
-    applyFinish('gold', body);
-    expect(Object.fromEntries(props)).toEqual({
-      '--die-edge': '#e2b84a',
-      '--die-face': '#33250a',
-      '--die-shade': '#211804',
-      '--die-glint': '#fff1a8',
-      '--die-grain': '#4a3712',
-    });
-    applyFinish('arcane', body);
-    expect(props.size).toBe(0);
   });
 });
