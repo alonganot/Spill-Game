@@ -293,8 +293,16 @@ h3,
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    background: var(--bg-deep) url('../assets/ui/nebula.png') center / cover no-repeat;
-    image-rendering: pixelated;
+    background: var(--bg-deep);
+    /* The drifting sky inside is sized from the arena. */
+    container-type: size;
+  }
+
+  .arena-sky,
+  .arena-stars {
+    --view-w: 100cqw;
+    --view-h: 100cqh;
+    position: absolute;
   }
 
   .run-screen.in-battle .arena > :not(.arena-backdrop, .frame-gem, .battle-log) {
@@ -369,7 +377,14 @@ h3,
   /* Arena 2 (Floors 6-10, the Molten Crucible): the warm sky and the basalt floor. */
   .arena-2 .arena-backdrop {
     background-color: var(--arena2-sky-1);
+  }
+
+  .arena-2 .arena-sky {
     background-image: url('../assets/ui/nebula-crucible.png');
+  }
+
+  .arena-2 .arena-stars {
+    background-image: url('../assets/ui/stars-crucible.png');
   }
 
   .arena-2 .arena-floor {
@@ -594,6 +609,12 @@ h3,
   background: none;
 }
 
+/* Holds the flask, and the burst over it. */
+.bowl-out {
+  position: relative;
+  flex: none;
+}
+
 .bowl-result .flask {
   display: block;
 }
@@ -759,13 +780,14 @@ button.attack-mix-tag:focus-visible {
     filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.55));
   }
 
-  /* The galaxy stays, under a dark wash and a vignette so the paint reads first. */
+  /* The galaxy stays still, under a dark wash and a vignette so the paint reads first. At 360%
+     wide, the palette shows a bit under a third of the image. */
   .side-panel .pool::after {
     inset: 5px;
     background:
       radial-gradient(ellipse at 60% 45%, transparent 35%, rgb(2 3 10 / 0.7) 100%),
       linear-gradient(rgb(4 5 14 / 0.62), rgb(4 5 14 / 0.62)),
-      var(--bg-deep) url('../assets/ui/nebula.png') 50% 40% / 120% auto;
+      var(--bg-deep) url('../assets/ui/nebula.png') 50% 40% / 360% auto;
     image-rendering: pixelated;
     box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.6);
   }
@@ -995,34 +1017,96 @@ button.attack-mix-tag:focus-visible {
 /* ======================= Secondary screens (DESIGN.md §7) ======================= */
 
 /* Every screen sits on the galaxy (without the floor), under a dark wash so text reads.
-   A fixed layer behind the page, so it never scrolls or tiles. The battle arena draws
-   its own sky over it. */
+   Fixed layers behind the page, so they never scroll: the sky (body::before), its small
+   stars (#root::before), and the wash (body::after), painted in that order. The battle arena
+   draws its own sky over them. */
 /* The page's own color stays on <html>; <body> is see-through so the layer shows. */
 body {
   background: transparent;
 }
 
-body::before {
+body::before,
+#root::before,
+body::after {
   content: '';
   position: fixed;
+  /* Under the title scene's floor, which is at -1. */
+  z-index: -2;
+  pointer-events: none;
+}
+
+body::before,
+#root::before {
+  --view-w: 100vw;
+  --view-h: 100vh;
+}
+
+body::after {
   inset: 0;
-  z-index: -1;
   background:
     radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(3 4 10 / 0.6) 100%),
-    linear-gradient(rgb(6 8 18 / 0.72), rgb(6 8 18 / 0.86)),
-    var(--bg) url('../assets/ui/nebula.png') 50% 40% / cover no-repeat;
+    linear-gradient(rgb(6 8 18 / 0.72), rgb(6 8 18 / 0.86));
+}
+
+/* The drifting sky, behind the page and in the arena (DESIGN.md §9). Each layer is two copies of its
+   seamless 420×160 image side by side, each covering the view, and slides left by exactly one copy,
+   so the loop never shows. Only `transform` moves. */
+body::before,
+#root::before,
+.arena-sky,
+.arena-stars {
+  --sky-h: max(var(--view-h), var(--view-w) * 160 / 420);
+  left: 0;
+  /* What a very wide view cuts off comes more from the bottom, so the cloud band stays in sight. */
+  top: calc((var(--view-h) - var(--sky-h)) * 0.4);
+  width: calc(var(--sky-h) * 840 / 160);
+  height: var(--sky-h);
+  background: url('../assets/ui/nebula.png') 0 0 / 50% 100% repeat-x;
   image-rendering: pixelated;
-  pointer-events: none;
+  animation: sky-drift 240s linear infinite;
+}
+
+/* Under the sky while its image loads. The stars stay see-through. */
+body::before {
+  background-color: var(--bg);
+}
+
+/* The small stars are nearer, so they pass at twice the speed. */
+#root::before,
+.arena-stars {
+  background-image: url('../assets/ui/stars.png');
+  animation-duration: 120s;
+}
+
+@keyframes sky-drift {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  #root::before,
+  .arena-sky,
+  .arena-stars {
+    animation: none;
+  }
 }
 
 /* Arena 2 (Floors 6-10): a fight there, a Floor 6-10 pick on New run (and the Vault opened from it),
    or the main menu, Vault, and Achievements while an Arena 2 run is in progress put the page on the
    crucible sky under a warmer wash. A run kept hidden under another screen doesn't count. */
 body:has(.arena-2:not([hidden] *))::before {
+  background-color: var(--arena2-sky-1);
+  background-image: url('../assets/ui/nebula-crucible.png');
+}
+
+body:has(.arena-2:not([hidden] *)) #root::before {
+  background-image: url('../assets/ui/stars-crucible.png');
+}
+
+body:has(.arena-2:not([hidden] *))::after {
   background:
     radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(10 3 4 / 0.6) 100%),
-    linear-gradient(rgb(18 6 8 / 0.72), rgb(18 6 8 / 0.86)),
-    var(--arena2-sky-1) url('../assets/ui/nebula-crucible.png') 50% 40% / cover no-repeat;
+    linear-gradient(rgb(18 6 8 / 0.72), rgb(18 6 8 / 0.86));
 }
 
 /* ...and the whole UI follows it into warm tones: the same tokens, retuned (DESIGN.md §2.6), so every
@@ -1069,7 +1153,7 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
   background:
     radial-gradient(ellipse at 60% 45%, transparent 35%, rgb(10 3 2 / 0.7) 100%),
     linear-gradient(rgb(14 5 4 / 0.62), rgb(14 5 4 / 0.62)),
-    var(--bg-deep) url('../assets/ui/nebula-crucible.png') 50% 40% / 120% auto;
+    var(--bg-deep) url('../assets/ui/nebula-crucible.png') 50% 40% / 360% auto;
 }
 
 /* ---------- Panels and cards: dark crystal in a silver-steel border ---------- */

@@ -4,7 +4,9 @@ import type { CastCheck } from './format';
 import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
 import { PaintDrop, dropPalette } from './PaintDrop';
+import { FLASK_BITS, Particles, SPIT_BITS } from './Particles';
 import { PixelSprite } from './PixelSprite';
+import { glowHex } from './fx';
 import { t } from '../i18n';
 import { colorName } from './names';
 import { BOWL_SIZE, bowlResult, type StageTarget, type Staging } from './staging';
@@ -111,11 +113,23 @@ export function SlotChip({ chip, where, size = 26 }: { chip: number; where: stri
   );
 }
 
+/** The mix this beat plays: each cauldron spits its own color and the flask bursts with the new one (DESIGN.md §6.2). */
+export interface MixBurst {
+  inputs: readonly [Color, Color];
+  output: Color;
+  /** Changes with every mix, so two in a row both play. */
+  key: string;
+}
+
+/** The bowl's sprites are drawn at 4px a pixel; the burst fits inside the 300ms `mixed` beat. */
+const BURST_PX = 4;
+export const MIX_BURST_MS = 280;
+
 /**
  * Two slots and what they make. Drag (or tap) two colors in; then drag the
  * new color to your pool or straight onto a spell (or tap it to keep it).
  */
-export function MixingBowl() {
+export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
   const wb = useWorkbench();
   const result = bowlResult(wb.staging, wb.pool, wb.recipes);
   const chips = wb.staging.bowl;
@@ -162,6 +176,9 @@ export function MixingBowl() {
                     aria-label={canPlace ? t('bowl.putHere') : t('bowl.emptySlot')}
                   />
                 )}
+                {mixed && mixed.inputs[i] && (
+                  <Particles key={mixed.key} bits={SPIT_BITS} color={glowHex(mixed.inputs[i])} px={BURST_PX} ms={MIX_BURST_MS} />
+                )}
               </span>
             </span>
           );
@@ -170,23 +187,26 @@ export function MixingBowl() {
           =
         </span>
         {/* The flask: empty while waiting, filled with the new color, or cracked when the two don't mix. */}
-        {result.kind === 'mix' ? (
-          <button
-            type="button"
-            className="chip chip-drop bowl-result bowl-result-ready"
-            data-tutorial="bowl-result"
-            disabled={wb.locked}
-            onPointerDown={(e) => wb.chipPointerDown(e, BOWL_RESULT)}
-            onClick={wb.chipClick(wb.mix)}
-            aria-label={t('bowl.result', { color: colorName(result.recipe.output) })}
-          >
-            <PixelSprite sprite={flaskSheet(result.recipe.output)} frame="filled" size={52} label="" className="flask" />
-          </button>
-        ) : (
-          <span className={`bowl-result bowl-result-${result.kind}`} aria-hidden="true">
-            <PixelSprite sprite={flaskSheet(null)} frame={result.kind === 'no-mix' ? 'cracked' : 'empty'} size={52} label="" className="flask" />
-          </span>
-        )}
+        <span className="bowl-out">
+          {result.kind === 'mix' ? (
+            <button
+              type="button"
+              className="chip chip-drop bowl-result bowl-result-ready"
+              data-tutorial="bowl-result"
+              disabled={wb.locked}
+              onPointerDown={(e) => wb.chipPointerDown(e, BOWL_RESULT)}
+              onClick={wb.chipClick(wb.mix)}
+              aria-label={t('bowl.result', { color: colorName(result.recipe.output) })}
+            >
+              <PixelSprite sprite={flaskSheet(result.recipe.output)} frame="filled" size={52} label="" className="flask" />
+            </button>
+          ) : (
+            <span className={`bowl-result bowl-result-${result.kind}`} aria-hidden="true">
+              <PixelSprite sprite={flaskSheet(null)} frame={result.kind === 'no-mix' ? 'cracked' : 'empty'} size={52} label="" className="flask" />
+            </span>
+          )}
+          {mixed && <Particles key={mixed.key} bits={FLASK_BITS} color={glowHex(mixed.output)} px={BURST_PX} ms={MIX_BURST_MS} />}
+        </span>
       </div>
       <p className="bowl-note muted" aria-live="polite">
         {result.kind === 'no-mix'

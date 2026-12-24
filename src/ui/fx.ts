@@ -1,5 +1,6 @@
 import type { BattleEvent, Color } from '../engine';
 import { t } from '../i18n';
+import { isHeavyHit } from './hitStop';
 
 /** Who is on screen: the player, an enemy by index, or the run's pet (it is never a target). */
 export type Who = 'player' | number | 'pet';
@@ -89,6 +90,20 @@ export type FloatKind =
 export interface FloatText {
   text: string;
   kind: FloatKind;
+  /** How much bigger than usual it's drawn; left out at the usual size. */
+  scale?: number;
+}
+
+/** Damage numbers grow with the hit, in steps (DESIGN.md §5): from this much HP lost, this much bigger. */
+const DAMAGE_SCALES = [
+  { from: 20, scale: 1.8 },
+  { from: 10, scale: 1.45 },
+  { from: 5, scale: 1.2 },
+] as const;
+
+function damageFloat(amount: number, kind: FloatKind): FloatText {
+  const scale = DAMAGE_SCALES.find((s) => amount >= s.from)?.scale;
+  return { text: `-${amount}`, kind, ...(scale && { scale }) };
 }
 
 /** What rises above `who` on this beat. */
@@ -96,7 +111,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   if (!event) return [];
   if (event.type === 'damaged' && aimsAt(event, who)) {
     const floats: FloatText[] = [];
-    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source });
+    if (event.amount > 0) floats.push(damageFloat(event.amount, event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source));
     if (event.blocked > 0) floats.push({ text: `🛡−${event.blocked}`, kind: 'blocked' });
     return floats;
   }
@@ -188,9 +203,41 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   return [];
 }
 
+/** Whether a reaction hurts (a hit, or Poison or Burn landing or ticking): the hero winces and an enemy shuts its eyes. */
+export function isHurt(fx: StageFx | null): boolean {
+  return fx === 'hit' || fx === 'hit-heavy' || fx === 'poison' || fx === 'burn';
+}
+
+/**
+ * Whether beat `index` of an action's `events` splashes the cast spell's paint on enemy `who`: each of the spell's
+ * hits (a blocked one too), or, if it hasn't hit that enemy, the first status it puts on it.
+ */
+export function spellSplashes(events: readonly BattleEvent[], index: number, who: number): boolean {
+  const cast = events.findIndex((e) => e.type === 'triggered');
+  if (cast < 0 || index <= cast) return false;
+  const lands = (i: number): boolean => {
+    const event = events[i]!;
+    if (event.type === 'damaged') return aimsAt(event, who) && event.source === 'attack' && event.amount + event.blocked > 0;
+    if (event.type !== 'statusApplied' || !aimsAt(event, who)) return false;
+    // Cinder's Bounty lands during a spell too, right after Cinder acts.
+    const by = events[i - 1];
+    return !(by?.type === 'petActed' && by.enemy === who);
+  };
+  if (!lands(index)) return false;
+  if (events[index]!.type === 'damaged') return true;
+  for (let i = cast + 1; i < index; i++) if (lands(i)) return false;
+  return true;
+}
+
+/** Whether a hit on `who` used up the last of its Block; `block` is what the beat leaves it. */
+export function breaksBlock(event: BattleEvent | null, who: Who, block: number): boolean {
+  return event?.type === 'damaged' && aimsAt(event, who) && event.blocked > 0 && block === 0;
+}
+
 /** How a combatant's sprite reacts on this beat. */
 export type StageFx =
   | 'hit'
+  | 'hit-heavy'
   | 'poison'
   | 'burn'
   | 'guard'
@@ -216,8 +263,24 @@ export type StageFx =
   | 'dragged'
   | 'scramble';
 
-/** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
-function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
+/** Most coins that fly for one payout, however big it is. */
+const MAX_COINS = 6;
+
+/** How many coins fly to your gold counter for `amount` gold: one each, up to `MAX_COINS` (DESIGN.md §9). */
+export function coinCount(amount: number): number {
+  return Math.max(0, Math.min(MAX_COINS, amount));
+}
+
+/** The arena's edge glows red under this share of your max HP (DESIGN.md §5). */
+const LOW_HP = 0.3;
+
+/** Whether you're in danger: under 30% HP, as the beat on screen shows it. */
+export function isLowHp(hp: number, maxHp: number): boolean {
+  return hp < maxHp * LOW_HP;
+}
+
+/** Where a beat's gold rises (and its coins fly from): a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
+export function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): 'player' | number {
   return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
 }
 
@@ -234,7 +297,8 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
   switch (event.type) {
     case 'damaged':
       if (!aimsAt(event, who) || event.amount === 0) return null;
-      return event.source === 'attack' || event.source === 'pet' ? 'hit' : event.source;
+      if (event.source !== 'attack' && event.source !== 'pet') return event.source;
+      return isHeavyHit(event) ? 'hit-heavy' : 'hit';
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':

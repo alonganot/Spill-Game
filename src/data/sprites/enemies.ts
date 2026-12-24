@@ -1,5 +1,6 @@
+import { ENEMY_WOUNDS, withWounds } from './enemyWounds';
 import { mirror, withRows } from './helpers';
-import type { EnemyFrame, EnemyId, SpriteSheet } from './types';
+import type { EnemyFrame, EnemyId, EnemySheet, SpriteSheet } from './types';
 
 // Enemies are 22×22 (drawn as 11-wide left halves, mirrored).
 
@@ -1173,7 +1174,7 @@ const LEVIATHAN = [
   '...........',
 ];
 
-export const ENEMY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
+const HEALTHY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
   puddleSlime: {
     palette: { k: '#13213d', b: '#3e9bfa', l: '#b4dcff', d: '#2559b3', w: '#ffffff', p: '#14121a' },
     frames: {
@@ -1539,13 +1540,18 @@ export const ENEMY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
   },
 };
 
+/** Every enemy, with its wounded and critical looks. */
+export const ENEMY_SPRITES = Object.fromEntries(
+  Object.entries(HEALTHY_SPRITES).map(([id, sheet]) => [id, withWounds(sheet, ENEMY_WOUNDS[id as EnemyId])]),
+) as Record<EnemyId, EnemySheet>;
+
 /** Enemies with no art of their own: the tutorial's practice enemies borrow these sprites. */
 const BORROWED_SPRITES: Readonly<Record<string, EnemyId>> = {
   practiceSlime: 'puddleSlime',
   practiceBlob: 'inkBlob',
 };
 
-export function enemySprite(enemyId: string): SpriteSheet<EnemyFrame> | undefined {
+export function enemySprite(enemyId: string): EnemySheet | undefined {
   const id = Object.hasOwn(BORROWED_SPRITES, enemyId) ? BORROWED_SPRITES[enemyId]! : enemyId;
   return Object.hasOwn(ENEMY_SPRITES, id) ? ENEMY_SPRITES[id as EnemyId] : undefined;
 }

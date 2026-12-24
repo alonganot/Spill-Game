@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Color, ColorCost, Combatant, StatusConfig } from '../engine';
 import {
   ampedTip,
@@ -57,11 +58,18 @@ export function FrameGems() {
   );
 }
 
-export function HpBar({ combatant }: { combatant: Combatant }) {
+/**
+ * HP out of max HP. HP lost while the beats play (`playing`) stays pale for a moment, then drains; a heal, or a skip to
+ * the end, has no trail (DESIGN.md §5). `low` turns your bar red.
+ */
+export function HpBar({ combatant, playing, low = false }: { combatant: Combatant; playing: boolean; low?: boolean }) {
   const pct = combatant.maxHp > 0 ? (combatant.hp / combatant.maxHp) * 100 : 0;
+  const [trail, setTrail] = useState({ pct, lost: false });
+  if (trail.pct !== pct) setTrail({ pct, lost: playing && pct < trail.pct });
   return (
     <div className="hp" role="meter" aria-label={t('ui.hp')} aria-valuenow={combatant.hp} aria-valuemin={0} aria-valuemax={combatant.maxHp}>
-      <div className="hp-fill" style={{ width: `${pct}%` }} />
+      <div className={`hp-trail${trail.lost ? ' hp-trail-lost' : ''}`} style={{ transform: `scaleX(${pct / 100})` }} />
+      <div className={`hp-fill${low ? ' hp-fill-low' : ''}`} style={{ width: `${pct}%` }} />
       <span className="hp-text">
         {combatant.hp} / {combatant.maxHp}
       </span>

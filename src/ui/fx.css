@@ -31,7 +31,7 @@
   60% { transform: translate(1px, -3px); }
 }
 
-/* Knocked out: fades and sinks, then stays gone. */
+/* You are knocked out: fades and sinks, then stays gone. */
 .defeated {
   animation: defeat 0.6s ease-in forwards;
 }
@@ -40,9 +40,105 @@
   to { transform: translateY(10px) scaleY(0.85); opacity: 0; filter: grayscale(1); }
 }
 
+/* A defeated enemy breaks into pixels (Particles): its sprite goes as they fly, and stays gone. The wrapper stays,
+   so a paid Bounty's mark still flares. */
+.breaking .fighter > .sprite {
+  animation: break 60ms steps(1, end) forwards;
+}
+
+.broken .fighter > .sprite {
+  opacity: 0;
+}
+
+@keyframes break {
+  to { opacity: 0; }
+}
+
+/* Bursts of square pixels (Particles.tsx, DESIGN.md §9): each flies out, then falls and fades. */
+.particles {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  opacity: 0;
+  animation: particle var(--burst-ms) linear both;
+}
+
+@keyframes particle {
+  0% { transform: none; opacity: 0; animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  55% { transform: translate(calc(var(--dx) * 0.8), var(--dy)); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + var(--fall))); opacity: 0; }
+}
+
 /* Taking a hit: a white flash plus a shake. */
 .fighter.fx-hit {
   animation: shake 0.35s ease, flash 0.22s ease-out;
+}
+
+/* A heavy hit knocks the fighter back, away from whoever hit it, before it shakes off. Up and down on phones
+   (the enemies are above you), sideways on desktop. */
+.fighter.fx-hit-heavy {
+  animation: knockback 0.35s ease-out, flash 0.22s ease-out;
+}
+
+.enemy { --knock-y: -10px; }
+.player { --knock-y: 10px; }
+
+@media (min-width: 900px) {
+  .arena .enemy { --knock-x: 18px; --knock-y: 0px; }
+  .arena .player { --knock-x: -18px; --knock-y: 0px; }
+}
+
+@keyframes knockback {
+  0% { transform: none; }
+  22% { transform: translate(var(--knock-x, 0px), var(--knock-y, 0px)) scale(0.95); }
+  50% { transform: translate(calc(var(--knock-x, 0px) * 0.55), calc(var(--knock-y, 0px) * 0.55)); }
+  68% { transform: translate(calc(var(--knock-x, 0px) * 0.55 - 3px), calc(var(--knock-y, 0px) * 0.4)); }
+  84% { transform: translate(calc(var(--knock-x, 0px) * 0.15 + 2px), 0); }
+  100% { transform: none; }
+}
+
+/* A small shake of the whole arena: heavy hits on you and a Boss's defeat (shakesArena in hitStop.ts). On phones
+   the arena has no box of its own (display: contents), so its cards shake. The twins let two in a row restart. */
+.arena-shake { --shake: arena-shake-a; }
+.arena-shake-1 { --shake: arena-shake-b; }
+
+@media (min-width: 900px) {
+  .arena-shake { animation: var(--shake) 0.3s linear; }
+}
+
+@media (max-width: 899px) {
+  .arena-shake .card.with-sprite { animation: var(--shake) 0.3s linear; }
+}
+
+@keyframes arena-shake-a {
+  0%, 100% { translate: 0 0; }
+  15% { translate: -4px 2px; }
+  35% { translate: 4px -2px; }
+  55% { translate: -3px -1px; }
+  75% { translate: 2px 1px; }
+}
+
+@keyframes arena-shake-b {
+  0%, 100% { translate: 0 0; }
+  15% { translate: -4px 2px; }
+  35% { translate: 4px -2px; }
+  55% { translate: -3px -1px; }
+  75% { translate: 2px 1px; }
+}
+
+/* Hit-stop (hitStop.ts): BattleScreen marks the arena for 30-50ms, and everything in it holds its frame. */
+.arena[data-hit-stop],
+.arena[data-hit-stop]::before,
+.arena[data-hit-stop]::after,
+.arena[data-hit-stop] *,
+.arena[data-hit-stop] *::before,
+.arena[data-hit-stop] *::after {
+  animation-play-state: paused !important;
 }
 
 @keyframes flash {
@@ -76,9 +172,8 @@
   to { transform: translate(-50%, -22px) scale(1.2); opacity: 0; }
 }
 
-/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse and gold also send their icon up (gold's is the
-   pixel coin, `.fx-puff`, an element in Fighters.tsx);
-   the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
+/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse also sends its icon up, and gold its coins
+   to the counter (`.flying-coins`); the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
 .fighter.fx-heal,
 .fighter.fx-cleanse,
 .fighter.fx-curse,
@@ -120,16 +215,14 @@
 .fighter.fx-dragged { --aura: var(--slow); }
 .fighter.fx-scramble { --aura: var(--pink); }
 
-.fighter.fx-cleanse::after,
-.fighter .fx-puff {
+.fighter.fx-cleanse::after {
+  content: '✨';
   position: absolute;
   left: 50%;
   top: 20%;
   font-size: 1.1rem;
   animation: puff-up 0.5s ease-out forwards;
 }
-
-.fighter.fx-cleanse::after { content: '✨'; }
 
 @keyframes aura {
   0% { filter: drop-shadow(0 0 0 var(--aura)); }
@@ -450,12 +543,13 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  z-index: 2;
+  z-index: 4;
 }
 
 .float {
   font-weight: 800;
-  font-size: 1.15rem;
+  /* --float-scale grows damage numbers with the hit (floatsFor in fx.ts). */
+  font-size: calc(1.15rem * var(--float-scale, 1));
   line-height: 1;
   white-space: nowrap;
   text-shadow: 0 2px 0 #000, 0 0 6px rgb(0 0 0 / 0.8);
@@ -535,6 +629,79 @@
   100% { transform: translate(var(--dx), var(--dy)) scale(1.4); opacity: 0; }
 }
 
+/* Gold earned in the fight flies to the gold counter (FlyingCoins, positions set there): each coin hops up, then
+   dives in, and the counter's own coin pops as they land. */
+.flying-coins {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.flying-coin {
+  position: absolute;
+  translate: -50% -50%;
+  line-height: 0;
+  opacity: 0;
+}
+
+.flying-coins.flying .flying-coin {
+  animation: coin-fly var(--coin-ms) linear both;
+}
+
+@keyframes coin-fly {
+  0% { transform: scale(0.5); opacity: 1; animation-timing-function: ease-out; }
+  35% { transform: translate(var(--hop-x), var(--hop-y)) scale(1.1); animation-timing-function: ease-in; }
+  90% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.67); opacity: 0; }
+}
+
+.gold-counter-coin,
+.gold-counter-coin > span {
+  display: inline-block;
+}
+
+.gold-pop {
+  animation: gold-pop 0.4s ease-out;
+}
+
+@keyframes gold-pop {
+  0%, 60% { transform: none; }
+  80% { transform: scale(1.35); }
+  100% { transform: none; }
+}
+
+/* Under 30% HP: a soft red edge that breathes slowly. It fills the arena's backdrop on desktop; on phones the arena
+   has no box, so it runs around the window, over the cards and under every popup. Only its opacity moves. */
+.low-hp-edge {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 0 36px 4px color-mix(in srgb, var(--danger) var(--edge, 60%), transparent);
+  opacity: 0.9;
+  animation: low-hp-in 0.4s ease-out, low-hp-pulse 2.4s ease-in-out 0.4s infinite;
+}
+
+/* The crucible is red already, so its edge is stronger. */
+.arena-2 .low-hp-edge { --edge: 78%; }
+
+@media (min-width: 900px) {
+  .low-hp-edge {
+    position: absolute;
+    z-index: auto;
+    box-shadow: inset 0 0 90px 10px color-mix(in srgb, var(--danger) var(--edge, 60%), transparent);
+  }
+}
+
+@keyframes low-hp-in {
+  from { opacity: 0; }
+}
+
+@keyframes low-hp-pulse {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.6; }
+}
+
 /* Mix splash: the new color pops in with a ring of its own color. */
 .chip.chip-splash {
   animation: splash-pop 0.3s ease-out, splash-ring 0.45s ease-out;
@@ -602,18 +769,24 @@
   .bob,
   .pet-fly,
   .defeated,
+  .breaking .fighter > .sprite,
+  .arena-shake,
+  .arena-shake .card.with-sprite,
   .fighter,
   .fighter::after,
-  .fighter .fx-puff,
   .float,
   .projectile.flying,
+  .gold-pop,
+  .low-hp-edge,
   .chip.chip-splash,
   .stain-splat,
   .rinse-sparkle {
     animation: none !important;
   }
 
-  .defeated { opacity: 0.3; filter: grayscale(1); }
+  .defeated,
+  .breaking .fighter > .sprite,
+  .broken .fighter > .sprite { opacity: 0.3; filter: grayscale(1); }
   .projectile { display: none; }
 
   /* Overlays stay so the state still reads, but hold still on their first frame. */

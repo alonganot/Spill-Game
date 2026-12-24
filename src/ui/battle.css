@@ -245,6 +245,8 @@
 }
 
 .stage-die-landed {
+  /* It stretches as it drops, squashes on the ground, and settles. */
+  transform-origin: 50% 100%;
   animation: stage-land 0.3s ease-out;
   filter: drop-shadow(0 0 8px rgb(255 255 255 / 0.35));
 }
@@ -293,8 +295,9 @@
 }
 
 @keyframes stage-land {
-  0% { transform: translateY(-10px) scale(1.2); }
-  60% { transform: translateY(2px) scale(0.92); }
+  0% { transform: translateY(-14px) scale(0.9, 1.14); animation-timing-function: ease-in; }
+  30% { transform: translateY(0) scale(1.24, 0.72); }
+  62% { transform: translateY(-4px) scale(0.94, 1.08); }
   100% { transform: none; }
 }
 
@@ -303,9 +306,39 @@
   to { transform: scale(1.3); opacity: 0; }
 }
 
-/* New pool chips stay hidden until their die lands (delay set inline). */
+/* New pool drops stay hidden until their die lands (delay set inline on the chip, and passed on to its parts).
+   The drop falls stretched, squashes, and settles; its puddle (::before, desktop) appears as it lands and stays still. */
 .chip-landing {
-  animation: chip-pop 0.25s ease-out both;
+  animation: chip-show 0.25s step-end both;
+}
+
+.chip-landing .paint-drop {
+  transform-origin: 50% 100%;
+  animation: drop-land 0.25s ease-out both;
+  animation-delay: inherit;
+}
+
+.chip-landing::before {
+  animation: puddle-land 0.25s linear both;
+  animation-delay: inherit;
+}
+
+@keyframes chip-show {
+  0% { opacity: 0; }
+  1%, 100% { opacity: 1; }
+}
+
+@keyframes drop-land {
+  0% { transform: translateY(-24px) scale(0.8, 1.25); animation-timing-function: ease-in; }
+  45% { transform: translateY(0) scale(0.86, 1.18); }
+  62% { transform: translateY(0) scale(1.28, 0.68); }
+  82% { transform: translateY(0) scale(0.94, 1.08); }
+  100% { transform: none; }
+}
+
+@keyframes puddle-land {
+  0%, 40% { opacity: 0; }
+  60%, 100% { opacity: 1; }
 }
 
 @keyframes chip-pop {
@@ -328,7 +361,10 @@
 @media (prefers-reduced-motion: reduce) {
   .tray-die,
   .tray-die-overflow::after,
+  .stage-die,
   .chip-landing,
+  .chip-landing::before,
+  .chip-landing .paint-drop,
   .chip.chip-hint {
     animation: none;
   }
@@ -353,9 +389,34 @@
 .hp-fill {
   height: 100%;
   background: var(--hp);
-  transition: width 0.3s ease;
+  /* The 0.05s wait covers the longest hit-stop, which can't pause a transition (DESIGN.md §9). */
+  transition: width 0.15s ease 0.05s;
 }
 
+/* HP just lost: a pale stretch behind the fill that waits, then drains. A heal grows it with the fill, unseen. */
+.hp {
+  isolation: isolate;
+}
+
+.hp-trail {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--hp-trail);
+  transform-origin: 0 50%;
+  transition: transform 0.15s ease 0.05s;
+}
+
+.hp-trail-lost {
+  transition: transform 0.4s ease-in 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-fill { transition: none; }
+  .hp-trail { display: none; }
+}
+
+.hp-fill-low,
 .enemy .hp-fill {
   background: var(--hp-low);
 }

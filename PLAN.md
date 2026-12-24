@@ -6,7 +6,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with Mystery Events and Brushes) on one of 10 Floors in two Arenas, 9 characters, 10 pets, 41 spells with `+` forms (Jade's Cleanse Die since Milestone 23), 29 achievements, 57 skins and 4 dice finishes bought with Chroma, sound and music, 5 languages, and Windows builds for GitHub and Steam. Milestone 22 merged to `main` in [PR 70](https://github.com/alonganot/Spill-Game/pull/70). The run save is `spill.run.v15` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22 is done** and merged ([PR 70](https://github.com/alonganot/Spill-Game/pull/70)): the branching map, Mystery Events, and Brushes; Scrape and Hum wait on player feedback after launch. **Milestone 23 is done** and merged ([PR 73](https://github.com/alonganot/Spill-Game/pull/73)): Jade paint and Cleanse Die. **Milestone 24 is done** (the Vault's tabs, Chroma, skins, and dice finishes, [issue 64](https://github.com/alonganot/Spill-Game/issues/64)), and merged ([PR 74](https://github.com/alonganot/Spill-Game/pull/74)). **Milestone 25** (Mystery Event characters, [issue 71](https://github.com/alonganot/Spill-Game/issues/71)) is built on `milestone-25`; its PR into `main` is next. **Copy tightening** (branch `copy-tightening`): helper notes that explained the obvious are cut or shortened in every language.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22 is done** and merged ([PR 70](https://github.com/alonganot/Spill-Game/pull/70)): the branching map, Mystery Events, and Brushes; Scrape and Hum wait on player feedback after launch. **Milestone 23 is done** and merged ([PR 73](https://github.com/alonganot/Spill-Game/pull/73)): Jade paint and Cleanse Die. **Milestone 24 is done** (the Vault's tabs, Chroma, skins, and dice finishes, [issue 64](https://github.com/alonganot/Spill-Game/issues/64)), and merged ([PR 74](https://github.com/alonganot/Spill-Game/pull/74)). **Milestone 25** (Mystery Event characters, [issue 71](https://github.com/alonganot/Spill-Game/issues/71)) is done and merged ([PR 76](https://github.com/alonganot/Spill-Game/pull/76)). **Milestone 26** (juice, a living sky, and wounded enemies, [issue 63](https://github.com/alonganot/Spill-Game/issues/63)) is done on `milestone-26` (all six stages); its PR to `main` is next. **Copy tightening** (branch `copy-tightening`): helper notes that explained the obvious are cut or shortened in every language.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -15,6 +15,7 @@ What ships today: a 27-step run on a branching map (3 Acts of 9, with Mystery Ev
 4. **A run you steer:** a branching map, mystery events, and Brushes (relics).
 5. **More to mix:** Jade, the last base pair without a recipe (Green + White), and its spell.
 6. **Something to spend on:** Chroma, a cosmetic-only currency, buys skins and dice finishes in a tabbed Vault.
+7. **Fights that feel good:** weight behind hits, dice, and mixes, a sky that moves, and enemies that show their wounds.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -451,6 +452,62 @@ Branch `milestone-25` off `main` ([issue 71](https://github.com/alonganot/Spill-
 - [x] **Stage 1 — Cast and sprites.** New `src/data/sprites/eventFigures.ts`, `src/data/eventFigures.ts` (event → figure, outcome → pose) and its test; `sprites.test.ts`; `DESIGN.md` §8. **Done when:** the user approves the preview sheet, and tests and typecheck pass. **Code review:** no. Done 2026-12-24: the user approved the sheet after the Ink Sprite's brush was redrawn (tilted, bristles up). **For Stage 2:** `EVENT_CAST[event.id]` gives the `figure` and `moods[outcome.id]`; `EVENT_FIGURE_SPRITES[figure]` has `idle`, `blink`, `glad`, and `sour`.
 - [x] **Stage 2 — Screen, dialogue, and wrap-up.** `EventScreen.tsx`, new `EventFigure.tsx`, `Fighters.tsx` (export `useBlink`), `map.css`; the scenes and results in each figure's voice, the choices as replies, new `event.<id>.bye` (11) and `eventFigure.<id>` in five catalogs, `docs/i18n-glossary.md`, `font:subset`; `DESIGN.md` §7 and §9; the `06-event` screenshot; the PR. **Done when:** all 13 events play by mouse, touch, and keyboard with the right figure, line, and pose; Leave works with Continue, paused, and reloaded; and nothing scrolls at 1280×768 or 375×812 in any language or the pseudo-locale. **Code review:** yes (whole branch). Done 2026-12-24. The bubble's look is shared with the tutorial (`speech.css`). The es, pt-BR, ru, and zh-Hans lines are drafts for your review.
 
+### Milestone 26: Juice, Living Sky & Wounded Enemies
+Branch `milestone-26` off `main` ([issue 63](https://github.com/alonganot/Spill-Game/issues/63)); one PR to `main` at the end. Visual only: no engine, balance, or save change, so **Balance check: none** in every stage. The issue covers the hit-stop, the squash, and the mix splatter; the rest was added at the user's request (2026-12-24).
+
+**Decided (2026-12-24):**
+- **Playback timing doesn't change** (`DESIGN.md` §9): every effect fits inside its beat or plays on past it without holding anything up, never blocks input, and a tap to skip ends it. No edits to `BEAT_MS` or `usePlayback.ts`.
+- **Hit-stop** pauses the arena's animations on the first frame of a `damaged` beat (450ms, its shake 350ms, so up to 50ms fits): 30ms for a heavy hit, 40ms for an Amped one, 50ms for a defeat; the longest wins.
+  - **Heavy:** `BIG_HIT` (7, `src/audio/sfxPresets.ts`; lowered from 10 on 2026-12-24, since few spells reach 10) or more HP lost in one hit, by you or an enemy, so the freeze matches the heavier sound.
+  - **Amped:** the first damage to an enemy after `statusEnded` `amped` in the same action. An Amped spell that deals no damage doesn't freeze.
+  - **Defeat:** the beat that takes an enemy to 0 HP, from any source (Poison and Burn ticks included).
+- **Wounded looks:** every enemy gets `wounded` (50% HP or less) and `critical` (25% or less), following the HP the beat shows, so a heal brings the healthier look back. The damage suits the enemy (slimes drip, golems crack, beasts are scratched, bosses lose armor). A hit shows the enemy's existing `blink` frame.
+- **Screen shake** is small and only for heavy hits on you and boss defeats.
+- **Reduced motion:** no freeze, squash, shake, drift, or particles. Wounded looks stay, and the low HP edge is still.
+- **Performance:** animate `transform` and `opacity` only, no canvas, and few particles, at fixed positions (no randomness).
+
+- [x] **Stage 1 — Impact.**
+  - **Goal:** hits, dice, and drops have weight.
+  - **What:** the hit-stop; a drop landing in the pool falls stretched, squashes, and settles in the 250ms of today's `chip-pop`, its puddle still; a real squash for dice landing on the roll stage (`stage-land`); knockback on heavy hits; the arena shake; damage numbers that grow with the hit; an HP bar trail (lost HP stays pale, then drains).
+  - **Files:** new `src/ui/hitStop.ts` and its test (pure: which beats freeze, and for how long); `anim.ts`, `BattleScreen.tsx`, `Fighters.tsx`, `fx.ts`, `components.tsx` (`HpBar`), `fx.css`, `battle.css`; `DESIGN.md` §5 and §9.
+  - **Done when:** tests cover heavy hits, Amped hits (one with no damage too), defeats by a spell and by a tick, area spells, and reduced motion; beat durations are unchanged; and rolls, hits, and a skip mid-freeze look right in the browser.
+  - **Code review:** yes.
+  - **How it was built:** `hitStop.ts` decides the freeze and the shake from the beat's events and the HP it shows; a Poison or Burn tick of `BIG_HIT` or more isn't a heavy hit (it has its own sound), but a tick that defeats an enemy freezes. `BattleScreen` sets `data-hit-stop` on `.arena` in a layout effect. Heavy hits are a new `fx-hit-heavy` reaction. The Boss is the toughest enemy of a Boss fight (new `isBossFight` prop). On phones, where `.arena` has no box, its cards shake. Checked in the browser at 1280×768 and 375×812.
+- [x] **Stage 2 — Living sky.**
+  - **Goal:** the background drifts slowly and endlessly.
+  - **What:** the generator makes both skies wider and seamless from side to side (today's would show a seam: the cloud band is slanted and the noise doesn't wrap at the image's width); the sky drifts sideways, about 3–4 minutes a loop, with a layer of small stars moving a little faster over it. In the fight in both Arenas, and on the page behind the menus, map, and shop. The floor stays still, since fighters stand on it.
+  - **Files:** `scripts/art.mjs` (then `npm run art`), `scripts/art.test.ts`, `src/assets/ui/`, `theme.css`, `BattleScreen.tsx` (`ArenaBackdrop`); `DESIGN.md` §5, §8.1, and §9.
+  - **Done when:** a test checks that the skies' left and right edges join; there's no visible seam or jump at the loop in either Arena; the pool's palette and the Victory popup, which use the same images, still look right; and a fight stays smooth.
+  - **Code review:** yes.
+  - **How it was built:** both skies are 420×160 and seamless (the noise repeats a whole number of times across, the cloud band is one long wave), with new star layers `stars.png` and `stars-crucible.png`. One CSS animation (`sky-drift`: 240s for the sky, 120s for the stars) slides two copies of each image by one copy. The arena has two new layers inside `ArenaBackdrop`; the page uses `body::before`, `#root::before`, and `body::after` (the wash, which stays still). Page pixels are smaller than before on wide windows, since the wider image is scaled by height, and the run card's sky likewise. Checked in the browser at 1280×768 and 375×812, at the loop point and the image edge in both Arenas; frame times in Electron are the same with the drift on or off.
+- [x] **Stage 3 — Wounded enemies, Floors 1–5.**
+  - **Goal:** you can see how hurt an enemy is.
+  - **What:** `wounded` and `critical` frames (and their blinks) for the enemies that first appear on Floors 1–5 (the grouping in `src/ui/journalGroups.ts`), the helper that picks the frame from HP, and the blink on a hit. Until Stage 4 the others keep their usual look. The Bestiary, menu, and tutorial guide keep the healthy look.
+  - **Files:** `src/data/sprites/enemies.ts`, `types.ts`, `sprites.test.ts`; `Fighters.tsx`; `DESIGN.md` §5 and §8.
+  - **Done when:** the user approves a preview sheet; tests cover the picker at 50% and 25% and each frame's 22×22 size; and in a fight the look changes on the beat that causes it, and back on a heal.
+  - **Code review:** yes.
+  - **How it was built:** the damage is in its own module, `src/data/sprites/enemyWounds.ts` (`ENEMY_WOUNDS`), as patches over each healthy sheet; `withWounds` makes the four new frames. `src/ui/enemyLook.ts` picks the look from the HP and falls back to the healthy one where none is drawn. Poison and Burn beats shut the eyes too, like the hero's `hit` frame, and a defeated enemy keeps them shut. The Drip and Leech Drip share their damage, as do the Smear and Mildew Knights. Preview sheet approved 2026-12-24; checked in the browser at 1280×768 and 375×812 with hits, a heal, a defeat, and reduced motion.
+- [x] **Stage 4 — Wounded enemies, Floors 6–10.**
+  - **Goal:** all 48 enemies have both looks.
+  - **Files:** `src/data/sprites/enemyWounds.ts`, `enemies.ts`, `types.ts`, `sprites.test.ts`; `src/ui/enemyLook.ts`; `DESIGN.md` §5.
+  - **Done when:** the user approves the preview sheet, and the types and a test require both looks for every enemy.
+  - **Code review:** no (art only).
+  - **How it was built:** 20 more entries in `ENEMY_WOUNDS`, in Stage 3's style. The only added colors are the scratch red (Sandstorm Djinn) and the ash grey (Ember Mite, Ignis Crucible King). `ENEMY_WOUNDS` and `EnemySheet` now require both looks for every enemy, so a new enemy needs them to compile, and the fallback in `enemyLook.ts` is gone. Preview sheet approved 2026-12-24; checked in an Arena 2 fight in the browser at 1280×768 and 375×812.
+- [x] **Stage 5 — Paint and particles.**
+  - **Goal:** mixes, hits, and defeats splash.
+  - **What:** on a mix, each cauldron spits about 4 square pixels of its own color and the flask bursts about 6 of the new one, inside the 300ms beat; a spell splashes its color on each enemy it hits; a defeated enemy breaks into pixels of its own palette instead of fading; Block breaks into `--block` shards when a hit uses it up. Black, Navy, and Dirty use `glowHex`, so they show.
+  - **Files:** new `src/ui/Particles.tsx`; `workbench.tsx`, `BattleScreen.tsx`, `Fighters.tsx`, `fx.ts`, `fx.css`; tests; `DESIGN.md` §5, §6.2, and §9.
+  - **Done when:** the splatter shows for tap, drag, and keyboard mixes, a mix straight onto a spell, and both steps of a Tertiary mix; an area spell on three enemies stays smooth; and nothing is clipped or adds a scrollbar.
+  - **Code review:** yes.
+  - **How it was built:** `Particles.tsx` draws one burst from a fixed list of bits, keyed by beat; `fx.ts` decides when (`spellSplashes`, `breaksBlock`), and `defeats` in `hitStop.ts` marks the beat an enemy breaks. A status-only spell splashes once on each enemy it reaches. A broken enemy's sprite is hidden rather than its wrapper faded, so a Bounty's coin now shows clearly as it pays out. The pool chip's ring uses `glowHex` too. Checked in the browser at 1280×768 and 375×812 with every way to mix, a three-enemy area spell (steady 60fps), a skip, and reduced motion on (emulated) and off.
+- [x] **Stage 6 — Coins, low HP, and wrap-up.**
+  - **Goal:** the last effects, and the milestone ships.
+  - **What:** gold earned in a fight flies to your gold counter from where it was earned; a soft red edge around the arena while you're under 30% HP; a last tuning pass over the whole set; then the PR.
+  - **Files:** `BattleScreen.tsx`, `Fighters.tsx`, `fx.css`; `DESIGN.md` §5 and §9; `docs/steam/` screenshots if the new sky or looks date them; `PLAN.md`.
+  - **Done when:** a full fight looks right in both Arenas and the tutorial, with reduced motion on and off.
+  - **Code review:** yes (whole branch).
+  - **How it was built:** `FlyingCoins` in `Fighters.tsx` flies one coin for each gold, up to 6, inside the 400ms `goldGained` beat; `fx.ts` decides how many, from whom (`goldFrom`), and when you're low (`isLowHp`). The coins replace the single coin that used to puff off the fighter. The red edge sits in the arena's backdrop on desktop; on phones, where `.arena` has no box, it runs around the window. Tuning: a stronger edge in Arena 2, whose sky is red already, and your HP bar turns red with the edge (as `DESIGN.md` §5 always said). The Steam screenshots and store art were redone for the new sky. Checked with whole fights at real speed at 1280×768 and 375×812, in both Arenas and the tutorial's fight, with Bounty payouts, skips, and reduced motion on (emulated) and off: nothing scrolled sideways, and no effect outlived its beat.
+
 ## Carried Over From Phase 2
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
@@ -459,7 +516,6 @@ Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](do
 
 ## Backlog (GitHub Issues)
 Not scheduled. Move one into a milestone to bring it into scope.
-- [Issue 63](https://github.com/alonganot/Spill-Game/issues/63): juice and micro-animations pass.
 - [Issue 19](https://github.com/alonganot/Spill-Game/issues/19): Rainbow paint (22.3's events paint a Secondary color until it lands).
 - [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character.
 - [Issue 59](https://github.com/alonganot/Spill-Game/issues/59): a Stain has a frame on the post-run screen. Fixed in Milestone 19, Stage 4 (the Dirty face's tile is gone on Run End only).

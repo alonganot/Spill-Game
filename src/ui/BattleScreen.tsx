@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   canAfford,
   firstTargetableEnemy,
@@ -39,9 +39,10 @@ import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
-import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
+import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
-import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
+import { breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
@@ -96,6 +97,8 @@ interface BattleScreenProps {
   lastRoll: RolledEvent | null;
   actionCount: number;
   isFinalFight: boolean;
+  /** A Boss fight: its Boss's defeat shakes the arena (DESIGN.md §9). */
+  isBossFight?: boolean;
   /** The run's gold, shown beside the player's HP. */
   gold: number;
   /** The run's gold interest rule, explained in the gold counter's tooltip. */
@@ -158,6 +161,7 @@ export function BattleScreen({
   lastRoll,
   actionCount,
   isFinalFight,
+  isBossFight = false,
   gold,
   interest,
   paused,
@@ -248,6 +252,26 @@ export function BattleScreen({
     return () => timers.forEach(clearTimeout);
     // The beat key changes exactly when a new beat starts.
   }, [beatKey]);
+
+  // A hard hit holds the arena on its first frame (DESIGN.md §9). Set on the element, not in state, so nothing
+  // re-renders; a skip or the next beat clears it early.
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const shownHp = step.enemies.map((e) => e.hp);
+  useLayoutEffect(() => {
+    const arenaEl = arenaRef.current;
+    const freeze = playing ? hitStopMs(events, index, shownHp, reducedMotion) : 0;
+    if (!arenaEl || freeze === 0) return;
+    const release = () => delete arenaEl.dataset.hitStop;
+    arenaEl.dataset.hitStop = '';
+    const timer = setTimeout(release, freeze);
+    return () => {
+      clearTimeout(timer);
+      release();
+    };
+    // The beat key changes exactly when a new beat starts.
+  }, [beatKey]);
+  // Two shakes in a row take turns between twin animations, so the second one restarts it.
+  const shake = shakesArena(beatEvent, shownHp, isBossFight ? bossIndex(state.enemies) : null) ? ` arena-shake arena-shake-${index % 2}` : '';
   // The Brush acting on this beat pulses beside your gold, only on its own beat (DESIGN.md §7, Battle).
   const brushPulse = beatEvent?.type === 'brushActed' ? { brush: beatEvent.brush, key: beatKey } : null;
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
@@ -257,6 +281,11 @@ export function BattleScreen({
   const petBoltColor = beatEvent?.type === 'petActed' ? PET_BOLT_COLORS[beatEvent.pet] : undefined;
   const petBolt =
     beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && petBoltColor ? { enemy: beatEvent.enemy, color: petBoltColor } : null;
+  // Gold earned on this beat flies to your gold counter, from you or from the enemy that paid it.
+  const goldRef = useRef<HTMLSpanElement>(null);
+  const goldBeat = beatEvent?.type === 'goldGained' ? { from: goldFrom(beatEvent), amount: beatEvent.amount } : null;
+  // The arena's edge glows red while you're low, by the HP this beat shows.
+  const lowHp = isLowHp(player.hp, player.maxHp);
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.
   // Spells that only touch the player (Block, Heal, Cleanse, Gold) send none.
   const castAttack =
@@ -273,8 +302,13 @@ export function BattleScreen({
   // A `+` spell's bolt and the floats of its action use the Chroma gradient.
   const upgradedCast =
     playing && events.some((e) => e.type === 'triggered' && config.attacks.find((a) => a.id === e.attackId)?.upgraded);
-  // A mix appends its output to the pool, so the splash goes on the last chip.
-  const splashColor = beatEvent?.type === 'mixed' ? COLOR_HEX[beatEvent.output] : null;
+  // The paint the action's spell splashes on each enemy it hits: its bolt's color, for as long as its beats play.
+  const spellCast = playing ? events.find((e) => e.type === 'triggered') : undefined;
+  const spellCost = spellCast && config.attacks.find((x) => x.id === spellCast.attackId)?.cost;
+  const spellColor = spellCost && (Object.keys(spellCost)[0] as Color | undefined);
+  // A mix splatters the bowl, and appends its output to the pool, so the splash goes on the last chip.
+  const mixBurst = beatEvent?.type === 'mixed' ? { inputs: beatEvent.inputs, output: beatEvent.output, key: beatKey } : null;
+  const splashColor = mixBurst ? glowHex(mixBurst.output) : null;
   const isOver = state.phase !== 'player';
   const locked = isOver || playing;
   // The fight's log: every earlier action, plus this action up to the current beat.
@@ -719,8 +753,8 @@ export function BattleScreen({
     <WorkbenchProvider value={workbench}>
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
-      <div className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
-      {desktop && <ArenaBackdrop arena={arena} />}
+      <div ref={arenaRef} className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}${shake}`}>
+      {desktop ? <ArenaBackdrop arena={arena} lowHp={lowHp} /> : lowHp && <LowHpEdge />}
       {desktop && (
         <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} />
       )}
@@ -730,6 +764,7 @@ export function BattleScreen({
           const label = labels[i]!;
           const art = enemySprite(def.id);
           const down = enemy.hp === 0;
+          const breaking = beatEvent?.type === 'damaged' && beatEvent.enemy === i && defeats(beatEvent, shownHp);
           const shown = playing ? before : state;
           const intent = down ? undefined : getEnemyIntent(shown, config, i);
           const plan = intent && intentPlan(intent, shown.enemies[i]!, config);
@@ -740,11 +775,15 @@ export function BattleScreen({
               sprite={art}
               name={label}
               index={i}
+              maxHp={enemy.maxHp}
               vitals={enemy}
               fx={beatEvent ? stageFxFor(beatEvent, i) : null}
               floats={floatsFor(beatEvent, i)}
               beatKey={beatKey}
               defeated={down}
+              breaking={breaking}
+              splash={spellColor && spellSplashes(events, index, i) ? glowHex(spellColor) : null}
+              blockBroke={breaksBlock(beatEvent, i, enemy.block)}
               size={enemySize}
             />
           ) : (
@@ -757,7 +796,7 @@ export function BattleScreen({
           return (
             <section
               key={i}
-              className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down ? ' down' : ''}`}
+              className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down && !breaking ? ' down' : ''}`}
               data-tutorial={`enemy:${i}`}
             >
               {choosing ? (
@@ -793,7 +832,7 @@ export function BattleScreen({
                     </span>
                   </Tip>
                 )}
-                <HpBar combatant={enemy} />
+                <HpBar combatant={enemy} playing={playing} />
               </div>
               {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
             </section>
@@ -867,6 +906,7 @@ export function BattleScreen({
             floats={floatsFor(beatEvent, 'player')}
             beatKey={beatKey}
             defeated={player.hp === 0}
+            blockBroke={breaksBlock(beatEvent, 'player', player.block)}
             size={heroSize}
           />
         </div>
@@ -878,18 +918,25 @@ export function BattleScreen({
             </div>
             <span className="card-meta">
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
-                <span aria-label={t('battle.runGold', { gold: shownGold })}><CoinIcon /> {formatNumber(shownGold)}</span>
+                <span aria-label={t('battle.runGold', { gold: shownGold })}>
+                  <span ref={goldRef} className="gold-counter-coin">
+                    <span key={goldBeat ? beatKey : 'still'} className={goldBeat ? 'gold-pop' : undefined}>
+                      <CoinIcon />
+                    </span>
+                  </span>{' '}
+                  {formatNumber(shownGold)}
+                </span>
               </Tip>
               <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
-          <HpBar combatant={player} />
+          <HpBar combatant={player} playing={playing} low={lowHp} />
         </div>
       </section>
       </div>
 
       <div className="side-panel">
-      <MixingBowl />
+      <MixingBowl mixed={mixBurst} />
 
       {!desktop && poolSection}
 
@@ -1006,6 +1053,15 @@ export function BattleScreen({
         <Projectile key={`${beatKey}-pet`} from={petStageRef} to={enemyStageRefs[petBolt.enemy]!} color={petBolt.color} />
       )}
 
+      {goldBeat && (
+        <FlyingCoins
+          key={`${beatKey}-gold`}
+          from={goldBeat.from === 'player' ? heroStageRef : enemyStageRefs[goldBeat.from]!}
+          to={goldRef}
+          amount={goldBeat.amount}
+        />
+      )}
+
       {playing && <button type="button" className="skip-layer" aria-label={t('battle.skip')} onClick={skip} />}
 
       <div className="sr-only" aria-live="polite">
@@ -1061,26 +1117,36 @@ function chipColor(color: Color): CSSProperties {
 }
 
 /**
- * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
- * stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
- * plates read, and the frame's corner gems. All decorative.
+ * The arena's scenery (DESIGN.md §5): the galaxy sky and its small stars, drifting slowly, a few
+ * twinkling stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
+ * plates read, the red edge while you're low, and the frame's corner gems. All decorative.
  */
-
-function ArenaBackdrop({ arena }: { arena: ArenaId }) {
+function ArenaBackdrop({ arena, lowHp }: { arena: ArenaId; lowHp: boolean }) {
   const motes = arena === 2 ? ['ember-1', 'ember-2', 'ember-3', 'ember-4', 'ember-5'] : ['sparkle-1', 'sparkle-2', 'sparkle-3', 'sparkle-4'];
   return (
     <>
       <div className="arena-backdrop" aria-hidden="true">
+        <div className="arena-sky" />
+        <div className="arena-stars" />
         {motes.map((mote) => (
           <span key={mote} className={`${mote.split('-')[0]} ${mote}`} />
         ))}
         <div className="arena-floor" />
         <div className="arena-shade-top" />
         <div className="arena-shade" />
+        {lowHp && <LowHpEdge />}
       </div>
       <FrameGems />
     </>
   );
+}
+
+/**
+ * The soft red edge while you're under 30% HP (DESIGN.md §5): on desktop part of the backdrop, behind the fighters;
+ * on phones, where the arena has no box, around the window.
+ */
+function LowHpEdge() {
+  return <div className="low-hp-edge" aria-hidden="true" />;
 }
 
 /**

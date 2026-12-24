@@ -4,6 +4,7 @@
  */
 export * from './types';
 export * from './enemies';
+export * from './enemyWounds';
 export * from './heroes';
 export * from './pets';
 export * from './medals';

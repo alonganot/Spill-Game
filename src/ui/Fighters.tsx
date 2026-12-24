@@ -1,9 +1,11 @@
-import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
+import { forwardRef, Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemySheet, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
-import type { FloatText, StageFx } from './fx';
-import { spritePixel, type OverlayKind } from './overlayLayers';
-import { CoinIcon, coinText } from './CoinIcon';
+import { breakBits, Particles, SHARD_BITS, SPLASH_BITS } from './Particles';
+import { enemyFrame, enemyLook } from './enemyLook';
+import { coinCount, isHurt, type FloatText, type StageFx } from './fx';
+import { FIGHTER_GRID, spritePixel, type OverlayKind } from './overlayLayers';
+import { COIN_FLIGHT_SIZE, CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusOverlay } from './StatusOverlay';
 import { SkinFx } from './SkinFx';
@@ -43,7 +45,7 @@ function Floats({ floats }: { floats: readonly FloatText[] }) {
   return (
     <div className="floats" aria-hidden="true">
       {floats.map((f, i) => (
-        <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms` }}>
+        <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms`, ...(f.scale && { '--float-scale': f.scale }) } as CSSProperties}>
           {coinText(f.text)}
         </span>
       ))}
@@ -63,24 +65,58 @@ interface StageProps {
   vitals: Vitals;
   /** Overlays this beat touches beyond `fx` (the hero's Cleanse). */
   touched?: readonly OverlayKind[];
+  /** This beat's hit used up its Block, which breaks into shards. */
+  blockBroke?: boolean;
 }
 
-export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: SpriteSheet<EnemyFrame>; name: string; index: number }>(
-  function EnemyStage({ sprite, name, index, fx, floats, beatKey, defeated, size, vitals, touched }, ref) {
+/** How long each burst plays, in ms: inside its beat, with room for the longest hit-stop (`HIT_STOP_MS`). */
+export const BURST_MS = { splash: 300, statusSplash: 190, shards: 360, defeat: 390 } as const;
+
+/** Block breaking off a fighter as a hit uses it up. */
+function BlockShards({ size, inset }: { size: number; inset?: number }) {
+  return <Particles bits={SHARD_BITS} color="var(--block)" px={spritePixel(size)} ms={BURST_MS.shards} inset={inset} />;
+}
+
+interface EnemyStageProps extends StageProps {
+  sprite: EnemySheet;
+  name: string;
+  index: number;
+  maxHp: number;
+  /** This beat defeats it: it breaks into pixels. */
+  breaking?: boolean;
+  /** The paint a spell splashes on it on this beat. */
+  splash?: string | null;
+}
+
+export const EnemyStage = forwardRef<HTMLDivElement, EnemyStageProps>(
+  function EnemyStage({ sprite, name, index, maxHp, fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, breaking, splash }, ref) {
     const blinking = useBlink();
+    // The look follows the HP this beat shows, so a heal brings the healthier one back. A hit shuts
+    // its eyes, and a defeat keeps them shut.
+    const frame = enemyFrame(enemyLook(vitals.hp, maxHp), defeated || blinking || isHurt(fx));
+    const px = spritePixel(size);
+    // The sprite is centered in its box and may not fill it: the bursts start from the sprite.
+    const inset = (size - FIGHTER_GRID * px) / 2;
+    // A spell's hit gets the full splash; a status alone has a shorter beat (a fully blocked hit has no reaction).
+    const splashMs = fx === null || fx === 'hit' || fx === 'hit-heavy' ? BURST_MS.splash : BURST_MS.statusSplash;
     return (
       <div className="sprite-stage" ref={ref} style={{ width: size, height: size }}>
-        {/* The bob and defeat fade sit outside the per-beat key, so a new beat never restarts them. */}
-        {/* A defeated fighter keeps only what a beat just removed from it (a Bounty pays out as it fades). */}
-        <div className={`ov-host ${defeated ? 'defeated' : 'bob'}`} style={fighterPx(size)}>
+        {/* The bob sits outside the per-beat key, so a new beat never restarts it. */}
+        {/* A defeated enemy's sprite is gone, but what a beat just removed from it still shows (a paid Bounty's mark). */}
+        <div className={`ov-host ${breaking ? 'breaking' : defeated ? 'broken' : 'bob'}`} style={fighterPx(size)}>
           <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
-            <PixelSprite sprite={sprite} frame={blinking && !defeated ? 'blink' : 'idle'} size={size} label={name} />
-            {fx === 'gold' && <CoinIcon className="fx-puff" />}
+            <PixelSprite sprite={sprite as SpriteSheet} frame={frame} size={size} label={name} />
           </div>
           {(!defeated || fx) && (
             <StatusOverlay vitals={vitals} fx={fx} who={index} beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
           )}
         </div>
+        {/* Outside the sprite's wrapper, so a knockback or bob doesn't carry the bursts along. */}
+        <Fragment key={`burst-${beatKey}`}>
+          {breaking && <Particles bits={breakBits(sprite as SpriteSheet, frame)} px={px} ms={BURST_MS.defeat} inset={inset} />}
+          {blockBroke && <BlockShards size={size} inset={inset} />}
+          {splash && <Particles bits={SPLASH_BITS} color={splash} px={px} ms={splashMs} inset={inset} />}
+        </Fragment>
         <Floats key={`floats-${beatKey}`} floats={floats} />
       </div>
     );
@@ -107,12 +143,12 @@ function fighterPx(size: number): CSSProperties {
 
 function heroFrame(fx: StageFx | null): HeroFrame {
   if (fx === 'cast') return 'cast';
-  if (fx === 'hit' || fx === 'poison' || fx === 'burn') return 'hit';
+  if (isHurt(fx)) return 'hit';
   return 'idle';
 }
 
 export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx }>(function HeroStage(
-  { fx, floats, beatKey, defeated, size, vitals, touched, sprite = HERO_SPRITE, vfx = null },
+  { fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, sprite = HERO_SPRITE, vfx = null },
   ref,
 ) {
   return (
@@ -120,13 +156,13 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
       <div className={`ov-host ${defeated ? 'defeated' : 'bob bob-slow'}`} style={fighterPx(size)}>
         <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
-          {fx === 'gold' && <CoinIcon className="fx-puff" />}
         </div>
         {!defeated && <SkinFx vfx={vfx} size={size} />}
         {(!defeated || fx) && (
           <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
         )}
       </div>
+      {blockBroke && <BlockShards key={`burst-${beatKey}`} size={size} />}
       <Floats key={`floats-${beatKey}`} floats={floats} />
     </div>
   );
@@ -215,4 +251,53 @@ export function Projectile({
     el.classList.add('flying');
   }, [from, to]);
   return <span ref={ref} className={`projectile${prismatic ? ' projectile-prismatic' : ''}`} style={{ '--fx-color': color } as CSSProperties} aria-hidden="true" />;
+}
+
+/** How long one coin flies, and how far apart they leave, in ms: the last of the most coins lands inside the `goldGained` beat. */
+export const COIN_FLIGHT_MS = { flight: 270, stagger: 20 } as const;
+
+/** Where each coin hops to before it flies off, in CSS px from where it starts. Fixed, so nothing is random. */
+const COIN_HOPS = [
+  [-8, -16],
+  [9, -20],
+  [-18, -8],
+  [19, -10],
+  [-3, -26],
+  [4, -6],
+] as const;
+
+/**
+ * Gold earned on a beat, flying as coins from who it was earned from to the gold counter (DESIGN.md §9). Like the
+ * bolt, it's drawn only while its beat plays, so a skip ends it; nothing at all under reduced motion.
+ */
+export function FlyingCoins({ from, to, amount }: { from: RefObject<HTMLElement | null>; to: RefObject<HTMLElement | null>; amount: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    const start = from.current?.getBoundingClientRect();
+    const end = to.current?.getBoundingClientRect();
+    const el = ref.current;
+    if (!start || !end || !el) return;
+    const sx = start.left + start.width / 2;
+    const sy = start.top + start.height / 2;
+    el.style.left = `${sx}px`;
+    el.style.top = `${sy}px`;
+    el.style.setProperty('--dx', `${end.left + end.width / 2 - sx}px`);
+    el.style.setProperty('--dy', `${end.top + end.height / 2 - sy}px`);
+    el.classList.add('flying');
+  }, [from, to, reduced]);
+  if (reduced) return null;
+  return (
+    <span ref={ref} className="flying-coins" style={{ '--coin-ms': `${COIN_FLIGHT_MS.flight}ms` } as CSSProperties} aria-hidden="true">
+      {COIN_HOPS.slice(0, coinCount(amount)).map(([x, y], i) => (
+        <span
+          key={i}
+          className="flying-coin"
+          style={{ '--hop-x': `${x}px`, '--hop-y': `${y}px`, animationDelay: `${i * COIN_FLIGHT_MS.stagger}ms` } as CSSProperties}
+        >
+          <CoinIcon size={COIN_FLIGHT_SIZE} />
+        </span>
+      ))}
+    </span>
+  );
 }

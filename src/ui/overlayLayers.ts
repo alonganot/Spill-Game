@@ -3,7 +3,7 @@ import type { StageFx, Who } from './fx';
 import type { Vitals } from './timeline';
 
 /** The fighters' grids are 22 pixels across (DESIGN.md §8). */
-const FIGHTER_GRID = 22;
+export const FIGHTER_GRID = 22;
 
 /** A fighter sprite's pixel size in CSS px, for anything drawn in its pixels (overlay particles, the Block shell). */
 export function spritePixel(size: number): number {

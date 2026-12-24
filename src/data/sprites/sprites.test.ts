@@ -10,6 +10,8 @@ import {
   BOOK_FLOURISH_SPRITE,
   DAILY_ICON,
   ENEMY_SPRITES,
+  ENEMY_WOUNDS,
+  type EnemyWounds,
   EVENT_FIGURE_SPRITES,
   FLASK_SPRITE,
   FORBID_SPRITE,
@@ -148,6 +150,26 @@ describe('sprites', () => {
     for (const sheet of Object.values(ENEMY_SPRITES)) {
       expect(sheet.frames.idle).toHaveLength(22);
       expect(sheet.frames.idle[0]).toHaveLength(22);
+    }
+  });
+
+  it('every enemy has a wounded and a critical look, each 22×22 with its own blink', () => {
+    expect(Object.keys(ENEMY_WOUNDS).sort()).toEqual(Object.keys(ENEMIES).sort());
+    for (const id of Object.keys(ENEMIES)) {
+      const { frames } = enemySprite(id)!;
+      expect(Object.keys(frames), id).toEqual(['idle', 'blink', 'wounded', 'woundedBlink', 'critical', 'criticalBlink']);
+      for (const [frame, rows] of Object.entries(frames)) {
+        expect(rows, `${id} ${frame}`).toHaveLength(22);
+        for (const row of rows) expect(row, `${id} ${frame}`).toHaveLength(22);
+      }
+      expect(new Set(Object.values(frames).map((rows) => rows.join('\n'))).size, id).toBe(6);
+    }
+  });
+
+  it('a wound only adds colors: the healthy look keeps its own', () => {
+    for (const [id, { palette = {} }] of Object.entries(ENEMY_WOUNDS as Record<string, EnemyWounds>)) {
+      const healthy = [...enemySprite(id)!.frames.idle, ...enemySprite(id)!.frames.blink].join('');
+      for (const char of Object.keys(palette)) expect(healthy, `${id} ${char}`).not.toContain(char);
     }
   });
 
