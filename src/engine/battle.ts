@@ -102,6 +102,8 @@ export function createBattle(config: BattleConfig, rng: Rng): { state: BattleSta
       silenceNoImmunity: false,
       chilled: false,
       bounty: 0,
+      bleed: 0,
+      ignite: 0,
       slowed: false,
       slowImmune: false,
       scared: 0,
@@ -413,8 +415,9 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
-    if (charcoal && enemy.statuses.burn > 0) events.push({ type: 'brushActed', brush: 'charcoal_brush', enemy: i });
-    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus);
+    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus, 1 + enemy.ignite);
+    const burned = resolved.events.some((e) => e.type === 'damaged' && e.source === 'burn');
+    if (charcoal && burned) events.push({ type: 'brushActed', brush: 'charcoal_brush', enemy: i });
     events.push(...resolved.events);
     // A Poison or Burn kill pays the enemy's Bounty, before any victory. Poison ticks first,
     // so it is the killer when its own damage reached the enemy's HP.

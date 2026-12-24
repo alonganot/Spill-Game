@@ -257,8 +257,10 @@ export const TERTIARY_ATTACKS = {
   pyroclasm: {
     id: 'pyroclasm',
     cost: { amber: 1 },
-    effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }],
-    upgrade: { effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'burn', area: true }] },
+    effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'ignite', stacks: 1, area: true }],
+    upgrade: {
+      effects: [{ type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'burn', area: true }, { type: 'ignite', stacks: 1, area: true }],
+    },
   },
   steamForge: {
     id: 'steamForge',
@@ -301,9 +303,35 @@ export const TERTIARY_ATTACKS = {
   },
 } as const satisfies Record<string, AttackDefinition>;
 
+/**
+ * Bleed and Ignite spells (Milestone 27, RULES.md §2). Each deals its damage before its Bleed lands, so a
+ * cast never boosts itself. Pyroclasm (above) Ignites too.
+ */
+export const SCALING_ATTACKS = {
+  rend: {
+    id: 'rend',
+    cost: { purple: 2 },
+    effects: [{ type: 'damage', amount: 8 }, { type: 'bleed', stacks: 1 }],
+    upgrade: { effects: [{ type: 'damage', amount: 11 }, { type: 'bleed', stacks: 2 }] },
+  },
+  bloodletting: {
+    id: 'bloodletting',
+    cost: { crimson: 1, red: 1 },
+    effects: [{ type: 'damage', amount: 8 }, { type: 'heal', amount: 4 }, { type: 'bleed', stacks: 1 }],
+    upgrade: { effects: [{ type: 'damage', amount: 11 }, { type: 'heal', amount: 6 }, { type: 'bleed', stacks: 2 }] },
+  },
+  stoke: {
+    id: 'stoke',
+    cost: { orange: 2 },
+    effects: [{ type: 'burn' }, { type: 'burn' }, { type: 'ignite', stacks: 1 }],
+    upgrade: { effects: [{ type: 'burn' }, { type: 'burn' }, { type: 'burn' }, { type: 'ignite', stacks: 1 }] },
+  },
+} as const satisfies Record<string, AttackDefinition>;
+
 export const STARTING_ATTACKS: readonly AttackDefinition[] = [
   ...Object.values(ATTACKS),
   ...Object.values(PALETTE_ATTACKS),
   ...Object.values(GOLD_ATTACKS),
   ...Object.values(TERTIARY_ATTACKS),
+  ...Object.values(SCALING_ATTACKS),
 ];

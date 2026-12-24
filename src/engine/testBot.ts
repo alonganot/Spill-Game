@@ -1,5 +1,5 @@
 // A simple greedy bot for simulation tests. Not part of the game.
-import { isAreaEffect, isTouchable, resistsSkip } from './attacks';
+import { isAreaEffect, isTouchable, resistsSkip, spellHitBonus } from './attacks';
 import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
@@ -204,7 +204,7 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
     switch (effect.type) {
       case 'damage':
         for (const { e, i } of hit) {
-          const dealt = effect.amount + (e.cursed ? status.curseBonus : 0);
+          const dealt = effect.amount + spellHitBonus(e, status);
           // A hit that doesn't kill may be healed back this turn, so it counts for less.
           const hpAfter = e.hp - Math.max(0, dealt - e.block);
           const undone = hpAfter <= 0 ? 0 : Math.min(dealt, incomingHeal(state, config, i, hpAfter));
@@ -217,7 +217,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         value += effect.stacks * 2 * hit.length;
         break;
       case 'burn':
-        value += status.burnDamage * (effect.stacks ?? 1) * hit.length;
+        // An Ignited enemy's Burn ticks once more per stack.
+        for (const { e } of hit) value += status.burnDamage * (effect.stacks ?? 1) * (1 + e.ignite);
         break;
       case 'multiplyPoison':
         for (const { e } of hit) value += e.statuses.poison * (effect.factor - 1) * 2;
@@ -240,7 +241,7 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         // Pays off on this turn's status ticks plus one more hit.
         for (const { e } of hit) {
           if (e.cursed) continue;
-          const ticks = (e.statuses.poison > 0 ? 1 : 0) + (e.statuses.burn > 0 ? 1 : 0);
+          const ticks = (e.statuses.poison > 0 ? 1 : 0) + (e.statuses.burn > 0 ? 1 + e.ignite : 0);
           value += status.curseBonus * (ticks + 1);
         }
         break;
@@ -286,7 +287,7 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         for (const { e } of hit) {
           if (spellDamage(castEffects(attack, state, config), e, status) - e.block >= e.hp) continue;
           const stacks = e.statuses.burn;
-          value += Math.min(stacks * effect.perStack, uncoveredHit) - stacks * status.burnDamage;
+          value += Math.min(stacks * effect.perStack, uncoveredHit) - stacks * status.burnDamage * (1 + e.ignite);
         }
         break;
       case 'scapegoat':
@@ -316,6 +317,24 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         // Pays only if the enemy dies, which the bot usually manages.
         value += effect.stacks * status.bountyGold * GOLD_WORTH * hit.length;
         break;
+      case 'bleed':
+        // Pays on the hits still to come: nothing if this spell kills first, and never more than the HP left.
+        for (const { e } of hit) {
+          const hpLeft = e.hp - Math.max(0, spellDamage(castEffects(attack, state, config), e, status) - e.block);
+          value += Math.min(effect.stacks * status.bleedBonus * BLEED_HITS, Math.max(0, hpLeft));
+        }
+        break;
+      case 'ignite': {
+        // Each stack ticks the Burn on the enemy again now (this spell's own included), then every later Burn.
+        const added = castEffects(attack, state, config).reduce(
+          (sum, b) => sum + (b.type === 'burn' && isAreaEffect(b) === isAreaEffect(effect) ? b.stacks ?? 1 : 0),
+          0,
+        );
+        for (const { e } of hit) {
+          value += Math.min(effect.stacks * status.burnDamage * (e.statuses.burn + added + LATER_BURNS), e.hp);
+        }
+        break;
+      }
       case 'amp':
         value += ampWorth(attack, state, config);
         break;
@@ -351,12 +370,16 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   return value;
 }
 
+/** Guesses for Milestone 27: spell hits a Bleeding enemy still takes, and Burn stacks an Ignited one still gets. */
+const BLEED_HITS = 4;
+const LATER_BURNS = 1;
+
 /** What each HP Thorns would take is worth below half HP (1 above). */
 const THORNS_HP_WORTH_LOW = 2;
 
-/** Damage these effects' hits deal to `enemy` (its Curse included), before its Block. */
+/** Damage these effects' hits deal to `enemy` (its Curse and Bleed included), before its Block. */
 function spellDamage(effects: readonly Effect[], enemy: BattleState['enemies'][number], status: StatusConfig): number {
-  const bonus = enemy.cursed ? status.curseBonus : 0;
+  const bonus = spellHitBonus(enemy, status);
   return effects.reduce((sum, e) => sum + (e.type === 'damage' ? e.amount + bonus : 0), 0);
 }
 
@@ -515,6 +538,12 @@ function effectsWorth(effects: readonly Effect[], status: StatusConfig): number 
         break;
       case 'bounty':
         value += effect.stacks * status.bountyGold * GOLD_WORTH * targets;
+        break;
+      case 'bleed':
+        value += effect.stacks * status.bleedBonus * BLEED_HITS * targets;
+        break;
+      case 'ignite':
+        value += effect.stacks * status.burnDamage * (1 + LATER_BURNS) * targets;
         break;
       case 'amp':
         value += 6;

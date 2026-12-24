@@ -1,4 +1,4 @@
-import { loseHp } from './combat';
+import { isDefeated, loseHp } from './combat';
 import type { BattleEvent, Combatant, EnemyState, StatusConfig, Target } from './types';
 
 /**
@@ -12,7 +12,8 @@ export function isUntouchable(enemy: EnemyState): boolean {
 /**
  * Resolves end-of-turn statuses on one combatant:
  * Poison deals damage equal to its stacks, then decays.
- * Burn deals `burnDamage` per stack, then every stack is cleared.
+ * Burn deals `burnDamage` per stack, `burnTicks` times (an Ignited enemy's `1 + ignite`), then every stack is
+ * cleared. Each is a whole tick with its own event, and none comes once the combatant is down (Poison's kill included).
  * For an enemy, pass its index so the events say which one was hit.
  * `bonus` is added to each tick (a Cursed enemy takes `curseBonus` more).
  */
@@ -22,6 +23,7 @@ export function resolveStatuses<C extends Combatant>(
   config: StatusConfig,
   enemy?: number,
   bonus = 0,
+  burnTicks = 1,
 ): { combatant: C; events: BattleEvent[] } {
   let current = combatant;
   const who = enemy === undefined ? {} : { enemy };
@@ -39,9 +41,13 @@ export function resolveStatuses<C extends Combatant>(
   }
 
   if (current.statuses.burn > 0) {
-    const { combatant: hit, dealt } = loseHp(current, config.burnDamage * current.statuses.burn + bonus);
-    current = { ...current, ...hit, statuses: { ...hit.statuses, burn: 0 } };
-    events.push({ type: 'damaged', target, ...who, amount: dealt, blocked: 0, source: 'burn' });
+    const amount = config.burnDamage * current.statuses.burn + bonus;
+    for (let tick = 0; tick < burnTicks && !isDefeated(current); tick++) {
+      const { combatant: hit, dealt } = loseHp(current, amount);
+      current = hit;
+      events.push({ type: 'damaged', target, ...who, amount: dealt, blocked: 0, source: 'burn' });
+    }
+    current = { ...current, statuses: { ...current.statuses, burn: 0 } };
   }
 
   return { combatant: current, events };

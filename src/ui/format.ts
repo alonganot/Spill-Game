@@ -6,6 +6,7 @@ import {
   dayNumber,
   isAreaSpell,
   isUntouchable,
+  spellHitBonus,
   type ActionError,
   type AttackDefinition,
   type BattleConfig,
@@ -76,6 +77,10 @@ export function describeEffect(effect: Effect, stacks = 1): string {
       return t('effect.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effect.bounty', 'effect.bountyAll'), { stacks: effect.stacks });
+    case 'bleed':
+      return t('effect.bleed', { stacks: effect.stacks });
+    case 'ignite':
+      return t(key('effect.ignite', 'effect.igniteAll'), { stacks: effect.stacks });
     case 'slow':
       return t('effect.slow');
     case 'scare':
@@ -227,6 +232,11 @@ export function formatEvent(
           return t(enemy ? 'log.enemyChilled' : 'log.playerChilled', params);
         case 'bounty':
           return t(enemy ? 'log.enemyBounty' : 'log.playerBounty', params);
+        // Milestone 27: only enemies carry these.
+        case 'bleed':
+          return t('log.enemyBleeding', params);
+        case 'ignite':
+          return t('log.enemyIgnited', params);
         // The Milestone 18 statuses: enemies get the spells' four, you get Amped and Spikes.
         case 'slow':
           return t('log.enemySlowed', params);
@@ -566,7 +576,7 @@ export type CastCheck =
 /**
  * A spell's Thorns warning: a damage hit of it lands on a Thorned enemy that's still standing (the
  * target, or any touchable one for an area hit) and is big enough that some of it comes back (the
- * engine rounds the share down, Curse included: `thornsBack`).
+ * engine rounds the share down, Curse and Bleed included: `thornsBack`).
  */
 export function thornsCheck(attack: AttackDefinition, enemies: readonly EnemyState[], target: number, status: StatusConfig): CastCheck {
   const hits = attack.effects.flatMap((e) => (e.type === 'damage' ? [e] : []));
@@ -575,7 +585,7 @@ export function thornsCheck(attack: AttackDefinition, enemies: readonly EnemySta
       e.hp > 0 &&
       e.thorns &&
       !isUntouchable(e) &&
-      hits.some((h) => (h.area === true || i === target) && Math.floor((h.amount + (e.cursed ? status.curseBonus : 0)) * status.thornsShare) > 0),
+      hits.some((h) => (h.area === true || i === target) && Math.floor((h.amount + spellHitBonus(e, status)) * status.thornsShare) > 0),
   );
   return thorned ? { kind: 'thorns', percent: thornsPercent(status) } : null;
 }
@@ -701,6 +711,10 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
       return t('effectText.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effectText.bounty', 'effectText.bountyAll'), { stacks: effect.stacks, gold: status.bountyGold });
+    case 'bleed':
+      return t('effectText.bleed', { stacks: effect.stacks, bonus: status.bleedBonus });
+    case 'ignite':
+      return t(key('effectText.ignite', 'effectText.igniteAll'), { stacks: effect.stacks });
     case 'slow':
       return t('effectText.slow');
     case 'scare':

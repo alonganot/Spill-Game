@@ -53,6 +53,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Immune (to Silence) | Inmune | Imune | Невосприимчив | 免疫 |
 | Chill / Chilled | Frío / Helado | Frio / Gelado | Озноб / Озябший | 寒冷 / 受寒 |
 | Bounty | Botín | Prêmio | Награда за голову | 悬赏 |
+| Bleed (Milestone 27, draft) | Sangrado | Sangramento | Кровотечение | 流血 |
+| Ignite (Milestone 27, draft) | Ignición | Ignição | Воспламенение | 引燃 |
 | Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
 | Cleanse | Purificar | Purificar | Очищение | 净化 |
 | stack (of a status) | carga | acúmulo | заряд | 层 |

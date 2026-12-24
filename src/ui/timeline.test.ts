@@ -37,6 +37,8 @@ const conditionsOf = (e: Partial<Conditions>) => ({
   silenceImmune: e.silenceImmune,
   chilled: e.chilled,
   bounty: e.bounty,
+  bleed: e.bleed,
+  ignite: e.ignite,
   slowed: e.slowed,
   slowImmune: e.slowImmune,
   scared: e.scared,
@@ -150,6 +152,35 @@ describe('buildTimeline', () => {
       { poison: 4, burn: 0 },
       { poison: 4, burn: 1 },
     ]);
+  });
+
+  it("puts an Ignited enemy's Burn out only on its last tick, and adds up Bleed and Ignite", () => {
+    const base = battle();
+    const enemy = { ...base.enemies[0]!, hp: 30, maxHp: 30, bleed: 1, ignite: 0, statuses: { poison: 0, burn: 2 } };
+    const before = { ...base, enemies: [enemy, { ...enemy }] };
+    const tick = (i: number): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy: i, amount: 8, blocked: 0, source: 'burn' });
+    const events: BattleEvent[] = [
+      { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bleed', stacks: 2 },
+      { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'ignite', stacks: 1 },
+      tick(0),
+      tick(0),
+      tick(1),
+      { type: 'victory' },
+    ];
+    const steps = buildTimeline(before, events, before, STATUS_CONFIG);
+    expect(steps[1]!.enemies[0]).toMatchObject({ bleed: 3, ignite: 1 });
+    expect(steps.slice(2, 5).map((s) => s.enemies.map((e) => [e.hp, e.statuses.burn]))).toEqual([
+      [[22, 2], [30, 2]],
+      [[14, 0], [30, 2]],
+      [[14, 0], [22, 0]],
+    ]);
+  });
+
+  it('drops the Burn of an enemy its Poison defeats, with no Burn tick to come', () => {
+    const base = battle();
+    const before = { ...base, enemies: [{ ...base.enemies[0]!, hp: 2, statuses: { poison: 3, burn: 2 } }] };
+    const events: BattleEvent[] = [{ type: 'damaged', target: 'enemy', enemy: 0, amount: 2, blocked: 0, source: 'poison' }, { type: 'victory' }];
+    expect(buildTimeline(before, events, before, STATUS_CONFIG)[0]!.enemies[0]).toMatchObject({ hp: 0, statuses: { poison: 2, burn: 0 } });
   });
 
   it('steps poison and burn ticks one at a time', () => {

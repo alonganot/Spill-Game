@@ -44,7 +44,7 @@ export interface MixRecipe {
 export type ColorCost = Partial<Record<Color, number>>;
 
 /**
- * Damage and statuses (Poison, Burn, Curse, Silence, Chill, Bounty) hit the target enemy,
+ * Damage and statuses (Poison, Burn, Curse, Silence, Chill, Bounty, Bleed, Ignite) hit the target enemy,
  * or every living enemy when `area` is set. Block, Heal, Cleanse, and Gold go to the player.
  */
 export type Effect =
@@ -70,6 +70,10 @@ export type Effect =
   | { type: 'gold'; amount: number }
   /** Adds Bounty stacks: the enemy pays `bountyGold` per stack when it is defeated. */
   | { type: 'bounty'; stacks: number; area?: true }
+  /** Adds Bleed stacks (Milestone 27): each adds `bleedBonus` to every spell damage effect the enemy takes. */
+  | { type: 'bleed'; stacks: number }
+  /** Adds Ignite stacks (Milestone 27): the enemy's Burn ticks one more time per stack. */
+  | { type: 'ignite'; stacks: number; area?: true }
   /** Slows the enemy (Milestone 18): it skips its next action, and that intent comes back next turn. */
   | { type: 'slow' }
   /** Scares the enemy for `actions` of its actions: it skips them and is untouchable until then. */
@@ -157,6 +161,8 @@ export interface StatusConfig {
   poisonDecay: number;
   /** Extra damage a Cursed enemy takes per damage instance (hit or tick). */
   curseBonus: number;
+  /** Extra damage each spell damage effect deals an enemy per Bleed stack on it (Milestone 27). */
+  bleedBonus: number;
   /** A Chilled enemy's attack hits deal this fraction of their damage (rounded down). */
   chillMultiplier: number;
   /** Gold a defeated enemy pays per Bounty stack. */
@@ -234,6 +240,10 @@ export interface EnemyState extends Combatant {
   chilled: boolean;
   /** Bounty stacks: paid out as gold when this enemy is defeated. Never decay. */
   bounty: number;
+  /** Bleed stacks: each adds `bleedBonus` to every spell damage effect it takes. Never decay (Milestone 27). */
+  bleed: number;
+  /** Ignite stacks: its Burn ticks `1 + ignite` times in the status step. Never decay (Milestone 27). */
+  ignite: number;
   /** Skips its next action without using up its intent, then gains Slow Immunity (Milestone 18). */
   slowed: boolean;
   /** Can't be Slowed until it next really acts. */
@@ -324,10 +334,10 @@ export type BattleEvent =
   | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /**
-   * Poison, Burn, and Bounty (enemies only) add `stacks`; Scare's `stacks` are the actions it lasts;
+   * Poison, Burn, and (enemies only) Bounty, Bleed, and Ignite add `stacks`; Scare's `stacks` are the actions it lasts;
    * the other enemy conditions are on/off, with `stacks` 1.
    */
-  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition | PlayerCondition; stacks: number }
+  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | 'bleed' | 'ignite' | EnemyCondition | PlayerCondition; stacks: number }
   /** Your status ended: Amped used up by a spell, Spikes at the start of your turn, or Dragged as your dice roll. */
   | { type: 'statusEnded'; target: 'player'; status: PlayerCondition }
   /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
-import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS } from '../data/attacks';
+import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { DAILY_MODIFIERS } from '../data/daily';
@@ -50,7 +50,7 @@ describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
       ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
-      ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
+      ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
       ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),

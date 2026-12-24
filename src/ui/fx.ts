@@ -73,6 +73,8 @@ export type FloatKind =
   | 'resist'
   | 'gold'
   | 'bounty'
+  | 'bleed'
+  | 'ignite'
   | 'pet'
   | 'slow'
   | 'scare'
@@ -132,6 +134,11 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `❄ ${t('float.chilled')}`, kind: 'chill' }];
       case 'bounty':
         return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
+      // Milestone 27: drafts until their pixel icons (Stage 5).
+      case 'bleed':
+        return [{ text: t('float.bleed', { stacks: event.stacks }), kind: 'bleed' }];
+      case 'ignite':
+        return [{ text: t('float.ignite', { stacks: event.stacks }), kind: 'ignite' }];
       case 'slow':
         return [{ text: `⏳ ${t('float.slowed')}`, kind: 'slow' }];
       case 'scare':
@@ -249,6 +256,8 @@ export type StageFx =
   | 'silence'
   | 'chill'
   | 'bounty'
+  | 'bleed'
+  | 'ignite'
   | 'gold'
   | 'petAct'
   | 'slow'

@@ -1,6 +1,6 @@
 import type { BattleEvent, BattleState, Color, Combatant, DieDefinition, EnemyState, StatusConfig, Statuses } from '../engine';
 
-/** Curse, Silence, Chill, Bounty stacks, and the Milestone 18 statuses (with their immunities): only enemies carry them. */
+/** Curse, Silence, Chill, Bounty, Bleed, and Ignite stacks, and the Milestone 18 statuses (with their immunities): only enemies carry them. */
 export type Conditions = Pick<
   EnemyState,
   | 'cursed'
@@ -8,6 +8,8 @@ export type Conditions = Pick<
   | 'silenceImmune'
   | 'chilled'
   | 'bounty'
+  | 'bleed'
+  | 'ignite'
   | 'slowed'
   | 'slowImmune'
   | 'scared'
@@ -75,6 +77,8 @@ function vitals(c: Combatant | EnemyState): Vitals {
     silenceImmune: c.silenceImmune,
     chilled: c.chilled,
     bounty: c.bounty,
+    bleed: c.bleed,
+    ignite: c.ignite,
     slowed: c.slowed,
     slowImmune: c.slowImmune,
     scared: c.scared,
@@ -113,19 +117,23 @@ export function buildTimeline(
     else enemies = enemies.map((v, i) => (i === index ? change(v) : v));
   };
 
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
     switch (event.type) {
       case 'damaged': {
         const { source } = event;
+        // An Ignited enemy's Burn ticks several times: the Burn goes out only on the last one.
+        const burnsAgain =
+          source === 'burn' &&
+          events.slice(index + 1).some((e) => e.type === 'damaged' && e.source === 'burn' && e.target === event.target && e.enemy === event.enemy);
         const hit = (v: Vitals): Vitals => ({
           ...v,
           hp: Math.max(0, v.hp - event.amount),
           block: Math.max(0, v.block - event.blocked),
-          // A tick uses up its status the way the engine resolves it.
+          // A tick uses up its status the way the engine resolves it: a Poison kill takes the Burn with it, unticked.
           statuses:
             source === 'poison'
-              ? { ...v.statuses, poison: Math.max(0, v.statuses.poison - status.poisonDecay) }
-              : source === 'burn'
+              ? { poison: Math.max(0, v.statuses.poison - status.poisonDecay), burn: v.hp > event.amount ? v.statuses.burn : 0 }
+              : source === 'burn' && !burnsAgain
                 ? { ...v.statuses, burn: 0 }
                 : v.statuses,
         });
@@ -144,8 +152,8 @@ export function buildTimeline(
             ...v,
             statuses: { ...v.statuses, [applied]: v.statuses[applied] + stacks },
           }));
-        } else if (applied === 'bounty') {
-          update('enemy', event.enemy, (v) => ({ ...v, bounty: (v.bounty ?? 0) + stacks }));
+        } else if (applied === 'bounty' || applied === 'bleed' || applied === 'ignite') {
+          update('enemy', event.enemy, (v) => ({ ...v, [applied]: (v[applied] ?? 0) + stacks }));
         } else if (applied === 'amped' || applied === 'spikes') {
           player = { ...player, [applied]: true };
         } else if (applied === 'dragged') {

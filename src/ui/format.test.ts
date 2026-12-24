@@ -341,6 +341,7 @@ describe('the Arena 2 intents (Milestone 18.3)', () => {
     const tap = { id: 'tap', cost: { red: 1 }, effects: [{ type: 'damage', amount: 1 }] } as const;
     expect(thornsCheck(tap, enemies, 1, STATUS_CONFIG)).toBeNull();
     expect(thornsCheck(tap, enemies.map((e) => ({ ...e, cursed: true })), 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
+    expect(thornsCheck(tap, enemies.map((e) => ({ ...e, bleed: 1 })), 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
     expect(castNote({ kind: 'thorns', percent: 50 })).toBe('🌵 Thorns deal 50% of its damage back to you');
   });
 });
