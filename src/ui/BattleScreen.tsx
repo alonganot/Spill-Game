@@ -41,8 +41,8 @@ import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
-import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
-import { bossIndex, hitStopMs, shakesArena } from './hitStop';
+import { breaksBlock, COLOR_HEX, floatsFor, glowHex, spellSplashes, stageFxFor } from './fx';
+import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
@@ -297,8 +297,13 @@ export function BattleScreen({
   // A `+` spell's bolt and the floats of its action use the Chroma gradient.
   const upgradedCast =
     playing && events.some((e) => e.type === 'triggered' && config.attacks.find((a) => a.id === e.attackId)?.upgraded);
-  // A mix appends its output to the pool, so the splash goes on the last chip.
-  const splashColor = beatEvent?.type === 'mixed' ? COLOR_HEX[beatEvent.output] : null;
+  // The paint the action's spell splashes on each enemy it hits: its bolt's color, for as long as its beats play.
+  const spellCast = playing ? events.find((e) => e.type === 'triggered') : undefined;
+  const spellCost = spellCast && config.attacks.find((x) => x.id === spellCast.attackId)?.cost;
+  const spellColor = spellCost && (Object.keys(spellCost)[0] as Color | undefined);
+  // A mix splatters the bowl, and appends its output to the pool, so the splash goes on the last chip.
+  const mixBurst = beatEvent?.type === 'mixed' ? { inputs: beatEvent.inputs, output: beatEvent.output, key: beatKey } : null;
+  const splashColor = mixBurst ? glowHex(mixBurst.output) : null;
   const isOver = state.phase !== 'player';
   const locked = isOver || playing;
   // The fight's log: every earlier action, plus this action up to the current beat.
@@ -754,6 +759,7 @@ export function BattleScreen({
           const label = labels[i]!;
           const art = enemySprite(def.id);
           const down = enemy.hp === 0;
+          const breaking = beatEvent?.type === 'damaged' && beatEvent.enemy === i && defeats(beatEvent, shownHp);
           const shown = playing ? before : state;
           const intent = down ? undefined : getEnemyIntent(shown, config, i);
           const plan = intent && intentPlan(intent, shown.enemies[i]!, config);
@@ -770,6 +776,9 @@ export function BattleScreen({
               floats={floatsFor(beatEvent, i)}
               beatKey={beatKey}
               defeated={down}
+              breaking={breaking}
+              splash={spellColor && spellSplashes(events, index, i) ? glowHex(spellColor) : null}
+              blockBroke={breaksBlock(beatEvent, i, enemy.block)}
               size={enemySize}
             />
           ) : (
@@ -782,7 +791,7 @@ export function BattleScreen({
           return (
             <section
               key={i}
-              className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down ? ' down' : ''}`}
+              className={`card enemy with-sprite${targeted ? ' targeted' : ''}${down && !breaking ? ' down' : ''}`}
               data-tutorial={`enemy:${i}`}
             >
               {choosing ? (
@@ -892,6 +901,7 @@ export function BattleScreen({
             floats={floatsFor(beatEvent, 'player')}
             beatKey={beatKey}
             defeated={player.hp === 0}
+            blockBroke={breaksBlock(beatEvent, 'player', player.block)}
             size={heroSize}
           />
         </div>
@@ -914,7 +924,7 @@ export function BattleScreen({
       </div>
 
       <div className="side-panel">
-      <MixingBowl />
+      <MixingBowl mixed={mixBurst} />
 
       {!desktop && poolSection}
 

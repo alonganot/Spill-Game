@@ -208,6 +208,32 @@ export function isHurt(fx: StageFx | null): boolean {
   return fx === 'hit' || fx === 'hit-heavy' || fx === 'poison' || fx === 'burn';
 }
 
+/**
+ * Whether beat `index` of an action's `events` splashes the cast spell's paint on enemy `who`: each of the spell's
+ * hits (a blocked one too), or, if it hasn't hit that enemy, the first status it puts on it.
+ */
+export function spellSplashes(events: readonly BattleEvent[], index: number, who: number): boolean {
+  const cast = events.findIndex((e) => e.type === 'triggered');
+  if (cast < 0 || index <= cast) return false;
+  const lands = (i: number): boolean => {
+    const event = events[i]!;
+    if (event.type === 'damaged') return aimsAt(event, who) && event.source === 'attack' && event.amount + event.blocked > 0;
+    if (event.type !== 'statusApplied' || !aimsAt(event, who)) return false;
+    // Cinder's Bounty lands during a spell too, right after Cinder acts.
+    const by = events[i - 1];
+    return !(by?.type === 'petActed' && by.enemy === who);
+  };
+  if (!lands(index)) return false;
+  if (events[index]!.type === 'damaged') return true;
+  for (let i = cast + 1; i < index; i++) if (lands(i)) return false;
+  return true;
+}
+
+/** Whether a hit on `who` used up the last of its Block; `block` is what the beat leaves it. */
+export function breaksBlock(event: BattleEvent | null, who: Who, block: number): boolean {
+  return event?.type === 'damaged' && aimsAt(event, who) && event.blocked > 0 && block === 0;
+}
+
 /** How a combatant's sprite reacts on this beat. */
 export type StageFx =
   | 'hit'

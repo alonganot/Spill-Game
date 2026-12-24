@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../engine';
-import { BLACK_RIM, COLOR_HEX, floatsFor, glowHex, isHurt, stageFxFor } from './fx';
+import { BLACK_RIM, breaksBlock, COLOR_HEX, floatsFor, glowHex, isHurt, spellSplashes, stageFxFor } from './fx';
 
 const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' | 'pet' = 'attack', enemy = 0): BattleEvent => ({
   type: 'damaged',
@@ -254,5 +254,46 @@ describe('Pet effects', () => {
     expect(floatsFor({ type: 'petGuarded', enemy: 0 }, 'pet')).toEqual([]);
     expect(floatsFor({ type: 'petActed', pet: 'hum' }, 'pet')).toHaveLength(1);
     expect(floatsFor({ type: 'petActed', pet: 'smear', enemy: 0 }, 'pet')).toEqual([]);
+  });
+});
+
+describe('spellSplashes', () => {
+  const cast: BattleEvent = { type: 'triggered', attackId: 'ember', target: 0 };
+  const poison = (enemy: number): BattleEvent => ({ type: 'statusApplied', target: 'enemy', enemy, status: 'poison', stacks: 2 });
+  /** The beats that splash each enemy. */
+  const splashes = (events: BattleEvent[], who: number) => events.flatMap((_, i) => (spellSplashes(events, i, who) ? [i] : []));
+
+  it('splashes each enemy an area spell hits on its own beat', () => {
+    const events = [cast, hit(3, 0, 'attack', 0), hit(0, 4, 'attack', 1), hit(3, 0, 'attack', 2)];
+    expect([0, 1, 2].map((who) => splashes(events, who))).toEqual([[1], [2], [3]]);
+  });
+
+  it('splashes every hit, and not again for the statuses after it', () => {
+    expect(splashes([cast, hit(3, 0), hit(3, 0), poison(0)], 0)).toEqual([1, 2]);
+  });
+
+  it('splashes once for a spell that only puts statuses on an enemy', () => {
+    expect(splashes([cast, poison(0), poison(0), poison(1)], 0)).toEqual([1]);
+  });
+
+  it('leaves out what the spell did not do: pets, your own statuses, and other actions', () => {
+    const bounty: BattleEvent = { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bounty', stacks: 1 };
+    expect(splashes([cast, { type: 'petActed', pet: 'cinder', enemy: 0 }, bounty], 0)).toEqual([]);
+    // Hum acts before the spell, on no enemy.
+    expect(splashes([cast, { type: 'petActed', pet: 'hum' }, poison(0)], 0)).toEqual([2]);
+    expect(splashes([cast, { type: 'statusApplied', target: 'player', status: 'amped', stacks: 1 }], 0)).toEqual([]);
+    expect(splashes([hit(3, 0), hit(2, 0, 'poison')], 0)).toEqual([]);
+  });
+});
+
+describe('breaksBlock', () => {
+  it('breaks when a hit takes the last of it, and only on whoever was hit', () => {
+    expect(breaksBlock(hit(2, 5), 0, 0)).toBe(true);
+    expect(breaksBlock(hit(0, 5), 0, 0)).toBe(true);
+    expect(breaksBlock(hit(0, 5), 0, 3)).toBe(false);
+    expect(breaksBlock(hit(5, 0), 0, 0)).toBe(false);
+    expect(breaksBlock(hit(2, 5), 1, 0)).toBe(false);
+    expect(breaksBlock({ type: 'damaged', target: 'player', amount: 0, blocked: 4, source: 'attack' }, 'player', 0)).toBe(true);
+    expect(breaksBlock(null, 0, 0)).toBe(false);
   });
 });

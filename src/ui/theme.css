@@ -609,6 +609,12 @@ h3,
   background: none;
 }
 
+/* Holds the flask, and the burst over it. */
+.bowl-out {
+  position: relative;
+  flex: none;
+}
+
 .bowl-result .flask {
   display: block;
 }

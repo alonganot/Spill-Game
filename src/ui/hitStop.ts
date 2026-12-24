@@ -14,8 +14,8 @@ export function isHeavyHit(event: BattleEvent): boolean {
   return event.type === 'damaged' && event.amount >= BIG_HIT && (event.source === 'attack' || event.source === 'pet');
 }
 
-/** Whether `event` takes its enemy to 0 HP, from any source. `enemyHp` is every enemy's HP as the beat shows it. */
-function defeats(event: BattleEvent, enemyHp: readonly number[]): boolean {
+/** Whether `event` takes its enemy to 0 HP, from any source (it also breaks into pixels, Fighters.tsx). `enemyHp` is every enemy's HP as the beat shows it. */
+export function defeats(event: BattleEvent, enemyHp: readonly number[]): boolean {
   // `amount` is HP really lost, so an enemy that was already down never counts again.
   return event.type === 'damaged' && event.target === 'enemy' && event.amount > 0 && enemyHp[event.enemy ?? 0] === 0;
 }

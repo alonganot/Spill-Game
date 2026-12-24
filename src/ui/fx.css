@@ -31,13 +31,47 @@
   60% { transform: translate(1px, -3px); }
 }
 
-/* Knocked out: fades and sinks, then stays gone. */
+/* You are knocked out: fades and sinks, then stays gone. */
 .defeated {
   animation: defeat 0.6s ease-in forwards;
 }
 
 @keyframes defeat {
   to { transform: translateY(10px) scaleY(0.85); opacity: 0; filter: grayscale(1); }
+}
+
+/* A defeated enemy breaks into pixels (Particles): its sprite goes as they fly, and stays gone. The wrapper stays,
+   so a Bounty still shows as it pays out. */
+.breaking .fighter > .sprite {
+  animation: break 60ms steps(1, end) forwards;
+}
+
+.broken .fighter > .sprite {
+  opacity: 0;
+}
+
+@keyframes break {
+  to { opacity: 0; }
+}
+
+/* Bursts of square pixels (Particles.tsx, DESIGN.md §9): each flies out, then falls and fades. */
+.particles {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  opacity: 0;
+  animation: particle var(--burst-ms) linear both;
+}
+
+@keyframes particle {
+  0% { transform: none; opacity: 0; animation-timing-function: ease-out; }
+  12% { opacity: 1; }
+  55% { transform: translate(calc(var(--dx) * 0.8), var(--dy)); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + var(--fall))); opacity: 0; }
 }
 
 /* Taking a hit: a white flash plus a shake. */
@@ -512,7 +546,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  z-index: 2;
+  z-index: 4;
 }
 
 .float {
@@ -665,6 +699,7 @@
   .bob,
   .pet-fly,
   .defeated,
+  .breaking .fighter > .sprite,
   .arena-shake,
   .arena-shake .card.with-sprite,
   .fighter,
@@ -678,7 +713,9 @@
     animation: none !important;
   }
 
-  .defeated { opacity: 0.3; filter: grayscale(1); }
+  .defeated,
+  .breaking .fighter > .sprite,
+  .broken .fighter > .sprite { opacity: 0.3; filter: grayscale(1); }
   .projectile { display: none; }
 
   /* Overlays stay so the state still reads, but hold still on their first frame. */
