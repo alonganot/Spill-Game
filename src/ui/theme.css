@@ -1213,11 +1213,13 @@ body:has(.arena-2:not([hidden] *)) .side-panel .pool::after {
     0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-/* The reward's icon stands on its own, centered over the title, with no socket behind it. */
+/* The reward's icon stands on its own, with no socket behind it: over the title on PC, at the left on phones,
+   where the shared width lines up every card's text. */
 .choice-icon {
   display: block;
+  flex: none;
   align-self: center;
-  margin-inline: auto;
+  min-width: 36px;
   line-height: 1;
   text-align: center;
 }
