@@ -244,6 +244,7 @@
 
 .language-select {
   min-height: 40px;
+  min-width: 0; /* a long title narrows it, not the panel */
   max-width: 100%;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -274,13 +275,18 @@
 
 .settings-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a long label wraps instead of widening its column past the panel. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
+/* Labels wrap rather than clip: translations run longer than English (DESIGN.md, Text fit). */
 .settings-row .btn {
   justify-content: center;
+  padding-inline: 8px;
   font-size: 0.95rem;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* A past day's daily has no Restart or Try again: the button left takes the row. */
@@ -650,12 +656,6 @@
   .settings .dev-tools .settings-row {
     grid-column: 1 / -1;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  /* Labels wrap rather than clip: translations run longer than English (DESIGN.md, Text fit). */
-  .settings-row .btn {
-    padding-inline: 8px;
-    text-wrap: balance;
   }
 
   .menu-buttons,

@@ -710,14 +710,6 @@
   padding: 0;
 }
 
-/* Inside a page, panels drop their own frame: the page is the frame. */
-.book .journal-panel {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
 /* Phones: one page, the four bookmarks two by two over it. */
 @media (max-width: 899px) {
   .book-cover {

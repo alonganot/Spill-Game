@@ -8,7 +8,7 @@ import { formatNumber, t } from '../i18n';
 import type { BookBlock } from './bookPages';
 import { ConfirmDialog } from './ConfirmDialog';
 import { CharacterFloorMedals } from './FloorMedals';
-import { EndlessBests } from './EndlessBests';
+import { endlessBlocks } from './EndlessBests';
 import { winRate, type BestEndless, type Journal, type MetaSave } from './metaSave';
 import { characterName } from './names';
 import { PixelSprite } from './PixelSprite';
@@ -78,7 +78,7 @@ export function careerBlocks({ journal, bestEndless, unlocked, clears }: CareerT
         </dl>
       ),
     },
-    { kind: 'item', key: 'endless', node: <EndlessBests bestEndless={bestEndless} /> },
+    ...endlessBlocks(bestEndless),
   ];
 }
 

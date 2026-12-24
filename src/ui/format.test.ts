@@ -32,8 +32,8 @@ describe('formatEvent', () => {
     [{ type: 'damaged', target: 'player', amount: 6, blocked: 0, source: 'attack' }, 'You take 6 damage'],
     [{ type: 'damaged', target: 'enemy', amount: 3, blocked: 0, source: 'poison' }, 'Poison deals 3 to Ink Blob'],
     [{ type: 'damaged', target: 'player', amount: 4, blocked: 0, source: 'burn' }, 'Burn deals 4 to you'],
-    [{ type: 'blockGained', target: 'player', amount: 4 }, 'You gain 4 block'],
-    [{ type: 'blockGained', target: 'enemy', amount: 5 }, 'Ink Blob gains 5 block'],
+    [{ type: 'blockGained', target: 'player', amount: 4 }, 'You gain 4 Block'],
+    [{ type: 'blockGained', target: 'enemy', amount: 5 }, 'Ink Blob gains 5 Block'],
     [{ type: 'statusApplied', target: 'enemy', status: 'poison', stacks: 2 }, 'Ink Blob poisoned (+2)'],
     [{ type: 'statusApplied', target: 'enemy', status: 'burn', stacks: 1 }, 'Ink Blob set on fire'],
     // Burns that land together (Pyroclasm's two, Pyroclasm+'s three) make one line with the stacks.

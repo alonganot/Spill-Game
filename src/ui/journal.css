@@ -67,25 +67,12 @@
   }
 }
 
-/* A Journal panel: framed like an achievement card. */
-.journal-panel {
-  padding: 10px 12px 12px;
-  border: 2px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow: inset 0 1px 0 rgb(230 244 255 / 0.06), 0 3px 0 rgb(0 0 0 / 0.45);
-}
-
-/* Its heading, with a count or best at the right. */
+/* A Journal heading, with a count or best at the right. */
 .journal-panel-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-}
-
-.journal-panel h3 {
-  margin: 0;
-  font-size: 16px;
 }
 
 /* A card in the book's grids (enemies, spells, mixes): the book sets the columns. */
@@ -411,13 +398,9 @@
   }
 }
 
-/* The Endless bests (Milestone 20): the paint collection's panel, one small hero per character with a best. */
-.endless-row {
-  margin-top: 10px;
-}
-
+/* The Endless bests (Milestone 20): a book grid, one small hero per character with a best. */
 .endless-item {
-  width: 100px;
+  width: 100%;
 }
 
 .endless-item-fight {
