@@ -44,6 +44,14 @@
   - Gold from a spell (or a Bounty) goes **straight into the run's gold**, mid-fight. It stays even if the fight is lost, and it counts as gold held for that fight's interest (§4).
 - **Cleanse Die** (Milestone 23) costs **Jade**: 4 Block, and clean 1 Dirty face of your dice, exactly as Sanctuary cleans (below). Cleanse Die+: 6 Block, clean 2 faces. With no Dirty face, it's Block only. Amped and a charged Hum double its Block, not the faces it cleans; an Echo Cast copy cleans again.
 - **Hush** (Milestone 18) costs **Navy** (was Black + Blue), Hush+ too; its effects are unchanged.
+- **Bleed and Ignite spells** (Milestone 27, `src/data/attacks.ts`): 3 new, 44 in all, each with a `+` form, and Pyroclasm (below) now Ignites too. The statuses are under "Bleed and Ignite" below. Each spell deals its damage **before** its Bleed lands, so a cast never boosts itself.
+
+| Spell | Cost | Effect | `+` form |
+|---|---|---|---|
+| Rend | Purple ×2 | 8 damage, then Bleed 1 | 11 damage, Bleed 2 |
+| Bloodletting | Crimson + Red | 8 damage, heal 4, then Bleed 1 | 11 damage, heal 6, Bleed 2 |
+| Stoke | Orange ×2 | 2 Burn stacks, Ignite 1 | 3 Burn stacks, Ignite 2 |
+
 - **Milestone 18 spells** (`src/data/attacks.ts`), 13 new, each with a `+` form. Starting numbers, tuned in the balance stages. The new statuses they use are under "Enemy statuses" and "Your statuses" below.
 
 | Spell | Cost | Effect | `+` form |
@@ -54,7 +62,7 @@
 | Amp up | Yellow + Blue | You're **Amped**: your next spell's numbers are ×2 | also 4 Block |
 | Pandemic | Teal | Every other living enemy gains as much Poison as the target has | first 2 Poison on the target |
 | Tidal Recycle | Teal + Blue | 8 damage, then 2 drops back in the pool, each a random Green, Black, or Blue | 11 damage, 3 drops |
-| Pyroclasm | Amber | 2 Burn stacks on every enemy (area) | 3 Burn stacks |
+| Pyroclasm | Amber | 2 Burn stacks and 1 Ignite on every enemy (area; Ignite since Milestone 27) | 3 Burn stacks, 1 Ignite |
 | Steam Forge | Amber + Blue | 6 damage, then the target's Burn becomes your Block: 3 Block per stack, and its Burn is removed | 9 damage, 4 Block per stack |
 | Reroll | Violet | Throws away every clean drop in the pool, then rolls all your dice again | also 4 Block |
 | Echo Cast | Violet + White | Casts the last spell you cast this turn again, free | the copy is cast in its `+` form |
@@ -70,7 +78,7 @@
   - **Pandemic** copies the Poison the target has at that moment (after Pandemic+'s 2 stacks), adding it to each other enemy's own Poison (not a Scared one).
   - **Amped and a charged Hum** double Steam Forge's Block per Burn stack, but not Scare's length, Tidal Recycle's drops, or Sanctuary's faces (counts of things, not amounts), and Slow, Confuse, Pandemic, Scapegoat, Reroll, and Spikes have no number to double.
   - **Tidal Recycle** draws its drops from the fight RNG among Teal's base paints (Green, Black, Blue), up to the max pool size. They're new paint, not a refund of the paint spent.
-  - **Steam Forge:** the damage lands first, then the Burn left on the target (if it lived) becomes Block. A Cursed target's Burn counts the same.
+  - **Steam Forge:** the damage lands first, then the Burn left on the target (if it lived) becomes Block. A Cursed target's Burn counts the same. It uses up the Burn, never the target's Ignite.
   - **Reroll** keeps Dirty drops (nothing removes them, §1), throws away every other drop, then rolls every die as at the start of a turn (drops that don't fit are lost, §1). A Drag on you doesn't apply to it. It's not a new turn: no Block resets, no pet acts, and Palette Overflow isn't checked.
   - **Paint spent:** only a spell's cost counts as paint spent (the Abstinence achievements, §4): the drops Reroll throws away and the drops Tidal Recycle adds don't.
   - **Echo Cast** copies the last spell *you* cast earlier this turn, upgraded or not as you cast it (Echo Cast+ always casts the copy's `+` form), at the target you pick for Echo Cast. It can't be cast before any other spell this turn, and it never copies Echo Cast (a second Echo Cast copies the same spell again). The copy's own rules decide where Echo Cast can be aimed (not at a Scared enemy for a single-target spell, not Hush at an immune one, and so on). The copy spends no drops, so it feeds no pet meter (Echo Cast's own cost is what's spent); it counts as a cast (it uses up Amped, a charged Hum fires on it, and it's a `+` cast if it's in its `+` form, which costs The Hard Way).
@@ -78,7 +86,7 @@
   - **Sanctuary** cleans Dirty faces of your **run's dice** (so it lasts after the fight, like a repaint): each face is drawn from the run RNG among your Dirty faces, and goes back to the color it had before it was Stained (the run remembers each Dirty face's earlier color; a face repainted or replaced before then isn't Dirty anymore, so there's nothing to restore). With no Dirty face, that part does nothing.
   - **Scapegoat** can be cast only with 2 or more living enemies. During that turn's enemy phase, every **other** enemy's Attack, Poison, or Burn hits the marked enemy instead of you (an Attack goes through its Block; a kill pays its Bounty). Its own action, and other enemies' Stain, Drag, and Scramble, still reach you. If the marked enemy dies (or is Scared), the rest come back to you. The mark clears at the end of the enemy phase. Only one enemy is marked at a time: casting Scapegoat on another moves the mark. A redirected action isn't absorbed by Scrape (its guard comes back). A Confused enemy's action goes where Confuse sends it, not to the Scapegoat.
 - **Triggering Attacks / Abilities:** Consumes required colors or combinations from the Color Pool to apply effects such as direct damage, block/shield, status effects, or multi-color/stack combos.
-  - Damage, Poison, Burn, Curse, Silence, Chill, and Bounty hit the **target** enemy. Block, Heal, Cleanse, and Gold go to the player.
+  - Damage, Poison, Burn, Curse, Silence, Chill, Bounty, Bleed, and Ignite hit the **target** enemy. Block, Heal, Cleanse, and Gold go to the player.
   - **Targeting:** the player picks which living enemy a spell is aimed at (by default, the first living one). Aiming at a defeated or missing enemy is invalid.
   - **Area spells** (e.g. Splash, Miasma, Spore Cloud, Radiant Burst) apply their enemy effects to **every living enemy** instead.
   - A spell's effects resolve in their listed order (so a Block that depends on the player's statuses sees any Cleanse listed before it).
@@ -94,8 +102,8 @@ Enemies can carry Poison and Burn (above) plus these. All values (`curseBonus`, 
 - **Curse:** every instance of damage the enemy takes gets `+curseBonus` (default `3`): each spell damage effect (area included) and each Poison or Burn tick. The bonus is added before Block absorbs damage. Curse **clears at the end of the status step** of the turn it was applied (§3, step 3), so it lasts the rest of the player's turn plus that turn's status ticks.
 - **Silence:** the enemy **skips its next action** (no attack, block, or status on the player). The skipped intent counts as used, so its intent cycle moves on. Silence then clears and the enemy gains **Silence Immunity**, which lasts until the end of its next action, so it always acts on the turn after a silence. Hush+ (Milestone 9) silences without granting this immunity. Silence aimed at an immune enemy does nothing: a spell whose only effect is Silence (Hush, Hush+) **can't be cast** on an immune target (its card says "Target is immune to Silence"), while a spell with other effects (Eclipse) can, and only its Silence is resisted. An enemy can therefore be silenced at most every other turn. **Stain can't be Silenced** (Issue #47): an enemy whose next action is a Stain resists Silence the same way, so Hush can't be cast on it (its card says "Stain can't be Silenced") and an area Silence skips it. The same holds for **Slow and Scare** (Milestone 18): neither can be cast on an enemy about to Stain. Only **Confuse** stops a Stain (it fizzles, §2).
 - **Hidden** (Milestone 18, the enemy's **Hide** intent): until its next action the enemy is untouchable, exactly like a Scared one (no hits, no new statuses; its ticks still run), but it doesn't skip anything: its next action happens as normal. Like a Scared enemy, it can't be marked as Scapegoat, a Confused action never picks it, Smear's Poison never picks it, and a Scapegoat that Hides stops taking the others' actions (they come back to you).
-- **Thorns** (Milestone 18, the enemy's **Thorns** intent): until its next action, each damage effect of your spells that hits this enemy deals **a share of that damage back to you** (`thornsShare` in `STATUS_CONFIG`, starting at 50%, rounded down), through your Block. An area spell is dealt back by each Thorned enemy it hits. Poison and Burn ticks, and Spikes, aren't dealt back.
-  - The share is of the damage effect's amount after Curse (and Amped or a charged Hum), before the enemy's Block, so a hit its Block soaks up is still dealt back. Echo Cast's copy is a spell like any other. Each damage effect counts on its own (one per effect, not per spell).
+- **Thorns** (Milestone 18, the enemy's **Thorns** intent): until its next action, each damage effect of your spells that hits this enemy deals **a share of that damage back to you** (`thornsShare` in `STATUS_CONFIG`, starting at 50%, rounded down), through your Block, then your Armor. An area spell is dealt back by each Thorned enemy it hits. Poison and Burn ticks, and Spikes, aren't dealt back.
+  - The share is of the damage effect's amount after Curse and Bleed (and Amped or a charged Hum), before the enemy's Block, so a hit its Block soaks up is still dealt back. Echo Cast's copy is a spell like any other. Each damage effect counts on its own (one per effect, not per spell).
   - A hit that **defeats** the Thorned enemy isn't dealt back (its Thorns go with it).
   - If Thorns take you to 0 HP, the spell stops there: its other effects (and an area spell's hits on the enemies after that one) don't happen, and the fight is lost.
   - Only your spells are dealt back: a Confused or redirected enemy Attack on a Thorned enemy isn't.
@@ -107,13 +115,24 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - **Amped:** your next spell's numbers are ×2 (Amp up).
 - **Spikes:** enemy Attack hits on you are dealt back to the attacker until the start of your next turn (Spike Chestplate).
 - **Dragged** (an enemy's **Drag**, §3): your next roll has one die fewer per Drag. It's shown on you from the Drag until that roll, which uses it all up.
+- **Armor** (Milestone 27, from Blue's Paint Mastery, §4): a second layer under your Block. A hit takes **Block first, then Armor, then HP**. Unlike Block, Armor doesn't reset at the start of your turn: what's left lasts until the fight ends. Poison, Burn, and Hum's sting ignore it, as they ignore Block. Armor isn't Block: it doesn't count toward Fortress or cost Glass Cannon (§4 Achievements).
 
 ### Bounty (from Gold spells)
 - **Bounty** is a stacking enemy status: each application adds its stacks (two Bounty casts = 2 stacks). It **never decays**; it lasts until the enemy is defeated or the fight ends.
 - When an enemy with Bounty is **defeated** (drops to 0 HP), the player immediately gains `stacks × bountyGold` gold (`BOUNTY_GOLD_PER_STACK`, default `3`, in `src/data/balance.ts`): 2 stacks pay 6 gold. It pays once, whatever the killing blow: spell damage, area damage, a Poison tick, or a Burn tick. An enemy with no Bounty pays nothing.
 
+### Bleed and Ignite (Milestone 27)
+Two stacking enemy statuses that, like Bounty, have **no cap** and **never decay**: they last until the enemy is defeated or the fight ends.
+- **Bleed:** each stack adds `bleedBonus` (`1`, in `STATUS_CONFIG`) to **every damage effect of your spells** the enemy takes, area hits and Echo Cast's copy included. Like Curse (both add up), the bonus comes before the enemy's Block and isn't doubled by Amped or a charged Hum, and Thorns deal back a share of it too. Bleed adds nothing to Poison and Burn ticks, Spikes, Snare, or another enemy's hits.
+- **Ignite:** in the status step, the enemy's Burn ticks **1 + Ignite** times instead of once. Each is a whole tick at the full stack count, with everything that changes a Burn tick (Curse's bonus, Charcoal Brush, Cinder) applied to each. The Burn clears after the last tick; the Ignite stays for the next Burn. An Ignited enemy with no Burn takes nothing.
+  - Example: 2 Burn stacks and Ignite 1 deal 8, then 8 again. If the enemy is Cursed, 11 and 11.
+  - The ticks stop as soon as the enemy is defeated, and its Bounty pays once.
+- Amped and a charged Hum multiply the stacks a spell puts on, as they do Bounty's (an Amped Stoke: 4 Burn and Ignite 2).
+- Neither lands on an untouchable enemy (Scared or Hidden), but what an enemy already has keeps working: its Burn still ticks 1 + Ignite times.
+- Enemies never put Bleed or Ignite on you.
+
 ### Spell upgrades (`+`) (Milestone 9)
-- A spell with an `upgrade` config in `src/data/attacks.ts` can be upgraded once per run to its `+` form (e.g. Inferno -> Inferno+). Spells without an `upgrade` config can never be upgraded (every one of the 40 spells has one, the 3 Gold spells and the 13 from Milestone 18 included).
+- A spell with an `upgrade` config in `src/data/attacks.ts` can be upgraded once per run to its `+` form (e.g. Inferno -> Inferno+). Spells without an `upgrade` config can never be upgraded (every one of the 44 spells has one).
 - An upgrade changes the spell's numbers or effects, never its color cost, so a dice setup that already cast the spell still works.
 - Upgraded stats are roughly +30% to +50% on the numeric value. Area spells are the exception: they cost two colors and hit every enemy, so their upgrades roughly double (up to +100%). Where it fits, an upgrade adds a stack instead (e.g. a second Burn effect: Burn 1 -> 2 stacks).
 - Upgrades last for the rest of the run: `upgradedSpells` in `RunState` lists them, and every later fight resolves them with the `+` effects.
@@ -122,15 +141,15 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - The `+` forms (`upgrade` in `src/data/attacks.ts`) add a second Burn to Inferno+ and Wildfire+, Chill to Prism+, make Hex+ curse every enemy, and make Hush+ silence without granting Silence Immunity (so the enemy can be silenced again right after its skipped action).
 
 ## 3. Turn Structure & Resolution Order
-1. **Start of Player Turn:** The player's Block from the previous turn expires (resets to `0`), and so do Spikes. Roll dice (one die fewer for each Drag on you, at least 1 die: Milestone 18, below) and add resulting colors to the Color Pool (respecting `MAX_POOL_SIZE`). Then an **Every turn** pet acts (Smear's Poison, Tock's Slow, §4 Pets).
+1. **Start of Player Turn:** The player's Block from the previous turn expires (resets to `0`), and so do Spikes; Armor stays (§2). Roll dice (one die fewer for each Drag on you, at least 1 die: Milestone 18, below) and add resulting colors to the Color Pool (respecting `MAX_POOL_SIZE`). Then an **Every turn** pet acts (Smear's Poison, Tock's Slow, §4 Pets).
 2. **Player Action Phase:** The player may perform any valid sequence of mixes and attack triggers using available colors in the Color Pool, then end the turn. Heal, Cleanse, Curse, Silence, and Chill take effect immediately when their spell is cast. A **Tap** pet is used here too (arming Scrape), and a charged **Fed** pet fires with the spell it doubles (Hum, §4 Pets).
 3. **End of Turn / Status & Enemy Phase:**
    - Resolve status effects (each living enemy in order, then the player; Poison before Burn):
      - **Poison:** Deals damage equal to current stack count, then decreases stacks by `1` (removed when reaching `0`).
-     - **Burn:** Deals the configured burn damage **per stack** (e.g. 2 stacks × 4 = 8), then every stack is **removed** (cleared).
-     - A **Cursed** enemy takes `+curseBonus` on each of these ticks (once for its Poison tick, once for its Burn tick).
+     - **Burn:** Deals the configured burn damage **per stack** (e.g. 2 stacks × 4 = 8), then every stack is **removed** (cleared). On an enemy with **Ignite** (§2) this tick happens 1 + Ignite times, and the stacks clear after the last.
+     - A **Cursed** enemy takes `+curseBonus` on each of these ticks (once for its Poison tick, once for each Burn tick).
      - An enemy a tick defeats pays its **Bounty** right then, before the victory check.
-     - Status damage **ignores Block** and goes straight to HP.
+     - Status damage **ignores Block** (and your Armor) and goes straight to HP.
    - **Curse clears** from every enemy once the status step is done.
    - Each living enemy acts in order, left to right, on its own intent:
      - An enemy's own Block resets right before it acts (Silenced or not), so Block it gains lasts through the player's next turn.
@@ -141,7 +160,7 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
      - **Confused** (Milestone 18): the action happens, turned against someone else (§2, Confuse).
      - **Scapegoat** (Milestone 18): while an enemy is marked, every other enemy's Attack, Poison, or Burn hits it instead of you (§2, Scapegoat).
      - Otherwise it acts:
-     - **Attack:** deals damage `hits` times (default once), each hit reduced by **Chill** if the enemy is chilled. Each hit reduces **Block** first, then **HP**; hits stop once the player is down. If **Scrape** guards against this enemy (§4 Pets), its first hit (or its Poison, Burn, or Stain) is absorbed instead.
+     - **Attack:** deals damage `hits` times (default once), each hit reduced by **Chill** if the enemy is chilled. Each hit reduces **Block** first, then **Armor** (§2), then **HP**; hits stop once the player is down. If **Scrape** guards against this enemy (§4 Pets), its first hit (or its Poison, Burn, or Stain) is absorbed instead.
      - **Block:** the enemy gains Block.
      - **Poison:** adds Poison stacks to the player.
      - **Burn:** adds 1 Burn stack to the player.
@@ -168,8 +187,8 @@ Besides Poison and Burn, you can carry two statuses from your own spells (§2 ta
 - A run is **3 Acts of 9 steps, 27 steps** in all, taken on a branching **map** (Map below, Milestone 22): one node a row, each a Fight, Elite, Event, Rest, or the Act's Boss. A run meets about 17–18 fights. Act 3 reuses earlier enemies, tougher.
 - **The encounter tables** (`src/data/encounters.ts`, one per Floor) still have five slots an Act: three normal fights, an elite, and a boss with minions, each with a few possible enemy groups. A Fight node takes its slot from its row (`MAP_SLOTS.fightByRow` in `src/data/map.ts`: row 1 the Act's first slot, rows 2–3 its second, rows 4–7 its fourth), so Act 1's single-enemy fights stay at its start; an Elite node takes the Act's elite slot, and the Boss its boss slot. **Each node draws its own group** from the run RNG when it's chosen, so a slot met twice can differ. Act 3's Boss is always the Floor's own boss.
 - **After a won fight:** a free **Reward** pick, then a **Shop**, then back to the map: every won fight, Elites and Bosses included, so the map has no Shop nodes. After an Act's Boss, leaving its Shop opens the next Act's map. Beating Act 3's Boss wins the run, which can then finish or go on in **Endless Mode** (below); losing any fight ends it.
-- **HP carries over** between fights (including HP healed during a fight). Block, all statuses (player and enemy), and the Color Pool reset at the start of each fight.
-- Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won (**Dirty drops pay nothing**, and with Gilt no drop does, §4 Pets). Unspent gold carries over.
+- **HP carries over** between fights (including HP healed during a fight). Block, Armor, all statuses (player and enemy), and the Color Pool reset at the start of each fight.
+- Each won fight pays **gold** (elites and bosses pay more), plus a **leftover paint bonus**: 1 gold for every color still in the Color Pool when the fight is won (**Dirty drops pay nothing**, and with Gilt no drop does, §4 Pets). The same drops also count toward **Paint Mastery** (below), which has its own limit. Unspent gold carries over.
 - **Gold interest:** every won fight (the final boss included) also pays **+1 gold for every 5 gold held**, rounded down, up to **+5** (reached at 25 gold). It is counted on the gold held when the fight is won, before that fight's own gold is added (e.g. winning with 18 gold held pays +3). Gold earned during that fight (Gold spells, Bounty) is already held, so it counts. `INTEREST_GOLD_STEP` and `MAX_INTEREST_GOLD` in `src/data/economy.ts`.
 - The Victory popup shows the base gold, the leftover paint bonus, the interest (when there is any), and the total. Hovering or tapping the gold counter (top bar, or the player card in a fight) tells you the interest your next win would pay.
 - **Dice:** a run starts with the dice and max HP of the character it was started with (see Characters below). Every character starts with a **dice cap** of 3. Regular shop dice have base-color faces only (Red, Blue, Green, White, Black, Gold); vault dice (Vault below) also have secondary-color faces. Most starting dice are base-color only too, but Pyro, Support, and Plaguemancer each start with a vault die (Magma, Rose, Void).
@@ -354,7 +373,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 
 - **Scrape:** 3 times per fight (one guard at a time; twice until Milestone 22.4), during your turn, you arm Scrape on one living enemy whose shown intent is an **Attack, Poison, Burn, Stain, Drag, or Scramble** (not its own Block, Heal, Hide, or Thorns). Arming eats **1 random drop** from the pool (never a Dirty one); it can't be armed without one. When that enemy acts, Scrape absorbs the action: for an Attack, **one hit only** (the first, before Block; a multi-hit's other hits still land); a Poison, Burn, or Stain does nothing. If that enemy doesn't act (it was Silenced or defeated first, by a spell or a tick), the guard **comes back** when its turn to act comes (`petGuardBack`), for a later turn of this fight, but the eaten drops stay spent. The guard can't be moved once armed. Scrape is ready again (three uses) at the start of each fight. The drops it eats aren't paint spent on a spell or a mix (they don't break an Abstinence).
 - **Quill:** after every **2nd** fight won (the run's 2nd, 4th, 6th, ... of any kind, Endless's included; after each Elite win until Milestone 22.4), before the Reward, one random upgradable spell is upgraded for free (drawn from the run RNG), like a Free Spell Upgrade; nothing happens if none is left. Its cost: the Reward's third offer is always a Free paint tube.
-- **Hum:** at the start of a run, Hum's favorite color is drawn from the run RNG, evenly among the **primary paints** (Red, Blue, Green; since Milestone 22.4) and the **secondary colors** the run can make (both recipe colors among the run's paints or the character's dice; Navy included); it is never White, Black, Gold, or a Tertiary color, and it's shown with Hum all run. Each drop of that color spent on a spell fills Hum's meter by 1; at **1** Hum is charged and stops filling. The **next spell** you cast while charged has every number doubled: damage, Block, Heal, Cleanse amounts, Poison/Burn/Bounty stacks, and gold, area spells included (Silence, Chill, Curse, and a Cleanse of everything have no number and don't change; a Poison multiplier adds twice the stacks it would, so ×2 becomes ×3). Right after that spell, Hum stings you for **1 HP** (it ignores Block and can't take you below 1 HP; it counts as HP lost, so it costs Untouchable), and the meter starts again from 0 (the firing spell's own drops don't fill it). The meter and charge reset at the start of each fight.
+- **Hum:** at the start of a run, Hum's favorite color is drawn from the run RNG, evenly among the **primary paints** (Red, Blue, Green; since Milestone 22.4) and the **secondary colors** the run can make (both recipe colors among the run's paints or the character's dice; Navy included); it is never White, Black, Gold, or a Tertiary color, and it's shown with Hum all run. Each drop of that color spent on a spell fills Hum's meter by 1; at **1** Hum is charged and stops filling. The **next spell** you cast while charged has every number doubled: damage, Block, Heal, Cleanse amounts, Poison/Burn/Bounty/Bleed/Ignite stacks, and gold, area spells included (Silence, Chill, Curse, and a Cleanse of everything have no number and don't change; a Poison multiplier adds twice the stacks it would, so ×2 becomes ×3). Right after that spell, Hum stings you for **1 HP** (it ignores Block and can't take you below 1 HP; it counts as HP lost, so it costs Untouchable), and the meter starts again from 0 (the firing spell's own drops don't fill it). The meter and charge reset at the start of each fight.
 - **Smear:** at the start of each of your turns, right after the roll, it puts **2 Poison** (1 until Milestone 22.4) on a random living enemy (drawn from the fight's RNG). You start each fight with **1 Poison** on you (it ticks in the status step and can be Cleansed).
 - **Cinder:** Burn you put on an enemy that isn't Burning yet (it ignites it) also puts **1 Bounty** stack on it; more Burn on an already Burning enemy adds none (an area Burn checks each enemy, and a doubled Burn from Hum ignites once). Burn ticks on enemies deal **2 less per stack** (Burn on you is unchanged).
 - **Gilt:** each enemy you defeat pays **+1 gold** right then (like a Bounty, whatever the killing blow), and each Bounty stack pays **+1 gold**. Won fights pay **no leftover paint bonus**.
@@ -412,6 +431,63 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 - **Haggler's Brush** lowers every price in the Shop from then on: dice, repaints, the Heal, the dice slot, the spell upgrades, and the Brush. It applies to the price as it stands (after Boom Town's ×1.5 and every price step), and the shop's own price steps still count from the full price.
 - **Fresh Bristles:** you're Amped as each fight starts, before the first roll, so your first spell's numbers are doubled (and Amp up cast first uses it up as usual, RULES.md §2).
 
+### Paint Mastery (Milestone 27)
+Paint left over after a won fight makes you stronger for the rest of the run. Every clean color has one **stat** (21 in all), and leftover drops of that color level it up. The numbers live in `src/data/mastery.ts`.
+- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops, up to the drop limit, are added to the run's count for their color. It comes before Quill, Suds, and the Reward. Dirty drops never count.
+- **Levels:** a color gains a level every **5** drops (base), **3** (Secondary), or **2** (Tertiary). Drops short of a level are kept for the next fight. Levels have no cap, though two stats stop growing (Evasion and Winter), and last the rest of the run. They're shown as Roman numerals (`Health II`).
+- **Drop limit:** the longer the fight, the fewer drops count, so stalling to fill the pool doesn't pay. It goes by the turn the fight is won on: **10** drops through turn 3, then 1 fewer each turn, never below **2**.
+
+| Won on turn | 1–3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11+ |
+|---|---|---|---|---|---|---|---|---|---|
+| Drops that count | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 |
+
+- **Counting order:** with more clean drops than the limit, Tertiary drops count first, then Secondary, then base; within a tier, the oldest in the pool first. The Color Pool shows the limit and which drops would count now.
+- **Gold is separate:** leftover paint still pays 1 gold a drop, with no limit, whether or not it counts for Mastery. With Gilt it pays no gold but still counts.
+- **Where:** every run has Mastery, seeded runs, Endless, and the Daily Challenge included. The tutorial doesn't.
+- **The stats** (each amount is per level):
+
+| Color | Stat | Per level |
+|---|---|---|
+| Red | Power | +1 to each damage effect of your spells |
+| Blue | Armor | Start each fight with 5 Armor (§2) |
+| Green | Venom | +1 stack on each Poison effect of your spells |
+| White | Purity | The first 2 Poison or Burn stacks that would land on you each fight are ignored |
+| Black | Malice | +1 to Curse's bonus damage (`curseBonus`) |
+| Gold | Fortune | +2 gold per won fight |
+| Purple | Arcana | 1 Bleed on one random enemy at fight start |
+| Cyan | Ward | 7 Block on turn 1 of each fight |
+| Orange | Inferno | Each Burn tick on an enemy deals +1 per Burn stack |
+| Pink | Health | +3 max HP, and 3 HP, at once |
+| Grey | Evasion | +4% chance to dodge each enemy Attack hit, at most 30% |
+| Crimson | Vampirism | Heal 3 HP per enemy defeated |
+| Blight | Contagion | 3 Poison on one random enemy at fight start |
+| Frost | Winter | Chilled Attacks deal 5 points less (50% of their damage becomes 45%), at most 40 points less |
+| Navy | Control | +5% chance that a skipped Silence gives no Silence Immunity |
+| Jade | Cleansing | +5% chance at fight start to clean 1 Dirty face of your dice |
+| Yellow | Amp Power | +1 to Amped's multiplier (×2 becomes ×3) |
+| Teal | Overflow | +1 pool size |
+| Amber | Backdraft | Each extra Burn tick from Ignite deals +1 per Burn stack |
+| Violet | Luck | 1 free reroll per fight |
+| Silver | Thorns | 2 damage back to the attacker for each Attack hit on you |
+
+- **As a fight starts,** before the opening roll: Armor, Arcana, Contagion, and Cleansing. Arcana and Contagion each pick one enemy, which gets every level's stacks. Ward comes as turn 1 starts, after the Block reset.
+- **Power and Venom** work like Palette Knife and Stippling Brush (above): on every cast, on each enemy an area spell hits, and after Amped and a charged Hum multiply, so they're never doubled.
+- **Armor:** see §2. A new fight starts at the full amount again.
+- **Purity** counts stack by stack: with 2 left, a Poison 3 leaves 1 on you. Smear's and Snare's own starting Poison still lands, and uses none of it up.
+- **Fortune** is part of a won fight's gold, paid after interest is counted, like Golden Bristle. A level gained from a fight pays from the next one.
+- **Inferno and Backdraft** add to each enemy Burn tick per stack, with Charcoal Brush and Cinder. Backdraft skips the first tick of each status step: it needs Ignite. Burn on you is unchanged.
+- **Ward** is real Block: it counts toward Fortress and costs Glass Cannon.
+- **Evasion** is rolled hit by hit. A dodged hit touches nothing (Block, Armor, or HP) and isn't dealt back. Scrape absorbs first, and a hit it absorbs isn't rolled. Poison, Burn, and other actions can't be dodged.
+- **Vampirism** heals when and how Siphon Brush does (above).
+- **Winter** reaches its most at level 8: a Chilled Attack then deals 10% of its damage.
+- **Control** is rolled as the Silenced enemy skips its action. Hush+ never gives immunity, so it isn't rolled.
+- **Cleansing** cleans as Sanctuary does (§2), for the rest of the run. It's one roll and at most one face a fight, and with no Dirty face it does nothing.
+- **Amp Power** counts for every Amped, Fresh Bristles' included. A charged Hum still doubles.
+- **Overflow** adds to the pool's size after everything else that changes it, Wide Flat included.
+- **Luck** follows the Reroll spell's rules (§2): every clean drop is thrown away, Dirty ones stay, and all your dice roll again. It isn't a cast: it uses up no Amped or charged Hum, and Echo Cast can't copy it.
+- **Thorns** (the stat, not the enemy status) hits the attacker once for each Attack hit that reaches you, even one your Block soaks. The attacker's own Block soaks it as usual, and it adds to Spikes. A hit that's dodged, absorbed by Scrape, or defeats you deals nothing back. A kill pays the enemy's Bounty, and its other hits stop there.
+- **Random stats** (Arcana, Contagion, Evasion, Control, Cleansing) draw from the fight RNG, and only at level 1 or more, so a run without levels draws exactly as it did before Mastery.
+
 ### Progression (Issue #26)
 - **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 10), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today), each **Flame-forged medal earned** (5 per character: 45 today; Milestone 18), each **achievement earned** (every one but Workshop Completionist, which is earned by reaching 100% and so can't count toward it: 28 today; Milestone 16), and each **pet unlocked** (10 today; Milestone 17, three more in Milestone 21). That's 152 items today (99 before Milestone 18), and the total grows on its own when characters, dice, pets, or Floors are added.
   - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals, every achievement, and every pet included. Example: 3 Floors, 2 characters, 1 die, 8 medals, 4 achievements, and 1 pet = 19/149 = **12%**.
@@ -437,7 +513,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
   - **Fortress:** 50 or more Block at once.
   - **Wanted Dead:** an enemy is defeated with 4 or more Bounty on it.
   - **By a Thread:** a fight is won with exactly 1 HP.
-  - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, Burn, or Hum's sting; Block soaking a hit, or Scrape absorbing it, is fine), **One-Color Wonder** (every face of every die is one and the same color, Dirty excepted), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight; an Echo Cast copy in its `+` form counts as a `+` cast). Amped Block counts toward **Fortress** and Sanctuary's Cleanse toward **Clean Slate** like any other.
+  - On a **Boss** win: **Untouchable** (no HP lost in that fight, from hits, Poison, Burn, or Hum's sting; Block or Armor soaking a hit, a dodge, or Scrape absorbing it, is fine), **One-Color Wonder** (every face of every die is one and the same color, Dirty excepted), **The Hard Way** (Extreme; no `+` spell cast and no mix in that fight; an Echo Cast copy in its `+` form counts as a `+` cast). Amped Block counts toward **Fortress** and Sanctuary's Cleanse toward **Clean Slate** like any other.
   - **Monochrome Obsession:** a repaint (a reward, Spotlight, or Draft repaint) finishes a die whose faces are now all one color. A die bought or unlocked that way (the Golden die) doesn't count, and neither does cleaning a Dirty face off a die that was one color besides it.
 - **On winning a run** (the final fight won), from the run's own stats:
   - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.

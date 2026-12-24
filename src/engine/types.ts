@@ -22,7 +22,9 @@ export type HazardColor = 'dirty';
  * Floor's first clear. Mix only: never on a face, a vault die, or a Repaint draw.
  */
 export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
-export type Color = BaseColor | SecondaryColor | TertiaryColor | HazardColor;
+/** Every paint you can mix, spend, or level up in Paint Mastery: all but the hazards. */
+export type CleanColor = BaseColor | SecondaryColor | TertiaryColor;
+export type Color = CleanColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;
@@ -852,6 +854,56 @@ export interface RunBrushConfig {
 export interface BattleBrushes {
   owned: readonly BrushId[];
   numbers: Readonly<BrushNumbers>;
+}
+
+// ---------- Paint Mastery (Milestone 27) ----------
+
+/** The Paint Mastery stats, one per clean color (RULES.md §4, Paint Mastery); their numbers live in `src/data/mastery.ts`. */
+export type MasteryStatId =
+  | 'power'
+  | 'armor'
+  | 'venom'
+  | 'purity'
+  | 'malice'
+  | 'fortune'
+  | 'arcana'
+  | 'ward'
+  | 'inferno'
+  | 'health'
+  | 'evasion'
+  | 'vampirism'
+  | 'contagion'
+  | 'winter'
+  | 'control'
+  | 'cleansing'
+  | 'amp_power'
+  | 'overflow'
+  | 'backdraft'
+  | 'luck'
+  | 'thorns';
+
+/** A color's tier, which sets how many leftover drops a level takes and which drops count first. */
+export type MasteryTier = 'base' | 'secondary' | 'tertiary';
+
+/** What a color's leftover paint levels up. */
+export interface MasteryStat {
+  stat: MasteryStatId;
+  tier: MasteryTier;
+  /** Added per level: an amount, or a share for chances and Winter (0.05 is 5%). */
+  amountPerLevel: number;
+  /** The most the stat's total reaches, however many levels it has; left out when it keeps growing. */
+  cap?: number;
+}
+
+/** How many leftover drops a won fight counts, by the turn it's won on. */
+export interface MasteryDropLimit {
+  /** The limit through turn `fullThroughTurn`. */
+  max: number;
+  fullThroughTurn: number;
+  /** How much lower it is each turn after that. */
+  lessPerTurn: number;
+  /** It never goes below this. */
+  min: number;
 }
 
 // ---------- Pets (Milestone 17) ----------
