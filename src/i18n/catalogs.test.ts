@@ -5,6 +5,7 @@ import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { DAILY_MODIFIERS } from '../data/daily';
 import { DICE } from '../data/dice';
+import { EVENT_FIGURE_ORDER } from '../data/eventFigures';
 import { EVENTS } from '../data/events';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
@@ -67,12 +68,15 @@ describe('the English catalog', () => {
       'error.silence_stain',
       // So does every refusal of the Milestone 18 spells.
       ...['slow_immune', 'slow_stain', 'scare_immune', 'scare_stain', 'untouchable', 'scapegoat_alone', 'echo_nothing'].map((e) => `error.${e}`),
-      // Every Mystery Event: its title and scene, each choice but Leave, and each way a choice can turn out.
+      // Every Mystery Event: its title and scene, each choice but Leave (which gets a goodbye), and each way a choice can turn out.
       ...EVENTS.flatMap((e) => [
         `event.${e.id}.title`,
         `event.${e.id}.scene`,
         ...e.choices.filter((c) => c.id !== 'leave').flatMap((c) => [`event.${e.id}.choice.${c.id}`, ...c.outcomes.map((o) => `event.${e.id}.result.${o.id}`)]),
+        ...(e.choices.some((c) => c.id === 'leave') ? [`event.${e.id}.bye`] : []),
       ]),
+      // And who says it all.
+      ...EVENT_FIGURE_ORDER.map((id) => `eventFigure.${id}`),
       // And every reason an event's choice is blocked.
       ...['not_enough_hp', 'not_enough_max_hp', 'no_upgradable_spell', 'no_paint', 'no_dirty_face'].map((e) => `error.${e}`),
     ];

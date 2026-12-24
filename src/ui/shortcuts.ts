@@ -140,3 +140,8 @@ export function choiceKeyStep(press: Pick<KeyPress, 'key' | 'shiftKey' | 'ctrlKe
   if (press.key === 'ArrowDown') return mapKeyStep({ ...press, key: 'ArrowRight' });
   return mapKeyStep(press);
 }
+
+/** A button's `onKeyDown`: an Enter still held from the last screen (or the card it replaced) doesn't press it. */
+export function ignoreHeldKey(e: { repeat: boolean; preventDefault: () => void }): void {
+  if (e.repeat) e.preventDefault();
+}

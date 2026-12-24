@@ -12,3 +12,4 @@ export * from './icons';
 export * from './ui';
 export * from './skins';
 export * from './skinFx';
+export * from './eventFigures';

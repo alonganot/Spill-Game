@@ -10,6 +10,7 @@ import {
   BOOK_FLOURISH_SPRITE,
   DAILY_ICON,
   ENEMY_SPRITES,
+  EVENT_FIGURE_SPRITES,
   FLASK_SPRITE,
   FORBID_SPRITE,
   enemySprite,
@@ -39,6 +40,7 @@ import {
   skinVfx,
 } from '.';
 import { SKIN_TIERS } from '../cosmetics';
+import { EVENT_FIGURE_ORDER } from '../eventFigures';
 
 const sheets: [string, SpriteSheet][] = [
   ...Object.entries(ENEMY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [id, sheet]),
@@ -67,6 +69,7 @@ const sheets: [string, SpriteSheet][] = [
   ['brushes', BRUSH_SPRITE],
   ...Object.entries(OVERLAY_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`overlay:${id}`, sheet]),
   ...Object.entries(SKIN_FX_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`skinfx:${id}`, sheet]),
+  ...Object.entries(EVENT_FIGURE_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`event:${id}`, sheet]),
   ...Object.entries(PET_SPRITES).map(([id, sheet]): [string, SpriteSheet] => [`pet:${id}`, sheet]),
   ...Object.entries(HERO_SKIN_SPRITES).flatMap(([id, tiers]) =>
     SKIN_TIERS.map((tier): [string, SpriteSheet] => [`skin:hero:${id}.${tier}`, tiers[tier]]),
@@ -146,6 +149,16 @@ describe('sprites', () => {
       expect(sheet.frames.idle).toHaveLength(22);
       expect(sheet.frames.idle[0]).toHaveLength(22);
     }
+  });
+
+  it('every event figure has its own 22×22 sprite, and each of its poses looks different', () => {
+    for (const id of EVENT_FIGURE_ORDER) {
+      const sheet = EVENT_FIGURE_SPRITES[id];
+      expect(shape(sheet), id).toEqual({ frames: ['idle', 'blink', 'glad', 'sour'], width: 22, height: 22 });
+      expect(new Set(Object.values(sheet.frames).map((rows) => rows.join('\n'))).size, id).toBe(4);
+    }
+    const looks = new Set(EVENT_FIGURE_ORDER.map((id) => EVENT_FIGURE_SPRITES[id].frames.idle.join('\n')));
+    expect(looks.size).toBe(EVENT_FIGURE_ORDER.length);
   });
 
   it('every pet has its own 22×22 sprite, and Hum wears its favorite color', () => {

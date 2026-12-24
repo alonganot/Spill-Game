@@ -8,7 +8,7 @@ import { FrameGems } from './components';
 import { mapLayout, type NodeState } from './mapLayout';
 import { mapNodeName } from './names';
 import { PixelSprite } from './PixelSprite';
-import { mapKeyStep } from './shortcuts';
+import { ignoreHeldKey, mapKeyStep } from './shortcuts';
 import './map.css';
 
 /** Where you stand on a map taller than its frame, as a share of the frame's height from its top. */
@@ -219,6 +219,7 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
                       disabled={chosen}
                       onPointerEnter={() => setShown(node.kind)}
                       onFocus={() => setShown(node.kind)}
+                      onKeyDown={ignoreHeldKey}
                       onClick={() => {
                         if (chosen) return;
                         setChosen(true);

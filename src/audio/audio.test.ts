@@ -108,6 +108,11 @@ describe('runActionSfx', () => {
     expect(runActionSfx({ type: 'buyHeal' }, false)).toBe('error');
   });
 
+  it('rings an event choice, but not Leave, which goes straight to the map', () => {
+    expect(runActionSfx({ type: 'chooseEvent', index: 0 }, true, 'event')).toBe('reward');
+    expect(runActionSfx({ type: 'chooseEvent', index: 1 }, true, 'map')).toBeNull();
+  });
+
   it('leaves battle actions to their beats', () => {
     expect(runActionSfx({ type: 'battle', action: { type: 'endTurn' } }, true)).toBeNull();
     expect(runActionSfx({ type: 'leaveShop' }, true)).toBeNull();

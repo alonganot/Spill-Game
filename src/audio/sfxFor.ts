@@ -1,4 +1,4 @@
-import type { AttackDefinition, BattleEvent, Color, PetId, RunAction } from '../engine/types';
+import type { AttackDefinition, BattleEvent, Color, PetId, RunAction, RunState } from '../engine/types';
 import { BIG_HIT, type SfxId } from './sfxPresets';
 
 /** A spell sounds like its first cost color (DESIGN.md §11); spells of three colors or more sound arcane. */
@@ -152,8 +152,9 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
 /**
  * The sound of a run action outside the fight: a purchase, a reward pick, or a refused action.
  * Battle actions sound through their beats instead, and the rest through their button's click.
+ * `phase` is the run's phase after it: an event's Leave goes straight to the map with nothing gained, so it's silent.
  */
-export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
+export function runActionSfx(action: RunAction, ok: boolean, phase?: RunState['phase']): SfxId | null {
   if (!ok) return 'error';
   switch (action.type) {
     case 'buyDie':
@@ -171,8 +172,9 @@ export function runActionSfx(action: RunAction, ok: boolean): SfxId | null {
     case 'pickDraftRepaint':
     case 'restHeal':
     case 'restPolish':
-    case 'chooseEvent':
       return 'reward';
+    case 'chooseEvent':
+      return phase === 'map' ? null : 'reward';
     case 'battle':
     case 'continue':
     case 'enterEndless':

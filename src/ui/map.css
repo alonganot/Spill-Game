@@ -318,8 +318,24 @@ button.map-node:disabled {
 
 
 /* Mystery Event */
-.event-scene {
-  max-width: 62ch;
+.event-screen > h2 {
+  margin: 0;
+}
+
+/* The figure beside its bubble; the tail points at it, so both stand on the same line. */
+.event-talk {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.event-figure {
+  flex: none;
+  line-height: 0;
+}
+
+.event-speaker {
+  color: var(--accent);
 }
 
 .event-detail {
@@ -397,13 +413,15 @@ button.map-node:disabled {
   font-weight: 700;
 }
 
-.event-result-text {
-  margin: 0;
-}
-
 .event-result-lines .upgrade-preview {
   display: block;
   margin-top: 4px;
+}
+
+/* Leave's goodbye: the cards give way to Continue alone. */
+.event-goodbye {
+  display: flex;
+  justify-content: center;
 }
 
 .event-continue {
@@ -479,6 +497,22 @@ button.map-node:disabled {
   .choices.event-choices-3 {
     grid-template-columns: repeat(3, minmax(0, 280px));
     justify-content: center;
+  }
+
+  /* Tall enough for any event's cards or result (8vh is the panel's bottom padding), so the centered figure never
+     moves when they change. */
+  .event-screen {
+    min-height: calc(490px + 8vh);
+  }
+
+  .event-screen > h2 {
+    text-align: center;
+  }
+
+  .event-talk {
+    width: min(100%, 620px);
+    margin: 0 auto;
+    gap: 18px;
   }
 
   .event-choice-body {

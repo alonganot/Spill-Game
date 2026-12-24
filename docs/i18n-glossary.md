@@ -184,3 +184,16 @@ Some names were changed so they don't clash with a term or another name in the s
 - **Hex:** pt *Mau-olhado*, not *Maldição* (Curse).
 - **Cleanse Die** (Milestone 23): es *Limpiar dado*, pt *Limpar dado*, ru *Очищение кубика* (the die is *кубик*, as everywhere), zh *洗骰* (not 净, the Cleanse status and Purify's 净化术).
 - **Dice finishes** (Milestone 24): **Arcane Crystal** es *Cristal arcano*, pt *Cristal arcano*, ru *Тайный кристалл*, zh *奥术水晶*; **Wood** *Madera*, *Madeira*, *Дерево*, *木纹*; **Carved Stone** *Piedra tallada*, *Pedra entalhada*, *Резной камень*, *雕石*; **Gilded Gold** *Oro bruñido*, *Ouro polido*, *Сусальное золото*, *鎏金* (not ru *Позолота* or zh *镀金*, the pet Gilt).
+
+## Mystery Event figures (Milestone 25)
+
+The figures say the events' lines, so write speech, not narration: two short sentences or so, no numbers (the cards show them), and choices as the player's short reply. A figure speaks to the player as *tú*, *você*, *ты* (like the guide, unlike the rest of the Russian UI), or *你*. Never give the player a gender (no past-tense *ты был*, no *cansado*).
+
+| English | Español | Português (BR) | Русский | 简体中文 | Voice |
+| --- | --- | --- | --- | --- | --- |
+| Old Master | Viejo Maestro | Velho Mestre | Старый Мастер | 老画师 | A kind, forgetful teacher (he) |
+| Water Spirit | Espíritu del agua | Espírito da água | Дух воды | 水之精灵 | Calm, a little teasing (no gender: ru *Дух* is masculine, so avoid past-tense verbs) |
+| Ink Sprite (not the Ink Blob's word) | Duendecillo de tinta | Duende de tinta | Чернильный чертёнок | 墨水精 | Messy and eager |
+| Imp | Diablillo | Diabrete | Бес | 小鬼 | A sly gambler |
+| Peddler | Buhonero | Mascate | Торговец | 小贩 | A fast salesman |
+| Star | Estrella | Estrela | Звезда | 星星 | Grand and clumsy |
