@@ -522,11 +522,11 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
   |---|---|---|---|
   | Rend | Purple ×2 | 8 damage, Bleed 1 | 11 damage, Bleed 2 |
   | Bloodletting | Crimson + Red | 8 damage, heal 4, Bleed 1 | 11 damage, heal 6, Bleed 2 |
-  | Stoke | Orange ×2 | Burn 2, Ignite 1 | Burn 3, Ignite 2 |
+  | Stoke | Orange ×2 | Burn 2, Ignite 1 | Burn 3, Ignite 1 |
   | Pyroclasm (changed) | Amber | area: Burn 2, Ignite 1 | area: Burn 3, Ignite 1 |
 
 **Decided (2026-12-24), Paint Mastery:**
-- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops are added to the run's count for their color, before Quill, Suds, and the Reward. A color gains a level every **5** drops (base), **3** (Secondary), or **2** (Tertiary). Levels last the run, shown as Roman numerals.
+- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops are added to the run's count for their color, before Quill, Suds, and the Reward. A color gains a level every **5** drops (base), **4** (Secondary), or **3** (Tertiary). Levels last the run, shown as Roman numerals.
 - **Drop limit:** the longer the fight, the fewer drops count, so stalling to fill the pool doesn't pay: **10** through turn 3, then 1 fewer each turn, never below **2** (turn 8: 5). Over the limit, Tertiary drops count first, then Secondary, then base; within a tier, the oldest first. **The Color Pool itself shows** the limit and which drops would count now.
 - **Gold is separate:** leftover paint still pays 1 gold a drop, with no limit. With Gilt it pays no gold but still counts for Mastery.
 - **Where:** every run, Endless and the Daily Challenge included, but not the tutorial (`mastery: null`, like Brushes).
@@ -601,7 +601,7 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 7 — Balance and wrap-up.**
   - **Goal:** the new systems are fair, and everything around the game is true again.
-  - **What:** a sim check like the Brushes one (each stat at a few levels from the start against the same runs without it: none useless, none a must-pick). Watch Amp Power (no cap), Pyroclasm's Ignite (every enemy, for good), and Cleansing (5% for 3 Jade looks weak). Win rates will rise overall: bring the numbers to the user before changing any band. Retake the Steam saves for v16 (turn their test back on) and the screenshots; the store page in five languages (44 spells, Mastery), the README, `src/engine/CLAUDE.md`; then the PR with `[major]` in its title.
+  - **What:** a sim check like the Brushes one (each stat at a few levels from the start against the same runs without it: none useless, none a must-pick). Watch Amp Power (no cap), Pyroclasm's Ignite (every enemy, for good), and Cleansing (5% for 4 Jade looks weak). Win rates will rise overall: bring the numbers to the user before changing any band. Retake the Steam saves for v16 (turn their test back on) and the screenshots; the store page in five languages (44 spells, Mastery), the README, `src/engine/CLAUDE.md`; then the PR with `[major]` in its title.
   - **Done when:** the full sim passes its agreed bands, the Steam saves replay, and the store page matches the game.
   - **Code review:** yes (whole branch). **Balance check:** full.
 

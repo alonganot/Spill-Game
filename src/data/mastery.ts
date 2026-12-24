@@ -6,7 +6,7 @@ import type { CleanColor, MasteryDropLimit, MasteryStat, MasteryTier } from '../
  */
 
 /** Leftover drops of a color per level, by its tier. */
-export const MASTERY_THRESHOLDS: Readonly<Record<MasteryTier, number>> = { base: 5, secondary: 3, tertiary: 2 };
+export const MASTERY_THRESHOLDS: Readonly<Record<MasteryTier, number>> = { base: 5, secondary: 4, tertiary: 3 };
 
 /** 10 drops count through turn 3, then 1 fewer each turn, never below 2: stalling to fill the pool doesn't pay. */
 export const MASTERY_DROP_LIMIT: Readonly<MasteryDropLimit> = { max: 10, fullThroughTurn: 3, lessPerTurn: 1, min: 2 };

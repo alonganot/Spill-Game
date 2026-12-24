@@ -20,8 +20,8 @@ describe('Paint Mastery (RULES.md §4, Paint Mastery)', () => {
     expect(inTier('tertiary')).toEqual(TERTIARY_COLORS);
   });
 
-  it('levels up every 5 base, 3 Secondary, or 2 Tertiary drops', () => {
-    expect(MASTERY_THRESHOLDS).toEqual({ base: 5, secondary: 3, tertiary: 2 });
+  it('levels up every 5 base, 4 Secondary, or 3 Tertiary drops', () => {
+    expect(MASTERY_THRESHOLDS).toEqual({ base: 5, secondary: 4, tertiary: 3 });
   });
 
   it('counts 10 drops through turn 3, then 1 fewer a turn, never below 2', () => {

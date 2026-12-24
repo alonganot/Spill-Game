@@ -50,7 +50,7 @@
 |---|---|---|---|
 | Rend | Purple ×2 | 8 damage, then Bleed 1 | 11 damage, Bleed 2 |
 | Bloodletting | Crimson + Red | 8 damage, heal 4, then Bleed 1 | 11 damage, heal 6, Bleed 2 |
-| Stoke | Orange ×2 | 2 Burn stacks, Ignite 1 | 3 Burn stacks, Ignite 2 |
+| Stoke | Orange ×2 | 2 Burn stacks, Ignite 1 | 3 Burn stacks, Ignite 1 |
 
 - **Milestone 18 spells** (`src/data/attacks.ts`), 13 new, each with a `+` form. Starting numbers, tuned in the balance stages. The new statuses they use are under "Enemy statuses" and "Your statuses" below.
 
@@ -434,7 +434,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 ### Paint Mastery (Milestone 27)
 Paint left over after a won fight makes you stronger for the rest of the run. Every clean color has one **stat** (21 in all), and leftover drops of that color level it up. The numbers live in `src/data/mastery.ts`.
 - **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops, up to the drop limit, are added to the run's count for their color. It comes before Quill, Suds, and the Reward. Dirty drops never count.
-- **Levels:** a color gains a level every **5** drops (base), **3** (Secondary), or **2** (Tertiary). Drops short of a level are kept for the next fight. Levels have no cap, though two stats stop growing (Evasion and Winter), and last the rest of the run. They're shown as Roman numerals (`Health II`).
+- **Levels:** a color gains a level every **5** drops (base), **4** (Secondary), or **3** (Tertiary). Drops short of a level are kept for the next fight. Levels have no cap, though two stats stop growing (Evasion and Winter), and last the rest of the run. They're shown as Roman numerals (`Health II`).
 - **Drop limit:** the longer the fight, the fewer drops count, so stalling to fill the pool doesn't pay. It goes by the turn the fight is won on: **10** drops through turn 3, then 1 fewer each turn, never below **2**.
 
 | Won on turn | 1–3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11+ |
