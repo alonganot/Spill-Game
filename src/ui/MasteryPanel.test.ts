@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MASTERY_STATS, runMasteryConfig } from '../data/mastery';
 import { defaultRunConfig } from '../data/run';
 import { createRun, createSeededRng, masteryAmountAt, masteryLevels, type CleanColor, type Color, type MasteryDrops, type RunState } from '../engine';
-import { markedDrops, masteryCounterTip, masteryGainRows, masteryTip, masteryView } from './MasteryPanel';
+import { lostPlaces, masteryCounterTip, masteryGainRows, masteryTip, masteryView } from './MasteryPanel';
 import { masteryEffect, masteryTitle, roman } from './names';
 
 const config = defaultRunConfig();
@@ -16,22 +16,35 @@ function won(pool: readonly Color[], turn = 1, paintMastery: MasteryDrops = {}):
 }
 
 describe('the pool’s Mastery', () => {
-  it('marks the drops the Victory popup then counts', () => {
+  const lost = (pool: Color[], turn: number, places = 10) => [...lostPlaces(pool, turn, places, masteryView(won(pool, turn), config))];
+
+  it('circles the clean drops the Victory popup then leaves out', () => {
     const pool: Color[] = ['red', 'dirty', 'yellow', 'red', 'purple', 'blue', 'red'];
-    for (const turn of [1, 8, 10, 11, 30]) {
-      const view = masteryView(won(pool, turn), config)!;
-      expect([...markedDrops(pool, turn, view)]).toEqual(view.gain!.counted);
+    for (const turn of [4, 8, 10, 11, 30]) {
+      const { counted } = masteryView(won(pool, turn), config)!.gain!;
+      const clean = pool.flatMap((color, i) => (color === 'dirty' ? [] : [i]));
+      expect(lost(pool, turn).filter((i) => i < pool.length)).toEqual(clean.filter((i) => !counted.includes(i)));
     }
-    expect([...markedDrops(pool, 11, masteryView(won(pool, 11), config))]).toEqual([2, 4]);
-    expect(markedDrops(pool, 1, null).size).toBe(0);
+    expect(lost(pool, 11)).toEqual([0, 3, 5, 6, 7, 8, 9]);
   });
 
-  it('says what the limit does next', () => {
-    expect(masteryCounterTip(1, rules).at(-1)).toBe('From turn 4, the limit falls each turn.');
-    expect(masteryCounterTip(3, rules).at(-1)).toBe('Next turn the limit falls to 9.');
-    expect(masteryCounterTip(10, rules).at(-1)).toBe('Next turn the limit falls to 2.');
-    expect(masteryCounterTip(11, rules).at(-1)).toBe('The limit is at its lowest.');
-    expect(masteryCounterTip(5, rules)[1]).toContain('Up to 8 clean drops');
+  it('circles the free places past the limit, and none before it falls', () => {
+    expect(lost(['red', 'blue'], 3)).toEqual([]);
+    expect(lost(['red', 'blue'], 4)).toEqual([9]);
+    expect(lost([], 6)).toEqual([7, 8, 9]);
+    // A Dirty drop takes a place but none of the limit.
+    expect(lost(['dirty', 'red'], 4)).toEqual([]);
+    // A pool bigger than the limit still starts clean.
+    expect(lost([], 1, 14)).toEqual([]);
+    expect(lost([], 4, 14)).toEqual([9, 10, 11, 12, 13]);
+    expect(lostPlaces([], 9, 10, null).size).toBe(0);
+  });
+
+  it('says the limit, and what it does next', () => {
+    expect(masteryCounterTip(1, rules)).toEqual(['Win now: up to 10 drops count for Mastery.', 'Fewer from turn 4.']);
+    expect(masteryCounterTip(3, rules).at(-1)).toBe('Next turn: 9.');
+    expect(masteryCounterTip(5, rules)).toEqual(['Win now: up to 8 drops count for Mastery.', 'Next turn: 7.', "Red circles won't count."]);
+    expect(masteryCounterTip(11, rules)).toEqual(['Win now: up to 2 drops count for Mastery.', "Red circles won't count."]);
   });
 });
 

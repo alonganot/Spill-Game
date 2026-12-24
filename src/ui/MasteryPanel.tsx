@@ -15,7 +15,7 @@ import {
   type RunMasteryConfig,
   type RunState,
 } from '../engine';
-import { MASTERY_ICONS, PALETTE_ICON } from '../data/sprites';
+import { PALETTE_ICON } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
 import { coinText } from './CoinIcon';
 import { KeyHint } from './components';
@@ -27,7 +27,7 @@ import { ignoreHeldKey } from './shortcuts';
 import { Tip, type TipLine } from './Tooltip';
 import './mastery.css';
 
-// Paint Mastery on screen (RULES.md §4, Paint Mastery; DESIGN.md §6.4 and §7): the pool's counter and marks, what a won
+// Paint Mastery on screen (RULES.md §4, Paint Mastery; DESIGN.md §6.4 and §7): the pool's counter and red circles, what a won
 // fight added, the levels' summary, and Luck's free reroll.
 
 /** What a fight shows of the run's Mastery. */
@@ -46,43 +46,54 @@ export function masteryView(run: RunState, config: RunConfig): MasteryView | nul
   return { rules: config.mastery, drops: run.paintMastery, levels: masteryLevels(run, config), gain: masteryGain(run, config) };
 }
 
-/** The star on a pool drop that a win right now would count. Decorative: the drop's label says it. */
-export function MasteryMark() {
+/** The counter's tooltip: this turn's limit, what it does next, and what the red circles mean once there are any. */
+export function masteryCounterTip(turn: number, { limit: rules }: Pick<RunMasteryConfig, 'limit'>): string[] {
+  const limit = masteryDropLimit(turn, rules);
+  const next = masteryDropLimit(turn + 1, rules);
+  const lines = [t('tip.masteryLimit', { limit })];
+  if (next < limit) lines.push(t('tip.masteryFalls', { limit: next }));
+  else if (limit > rules.min) lines.push(t('tip.masteryFallsLater', { turn: rules.fullThroughTurn + 1 }));
+  if (turn > rules.fullThroughTurn) lines.push(t('tip.masteryLost'));
+  return lines;
+}
+
+/** Mastery's icon, a painter's palette. Decorative: the text beside it says what it counts. */
+function PaletteIcon() {
   return (
-    <span className="mastery-mark" aria-hidden="true">
-      <PixelSprite sprite={MASTERY_ICONS} frame="mark" size={14} label="" />
+    <span className="mastery-icon" aria-hidden="true">
+      <PixelSprite sprite={PALETTE_ICON} frame="palette" size={20} label="" />
     </span>
   );
 }
 
-/** The counter's tooltip: what counts, this turn's limit, and what the limit does next. */
-export function masteryCounterTip(turn: number, { limit: rules }: Pick<RunMasteryConfig, 'limit'>): string[] {
-  const limit = masteryDropLimit(turn, rules);
-  const next = masteryDropLimit(turn + 1, rules);
-  return [
-    t('tip.masteryCounts'),
-    t('tip.masteryLimit', { limit }),
-    next < limit
-      ? t('tip.masteryFalls', { limit: next })
-      : limit > rules.min
-        ? t('tip.masteryFallsLater', { turn: rules.fullThroughTurn + 1 })
-        : t('tip.masteryLowest'),
-  ];
-}
-
-/** `Mastery 6/8` in the pool's title row: the drops a win now would count, then this turn's limit. */
+/** The palette icon and `6/8` in the pool's title row: the drops a win now would count, then this turn's limit. */
 export function MasteryCounter({ counted, turn, rules }: { counted: number; turn: number; rules: RunMasteryConfig }) {
   const limit = masteryDropLimit(turn, rules.limit);
   return (
     <Tip text={masteryCounterTip(turn, rules)} className={`mastery-counter${counted >= limit ? ' mastery-full' : ''}`} focusable>
-      {t('battle.mastery', { count: counted, limit })}
+      <span className="sr-only">{t('battle.mastery', { count: counted, limit })}</span>
+      <PaletteIcon />
+      <span aria-hidden="true">
+        {formatNumber(counted)}/{formatNumber(limit)}
+      </span>
     </Tip>
   );
 }
 
-/** The drops of `pool` a win on `turn` would count, by index. */
-export function markedDrops(pool: readonly Color[], turn: number, mastery: MasteryView | null): ReadonlySet<number> {
-  return new Set(mastery ? countedDrops(pool, turn, mastery.rules) : []);
+/**
+ * The pool's places whose paint a win on `turn` wouldn't count, by index: the clean drops over the limit, and the free places
+ * past it. None before the limit starts to fall. Dirty drops never count, and look it.
+ */
+export function lostPlaces(pool: readonly Color[], turn: number, places: number, mastery: MasteryView | null): ReadonlySet<number> {
+  if (!mastery || turn <= mastery.rules.limit.fullThroughTurn) return new Set();
+  const counted = new Set(countedDrops(pool, turn, mastery.rules));
+  const lost = new Set<number>();
+  pool.forEach((color, i) => {
+    if (color !== 'dirty' && !counted.has(i)) lost.add(i);
+  });
+  const room = masteryDropLimit(turn, mastery.rules.limit) - counted.size;
+  for (let i = pool.length + room; i < places; i++) lost.add(i);
+  return lost;
 }
 
 /** The summary's tooltip: each stat with a level, base colors first. */
@@ -108,9 +119,7 @@ export function MasteryChip({ levels }: { levels: readonly MasteryLevel[] }) {
   return (
     <Tip text={masteryTip(levels)} className="mastery-chip" bubbleClass={levels.length > 11 ? 'tip-mastery tip-mastery-wide' : 'tip-mastery'} focusable>
       <span className="sr-only">{t('mastery.total', { count: total })}</span>
-      <span className="mastery-chip-icon" aria-hidden="true">
-        <PixelSprite sprite={PALETTE_ICON} frame="palette" size={20} label="" />
-      </span>
+      <PaletteIcon />
       <span aria-hidden="true">{formatNumber(total)}</span>
     </Tip>
   );

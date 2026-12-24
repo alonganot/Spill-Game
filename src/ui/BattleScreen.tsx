@@ -12,6 +12,7 @@ import {
   nextIntents,
   attackHitDamage,
   castError,
+  countedDrops,
   echoCopy,
   masteryAmount,
   skipResistance,
@@ -51,7 +52,7 @@ import { INTENT_ICON } from './intentIcon';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { BrushIcon, BrushRow } from './BrushRow';
-import { FortuneLabel, FreeRerollButton, markedDrops, MasteryChip, MasteryCounter, MasteryGainList, MasteryMark, type MasteryView } from './MasteryPanel';
+import { FortuneLabel, FreeRerollButton, lostPlaces, MasteryChip, MasteryCounter, MasteryGainList, type MasteryView } from './MasteryPanel';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
@@ -676,15 +677,16 @@ export function BattleScreen({
   // On PC each place, filled or free, sits around the palette's rim (DESIGN.md §6.4).
   const spots = rimSpots(Math.max(config.maxPoolSize, pool.length));
   const rimSpot = (index: number) => ({ '--x': `${spots[index]?.x ?? 50}%`, '--y': `${spots[index]?.y ?? 50}%` }) as CSSProperties;
-  // The drops a win right now would count for Mastery, as the Victory popup will count them.
-  const marked = markedDrops(pool, state.turn, mastery);
+  // Once Mastery's limit falls, the places a win right now wouldn't count get a red circle.
+  const lost = lostPlaces(pool, state.turn, config.maxPoolSize, mastery);
+  const lostClass = (index: number) => (lost.has(index) ? ' chip-lost' : '');
   const poolSection = (
       <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
         <FrameGems />
         <div className="section-head">
           <h3>{t('battle.colorPool')}</h3>
           <span className="pool-counts">
-            {mastery && <MasteryCounter counted={marked.size} turn={state.turn} rules={mastery.rules} />}
+            {mastery && <MasteryCounter counted={countedDrops(pool, state.turn, mastery.rules).length} turn={state.turn} rules={mastery.rules} />}
             <span className="muted">
               {pool.length} / {config.maxPoolSize}
             </span>
@@ -696,9 +698,8 @@ export function BattleScreen({
             // A staged chip leaves a dashed gap where it was.
             if (staged.has(i))
               return (
-                <span key={i} className="chip chip-drop chip-ghost" style={{ ...chipColor(color), ...rimSpot(i) }} aria-hidden="true">
+                <span key={i} className={`chip chip-drop chip-ghost${lostClass(i)}`} style={{ ...chipColor(color), ...rimSpot(i) }} aria-hidden="true">
                   <PaintDrop color={color} />
-                  {marked.has(i) && <MasteryMark />}
                 </span>
               );
             // While dice land, each new chip pops in as its die lands (after the chips already there: a
@@ -732,6 +733,7 @@ export function BattleScreen({
             if (hintedChips.includes(i)) classes.push('chip-hint');
             if (splash) classes.push('chip-splash');
             if (drag?.chip === i) classes.push('chip-dragging');
+            if (lost.has(i)) classes.push('chip-lost');
             const style: CSSProperties = {
               ...chipColor(color),
               ...rimSpot(i),
@@ -752,17 +754,16 @@ export function BattleScreen({
                 onClick={chipClick(() => setStaging(staging, selectedChip === i ? null : i))}
                 disabled={locked}
                 aria-pressed={selectedChip === i}
-                aria-label={t(marked.has(i) ? 'battle.chipCounts' : 'battle.chip', { color: colorName(color) })}
+                aria-label={t(lost.has(i) ? 'battle.chipLost' : 'battle.chip', { color: colorName(color) })}
               >
                 <PaintDrop color={color} />
-                {marked.has(i) && <MasteryMark />}
               </button>
             );
           })}
           {/* On desktop every place shows, filled or free, around the palette's rim. */}
           {desktop &&
             Array.from({ length: Math.max(0, config.maxPoolSize - pool.length) }, (_, i) => (
-              <span key={`free-${i}`} className="chip chip-free" style={rimSpot(pool.length + i)} aria-hidden="true" />
+              <span key={`free-${i}`} className={`chip chip-free${lostClass(pool.length + i)}`} style={rimSpot(pool.length + i)} aria-hidden="true" />
             ))}
         </div>
       </section>
