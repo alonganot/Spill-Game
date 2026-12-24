@@ -502,7 +502,7 @@ button.map-node:disabled {
   /* Tall enough for any event's cards or result (8vh is the panel's bottom padding), so the centered figure never
      moves when they change. */
   .event-screen {
-    min-height: calc(420px + 8vh);
+    min-height: calc(490px + 8vh);
   }
 
   .event-screen > h2 {

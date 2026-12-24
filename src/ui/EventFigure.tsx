@@ -20,7 +20,7 @@ export function EventFigure({ figure, mood, line }: EventFigureProps) {
   return (
     <div className="event-talk">
       <div className="event-figure bob" aria-hidden="true">
-        <PixelSprite sprite={EVENT_FIGURE_SPRITES[figure]} frame={mood ?? (blinking ? 'blink' : 'idle')} size={desktop ? 110 : 66} label="" />
+        <PixelSprite sprite={EVENT_FIGURE_SPRITES[figure]} frame={mood ?? (blinking ? 'blink' : 'idle')} size={desktop ? 176 : 110} label="" />
       </div>
       {/* One bubble for the whole visit, so each new line is announced, with who says it. */}
       <div className="speech-bubble" role="status">

@@ -48,8 +48,6 @@ interface Line {
 
 const heart = "❤";
 const DROP = 16;
-/** How long Leave's goodbye stays up before the map opens. */
-const GOODBYE_MS = 1200;
 
 /** What an effect does, in a card's words (before it's taken). */
 function effectLine(effect: EventEffect, run: RunState, paint: Color | null): Line {
@@ -220,7 +218,7 @@ function resultLines(result: EventResult, run: RunState, config: RunConfig, pain
  * scene in a speech bubble, and one Reward-style card per choice, as your reply, with its cost, what it gives, and a gamble's odds; a blocked card is greyed out
  * with its reason. A paint choice opens the repaint dialog, a chosen upgrade the spell picker. Once a choice is
  * taken the figure reacts and the result shows, with Continue, until the event is left; a reload shows the same screen.
- * Leave gets a short goodbye first, and is only sent (and saved) once that ends.
+ * Leave gets a goodbye first, which stays until Continue; only then is it sent (and saved).
  */
 export function EventScreen({ run, config, paused, error, onChoose, onLeave }: EventScreenProps) {
   const event = run.route?.event as RunEvent;
@@ -253,23 +251,6 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
     if (result || leaving !== null) continueRef.current?.focus({ preventScroll: true });
     else cards.current.find((b) => b && !b.disabled)?.focus({ preventScroll: true });
   }, [result, leaving, paused]);
-
-  // The goodbye ends by itself, or on Continue, whichever comes first. It waits (and starts over) while paused.
-  const goodbyeDone = useRef(false);
-  const endGoodbye = () => {
-    if (leaving === null || goodbyeDone.current) return;
-    goodbyeDone.current = true;
-    onChoose(leaving, {});
-  };
-  const endGoodbyeRef = useRef(endGoodbye);
-  useEffect(() => {
-    endGoodbyeRef.current = endGoodbye;
-  });
-  useEffect(() => {
-    if (leaving === null || paused) return;
-    const timer = setTimeout(() => endGoodbyeRef.current(), GOODBYE_MS);
-    return () => clearTimeout(timer);
-  }, [leaving, paused]);
 
   // ← → (and ↑ ↓) move between the open cards, as on the map.
   const dialogOpen = dialog !== null;
@@ -342,7 +323,7 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
         </div>
       ) : leaving !== null ? (
         <div className="event-goodbye">
-          <button ref={continueRef} type="button" className="btn btn-primary event-continue" onKeyDown={ignoreHeldKey} onClick={endGoodbye}>
+          <button ref={continueRef} type="button" className="btn btn-primary event-continue" disabled={busy} onKeyDown={ignoreHeldKey} onClick={() => send(leaving)}>
             {t('battle.continue')}
           </button>
         </div>
@@ -360,7 +341,7 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
                 type="button"
                 className={`choice ornate-frame event-choice${leave ? ' event-leave' : ''}`}
                 disabled={block !== null || busy}
-                // Its action waits for the goodbye, so the press itself clicks.
+                // Its action waits for the goodbye's Continue, so the press itself clicks.
                 data-sfx={leave ? 'click' : undefined}
                 onClick={() => pick(index)}
               >
