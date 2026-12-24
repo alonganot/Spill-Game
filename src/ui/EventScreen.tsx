@@ -15,17 +15,17 @@ import {
   type RunEvent,
   type RunState,
 } from '../engine';
-import { MAP_NODE_SPRITE } from '../data/sprites';
+import { EVENT_CAST } from '../data/eventFigures';
 import { t, tId } from '../i18n';
 import { CoinIcon, coinText } from './CoinIcon';
 import { FrameGems } from './components';
 import { ConfirmDialog } from './ConfirmDialog';
+import { EventFigure } from './EventFigure';
 import { brushEffect, brushName, colorName, dieName, spellBaseName, spellName } from './names';
 import { PaintDrop } from './PaintDrop';
 import { BrushIcon } from './BrushRow';
-import { PixelSprite } from './PixelSprite';
 import { RepaintDialog } from './RepaintDialog';
-import { choiceKeyStep } from './shortcuts';
+import { choiceKeyStep, ignoreHeldKey } from './shortcuts';
 import { SpellPicker, UpgradePreview } from './SpellUpgrade';
 import './map.css';
 
@@ -48,6 +48,8 @@ interface Line {
 
 const heart = "❤";
 const DROP = 16;
+/** How long Leave's goodbye stays up before the map opens. */
+const GOODBYE_MS = 1200;
 
 /** What an effect does, in a card's words (before it's taken). */
 function effectLine(effect: EventEffect, run: RunState, paint: Color | null): Line {
@@ -214,10 +216,11 @@ function resultLines(result: EventResult, run: RunState, config: RunConfig, pain
 }
 
 /**
- * A Mystery Event (RULES.md §4, Mystery Events; DESIGN.md §7, Event): the `?` icon, the event's title and scene, and
- * one Reward-style card per choice with its cost, what it gives, and a gamble's odds; a blocked card is greyed out
+ * A Mystery Event (RULES.md §4, Mystery Events; DESIGN.md §7, Mystery Event): the event's title, its figure saying the
+ * scene in a speech bubble, and one Reward-style card per choice, as your reply, with its cost, what it gives, and a gamble's odds; a blocked card is greyed out
  * with its reason. A paint choice opens the repaint dialog, a chosen upgrade the spell picker. Once a choice is
- * taken its result shows, with Continue, until the event is left; a reload shows the same screen.
+ * taken the figure reacts and the result shows, with Continue, until the event is left; a reload shows the same screen.
+ * Leave gets a short goodbye first, and is only sent (and saved) once that ends.
  */
 export function EventScreen({ run, config, paused, error, onChoose, onLeave }: EventScreenProps) {
   const event = run.route?.event as RunEvent;
@@ -229,6 +232,8 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
   // A choice was sent: every card disables until the result comes, so a double tap can't choose twice.
   const [sent, setSent] = useState(false);
   const [left, setLeft] = useState(false);
+  // Leave was picked: its choice's index while the figure says goodbye.
+  const [leaving, setLeaving] = useState<number | null>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const continueRef = useRef<HTMLButtonElement>(null);
 
@@ -245,14 +250,31 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
   // Not while another screen is on top (or the run screen is still hidden): it runs again once it's gone.
   useEffect(() => {
     if (paused) return;
-    if (result) continueRef.current?.focus({ preventScroll: true });
+    if (result || leaving !== null) continueRef.current?.focus({ preventScroll: true });
     else cards.current.find((b) => b && !b.disabled)?.focus({ preventScroll: true });
-  }, [result, paused]);
+  }, [result, leaving, paused]);
+
+  // The goodbye ends by itself, or on Continue, whichever comes first. It waits (and starts over) while paused.
+  const goodbyeDone = useRef(false);
+  const endGoodbye = () => {
+    if (leaving === null || goodbyeDone.current) return;
+    goodbyeDone.current = true;
+    onChoose(leaving, {});
+  };
+  const endGoodbyeRef = useRef(endGoodbye);
+  useEffect(() => {
+    endGoodbyeRef.current = endGoodbye;
+  });
+  useEffect(() => {
+    if (leaving === null || paused) return;
+    const timer = setTimeout(() => endGoodbyeRef.current(), GOODBYE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, paused]);
 
   // ← → (and ↑ ↓) move between the open cards, as on the map.
   const dialogOpen = dialog !== null;
   useEffect(() => {
-    if (paused || result || dialogOpen) return;
+    if (paused || result || leaving !== null || dialogOpen) return;
     const onKey = (e: KeyboardEvent) => {
       const step = choiceKeyStep(e);
       if (step === null) return;
@@ -267,7 +289,7 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [paused, result, dialogOpen]);
+  }, [paused, result, leaving, dialogOpen]);
 
   const send = (index: number, pick: { face?: FaceTarget; attackId?: string } = {}) => {
     setDialog(null); // closes a dialog first, so a fast second click can't choose twice
@@ -277,43 +299,50 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
   };
 
   const pick = (index: number) => {
+    if (isLeaveChoice(definition.choices[index]!)) {
+      setLeaving(index);
+      return;
+    }
     const effects = definition.choices[index]!.outcomes.flatMap((o) => o.effects);
     if (effects.some((e) => e.type === 'paint')) setDialog({ index, kind: 'paint' });
     else if (effects.some((e) => e.type === 'upgrade' && e.pick === 'choose')) setDialog({ index, kind: 'upgrade' });
     else send(index);
   };
 
-  const choiceLabel = (choice: EventChoice) => (choice.id === 'leave' ? t('event.leave') : tId(`event.${event.id}.choice.${choice.id}`));
+  const choiceLabel = (choice: EventChoice) => (isLeaveChoice(choice) ? t('event.leave') : tId(`event.${event.id}.choice.${choice.id}`));
   const taken = result ? definition.choices[result.choice] : undefined;
   const outcome = taken?.outcomes[result!.outcome];
+  const cast = EVENT_CAST[event.id]!;
+  const line = outcome ? `result.${outcome.id}` : leaving !== null ? 'bye' : 'scene';
   const dialogChoice = dialog ? definition.choices[dialog.index] : undefined;
 
   return (
     <section className="panel rest-screen event-screen">
-      <header className="rest-head event-head">
-        <PixelSprite sprite={MAP_NODE_SPRITE} frame="event" size={44} label="" className="rest-fire" />
-        <span>
-          <h2>{tId(`event.${event.id}.title`)}</h2>
-          <p className="muted event-scene">{tId(`event.${event.id}.scene`)}</p>
-        </span>
-      </header>
+      <h2>{tId(`event.${event.id}.title`)}</h2>
+      <EventFigure figure={cast.figure} mood={outcome ? (cast.moods[outcome.id] ?? null) : null} line={tId(`event.${event.id}.${line}`)} />
 
       {result && taken && outcome ? (
         <div className="event-result ornate-frame" role="status">
           <FrameGems />
           <span className="event-result-choice">{choiceLabel(taken)}</span>
-          <p className="event-result-text">{tId(`event.${event.id}.result.${outcome.id}`)}</p>
           <LineList lines={resultLines(result, run, config, event.paint)} className="event-result-lines" />
           <button
             ref={continueRef}
             type="button"
             className="btn btn-primary event-continue"
             disabled={left}
+            onKeyDown={ignoreHeldKey}
             onClick={() => {
               setLeft(true);
               onLeave();
             }}
           >
+            {t('battle.continue')}
+          </button>
+        </div>
+      ) : leaving !== null ? (
+        <div className="event-goodbye">
+          <button ref={continueRef} type="button" className="btn btn-primary event-continue" onKeyDown={ignoreHeldKey} onClick={endGoodbye}>
             {t('battle.continue')}
           </button>
         </div>
@@ -331,6 +360,8 @@ export function EventScreen({ run, config, paused, error, onChoose, onLeave }: E
                 type="button"
                 className={`choice ornate-frame event-choice${leave ? ' event-leave' : ''}`}
                 disabled={block !== null || busy}
+                // Its action waits for the goodbye, so the press itself clicks.
+                data-sfx={leave ? 'click' : undefined}
                 onClick={() => pick(index)}
               >
                 <FrameGems />

@@ -6,6 +6,7 @@ import { PixelSprite } from './PixelSprite';
 import { chooseDock, type Dock, type Targets } from './tutorial';
 import { useDesktop } from './useMediaQuery';
 import { coinText } from './CoinIcon';
+import './speech.css';
 
 const GUIDE = enemySprite(TUTORIAL_GUIDE_ID);
 /** The guide is the tower's final boss, so it goes by that enemy's name. */
@@ -233,11 +234,11 @@ export function TutorialGuide({ line, nudge, nudgeKey, dock, finale = false, com
           <PixelSprite sprite={GUIDE} frame="idle" size={desktop && !compact ? 88 : 48} label="" />
         </div>
       )}
-      <div key={nudge ? nudgeKey : 'line'} className={`tutorial-bubble${nudge ? ' tutorial-bubble-nudge' : ''}`}>
-        <p className="tutorial-speaker">
+      <div key={nudge ? nudgeKey : 'line'} className={`speech-bubble tutorial-bubble${nudge ? ' tutorial-bubble-nudge' : ''}`}>
+        <p className="speech-speaker tutorial-speaker">
           {GUIDE_NAME()}{progress && <span className="tutorial-progress muted">{progress}</span>}
         </p>
-        <p className="tutorial-line" aria-live="polite">
+        <p className="speech-line tutorial-line" aria-live="polite">
           {coinText(nudge ?? line)}
         </p>
         {children && <div className="tutorial-actions">{children}</div>}

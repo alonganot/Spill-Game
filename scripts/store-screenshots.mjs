@@ -59,7 +59,8 @@ const SHOTS = [
   { name: '03-statuses', run: 'statuses', steps: [clickText('Continue'), '@wait 4000'] },
   { name: '04-boss', run: 'boss', steps: [clickText('Continue'), '@wait 4000'] },
   { name: '05-shop', run: 'shop', steps: [clickText('Continue'), '@wait 2500'] },
-  { name: '06-event', run: 'event', steps: [clickText('Continue'), '@wait 2500'] },
+  // Taken before the figure's first blink (2.8 s in, Fighters.tsx), so its eyes are open.
+  { name: '06-event', run: 'event', steps: [clickText('Continue'), '@wait 1200'] },
   { name: '07-new-run', run: null, steps: [clickText('New run'), '@wait 500', clickText('Campaign'), '@wait 1500'] },
   { name: '08-vault', run: null, steps: [clickText('Vault'), '@wait 1500'] },
 ];

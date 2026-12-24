@@ -1,0 +1,46 @@
+/*
+ * A speech bubble (DESIGN.md §7, Tutorial and Mystery Event): an accent frame with a stepped tail pointing at the
+ * speaker on its left. Shared by the tutorial's guide and the Mystery Event figures; each adds its own place and colors.
+ */
+.speech-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--accent) 35%, transparent),
+    0 8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
+  animation: fadein 0.2s ease both;
+}
+
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: 14px;
+  left: -12px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 66%, 33% 66%, 33% 33%, 66% 33%, 66% 0);
+}
+
+.speech-speaker {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.speech-line {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech-bubble {
+    animation: none;
+  }
+}

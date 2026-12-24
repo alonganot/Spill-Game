@@ -415,7 +415,7 @@ export function useRun(): RunControls {
     const current = viewRef.current;
     if (current === null) return;
     const result = applyRunAction(current.run, action, current.config, current.rng);
-    playSfx(runActionSfx(action, result.ok));
+    playSfx(runActionSfx(action, result.ok, result.ok ? result.state.phase : undefined));
     // Quill's free upgrade and Suds's cleaning (from the `continue` after a win) sound as their notice appears.
     if (result.ok && petUpgradesIn(result.events).length > 0) playSfx('pet');
     if (result.ok && petCleansIn(result.events).length > 0) playSfx('suds');

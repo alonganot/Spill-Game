@@ -8,11 +8,14 @@ import { FrameGems } from './components';
 import { mapLayout, type NodeState } from './mapLayout';
 import { mapNodeName } from './names';
 import { PixelSprite } from './PixelSprite';
-import { mapKeyStep } from './shortcuts';
+import { ignoreHeldKey, mapKeyStep } from './shortcuts';
 import './map.css';
 
 /** Where you stand on a map taller than its frame, as a share of the frame's height from its top. */
 const HERE_IN_FRAME = 0.8;
+
+/** Presses this soon after the map opens were meant for the screen before it (an event's goodbye ends by itself). */
+const SETTLE_MS = 350;
 
 /** The kinds in the map key, in the order a run meets them. */
 const LEGEND: readonly MapNodeKind[] = ['fight', 'elite', 'event', 'rest', 'boss'];
@@ -67,6 +70,10 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
   // Once a stop is chosen, the map stays up until the run moves on: a fast second tap can't choose again.
   // RunScreen remounts the map for each node (its `key`), which clears this, so focus never lands on a disabled stop.
   const [chosen, setChosen] = useState(false);
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
 
   const sorted = useMemo(() => [...choices].sort((a, b) => a.index - b.index), [choices]);
 
@@ -219,8 +226,9 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
                       disabled={chosen}
                       onPointerEnter={() => setShown(node.kind)}
                       onFocus={() => setShown(node.kind)}
+                      onKeyDown={ignoreHeldKey}
                       onClick={() => {
-                        if (chosen) return;
+                        if (chosen || performance.now() - openedAt.current < SETTLE_MS) return;
                         setChosen(true);
                         onChoose(node.id);
                       }}

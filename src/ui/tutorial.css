@@ -142,31 +142,7 @@
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--curse) 45%, transparent));
 }
 
-.tutorial-bubble {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  padding: 10px 14px 12px;
-  background: var(--surface);
-  border: 2px solid var(--accent);
-  box-shadow:
-    inset 2px 2px 0 color-mix(in srgb, var(--accent) 35%, transparent),
-    0 8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
-  animation: fadein 0.2s ease both;
-}
-
-/* The speech tail: a stepped notch pointing at the boss. */
-.tutorial-bubble::before {
-  content: '';
-  position: absolute;
-  bottom: 14px;
-  left: -12px;
-  width: 12px;
-  height: 12px;
-  background: var(--accent);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 66%, 33% 66%, 33% 33%, 66% 33%, 66% 0);
-}
-
+/* The bubble itself is .speech-bubble (speech.css). */
 .tutorial-guide-right .tutorial-bubble::before {
   left: auto;
   right: -12px;
@@ -181,22 +157,12 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 4px;
   color: var(--curse);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.03em;
 }
 
 .tutorial-progress {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-
-.tutorial-line {
-  margin: 0;
-  color: var(--text);
-  line-height: 1.4;
 }
 
 .tutorial-actions {
@@ -256,7 +222,6 @@
   .tutorial-holo,
   .tutorial-holo::before,
   .tutorial-holo::after,
-  .tutorial-bubble,
   .tutorial-bubble-nudge,
   .tutorial-dim {
     animation: none;

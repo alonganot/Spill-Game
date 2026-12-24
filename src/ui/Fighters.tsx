@@ -14,8 +14,8 @@ import { t } from '../i18n';
 const BLINK_EVERY_MS = 2800;
 const BLINK_FOR_MS = 140;
 
-/** Alternates an enemy between its idle and blink frames every few seconds. */
-function useBlink(): boolean {
+/** Alternates a sprite between its idle and blink frames every few seconds. */
+export function useBlink(): boolean {
   const [blinking, setBlinking] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => {
