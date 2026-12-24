@@ -6,7 +6,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with Mystery Events and Brushes) on one of 10 Floors in two Arenas, 9 characters, 10 pets, 41 spells with `+` forms (Jade's Cleanse Die since Milestone 23), 29 achievements, 57 skins and 4 dice finishes bought with Chroma, sound and music, 5 languages, and Windows builds for GitHub and Steam. Milestone 22 merged to `main` in [PR 70](https://github.com/alonganot/Spill-Game/pull/70). The run save is `spill.run.v15` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22 is done** and merged ([PR 70](https://github.com/alonganot/Spill-Game/pull/70)): the branching map, Mystery Events, and Brushes; Scrape and Hum wait on player feedback after launch. **Milestone 23 is done** and merged ([PR 73](https://github.com/alonganot/Spill-Game/pull/73)): Jade paint and Cleanse Die. **Milestone 24 is done** (the Vault's tabs, Chroma, skins, and dice finishes, [issue 64](https://github.com/alonganot/Spill-Game/issues/64)), and merged ([PR 74](https://github.com/alonganot/Spill-Game/pull/74)). **Milestone 25** (Mystery Event characters, [issue 71](https://github.com/alonganot/Spill-Game/issues/71)) is done and merged ([PR 76](https://github.com/alonganot/Spill-Game/pull/76)). **Milestone 26** (juice, a living sky, and wounded enemies, [issue 63](https://github.com/alonganot/Spill-Game/issues/63)) is done on `milestone-26` (all six stages); its PR to `main` is next. **Copy tightening** (branch `copy-tightening`): helper notes that explained the obvious are cut or shortened in every language.
+**Milestone 19 is done** and merged to `main` ([PR 65](https://github.com/alonganot/Spill-Game/pull/65)): keyboard play (19.1) and the shareable run card (19.2). **Milestone 20 is done** and merged ([PR 66](https://github.com/alonganot/Spill-Game/pull/66)): Endless Mode (20.1 and 20.2) and the Daily Challenge (20.3 and 20.4). **Milestone 21 is done** and merged ([PR 67](https://github.com/alonganot/Spill-Game/pull/67)): the Alchemist's Journal and three new pets. **Milestone 21.5** (Book look) is done and merged ([PR 68](https://github.com/alonganot/Spill-Game/pull/68)). **Milestone 22 is done** and merged ([PR 70](https://github.com/alonganot/Spill-Game/pull/70)): the branching map, Mystery Events, and Brushes; Scrape and Hum wait on player feedback after launch. **Milestone 23 is done** and merged ([PR 73](https://github.com/alonganot/Spill-Game/pull/73)): Jade paint and Cleanse Die. **Milestone 24 is done** (the Vault's tabs, Chroma, skins, and dice finishes, [issue 64](https://github.com/alonganot/Spill-Game/issues/64)), and merged ([PR 74](https://github.com/alonganot/Spill-Game/pull/74)). **Milestone 25** (Mystery Event characters, [issue 71](https://github.com/alonganot/Spill-Game/issues/71)) is done and merged ([PR 76](https://github.com/alonganot/Spill-Game/pull/76)). **Milestone 26** (juice, a living sky, and wounded enemies, [issue 63](https://github.com/alonganot/Spill-Game/issues/63)) is done and merged ([PR 77](https://github.com/alonganot/Spill-Game/pull/77)). **Milestone 27** (Bleed, Ignite, and Paint Mastery, [issue 78](https://github.com/alonganot/Spill-Game/issues/78)) is in progress on `milestone-27`: Stage 1 is next. **Copy tightening** (branch `copy-tightening`): helper notes that explained the obvious are cut or shortened in every language.
 
 ## Phase 3 Goals
 1. **Comfort and sharing:** play a run from the keyboard, and share it as a picture.
@@ -16,6 +16,7 @@ What ships today: a 27-step run on a branching map (3 Acts of 9, with Mystery Ev
 5. **More to mix:** Jade, the last base pair without a recipe (Green + White), and its spell.
 6. **Something to spend on:** Chroma, a cosmetic-only currency, buys skins and dice finishes in a tabbed Vault.
 7. **Fights that feel good:** weight behind hits, dice, and mixes, a sky that moves, and enemies that show their wounds.
+8. **More ways to scale:** direct damage and Burn keep up with Poison in Endless, and leftover paint makes you stronger for the rest of the run.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -507,6 +508,102 @@ Branch `milestone-26` off `main` ([issue 63](https://github.com/alonganot/Spill-
   - **Done when:** a full fight looks right in both Arenas and the tutorial, with reduced motion on and off.
   - **Code review:** yes (whole branch).
   - **How it was built:** `FlyingCoins` in `Fighters.tsx` flies one coin for each gold, up to 6, inside the 400ms `goldGained` beat; `fx.ts` decides how many, from whom (`goldFrom`), and when you're low (`isLowHp`). The coins replace the single coin that used to puff off the fighter. The red edge sits in the arena's backdrop on desktop; on phones, where `.arena` has no box, it runs around the window. Tuning: a stronger edge in Arena 2, whose sky is red already, and your HP bar turns red with the edge (as `DESIGN.md` §5 always said). The Steam screenshots and store art were redone for the new sky. Checked with whole fights at real speed at 1280×768 and 375×812, in both Arenas and the tutorial's fight, with Bounty payouts, skips, and reduced motion on (emulated) and off: nothing scrolled sideways, and no effect outlived its beat.
+
+### Milestone 27: Bleed, Ignite & Paint Mastery
+Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-Game/issues/78)); one PR to `main` at the end, a **major** release (`[major]`): `SAVE_KEY` moves to `spill.run.v16` once, in Stage 2, since the new spells change the upgrade draws (v15 runs are dropped, as in earlier bumps; the meta save isn't touched). In Endless, Poison and Blight outscale direct damage and Burn, and paint left over after a win is worth only 1 gold a drop. **Bleed** and **Ignite** let the other two styles scale, and **Paint Mastery** turns leftover paint into run-long stats. Where this section and the issue differ, this section wins.
+
+**Decided (2026-12-24), Bleed and Ignite.** Both stack with no cap, never decay, and last until the enemy is defeated, like Bounty:
+- **Bleed:** each stack adds `bleedBonus` (1) to every spell damage effect the enemy takes, before its Block, like Curse (area hits and Echo Cast's copy included; Thorns deals back a share of it too). It adds nothing to Poison and Burn ticks, Spikes, Snare, or enemy hits.
+- **Ignite:** the enemy's Burn ticks `1 + ignite` times in the status step, each a whole tick (Curse and Charcoal Brush on each). The ticks stop if it's defeated, and Burn clears after the last one. Steam Forge uses up Burn, not Ignite.
+- Amped and a charged Hum multiply their stacks, as they do Bounty's.
+- **Spells** (41 → 44), each dealing its damage before its Bleed, so a cast never boosts itself:
+
+  | Spell | Cost | Effect | `+` form |
+  |---|---|---|---|
+  | Rend | Purple ×2 | 8 damage, Bleed 1 | 11 damage, Bleed 2 |
+  | Bloodletting | Crimson + Red | 8 damage, heal 4, Bleed 1 | 11 damage, heal 6, Bleed 2 |
+  | Stoke | Orange ×2 | Burn 2, Ignite 1 | Burn 3, Ignite 2 |
+  | Pyroclasm (changed) | Amber | area: Burn 2, Ignite 1 | area: Burn 3, Ignite 1 |
+
+**Decided (2026-12-24), Paint Mastery:**
+- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops are added to the run's count for their color, before Quill, Suds, and the Reward. A color gains a level every **5** drops (base), **3** (Secondary), or **2** (Tertiary). Levels last the run, shown as Roman numerals.
+- **Drop limit:** the longer the fight, the fewer drops count, so stalling to fill the pool doesn't pay: **10** through turn 3, then 1 fewer each turn, never below **2** (turn 8: 5). Over the limit, Tertiary drops count first, then Secondary, then base; within a tier, the oldest first. **The Color Pool itself shows** the limit and which drops would count now.
+- **Gold is separate:** leftover paint still pays 1 gold a drop, with no limit. With Gilt it pays no gold but still counts for Mastery.
+- **Where:** every run, Endless and the Daily Challenge included, but not the tutorial (`mastery: null`, like Brushes).
+- **Random stats** draw from the fight RNG only at level 1 or more, so a run without levels draws as it did before Mastery.
+- **The stats** (starting numbers; the issue's Hex is **Malice** and its Wildfire **Backdraft**, since both names were taken):
+
+  | Color | Stat | Per level |
+  |---|---|---|
+  | Red | Power | +1 to each spell damage effect, after Amped and Hum (like Palette Knife) |
+  | Blue | Armor | +5 Armor at fight start. A hit takes Block first, then Armor, then HP. It lasts the fight, not just the turn. Poison and Burn ignore it |
+  | Green | Venom | +1 stack on each spell Poison effect, after Amped and Hum (like Stippling) |
+  | White | Purity | The first 2 Poison or Burn stacks that would land on you each fight are ignored (Smear's and Snare's own starting Poison still lands) |
+  | Black | Malice | +1 to `curseBonus` |
+  | Gold | Fortune | +2 gold per won fight |
+  | Pink | Health | +3 max HP, and 3 HP, at once |
+  | Purple | Arcana | 1 Bleed at fight start; one random enemy gets all of it |
+  | Orange | Inferno | +1 damage per Burn stack on each enemy Burn tick |
+  | Cyan | Ward | 7 Block on turn 1, after the Block reset (real Block: it counts for Fortress and costs Glass Cannon) |
+  | Grey | Evasion | +4% chance to dodge each enemy Attack hit, at most 30%. A dodged hit touches nothing and isn't dealt back; Scrape absorbs first |
+  | Crimson | Vampirism | Heal 3 HP per enemy defeated (like Siphon Brush) |
+  | Blight | Contagion | 3 Poison at fight start; one random enemy gets all of it |
+  | Frost | Winter | Chilled attacks deal 5 points less (50% → 45%), at most 40 less |
+  | Navy | Control | +5% chance that a skipped Silence gives no Silence Immunity (rolled at the skip) |
+  | Jade | Cleansing | +5% chance at fight start to clean 1 Dirty face, for the rest of the run, like Sanctuary |
+  | Yellow | Amp Power | +1 to `ampMultiplier` (×2 → ×3) |
+  | Teal | Overflow | +1 pool size, after everything else that changes it |
+  | Amber | Backdraft | +1 damage per Burn stack on the extra ticks Ignite adds |
+  | Violet | Luck | +1 free reroll per fight, with the Reroll spell's rules (Dirty drops stay). It isn't a cast |
+  | Silver | Thorns | 2 damage back to the attacker for each Attack hit on you, through its Block, on top of Spikes |
+
+- **Balance sim:** quick (50 seeds) after Stages 2 and 4, full (200) in Stage 7.
+
+- [ ] **Stage 1 — Rules and Mastery data.**
+  - **Goal:** the rules are written down and approved before any engine work.
+  - **What:** Bleed, Ignite, Armor, the spells, and Paint Mastery in the rules; how they look in the design; each color's tier, threshold, stat id, amount per level, and cap, plus the drop limit's numbers, as data. The spells wait for Stage 2, since new effect types don't compile until the engine handles them.
+  - **Files:** `RULES.md` §2–4; `DESIGN.md` §2, §5.1, §6.4, §7; new `src/data/mastery.ts` and its test; `src/engine/types.ts` (Mastery types only).
+  - **Done when:** all 21 clean colors have exactly one stat, a test holds the thresholds and caps, and the user approves the rules.
+  - **Code review:** no. **Balance check:** none.
+- [ ] **Stage 2 — Bleed, Ignite, and spells (headless).**
+  - **Goal:** both statuses and the four spells work, and runs save as v16.
+  - **What:** follow how `bounty` is wired. `resolveStatuses` returns one `damaged` event per Burn tick, so `timeline.ts` clears Burn only on the last. Only the text and UI entries the types require, as drafts. A v15 save is kept as `src/ui/testdata/run-v15.json` for the dropped-save test, and the Steam saves test is skipped until Stage 7 (as in Milestone 23).
+  - **Files:** `src/engine/types.ts`, `attacks.ts`, `statuses.ts`, `battle.ts`, `pets.ts` (`multiplySpellEffects`), `testBot.ts`; `src/data/attacks.ts`, `balance.ts`; `src/ui/runSave.ts`, `src/desktop/saves.ts`, `scripts/store-screenshots.mjs`, and the docs that name the key; tests.
+  - **Done when:** tests cover both statuses with area spells, Echo Cast, Amped, Hum, Curse, Thorns, Charcoal, and Cinder; a kill partway through the ticks pays its Bounty once; v15 saves drop cleanly with the meta save intact; and runs replay exactly.
+  - **Code review:** yes. **Balance check:** quick.
+- [ ] **Stage 3 — Mastery core and the 12 number stats.**
+  - **Goal:** leftover paint levels stats up, and the stats that only change a number work.
+  - **What:** `RunState.paintMastery` holds drops by color, and levels are worked out from it. A pure `masteryGain(run, config)`, beside `victoryGold`, gives the drops that count and the level-ups to the engine and the Victory popup alike; `countedDrops(pool, turn, rules)` serves the pool's display. Power, Venom, Malice, Fortune, Health, Inferno, Ward, Vampirism, Winter, Amp Power, Overflow, and Backdraft, reusing `brushSpellEffects`, `brushStatusConfig`, `brushPoolSize`, and `siphonHeal`'s step.
+  - **Files:** new `src/engine/mastery.ts` and its test; `run.ts`, `battle.ts`, `brushes.ts`, `types.ts`; `src/data/run.ts`, `tutorial.ts`.
+  - **Done when:** every threshold, the limit by turn, the counting order, and each stat are tested; a win counts once through `continue`, `enterEndless`, and `endRun`; and the tutorial is unchanged.
+  - **Code review:** yes. **Balance check:** none (Stage 4's covers both).
+- [ ] **Stage 4 — The 9 fight stats.**
+  - **Goal:** Armor, Purity, Arcana, Contagion, Evasion, Control, Cleansing, Luck, and Thorns work.
+  - **What:** `takeDamage` goes Block, Armor, HP, and `damaged` gains an optional `armored` amount; a dodge and an ignored stack get their own events; a new `freeReroll` battle action. The bot uses free rerolls, counts Armor, and picks the winning cast that leaves the best Mastery drops.
+  - **Files:** `src/engine/combat.ts`, `battle.ts`, `mastery.ts`, `types.ts`, `testBot.ts`; `src/ui/runSave.ts` (accept the new action); tests.
+  - **Done when:** each stat is tested alone and with Scrape, Spikes, Confuse, and Scapegoat; a run without levels draws as before Mastery; and bot runs replay exactly, Endless and a daily included.
+  - **Code review:** yes. **Balance check:** quick, also reporting levels per run and fight length, to check the drop limit.
+- [ ] **Stage 5 — Bleed, Ignite, and Armor on screen.**
+  - **Goal:** the new statuses read as clearly as the old ones.
+  - **What:** badges, tooltips, log lines, overlays, sounds, and a beat per Burn tick. `beforeOpeningRoll` also undoes everything Mastery does as a fight starts.
+  - **Files:** `src/ui/components.tsx`, `timeline.ts`, `format.ts`, `fx.ts`, `fx.css`, `overlayLayers.ts`, `StatusOverlay.tsx`; `src/data/sprites/overlays.ts`; `src/audio/`; five catalogs, `docs/i18n-glossary.md`, `font:subset`; `DESIGN.md`.
+  - **Done when:** each status, a Burn of several ticks, and a dodge read clearly at 1280×768 and 375×812, in both Arenas, with reduced motion, and in the pseudo-locale; and the 44 spells still fit one Spellbook spread at 1280×768.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 6 — Mastery on screen.**
+  - **Goal:** players see what their leftover paint will do, and what it did.
+  - **What:**
+    - **Color Pool:** a counter with this turn's limit (e.g. "Mastery 6/8"), a mark on each drop that would count now, and a tooltip saying the limit falls next turn.
+    - **Victory popup:** drops gained by color, progress to the next level, and level-ups (`Health II`).
+    - **Player card and top bar:** a compact summary whose tooltip lists each stat, its level, and its effect; the levels also show on Run End and the run card.
+    - **Free reroll:** a button with the uses left, and the `R` key.
+  - **Files:** new `src/ui/MasteryPanel.tsx`; `BattleScreen.tsx`, `RunScreen.tsx`, `RunEndScreen.tsx`, `runCard.ts`, `runCardCanvas.ts`, `shortcuts.ts`, `SettingsScreen.tsx`; `docs/steam/steam-input.md`; five catalogs, `font:subset`; `DESIGN.md`.
+  - **Done when:** a run levels all three tiers in the browser, the drops the pool marks are the ones the popup counts, a reload at the popup shows the same, and 21 stats fit at 1280×768 and 375×812 and in the pseudo-locale.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 7 — Balance and wrap-up.**
+  - **Goal:** the new systems are fair, and everything around the game is true again.
+  - **What:** a sim check like the Brushes one (each stat at a few levels from the start against the same runs without it: none useless, none a must-pick). Watch Amp Power (no cap), Pyroclasm's Ignite (every enemy, for good), and Cleansing (5% for 3 Jade looks weak). Win rates will rise overall: bring the numbers to the user before changing any band. Retake the Steam saves for v16 (turn their test back on) and the screenshots; the store page in five languages (44 spells, Mastery), the README, `src/engine/CLAUDE.md`; then the PR with `[major]` in its title.
+  - **Done when:** the full sim passes its agreed bands, the Steam saves replay, and the store page matches the game.
+  - **Code review:** yes (whole branch). **Balance check:** full.
 
 ## Carried Over From Phase 2
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).
