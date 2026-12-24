@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MASTERY_STATS, runMasteryConfig } from '../data/mastery';
 import { defaultRunConfig } from '../data/run';
 import { createRun, createSeededRng, masteryAmountAt, masteryLevels, type CleanColor, type Color, type MasteryDrops, type RunState } from '../engine';
-import { lostPlaces, masteryCounterTip, masteryBlocks, masteryGainRows, masteryStandings, masteryTip, masteryView, standingTip } from './MasteryPanel';
+import { lostPlaces, masteryCounterTip, masteryBlocks, masteryGainRows, masteryStandings, masteryTip, masteryView, standingTip, startedStandings } from './MasteryPanel';
 import { masteryEffect, masteryTitle, roman } from './names';
 
 const config = defaultRunConfig();
@@ -99,6 +99,12 @@ describe('every color’s standing', () => {
     expect(standings.find((s) => s.color === 'pink')).toEqual({ color: 'pink', stat: 'health', level: 2, amount: 6, have: 1, need: 4 });
     expect(standings.find((s) => s.color === 'red')).toMatchObject({ level: 0, amount: 0, have: 3, need: 5 });
     expect(standings.find((s) => s.color === 'yellow')).toMatchObject({ level: 0, have: 0, need: 3 });
+  });
+
+  it('leaves colors without a counted drop out of the top bar’s list', () => {
+    // Yellow is right at level I, with no drops toward the next.
+    expect(startedStandings({ rules, drops: { ...drops, yellow: 3, blue: 0 } }).map((s) => s.color).sort()).toEqual(['pink', 'red', 'yellow']);
+    expect(startedStandings({ rules, drops: {} })).toEqual([]);
   });
 
   it('says what each does in its tooltip, at level I before it has one', () => {

@@ -121,7 +121,7 @@ button.mastery-chip {
   right: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(7, 60px);
+  grid-template-columns: repeat(var(--columns), 60px);
   gap: 12px 4px;
   margin: 0;
   padding: 14px 12px;
@@ -142,7 +142,7 @@ button.mastery-chip {
 /* Narrow windows: five a row, so the list stays inside. */
 @media (max-width: 759px) {
   .mastery-list {
-    grid-template-columns: repeat(5, 60px);
+    grid-template-columns: repeat(var(--columns-narrow), 60px);
   }
 }
 
@@ -159,8 +159,9 @@ button.mastery-chip {
   .mastery-list {
     right: 50%;
     translate: 50% 0;
-    width: min(344px, calc(100vw - 16px));
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    grid-template-columns: repeat(var(--columns-narrow), minmax(0, 60px));
   }
 }
 

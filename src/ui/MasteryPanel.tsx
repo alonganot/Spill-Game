@@ -165,6 +165,11 @@ export function masteryStandings({ rules, drops }: Pick<MasteryView, 'rules' | '
   });
 }
 
+/** The colors the top bar's list shows: those with a counted drop. */
+export function startedStandings(mastery: Pick<MasteryView, 'rules' | 'drops'>): MasteryStanding[] {
+  return masteryStandings(mastery).filter(({ level, have }) => level > 0 || have > 0);
+}
+
 /** A paint's tooltip in the full list: its stat and what it does, at its level (spoken as a number) or at level I before it has one. */
 export function standingTip({ color, stat, level, amount }: MasteryLevel, rules: RunMasteryConfig): TipLine[] {
   if (level === 0) return [masteryName(stat), t('mastery.atLevel', { level: roman(1), effect: masteryEffect(stat, masteryAmountAt(color, 1, rules)) })];
@@ -176,7 +181,7 @@ export function standingTip({ color, stat, level, amount }: MasteryLevel, rules:
 const LEAVE_MS = 200;
 
 /**
- * Outside a fight: the same chip, which opens the full list, every color with its level and progress. It opens on mouse
+ * Outside a fight: the same chip, which opens the full list, every color with a counted drop, its level, and its progress. It opens on mouse
  * hover, or stays open after a click, tap, or key press until the next one, Escape, or a press or focus elsewhere. Each paint's own
  * tooltip says what it does.
  */
@@ -208,7 +213,9 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
     };
   }, [open]);
 
-  const standings = masteryStandings({ rules, drops });
+  const standings = startedStandings({ rules, drops });
+  // As wide as its colors need: up to seven a row, five in narrow windows.
+  const columns = { '--columns': Math.min(7, standings.length), '--columns-narrow': Math.min(5, standings.length) } as CSSProperties;
   const total = totalLevels(standings);
   return (
     <span
@@ -240,7 +247,7 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
         <span aria-hidden="true">{formatNumber(total)}</span>
       </button>
       {open && (
-        <ul id={id} className="mastery-list" aria-label={t('mastery.title')}>
+        <ul id={id} className="mastery-list" style={columns} aria-label={t('mastery.title')}>
           {standings.map((standing) => {
             const { color, level, have, need } = standing;
             return (
