@@ -522,7 +522,7 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
   |---|---|---|---|
   | Rend | Purple ×2 | 8 damage, Bleed 1 | 11 damage, Bleed 2 |
   | Bloodletting | Crimson + Red | 8 damage, heal 4, Bleed 1 | 11 damage, heal 6, Bleed 2 |
-  | Stoke | Orange ×2 | Burn 2, Ignite 1 | Burn 3, Ignite 1 |
+  | Stoke | Orange ×2 | Burn 1, Ignite 1 | Burn 2, Ignite 1 |
   | Pyroclasm (changed) | Amber | area: Burn 2, Ignite 1 | area: Burn 3, Ignite 1 |
 
 **Decided (2026-12-24), Paint Mastery:**
@@ -599,6 +599,7 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
   - **Done when:** each status, a Burn of several ticks, and a dodge read clearly at 1280×768 and 375×812, in both Arenas, with reduced motion, and in the pseudo-locale; and the 44 spells still fit one Spellbook spread at 1280×768.
   - **Code review:** yes. **Balance check:** none.
   - **How it was built (2026-12-24):** badges and floats draw the three statuses with `StatusIcon.tsx` (7×7 `STATUS_ICONS`), and `overlayLayers.ts` has three new layers; `touchedOverlays` flares them on the beats they act. `Step.burnTick` says which Burn tick a beat is; `beatDuration` plays the first and last in full and shares 900ms between the rest, so any Ignite takes at most 1.8s an enemy. `burnTip` counts Ignite's ticks, Backdraft, and Curse. One new engine event, `pricked`, says your Thorns stat hits back before its `damaged` (no draw or state change, so `spill.run.v16` stays). Hits on you log and float what Armor soaked. Cleansing needed no fix: its face stays Dirty until its `cleaned` beat, before the roll (tested). Checked in the browser with a throwaway page holding one beat at a time, at 1280×768 and 375×812, in both Arenas and the pseudo-locale; the 44 spells fit one spread. Under reduced motion beats still take no time, as before, so the badges, overlays, and log carry the news. Not checked: the sounds by ear.
+    - **Decided after Stage 5 (2026-12-24, by the user):** Stoke is too strong early, so it's Burn 1, Ignite 1 (was Burn 2), and Stoke+ Burn 2, Ignite 1 (was Burn 3). The Stage 2 and 4 balance numbers are from before this change.
 - [ ] **Stage 6 — Mastery on screen.**
   - **Goal:** players see what their leftover paint will do, and what it did.
   - **What:**

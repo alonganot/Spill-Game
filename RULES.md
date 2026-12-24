@@ -50,7 +50,7 @@
 |---|---|---|---|
 | Rend | Purple ×2 | 8 damage, then Bleed 1 | 11 damage, Bleed 2 |
 | Bloodletting | Crimson + Red | 8 damage, heal 4, then Bleed 1 | 11 damage, heal 6, Bleed 2 |
-| Stoke | Orange ×2 | 2 Burn stacks, Ignite 1 | 3 Burn stacks, Ignite 1 |
+| Stoke | Orange ×2 | 1 Burn stack, Ignite 1 | 2 Burn stacks, Ignite 1 |
 
 - **Milestone 18 spells** (`src/data/attacks.ts`), 13 new, each with a `+` form. Starting numbers, tuned in the balance stages. The new statuses they use are under "Enemy statuses" and "Your statuses" below.
 
@@ -127,7 +127,7 @@ Two stacking enemy statuses that, like Bounty, have **no cap** and **never decay
 - **Ignite:** in the status step, the enemy's Burn ticks **1 + Ignite** times instead of once. Each is a whole tick at the full stack count, with everything that changes a Burn tick (Curse's bonus, Charcoal Brush, Cinder) applied to each. The Burn clears after the last tick; the Ignite stays for the next Burn. An Ignited enemy with no Burn takes nothing.
   - Example: 2 Burn stacks and Ignite 1 deal 8, then 8 again. If the enemy is Cursed, 11 and 11.
   - The ticks stop as soon as the enemy is defeated, and its Bounty pays once.
-- Amped and a charged Hum multiply the stacks a spell puts on, as they do Bounty's (an Amped Stoke: 4 Burn and Ignite 2).
+- Amped and a charged Hum multiply the stacks a spell puts on, as they do Bounty's (an Amped Stoke: 2 Burn and Ignite 2).
 - Neither lands on an untouchable enemy (Scared or Hidden), but what an enemy already has keeps working: its Burn still ticks 1 + Ignite times.
 - Enemies never put Bleed or Ignite on you.
 

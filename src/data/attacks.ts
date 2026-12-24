@@ -323,8 +323,8 @@ export const SCALING_ATTACKS = {
   stoke: {
     id: 'stoke',
     cost: { orange: 2 },
-    effects: [{ type: 'burn' }, { type: 'burn' }, { type: 'ignite', stacks: 1 }],
-    upgrade: { effects: [{ type: 'burn' }, { type: 'burn' }, { type: 'burn' }, { type: 'ignite', stacks: 1 }] },
+    effects: [{ type: 'burn' }, { type: 'ignite', stacks: 1 }],
+    upgrade: { effects: [{ type: 'burn' }, { type: 'burn' }, { type: 'ignite', stacks: 1 }] },
   },
 } as const satisfies Record<string, AttackDefinition>;
 

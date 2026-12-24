@@ -63,9 +63,11 @@ describe('the Bleed and Ignite spells', () => {
 
   it('Stoke lands its Burn together, then Ignites (Stoke+ adds a Burn, not an Ignite)', () => {
     const { state, events } = cast(start(config, ['orange', 'orange']), 'stoke');
-    expect(state.enemies[0]).toMatchObject({ ignite: 1, statuses: { burn: 2 } });
-    expect(applied(events, 'burn')).toEqual([{ enemy: 0, stacks: 2 }]);
-    expect(cast(start(config, ['orange', 'orange']), 'stoke', plus('stoke')).state.enemies[0]).toMatchObject({ ignite: 1, statuses: { burn: 3 } });
+    expect(state.enemies[0]).toMatchObject({ ignite: 1, statuses: { burn: 1 } });
+    expect(applied(events, 'burn')).toEqual([{ enemy: 0, stacks: 1 }]);
+    const up = cast(start(config, ['orange', 'orange']), 'stoke', plus('stoke'));
+    expect(up.state.enemies[0]).toMatchObject({ ignite: 1, statuses: { burn: 2 } });
+    expect(applied(up.events, 'burn')).toEqual([{ enemy: 0, stacks: 2 }]);
   });
 
   it('Pyroclasm Ignites every enemy it can touch', () => {
@@ -91,9 +93,9 @@ describe('the Bleed and Ignite spells', () => {
       const e = cast(s, 'stoke', cfg).state.enemies[0]!;
       return [e.statuses.burn, e.ignite];
     };
-    expect(stoked(withState(start(config, pool), { amped: true }), config)).toEqual([4, 2]);
-    expect(stoked(withState(start(hum, pool), { petMeter: 3 }), hum)).toEqual([4, 2]);
-    expect(stoked(withState(start(hum, pool), { petMeter: 3, amped: true }), hum)).toEqual([8, 4]);
+    expect(stoked(withState(start(config, pool), { amped: true }), config)).toEqual([2, 2]);
+    expect(stoked(withState(start(hum, pool), { petMeter: 3 }), hum)).toEqual([2, 2]);
+    expect(stoked(withState(start(hum, pool), { petMeter: 3, amped: true }), hum)).toEqual([4, 4]);
     const rend = cast(withState(start(config, ['purple', 'purple']), { amped: true }), 'rend').state.enemies[0]!;
     expect(rend).toMatchObject({ hp: 14, bleed: 2 });
   });
@@ -167,8 +169,8 @@ describe('Ignite', () => {
     const second = cast(first, 'stoke', cinder).state;
     expect(second.enemies[0]).toMatchObject({ bounty: 1, ignite: 2 });
     const after = withState(endTurn(second, cinder).state, { pool: ['orange', 'orange'] });
-    // 4 stacks × 2 × 3 ticks = 24.
-    expect(after.enemies[0]!.hp).toBe(6);
+    // 2 stacks × 2 × 3 ticks = 12.
+    expect(after.enemies[0]!.hp).toBe(18);
     expect(cast(after, 'stoke', cinder).state.enemies[0]!.bounty).toBe(2);
   });
 
@@ -228,7 +230,7 @@ describe('the bot with Bleed and Ignite', () => {
   it('sees worth in the stacks: Rend over the same damage alone, Stoke over the same Burn alone', () => {
     const hit: AttackDefinition = { id: 'plainHit', cost: { purple: 2 }, effects: [{ type: 'damage', amount: 8 }] };
     expect(botCasts(start(config, ['purple', 'purple']), [hit, SCALING_ATTACKS.rend])).toEqual(['rend']);
-    const burn: AttackDefinition = { id: 'plainBurn', cost: { orange: 2 }, effects: [{ type: 'burn' }, { type: 'burn' }] };
+    const burn: AttackDefinition = { id: 'plainBurn', cost: { orange: 2 }, effects: [{ type: 'burn' }] };
     expect(botCasts(start(config, ['orange', 'orange']), [burn, SCALING_ATTACKS.stoke])).toEqual(['stoke']);
   });
 });
@@ -237,7 +239,7 @@ describe('runs with Bleed and Ignite', () => {
   it('replay exactly, and the bot casts the new spells', { timeout: 30_000 }, () => {
     const cfg = runConfigFor('pyro', 5, ['red', 'blue', 'green', 'white', 'black', 'gold'], [], null, ['yellow', 'teal', 'amber']);
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 5; seed++) {
+    for (let seed = 1; seed <= 8; seed++) {
       const actions: RunAction[] = [];
       const rng = createSeededRng(seed);
       let run = createRun(cfg, rng, seed).state;
