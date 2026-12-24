@@ -953,6 +953,15 @@ export type MasteryDrops = Readonly<Partial<Record<CleanColor, number>>>;
 /** What each stat with levels adds up to (its cap included). */
 export type MasteryAmounts = Readonly<Partial<Record<MasteryStatId, number>>>;
 
+/** A stat with levels in it (`masteryLevels`). */
+export interface MasteryLevel {
+  color: CleanColor;
+  stat: MasteryStatId;
+  level: number;
+  /** What its levels add up to (its cap included). */
+  amount: number;
+}
+
 /** What a won fight adds to the run's Mastery (`masteryGain`). */
 export interface MasteryGain {
   /** The most drops that could count on the turn the fight was won. */

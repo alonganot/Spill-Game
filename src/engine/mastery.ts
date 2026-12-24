@@ -9,6 +9,7 @@ import type {
   MasteryDropLimit,
   MasteryDrops,
   MasteryGain,
+  MasteryLevel,
   MasteryStatId,
   MasteryTier,
   RunConfig,
@@ -48,7 +49,7 @@ export function masteryLevel(color: CleanColor, drops: number, rules: Pick<RunMa
 }
 
 /** What `level` levels of `color`'s stat add up to, never past its cap. */
-function amountAt(color: CleanColor, level: number, { stats }: Pick<RunMasteryConfig, 'stats'>): number {
+export function masteryAmountAt(color: CleanColor, level: number, { stats }: Pick<RunMasteryConfig, 'stats'>): number {
   const { amountPerLevel, cap = Infinity } = stats[color];
   return Math.min(cap, tidy(level * amountPerLevel));
 }
@@ -58,15 +59,21 @@ function colorsIn(drops: MasteryDrops, { stats }: Pick<RunMasteryConfig, 'stats'
   return (Object.keys(stats) as CleanColor[]).filter((color) => (drops[color] ?? 0) > 0);
 }
 
+/** Each stat the run has levels in, in the config's order; none for a run without Mastery (the tutorial). */
+export function masteryLevels(run: Pick<RunState, 'paintMastery'>, config: Pick<RunConfig, 'mastery'>): MasteryLevel[] {
+  const rules = config.mastery;
+  if (!rules) return [];
+  return colorsIn(run.paintMastery, rules).flatMap((color) => {
+    const level = masteryLevel(color, run.paintMastery[color]!, rules);
+    return level > 0 ? [{ color, stat: rules.stats[color].stat, level, amount: masteryAmountAt(color, level, rules) }] : [];
+  });
+}
+
 /** What each stat the run has levels in adds up to; null for a run without Mastery (the tutorial). */
 export function masteryAmounts(run: Pick<RunState, 'paintMastery'>, config: Pick<RunConfig, 'mastery'>): MasteryAmounts | null {
-  const rules = config.mastery;
-  if (!rules) return null;
+  if (!config.mastery) return null;
   const amounts: Partial<Record<MasteryStatId, number>> = {};
-  for (const color of colorsIn(run.paintMastery, rules)) {
-    const level = masteryLevel(color, run.paintMastery[color]!, rules);
-    if (level > 0) amounts[rules.stats[color].stat] = amountAt(color, level, rules);
-  }
+  for (const { stat, amount } of masteryLevels(run, config)) amounts[stat] = amount;
   return amounts;
 }
 

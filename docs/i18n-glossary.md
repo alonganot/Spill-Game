@@ -60,7 +60,27 @@ Change a term here first, then in every message that uses it. English is the sou
 | Ignored (Purity, Milestone 27, draft) | Ignorado | Ignorado | Не действует | 无视 |
 | tick (of Poison or Burn) | tic | tique | тик | 跳 |
 | Paint Mastery (Milestone 27, draft) | Maestría de pintura | Maestria de tinta | Мастерство красок | 颜料精通 |
-| Fortune (Mastery stat, Milestone 27, draft) | Fortuna | Fortuna | Фортуна | 财运 |
+| Mastery (short form: the counter, the popup) | Maestría | Maestria | Мастерство | 精通 |
+| Reroll (Luck's button, like the spell) | Relanzar | Rerrolar | Переброс | 重掷 |
+| Power (Mastery stat, draft) | Poder | Poder | Сила | 力量 |
+| Venom (Mastery stat, draft) | Ponzoña | Peçonha | Отрава | 毒液 |
+| Purity (Mastery stat, draft) | Pureza | Pureza | Чистота | 纯净 |
+| Malice (Mastery stat, draft) | Malicia | Malícia | Злоба | 恶意 |
+| Fortune (Mastery stat, draft) | Fortuna | Fortuna | Фортуна | 财运 |
+| Arcana (Mastery stat, draft) | Arcano | Arcano | Аркана | 奥秘 |
+| Ward (Mastery stat, draft) | Resguardo | Proteção | Оберег | 守护 |
+| Inferno (Mastery stat, draft) | Infierno | Inferno | Инферно | 炼狱 |
+| Health (Mastery stat, draft) | Salud | Saúde | Здоровье | 体力 |
+| Evasion (Mastery stat, draft) | Evasión | Evasão | Увёртливость | 闪避 |
+| Vampirism (Mastery stat, draft) | Vampirismo | Vampirismo | Вампиризм | 吸血 |
+| Contagion (Mastery stat, draft) | Contagio | Contágio | Зараза | 传染 |
+| Winter (Mastery stat, draft) | Invierno | Inverno | Зима | 寒冬 |
+| Control (Mastery stat, draft) | Control | Controle | Контроль | 控制 |
+| Cleansing (Mastery stat, draft) | Limpieza | Limpeza | Омовение | 净洗 |
+| Amp Power (Mastery stat, draft) | Potencia | Potência | Усиление | 增幅之力 |
+| Overflow (Mastery stat, draft) | Desborde | Transbordo | Перелив | 满溢 |
+| Backdraft (Mastery stat, draft) | Llamarada | Labareda | Обратная тяга | 回燃 |
+| Luck (Mastery stat, draft) | Suerte | Sorte | Удача | 幸运 |
 | Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
 | Cleanse | Purificar | Purificar | Очищение | 净化 |
 | stack (of a status) | carga | acúmulo | заряд | 层 |

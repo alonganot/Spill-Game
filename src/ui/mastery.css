@@ -1,0 +1,295 @@
+/* Paint Mastery (Milestone 27, DESIGN.md §6.4 and §7). */
+
+/* ---------- The color pool ---------- */
+
+/* The title row: the pool's name, then the counter beside the pool's size. */
+.pool-counts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.mastery-counter {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted) 70%, transparent);
+  text-underline-offset: 3px;
+}
+
+.mastery-counter.mastery-full {
+  color: var(--text);
+}
+
+/* The star on a drop that counts: the front of its puddle, still and without a glow. In the middle, so a crowded
+   pool's next drop never covers it. */
+.mastery-mark {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  translate: -50% 0;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.pool .chip.chip-drop {
+  position: relative;
+}
+
+@media (min-width: 900px) {
+  .side-panel .pool .chip.chip-drop {
+    position: absolute;
+  }
+}
+
+/* ---------- The levels' summary ---------- */
+
+.mastery-chip {
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mastery-chip-icon {
+  display: inline-flex;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.6));
+}
+
+/* Its tooltip: a stat and its effect per line, in two columns past 11 so all 21 fit. */
+.tip.tip-mastery {
+  max-width: min(320px, calc(100vw - 16px));
+}
+
+.tip-mastery .tip-list .tip-icon-line {
+  align-items: flex-start;
+  /* Padding, not a margin, so both columns start level. */
+  margin-top: 0;
+  padding-top: 4px;
+}
+
+.tip-mastery .tip-icon {
+  margin-top: 3px;
+}
+
+.tip.tip-mastery-wide {
+  max-width: min(600px, calc(100vw - 16px));
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.tip-mastery-wide .tip-list {
+  column-count: 2;
+  column-gap: 14px;
+}
+
+.tip-mastery-wide .tip-list li {
+  break-inside: avoid;
+}
+
+.tip-mastery-wide .tip-list li:first-child {
+  column-span: all;
+}
+
+/* ---------- The Victory popup ---------- */
+
+/* The popup never outgrows the window: its Mastery block scrolls instead, so the buttons stay in reach. */
+.result {
+  max-height: calc(100dvh - 32px);
+}
+
+.mastery-gain {
+  flex: 0 1 auto;
+  min-height: 46px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.mastery-gain h3 {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.mastery-gain ul {
+  display: grid;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mastery-gain li {
+  min-width: 0;
+}
+
+.mastery-gain-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.mastery-gain-count {
+  min-width: 1.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mastery-gain-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mastery-up .mastery-gain-name {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mastery-gain-effect {
+  display: block;
+  margin-left: 18px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.mastery-gain p {
+  margin-top: 6px;
+}
+
+.mastery-pips {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.mastery-pips span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--stone-light);
+  background: var(--recess);
+}
+
+.mastery-pips .filled {
+  border-color: var(--paint);
+  background: var(--paint);
+}
+
+/* Many colors: two columns, in a wider popup. */
+@media (min-width: 600px) {
+  .result:has(.mastery-gain-many) {
+    max-width: 520px;
+  }
+
+  .mastery-gain-many ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Run End ---------- */
+
+.mastery-levels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mastery-level {
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+/* ---------- Luck's free reroll ---------- */
+
+.free-reroll-tip {
+  flex: none;
+}
+
+.free-reroll {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 2px solid var(--frame);
+  border-radius: 0;
+  background: var(--frame-dark);
+  color: var(--text);
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.free-reroll:hover:not([aria-disabled]) {
+  border-color: var(--accent);
+}
+
+.free-reroll:active:not([aria-disabled]) {
+  transform: translateY(1px);
+}
+
+.free-reroll[aria-disabled] {
+  cursor: default;
+}
+
+.free-reroll-spent {
+  opacity: 0.45;
+}
+
+.free-reroll .key-hint {
+  margin-left: 8px;
+}
+
+/* By the desktop dice, the row stays as tall as it was. */
+.dice-rack-section .section-head:has(.free-reroll) {
+  align-items: center;
+}
+
+.dice-rack-section .free-reroll-tip {
+  margin-block: -6px;
+}
+
+/* On phones it sits over End turn, beside the dice. */
+.footer-actions {
+  flex: 1;
+  min-width: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-battle .footer-actions .btn-primary {
+  flex: none;
+}
+
+@media (max-width: 899px) {
+  .free-reroll {
+    min-height: 36px;
+  }
+}
+
+/* The Brushes and the Mastery chip share a place in the top bar. */
+.run-kit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.tip-title {
+  margin-right: 6px;
+}
+
+/* On phones the scrollbar lies over the list, so the pips stay clear of it. */
+@media (max-width: 599px) {
+  .mastery-gain-many {
+    padding-right: 8px;
+  }
+}

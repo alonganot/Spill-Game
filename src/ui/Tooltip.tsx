@@ -11,11 +11,13 @@ const GAP_PX = 8;
 /**
  * One line of a list tip: plain text, or text with a tone (`good` green, `bad` red) and what screen
  * readers hear instead (`spoken`, e.g. with the label the color stands for), or with a picture at its
- * left (`icon`, decorative: the text says the same, e.g. Hum's meter as drops).
+ * left (`icon`, decorative: the text says the same, e.g. Hum's meter as drops), or under a bold `title` (a Mastery stat's
+ * name; `spoken` then says both).
  */
-export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string; icon?: ReactNode };
+export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string; icon?: ReactNode; title?: string };
 
 const lineText = (line: TipLine) => (typeof line === 'string' ? line : line.text);
+const lineTitle = (line: TipLine) => (typeof line === 'string' ? undefined : line.title);
 const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.spoken ?? line.text));
 
 interface TipProps {
@@ -27,6 +29,8 @@ interface TipProps {
    */
   children: ReactNode | ((describedBy: string) => ReactNode);
   className?: string;
+  /** Extra classes for the bubble. */
+  bubbleClass?: string;
   /**
    * Makes the anchor itself focusable, for content with nothing focusable
    * inside (badges, intents). Leave off when the content has its own buttons.
@@ -40,12 +44,12 @@ interface TipProps {
  * to the window, so scrolling or clipped panels never cut it off. Above the
  * anchor when there's room, otherwise below; always inside the window.
  */
-export function Tip({ text, children, className, focusable = false }: TipProps) {
+export function Tip({ text, children, className, bubbleClass, focusable = false }: TipProps) {
   const [open, setOpen] = useState(false);
   const inner = typeof children === 'function' ? children : null;
   const lines = typeof text === 'string' ? null : text;
   // A stable key for the placement effect: a list is a new array on every render.
-  const content = lines ? lines.map(lineText).join('\n') : (text as string);
+  const content = lines ? lines.map((line) => `${lineTitle(line) ?? ''}${lineText(line)}`).join('\n') : (text as string);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -61,7 +65,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       window.innerWidth - width - GAP_PX,
     );
     const above = anchor.top - height - GAP_PX;
-    const top = above >= GAP_PX ? above : anchor.bottom + GAP_PX;
+    const top = above >= GAP_PX ? above : Math.max(GAP_PX, Math.min(anchor.bottom + GAP_PX, window.innerHeight - height - GAP_PX));
     bubble.style.left = `${left}px`;
     bubble.style.top = `${top}px`;
     bubble.dataset.side = above >= GAP_PX ? 'above' : 'below';
@@ -109,17 +113,23 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       </span>
       {open &&
         createPortal(
-          <span ref={bubbleRef} className="tip" aria-hidden="true">
+          <span ref={bubbleRef} className={`tip${bubbleClass ? ` ${bubbleClass}` : ''}`} aria-hidden="true">
             {lines ? (
               <ul className="tip-list">
                 {lines.map((line, i) => {
                   const rich = typeof line === 'string' ? null : line;
                   const className = rich?.tone ? `tip-${rich.tone}` : rich?.icon ? 'tip-icon-line' : undefined;
+                  const body = (
+                    <>
+                      {rich?.title && <strong className="tip-title">{rich.title}</strong>}
+                      {coinText(lineText(line))}
+                    </>
+                  );
                   return (
                     <li key={i} className={className}>
                       {rich?.icon && !rich.tone && <span className="tip-icon">{rich.icon}</span>}
                       {/* A toned or pictured line lays out its mark beside the text, so the text (and its coins) stays one block. */}
-                      {className ? <span>{coinText(lineText(line))}</span> : coinText(lineText(line))}
+                      {className ? <span>{body}</span> : body}
                     </li>
                   );
                 })}

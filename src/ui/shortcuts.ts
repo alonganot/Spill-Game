@@ -6,7 +6,7 @@
 
 import type { BattleAction } from '../engine';
 
-export type Shortcut = 'spellPrev' | 'spellNext' | 'targetPrev' | 'targetNext' | 'spell' | 'endTurn' | 'book' | 'armPet';
+export type Shortcut = 'spellPrev' | 'spellNext' | 'targetPrev' | 'targetNext' | 'spell' | 'endTurn' | 'book' | 'armPet' | 'freeReroll';
 
 /** What a shortcut is about to do in the fight, for the tutorial to judge before anything moves or is staged. */
 export interface ShortcutMove {
@@ -61,6 +61,7 @@ const KEYS: ReadonlyMap<string, Shortcut> = new Map([
   [' ', 'endTurn'],
   ['Tab', 'book'],
   ['p', 'armPet'],
+  ['r', 'freeReroll'],
 ]);
 
 /** The shortcut on a key. Letters go by the letter typed, or by the key's place on layouts without it (Russian). */

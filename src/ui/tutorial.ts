@@ -499,6 +499,7 @@ export function stepAllowsShortcut(step: TutorialStep, move: ShortcutMove, bench
       return step.bookLine !== undefined;
     case 'endTurn':
     case 'armPet':
+    case 'freeReroll':
       return move.action !== null && stepAllows(step, move.action);
   }
 }

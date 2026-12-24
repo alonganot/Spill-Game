@@ -1,6 +1,7 @@
 import nebulaUrl from '../assets/ui/nebula.png';
 import crucibleUrl from '../assets/ui/nebula-crucible.png';
 import { arenaFor, type ArenaId } from '../data/floors';
+import type { Color } from '../engine';
 import { BRUSH_SPRITE, heroSkinSprite, petSkinSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
 import { dropPalette, dropRows } from './PaintDrop';
 import { toRuns } from './PixelSprite';
@@ -49,7 +50,7 @@ const bodyFont = (fonts: Fonts, size: number) => `${BODY_WEIGHT} ${size}px ${fon
  * say) may not have fetched its font. A font that can't load falls back like it does on the page.
  */
 async function loadFonts(fonts: Fonts, text: RunCardText): Promise<void> {
-  const all = [text.badge, text.character, text.pet, text.diceTitle, ...text.dice, ...text.facts.flatMap((f) => [f.label, f.value, f.tag ?? ''])].join('');
+  const all = [text.badge, text.character, text.pet, text.diceTitle, ...text.dice, ...text.mastery, ...text.facts.flatMap((f) => [f.label, f.value, f.tag ?? ''])].join('');
   await Promise.allSettled([document.fonts.load(pixelFont(fonts, 32), all), document.fonts.load(bodyFont(fonts, 16), all)]);
 }
 
@@ -91,6 +92,10 @@ export async function renderRunCard(data: RunCardData): Promise<HTMLCanvasElemen
   if (data.pet && layout.pet) pen.sprite(petSkinSprite(data.pet.id, data.skins?.pet, petFavoriteHex(data.pet)), 'idle', layout.pet);
   pen.sprite(heroSkinSprite(data.characterId, data.skins?.hero), 'idle', layout.hero);
   layout.brushes.forEach((box, i) => pen.sprite(BRUSH_SPRITE, data.brushes[i]!, box));
+  layout.mastery.forEach(({ drop, level }, i) => {
+    pen.drop(data.mastery[i]!.color, drop);
+    pen.text(text.mastery[i]!, level, { size: drop.scale === 3 ? 24 : 16 });
+  });
 
   pen.frame(layout.plate);
   pen.text(text.character, layout.character, { size: 32, align: 'center' });
@@ -103,10 +108,7 @@ export async function renderRunCard(data: RunCardData): Promise<HTMLCanvasElemen
   layout.dice.forEach(({ tile, name, drops }, i) => {
     pen.tile(tile);
     pen.text(text.dice[i]!, name, { size: 20 });
-    drops.forEach((box, face) => {
-      const color = data.dice[i]!.faces[face]!;
-      pen.sprite({ palette: dropPalette(color), frames: { drop: dropRows(color) } }, 'drop', box);
-    });
+    drops.forEach((box, face) => pen.drop(data.dice[i]!.faces[face]!, box));
   });
   pen.edge();
   return canvas;
@@ -148,6 +150,11 @@ class Pen {
     for (const run of toRuns(sheet.frames[frame], sheet.palette)) {
       this.fill(run.color, x + run.x * scale, y + run.y * scale, run.width * scale, scale);
     }
+  }
+
+  /** A drop of paint. */
+  drop(color: Color, box: SpriteBox) {
+    this.sprite({ palette: dropPalette(color), frames: { drop: dropRows(color) } }, 'drop', box);
   }
 
   /** A stepped patch of the Arena's stone under the hero's feet. */

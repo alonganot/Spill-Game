@@ -16,12 +16,12 @@ const outcome = (key: string, context: Partial<ShortcutContext> = {}, change: Pa
   const result = keyOutcome(press(key, change), { ...FREE, ...context });
   return result.kind === 'run' ? result.shortcut : result.kind;
 };
-const ALL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Tab', 'p'];
+const ALL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' ', 'Tab', 'p', 'r'];
 
 describe('keyOutcome', () => {
   it('maps each key to its move', () => {
     expect(ALL.map((key) => outcome(key))).toEqual([
-      'spellPrev', 'spellNext', 'targetPrev', 'targetNext', 'spell', 'endTurn', 'book', 'armPet',
+      'spellPrev', 'spellNext', 'targetPrev', 'targetNext', 'spell', 'endTurn', 'book', 'armPet', 'freeReroll',
     ]);
   });
 

@@ -15,6 +15,7 @@ Spill has no controller support of its own. A whole fight can be played from the
 | Y | `Tab` | Open or close the Spellbook (D-pad left / right turns its pages) |
 | B | `Esc` | Close what's open, or go back |
 | LB | `P` | Arm Scrape, if it's your pet |
+| RB | `R` | Use a free reroll, if you have Luck (Violet's Paint Mastery) |
 
 The menus, the reward, and the shop have no keys of their own. Bind the right trackpad or stick to the mouse, and the right trigger to a left click, to use them.
 

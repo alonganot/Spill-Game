@@ -9,6 +9,7 @@ import { EVENT_FIGURE_ORDER } from '../data/eventFigures';
 import { EVENTS } from '../data/events';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
+import { MASTERY_STATS } from '../data/mastery';
 import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
@@ -61,6 +62,7 @@ describe('the English catalog', () => {
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
       ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),
       ...PET_ORDER.flatMap((id) => [`pet.${id}.name`, `pet.${id}.description`, `pet.${id}.cost`, `petKind.${PETS[id].kind}`]),
+      ...Object.values(MASTERY_STATS).flatMap(({ stat }) => [`mastery.${stat}.name`, `mastery.${stat}.effect`]),
       // Every battle error the pets add has its own message.
       'error.pet_unavailable',
       'error.not_guardable',

@@ -5,7 +5,7 @@ import { LOCALES, isLocale, t, type MessageKey } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { applyLocale, systemLocale, useLocaleFailure } from './useLocale';
 import { DevTools } from './DevTools';
-import { petName } from './names';
+import { masteryName, petName } from './names';
 import { SeedLine } from './SeedLine';
 import { parseSeed } from './seed';
 import { updateSettings, useSettings, type Settings } from './settings';
@@ -288,6 +288,7 @@ const KEY_LIST: readonly { key: MessageKey | { text: string; spoken?: MessageKey
   { key: 'key.tab', does: 'settings.keyBook' },
   { key: { text: '← → PgUp PgDn', spoken: 'key.pageTurn' }, does: 'settings.keyPages' },
   { key: { text: 'P' }, does: 'settings.keyPet' },
+  { key: { text: 'R' }, does: 'settings.keyReroll' },
   { key: { text: '← →', spoken: 'key.leftRight' }, does: 'settings.keyMap' },
   { key: { text: '← → ↑ ↓', spoken: 'key.arrows' }, does: 'settings.keyChoices' },
   { key: 'key.esc', does: 'settings.keyBack' },
@@ -308,7 +309,7 @@ function KeysDialog({ onClose }: { onClose: () => void }) {
                 </kbd>
                 {spoken && <span className="sr-only">{t(spoken)}</span>}
               </dt>
-              <dd>{t(does, { pet: petName('scrape') })}</dd>
+              <dd>{t(does, { pet: petName('scrape'), stat: masteryName('luck') })}</dd>
             </div>
           );
         })}

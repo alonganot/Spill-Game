@@ -38,6 +38,24 @@ export const STATUS_ICONS: SpriteSheet<StatusIconId> = {
   },
 };
 
+/**
+ * Paint Mastery's icons (Milestone 27, DESIGN.md §6.4 and §7): a pool drop's `mark`, a --frame-light star in a
+ * --frame-dark outline, and the levels' `palette`, --armor wood dabbed with red, yellow, green, and blue paint, with a thumb hole.
+ */
+export const MASTERY_ICONS: SpriteSheet<'mark'> = {
+  palette: { k: '#05060c', w: '#e6f4ff' },
+  frames: {
+    mark: ['..kkk..', '.kkwkk.', 'kkwwwkk', 'kwwwwwk', 'kkwwwkk', 'kwwkwwk', 'kkk.kkk'],
+  },
+};
+
+export const PALETTE_ICON: SpriteSheet<'palette'> = {
+  palette: { a: '#c08a62', A: '#f3d3b4', d: '#8a5a3a', r: '#ef4b4b', y: '#ffe94d', g: '#45c95a', b: '#3f86ff' },
+  frames: {
+    palette: ['...AAAAA..', '.AAayyaaa.', 'Aarayyabba', 'Arrraaabba', 'Aaraaaaaad', 'aaaaaa..dd', '.agga.ddd.', '..ggaad...'],
+  },
+};
+
 /** The flame beside the count of Daily Challenges won on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
 export const DAILY_ICON: SpriteSheet<'flame'> = {
   palette: FLAME_PALETTE,

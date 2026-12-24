@@ -1,10 +1,10 @@
 import { formatNumber, t, tId } from '../i18n';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
 import { floorUnlocking, MEDAL_FLOORS } from '../data/floors';
-import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition, MapNodeKind } from '../engine';
+import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition, MapNodeKind, MasteryStatId } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
-import { PLAYER_MAX_HP } from '../data/balance';
+import { PLAYER_MAX_HP, STATUS_CONFIG } from '../data/balance';
 import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
 import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
@@ -225,4 +225,50 @@ export function brushEffect(id: BrushId): string {
     fresh_bristles: 0,
   };
   return t(`brush.${id}.effect`, { amount: amount[id] });
+}
+
+/** A Paint Mastery stat's name (RULES.md §4, Paint Mastery). */
+export function masteryName(stat: MasteryStatId): string {
+  return tId(`mastery.${stat}.name`);
+}
+
+/** A stat with its level as a Roman numeral (`Health II`). */
+export function masteryTitle(stat: MasteryStatId, level: number): string {
+  return t('mastery.level', { stat: masteryName(stat), level: roman(level) });
+}
+
+/** What a stat does with `amount` in all. Fortune's holds `{coin}`: show it through `coinText`. */
+export function masteryEffect(stat: MasteryStatId, amount: number): string {
+  return tId(`mastery.${stat}.effect`, { amount: formatNumber(masteryShown(stat, amount)) });
+}
+
+/** The number a stat's text names: a chance as a percent, and for Winter and Amp Power what the rule becomes. */
+function masteryShown(stat: MasteryStatId, amount: number): number {
+  const percent = (share: number) => Math.round(Math.max(0, Math.min(1, share)) * 100);
+  switch (stat) {
+    case 'evasion':
+    case 'control':
+    case 'cleansing':
+      return percent(amount);
+    case 'winter':
+      return percent(STATUS_CONFIG.chillMultiplier - amount);
+    case 'amp_power':
+      return STATUS_CONFIG.ampMultiplier + amount;
+    default:
+      return amount;
+  }
+}
+
+const ROMAN: readonly (readonly [number, string])[] = [
+  [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+];
+
+/** A level as a Roman numeral. */
+export function roman(level: number): string {
+  let left = level;
+  let out = '';
+  for (const [value, letters] of ROMAN) {
+    for (; left >= value; left -= value) out += letters;
+  }
+  return out;
 }

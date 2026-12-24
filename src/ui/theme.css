@@ -522,6 +522,8 @@ h3,
   }
 
   .side-panel > .spells-section > .attacks {
+    /* Keeps the cards' screen-reader labels inside the scrolling list: they made the whole panel scroll. */
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

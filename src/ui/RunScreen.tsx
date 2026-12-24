@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { battleConfigFor, currentStage, mapNode, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, mapNode, masteryLevels, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
@@ -23,6 +23,7 @@ import './battle.css';
 import './run.css';
 import { CoinIcon } from './CoinIcon';
 import { BrushRow } from './BrushRow';
+import { MasteryChip, masteryView } from './MasteryPanel';
 
 /** Errors with their own message (`error.<id>` in the catalog); the rest get `error.fallback`. */
 const ERRORS_WITH_TEXT: readonly RunError[] = [
@@ -138,6 +139,9 @@ export function RunScreen({
   const act = run.route?.map.act ?? 0;
   const visited = useMemo(() => visitedNodes(view.actions, act), [view.actions, act]);
 
+  // Kept stable, like the skins: Run End's card is drawn from them.
+  const levels = useMemo(() => masteryLevels({ paintMastery: run.paintMastery }, config), [run.paintMastery, config]);
+
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
     if (view.error === null) return;
@@ -161,12 +165,17 @@ export function RunScreen({
             </Tip>
           )}
           {stageLabel(run, view.floor)}
-          {/* In a fight, the turn sits under the stage line, and the Brushes beside your gold (DESIGN.md §7, Top bar). */}
+          {/* In a fight, the turn sits under the stage line, and the Brushes and Mastery beside your gold (DESIGN.md §7, Top bar). */}
           {run.battle && run.phase === 'battle' && <span className="stage-turn">{t('battle.turn', { turn: run.battle.turn })}</span>}
         </span>
         <span className="topbar-right">
-          {/* A finished run lists its Brushes on the run end screen instead. */}
-          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && <BrushRow brushes={run.brushes} />}
+          {/* A finished run lists its Brushes and Mastery on the run end screen instead. */}
+          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && run.brushes.length + levels.length > 0 && (
+            <span className="run-kit">
+              <BrushRow brushes={run.brushes} />
+              <MasteryChip levels={levels} />
+            </span>
+          )}
           <span className="stats">
             {outsideBattle && run.phase !== 'defeat' && (
               <span aria-label={t('ui.hp')}>
@@ -210,6 +219,7 @@ export function RunScreen({
           arena={arenaFor(view.floor)}
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}
           brushes={run.brushes}
+          mastery={masteryView(run, config)}
           onAction={(action) => dispatch({ type: 'battle', action })}
           onContinue={() => dispatch({ type: 'continue' })}
           onEndless={config.endless ? () => dispatch({ type: 'enterEndless' }) : undefined}
@@ -268,6 +278,7 @@ export function RunScreen({
           characterId={view.characterId}
           characterName={characterName(view.characterId)}
           skins={cardSkins}
+          mastery={levels}
           floor={view.floor}
           fights={runLength(config)}
           // After Endless, the Reward screen has already shown it.
