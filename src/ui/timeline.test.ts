@@ -269,6 +269,16 @@ describe('beforeOpeningRoll', () => {
     expect(selfPoison?.player.statuses.poison).toBe(PET_NUMBERS.smear.startingSelfPoison);
     expect(steps.at(-1)?.enemies.map((e) => e.statuses.poison)).toEqual(state.enemies.map((e) => e.statuses.poison));
   });
+
+  it("takes back Ward's Block, so it shows only once the roll is done", () => {
+    const config: BattleConfig = { ...defaultBattleConfig(), mastery: { ward: 7 } };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect([state.player.block, before.player.block]).toEqual([7, 0]);
+    const steps = buildTimeline(before, events, state, config.status);
+    expect(steps.find((s) => s.event?.type === 'rolled')?.player.block).toBe(0);
+    expect(steps.at(-1)?.player.block).toBe(7);
+  });
 });
 
 function legalActions(state: BattleState, config: BattleConfig): BattleAction[] {

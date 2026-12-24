@@ -227,6 +227,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     pet: suds,
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,
+    mastery: null,
     ...overrides,
   };
 }

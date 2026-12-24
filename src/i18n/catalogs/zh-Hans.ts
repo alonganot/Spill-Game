@@ -603,6 +603,7 @@ export const zhHans: Catalog = {
   'battle.victoryGold': '胜利金币',
   'battle.unusedPaint': plural({ other: '未用颜料（{count}滴 × {per}{coin}）' }),
   'battle.interest': '利息（持有{held}{coin} → {interest} × 1{coin}）',
+  'battle.fortune': '财运（颜料精通）',
   'battle.total': '合计',
   'battle.standingEntry': '{name}（{hp}生命）',
   'battle.standingOne': '{enemy}仍然站着。',

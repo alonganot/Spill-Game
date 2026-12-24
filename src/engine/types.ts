@@ -210,6 +210,11 @@ export interface BattleConfig {
   basePaints?: readonly BaseColor[];
   /** The Brushes the run owns, with their numbers (RULES.md §4, Brushes); left out or null without any. */
   brushes?: BattleBrushes | null;
+  /**
+   * What the run's Paint Mastery stats add up to (RULES.md §4); left out or null without any. Malice, Winter, and Amp Power
+   * are already in `status`, and Overflow in `maxPoolSize` (`battleConfigFor`): a fight never adds those again.
+   */
+  mastery?: MasteryAmounts | null;
 }
 
 export interface Statuses {
@@ -808,6 +813,8 @@ export interface RunConfig {
   secondaryColors: readonly SecondaryColor[];
   /** The Brushes a run can get, with their numbers (RULES.md §4, Brushes); null for a run without any (the tutorial). */
   brushes: RunBrushConfig | null;
+  /** The rules leftover paint levels the run's stats up by (RULES.md §4, Paint Mastery); null for a run without any (the tutorial). */
+  mastery: RunMasteryConfig | null;
 }
 
 // ---------- Brushes (Milestone 22.4) ----------
@@ -914,6 +921,32 @@ export interface MasteryDropLimit {
   lessPerTurn: number;
   /** It never goes below this. */
   min: number;
+}
+
+/** A run's Paint Mastery rules (`runMasteryConfig` in `src/data/mastery.ts`). */
+export interface RunMasteryConfig {
+  stats: Readonly<Record<CleanColor, MasteryStat>>;
+  /** Drops of a color per level, by its tier. */
+  thresholds: Readonly<Record<MasteryTier, number>>;
+  limit: Readonly<MasteryDropLimit>;
+}
+
+/** Counted drops by color. */
+export type MasteryDrops = Readonly<Partial<Record<CleanColor, number>>>;
+
+/** What each stat with levels adds up to (its cap included). */
+export type MasteryAmounts = Readonly<Partial<Record<MasteryStatId, number>>>;
+
+/** What a won fight adds to the run's Mastery (`masteryGain`). */
+export interface MasteryGain {
+  /** The most drops that could count on the turn the fight was won. */
+  limit: number;
+  /** The drops that count, by index in the pool, ascending. */
+  counted: readonly number[];
+  /** Those drops by color. */
+  drops: MasteryDrops;
+  /** Each color that gains levels, in the config's order. */
+  levelUps: readonly { color: CleanColor; stat: MasteryStatId; from: number; to: number }[];
 }
 
 // ---------- Pets (Milestone 17) ----------
@@ -1024,6 +1057,8 @@ export interface VictoryGold {
   interestRule: InterestRule;
   /** Golden Bristle's gold (RULES.md §4, Brushes); 0 without it. */
   brushGold: number;
+  /** Fortune's gold (RULES.md §4, Paint Mastery); 0 without levels in it. */
+  masteryGold: number;
   total: number;
 }
 
@@ -1069,6 +1104,8 @@ export interface RunState {
   brushes: BrushId[];
   /** This shop visit's Brush for sale; null outside a shop, or when the run has every Brush. */
   shopBrush: ShopBrush | null;
+  /** Drops counted toward Paint Mastery so far, by color (RULES.md §4); the levels are worked out from them (`masteryLevel`). */
+  paintMastery: MasteryDrops;
 }
 
 // ---------- Achievements ----------

@@ -55,6 +55,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Bounty | Botín | Prêmio | Награда за голову | 悬赏 |
 | Bleed (Milestone 27, draft) | Sangrado | Sangramento | Кровотечение | 流血 |
 | Ignite (Milestone 27, draft) | Ignición | Ignição | Воспламенение | 引燃 |
+| Paint Mastery (Milestone 27, draft) | Maestría de pintura | Maestria de tinta | Мастерство красок | 颜料精通 |
+| Fortune (Mastery stat, Milestone 27, draft) | Fortuna | Fortuna | Фортуна | 财运 |
 | Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
 | Cleanse | Purificar | Purificar | Очищение | 净化 |
 | stack (of a status) | carga | acúmulo | заряд | 层 |

@@ -653,6 +653,7 @@ export const ptBR: Catalog = {
     other: 'Tinta não usada ({count} gotas × {per}{coin})',
   }),
   'battle.interest': 'Juros ({held}{coin} guardados → {interest} × 1{coin})',
+  'battle.fortune': 'Fortuna (Maestria de tinta)',
   'battle.total': 'Total',
   'battle.standingEntry': '{name} ({hp} PV)',
   'battle.standingOne': '{enemy} continuava de pé.',

@@ -4,6 +4,7 @@ import { rollFaces } from './dice';
 import { mixColors } from './mixing';
 import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, startingSelfPoison } from './pets';
 import { brushNumbers, brushSpellEffects, brushStatusConfig, siphonHeal } from './brushes';
+import { infernoStatusConfig, masteryAmount, masterySpellEffects, vampirismHeal } from './mastery';
 import { addToPool, spendColors } from './pool';
 import { resolveStatuses } from './statuses';
 import { upgradeAttack } from './upgrades';
@@ -227,6 +228,16 @@ export function applyAction(
   }
 }
 
+/** What you heal for the enemies defeated between `before` and `after`: Siphon Brush, then Vampirism (RULES.md §4). */
+function defeatHeals(before: BattleState, after: BattleState, config: BattleConfig, events: BattleEvent[]): BattleState {
+  return vampirismHeal(before, siphonHeal(before, after, config.brushes, events), config.mastery, events);
+}
+
+/** The status rules for enemies' ticks in this fight: Cinder weakens their Burn; Charcoal Brush and Inferno strengthen it. */
+export function enemyTickStatus(config: Pick<BattleConfig, 'status' | 'pet' | 'brushes' | 'mastery'>): StatusConfig {
+  return infernoStatusConfig(brushStatusConfig(enemyStatusConfig(config.status, config.pet), config.brushes), config.mastery);
+}
+
 function triggerAttack(
   state: BattleState,
   attackId: string,
@@ -263,11 +274,12 @@ function triggerAttack(
     events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
     multiplier *= Math.max(1, Math.round(config.status.ampMultiplier));
   }
-  // Palette Knife, Gesso, and Stippling add their bonus after the multipliers, so it's never doubled (RULES.md §4, Brushes).
+  // Palette Knife, Gesso, and Stippling add their bonus after the multipliers, so it's never doubled (RULES.md §4, Brushes);
+  // so do Power and Venom (RULES.md §4, Paint Mastery).
   const brushed = brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects, config.brushes);
   for (const brush of brushed.acted) events.push({ type: 'brushActed', brush });
   // Adjacent Burns land together, one application of that many stacks (Pyroclasm, RULES.md §2).
-  const effects = mergeBurns(brushed.effects);
+  const effects = mergeBurns(masterySpellEffects(brushed.effects, config.mastery));
 
   // Amped is used up before the effects, so Amp up never doubles itself.
   let current: BattleState = { ...state, pool, amped: false, lastCast: echo ? state.lastCast : attackId };
@@ -299,8 +311,8 @@ function triggerAttack(
       events.push({ type: 'petFed', amount: fed, meter: petMeter });
     }
   }
-  // Siphon Brush heals for each enemy the spell defeated, once it's done (never once you're down).
-  return { ok: true, state: checkOutcome(siphonHeal(state, { ...current, player, petMeter }, config.brushes, events), events), events };
+  // Siphon Brush and Vampirism heal for each enemy the spell defeated, once it's done (never once you're down).
+  return { ok: true, state: checkOutcome(defeatHeals(state, { ...current, player, petMeter }, config, events), events), events };
 }
 
 /**
@@ -408,14 +420,16 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   let current = state;
   const over = () => current.phase !== 'player';
 
-  // 1. Status effects: each living enemy in order, then the player. Cinder weakens only enemies' Burn, and Charcoal Brush strengthens it.
-  const enemyStatus = brushStatusConfig(enemyStatusConfig(config.status, config.pet), config.brushes);
+  // 1. Status effects: each living enemy in order, then the player. Backdraft strengthens only an enemy's
+  // extra Burn ticks from Ignite.
+  const enemyStatus = enemyTickStatus(config);
+  const backdraft = masteryAmount(config.mastery, 'backdraft');
   const charcoal = brushNumbers(config.brushes, 'charcoal_brush') !== null;
   for (let i = 0; i < current.enemies.length; i++) {
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
     const bonus = enemy.cursed ? config.status.curseBonus : 0;
-    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus, 1 + enemy.ignite);
+    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus, 1 + enemy.ignite, backdraft);
     const burned = resolved.events.some((e) => e.type === 'damaged' && e.source === 'burn');
     if (charcoal && burned) events.push({ type: 'brushActed', brush: 'charcoal_brush', enemy: i });
     events.push(...resolved.events);
@@ -424,7 +438,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     const poisonHit = resolved.events.find((e) => e.type === 'damaged' && e.source === 'poison');
     const by = poisonHit?.type === 'damaged' && poisonHit.amount >= enemy.hp ? 'poison' : 'burn';
     const ticked = settleDefeat(enemy, resolved.combatant, i, config.status, events, by, config.pet ?? null);
-    current = checkOutcome(siphonHeal(current, withEnemy(current, i, ticked), config.brushes, events), events);
+    current = checkOutcome(defeatHeals(current, withEnemy(current, i, ticked), config, events), events);
     if (over()) return { ok: true, state: current, events };
   }
   const playerStatus = resolveStatuses(current.player, 'player', config.status);
@@ -442,14 +456,14 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
     }
     const intent = getEnemyIntent(current, config, i);
     if (!intent) continue;
-    // Siphon Brush looks at what this enemy's action or skip defeated (RULES.md §4, Brushes).
+    // Siphon Brush and Vampirism look at what this enemy's action or skip defeated (RULES.md §4).
     const stepStart = current;
     // Its Block, Hidden, and Thorns last until its turn to act comes, whether it acts or not (RULES.md §3).
     const enemy: EnemyState = { ...current.enemies[i]!, block: 0, hidden: false, thorns: false };
     const skipped = skipAction(enemy, intent, i, events);
     if (skipped) {
       current = guardBack(withEnemy(current, i, snareHit(skipped, i, config, events)), i, events);
-      current = checkOutcome(siphonHeal(stepStart, current, config.brushes, events), events);
+      current = checkOutcome(defeatHeals(stepStart, current, config, events), events);
       if (over()) return { ok: true, state: current, events };
       continue;
     }
@@ -492,7 +506,7 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
       scareImmune: false,
       intentIndex: acted.intentIndex + 1,
     });
-    current = checkOutcome(siphonHeal(stepStart, current, config.brushes, events), events);
+    current = checkOutcome(defeatHeals(stepStart, current, config, events), events);
     if (over()) return { ok: true, state: current, events };
   }
   // Scapegoat lasts one enemy phase.
@@ -766,9 +780,9 @@ function performIntent(
   }
 }
 
-/** Damage per hit of an enemy's attack, after Chill. */
+/** Damage per hit of an enemy's attack, after Chill (the tiny extra keeps a product like 180 × 0.35 from rounding down to 62). */
 export function attackHitDamage(amount: number, enemy: EnemyState, config: BattleConfig): number {
-  return enemy.chilled ? Math.floor(amount * config.status.chillMultiplier) : amount;
+  return enemy.chilled ? Math.floor(amount * config.status.chillMultiplier + 1e-9) : amount;
 }
 
 function withEnemy(state: BattleState, index: number, enemy: EnemyState): BattleState {
@@ -794,7 +808,7 @@ export function draggedDice(diceCount: number, dragged: number, rng: Rng): numbe
 /**
  * Player block (and Spikes) expire at the start of their turn; then dice are rolled into the pool,
  * leaving out one die per Drag on you (drawn first). Then an every-turn pet acts: Smear Poisons a
- * random living enemy (one draw from the fight's RNG).
+ * random living enemy (one draw from the fight's RNG). On turn 1, Ward's Block comes right after the roll's event.
  */
 function startPlayerTurn(
   state: BattleState,
@@ -812,7 +826,11 @@ function startPlayerTurn(
   // A Drag is used up by this roll.
   if (state.dragged > 0) events.push({ type: 'statusEnded', target: 'player', status: 'dragged' });
   events.push(left.length > 0 ? { type: 'rolled', colors: rolled, faces, discarded, dragged: left } : { type: 'rolled', colors: rolled, faces, discarded });
-  const next: BattleState = { ...settled, turn: state.turn + 1, pool, player: { ...state.player, block: 0 }, spikes: false, lastCast: null, dragged: 0 };
+  const turn = state.turn + 1;
+  // Ward (RULES.md §4, Paint Mastery): real Block as turn 1 starts, after the reset.
+  const ward = turn === 1 ? masteryAmount(config.mastery, 'ward') : 0;
+  if (ward > 0) events.push({ type: 'blockGained', target: 'player', amount: ward });
+  const next: BattleState = { ...settled, turn, pool, player: { ...state.player, block: ward }, spikes: false, lastCast: null, dragged: 0 };
   const fury = furyBonus(next.turn, config.status);
   if (fury > 0) events.push({ type: 'fury', bonus: fury });
   const brushed = spongeTurn(loadedRoll(next, config, rng, events), config, events);

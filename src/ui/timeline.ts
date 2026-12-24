@@ -306,8 +306,10 @@ export function buildTimeline(
  */
 export function beforeOpeningRoll(after: BattleState, events: readonly BattleEvent[]): BattleState {
   let added = 0;
+  let ward = 0;
   for (const e of events) {
-    if (e.type === 'rolled') added += e.colors.length - e.discarded.length;
+    if (e.type === 'blockGained' && e.target === 'player') ward += e.amount;
+    else if (e.type === 'rolled') added += e.colors.length - e.discarded.length;
     else if (e.type === 'brushDrops') added += e.added.length;
     else if (e.type === 'dropsScrubbed') added -= e.removed;
   }
@@ -315,6 +317,8 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
   let before: BattleState = {
     ...after,
     pool: after.pool.slice(0, Math.max(0, after.pool.length - added)),
+    // Ward's Block (RULES.md §4, Paint Mastery) comes after the roll.
+    player: { ...after.player, block: Math.max(0, after.player.block - ward) },
     ...(amped && { amped: false }),
   };
   const unpoison = <C extends Combatant>(c: C, stacks: number): C => ({

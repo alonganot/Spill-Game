@@ -687,6 +687,7 @@ export const ru: Catalog = {
     other: 'Неизрасходованная краска ({count} капли × {per}{coin})',
   }),
   'battle.interest': 'Проценты (в кошельке {held}{coin} → {interest} × 1{coin})',
+  'battle.fortune': 'Фортуна (Мастерство красок)',
   'battle.total': 'Итого',
   'battle.standingEntry': '{name} (ОЗ: {hp})',
   'battle.standingOne': 'Остался на ногах: {enemy}.',

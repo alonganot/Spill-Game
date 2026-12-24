@@ -624,6 +624,7 @@ export const en = {
   'battle.victoryGold': 'Victory gold',
   'battle.unusedPaint': plural({ one: 'Unused paint ({count} drop × {per}{coin})', other: 'Unused paint ({count} drops × {per}{coin})' }),
   'battle.interest': 'Interest ({held}{coin} held → {interest} × 1{coin})',
+  'battle.fortune': 'Fortune (Paint Mastery)',
   'battle.total': 'Total',
   'battle.standingEntry': '{name} ({hp} HP)',
   'battle.standingOne': '{enemy} was still standing.',

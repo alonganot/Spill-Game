@@ -2,6 +2,7 @@ import { applyAction, applyStain, cleanableFaces, createBattle } from './battle'
 import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
 import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
+import { addMasteryGain, masteryAmount, masteryAmounts, masteryGain, masteryStatusConfig } from './mastery';
 import { drawPaints, paintTier, repaintDice } from './paint';
 import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats, tallyStep } from './stats';
@@ -138,6 +139,7 @@ export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
     stains: [],
     brushes: [],
     shopBrush: null,
+    paintMastery: {},
   };
   if (route) return { state: initial, events: [] };
   const { state, events } = startStage(initial, 0, config, rng);
@@ -218,10 +220,14 @@ export function runFoe(run: Pick<RunState, 'stages' | 'stageIndex' | 'phase'>): 
   return foe?.id;
 }
 
-/** The run's pool size: Prism Beetle holds fewer drops (RULES.md §4, Pets). */
-/** The pool's size in this run: smaller with Prism Beetle or Tock (RULES.md §4, Pets), larger with Wide Flat (Brushes). */
-export function runPoolSize(config: RunConfig, run: Pick<RunState, 'brushes'> = { brushes: [] }): number {
-  return brushPoolSize(petPoolSize(config.battle.maxPoolSize, config.pet), battleBrushes(run, config));
+/**
+ * The pool's size in this run: smaller with Prism Beetle or Tock (RULES.md §4, Pets), larger with Wide Flat (Brushes), then
+ * with Overflow (Paint Mastery).
+ */
+export function runPoolSize(config: RunConfig, run: Partial<Pick<RunState, 'brushes' | 'paintMastery'>> = {}): number {
+  const { brushes = [], paintMastery = {} } = run;
+  const size = brushPoolSize(petPoolSize(config.battle.maxPoolSize, config.pet), battleBrushes({ brushes }, config));
+  return size + masteryAmount(masteryAmounts({ paintMastery }, config), 'overflow');
 }
 
 /** A Shop price for this run: Haggler's Brush lowers it (RULES.md §4, Brushes). */
@@ -229,15 +235,18 @@ export function runShopPrice(run: Pick<RunState, 'brushes'>, config: RunConfig, 
   return shopPrice(price, battleBrushes(run, config));
 }
 
-/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, its favorite color, and Brushes. */
+/** Battle config for the current stage: the run's dice, HP, enemies, spells (`+` forms included), pet, its favorite color, Brushes, and Paint Mastery. */
 export function battleConfigFor(run: RunState, config: RunConfig): BattleConfig {
   const stage = currentStage(run);
   if (!stage) throw new Error(`No stage at index ${run.stageIndex}`);
+  const mastery = masteryAmounts(run, config);
   return {
     ...config.battle,
+    status: masteryStatusConfig(config.battle.status, mastery),
     maxPoolSize: runPoolSize(config, run),
     pet: config.pet,
     brushes: battleBrushes(run, config),
+    mastery,
     petColor: run.pet?.favoriteColor ?? null,
     playerMaxHp: run.maxHp,
     playerStartHp: run.hp,
@@ -269,7 +278,7 @@ export function calculateGoldInterest(gold: number, { step, max }: InterestRule)
 /**
  * What winning the current fight pays: base gold for its kind, a bonus per color left in the pool
  * (none with Gilt, RULES.md §4 Pets), interest on the gold held before this fight's gold is added,
- * and Golden Bristle's gold (RULES.md §4, Brushes).
+ * Golden Bristle's gold (RULES.md §4, Brushes), and Fortune's (Paint Mastery) at the level the fight was fought with.
  */
 export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const stage = currentStage(run);
@@ -281,7 +290,8 @@ export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   const interestRule = config.economy.interest;
   const interest = calculateGoldInterest(run.gold, interestRule);
   const brushGold = stage ? (brushNumbers(battleBrushes(run, config), 'golden_bristle')?.goldPerWin ?? 0) : 0;
-  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, brushGold, total: base + bonus + interest + brushGold };
+  const masteryGold = stage ? masteryAmount(masteryAmounts(run, config), 'fortune') : 0;
+  return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, brushGold, masteryGold, total: base + bonus + interest + brushGold + masteryGold };
 }
 
 /** Gold the run earned mid-fight from these events (Gold spells and Bounty payouts). */
@@ -372,12 +382,13 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
       if (battle.phase === 'defeat') return goOn ? fail('wrong_phase') : done({ ...run, phase: 'defeat', hp: 0, battle: null });
 
       const stage = currentStage(run)!;
-      const won: RunState = {
+      // The leftover paint counts toward Mastery first (RULES.md §4), before Quill, Suds, and the Reward.
+      const won = addMasteryGain({
         ...run,
         hp: battle.player.hp,
         gold: run.gold + victoryGold(run, config).total,
         battle: null,
-      };
+      }, masteryGain(run, config), config);
       // On the map the won fight is a step cleared; going on to Endless starts its count.
       const paid = run.route ? clearStep(won) : won;
       if (goOn) paid.endless = { won: 0 };
@@ -634,7 +645,7 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
     if (battle.phase === 'defeat') return done({ ...over, phase: 'defeat', hp: 0 });
     const left = { ...over, hp: battle.player.hp };
     if (battle.phase !== 'victory') return done(left);
-    const paid = { ...left, gold: run.gold + victoryGold(run, config).total };
+    const paid = addMasteryGain({ ...left, gold: run.gold + victoryGold(run, config).total }, masteryGain(run, config), config);
     return done(run.route ? clearStep(paid) : { ...paid, endless: { won: run.endless.won + 1 } });
   }
 

@@ -15,7 +15,8 @@ export function isUntouchable(enemy: EnemyState): boolean {
  * Burn deals `burnDamage` per stack, `burnTicks` times (an Ignited enemy's `1 + ignite`), then every stack is
  * cleared. Each is a whole tick with its own event, and none comes once the combatant is down (Poison's kill included).
  * For an enemy, pass its index so the events say which one was hit.
- * `bonus` is added to each tick (a Cursed enemy takes `curseBonus` more).
+ * `bonus` is added to each tick (a Cursed enemy takes `curseBonus` more), and `extraTickDamage` per stack to each Burn
+ * tick after the first (Backdraft, RULES.md §4).
  */
 export function resolveStatuses<C extends Combatant>(
   combatant: C,
@@ -24,6 +25,7 @@ export function resolveStatuses<C extends Combatant>(
   enemy?: number,
   bonus = 0,
   burnTicks = 1,
+  extraTickDamage = 0,
 ): { combatant: C; events: BattleEvent[] } {
   let current = combatant;
   const who = enemy === undefined ? {} : { enemy };
@@ -41,9 +43,10 @@ export function resolveStatuses<C extends Combatant>(
   }
 
   if (current.statuses.burn > 0) {
-    const amount = config.burnDamage * current.statuses.burn + bonus;
+    const stacks = current.statuses.burn;
     for (let tick = 0; tick < burnTicks && !isDefeated(current); tick++) {
-      const { combatant: hit, dealt } = loseHp(current, amount);
+      const perStack = config.burnDamage + (tick > 0 ? extraTickDamage : 0);
+      const { combatant: hit, dealt } = loseHp(current, perStack * stacks + bonus);
       current = hit;
       events.push({ type: 'damaged', target, ...who, amount: dealt, blocked: 0, source: 'burn' });
     }

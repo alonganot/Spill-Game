@@ -5,6 +5,7 @@ import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
+import { masterySpellEffects } from './mastery';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
@@ -139,13 +140,14 @@ const GOLD_WORTH = 0.5;
 
 /**
  * The effects `attack` would have if cast now: a charged Hum and Amped multiply its numbers (RULES.md §2, §4 Pets),
- * then Palette Knife, Gesso, and Stippling add to them (RULES.md §4, Brushes).
+ * then Palette Knife, Gesso, and Stippling (RULES.md §4, Brushes) and Power and Venom (Paint Mastery) add to them.
  */
 function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
   const hum = petNumbers(config.pet, 'hum');
   const whole = (n: number) => Math.max(1, Math.round(n));
   const multiplier = (hum && state.petMeter >= hum.meterSize ? whole(hum.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1);
-  return brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects, config.brushes).effects;
+  const brushed = brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects, config.brushes).effects;
+  return masterySpellEffects(brushed, config.mastery);
 }
 
 /** What one new drop in the pool is worth to the bot (Tidal Recycle, Reroll). */

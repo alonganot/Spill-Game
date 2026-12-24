@@ -653,6 +653,7 @@ export const es: Catalog = {
     other: 'Pintura sin usar ({count} gotas × {per}{coin})',
   }),
   'battle.interest': 'Interés ({held}{coin} guardados → {interest} × 1{coin})',
+  'battle.fortune': 'Fortuna (Maestría de pintura)',
   'battle.total': 'Total',
   'battle.standingEntry': '{name} ({hp} PV)',
   'battle.standingOne': '{enemy} seguía en pie.',

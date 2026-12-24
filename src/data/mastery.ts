@@ -1,4 +1,4 @@
-import type { CleanColor, MasteryDropLimit, MasteryStat, MasteryTier } from '../engine/types';
+import type { CleanColor, MasteryDropLimit, MasteryStat, MasteryTier, RunMasteryConfig } from '../engine/types';
 
 /**
  * Paint Mastery (Milestone 27, RULES.md §4 Paint Mastery): the clean paint left in the pool after a won fight levels up
@@ -39,3 +39,8 @@ export const MASTERY_STATS: Readonly<Record<CleanColor, MasteryStat>> = {
   violet: { stat: 'luck', tier: 'tertiary', amountPerLevel: 1 },
   silver: { stat: 'thorns', tier: 'tertiary', amountPerLevel: 2 },
 };
+
+/** The run config's Paint Mastery rules. */
+export function runMasteryConfig(): RunMasteryConfig {
+  return { stats: MASTERY_STATS, thresholds: MASTERY_THRESHOLDS, limit: MASTERY_DROP_LIMIT };
+}

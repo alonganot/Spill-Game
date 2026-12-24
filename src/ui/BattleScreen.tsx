@@ -15,7 +15,7 @@ import {
   echoCopy,
   skipResistance,
   type AttackDefinition,
-  enemyStatusConfig,
+  enemyTickStatus,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -537,8 +537,8 @@ export function BattleScreen({
     locked,
     autoCast,
     recipes: config.recipes,
-    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn).
-    status: enemyStatusConfig(config.status, config.pet),
+    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn, Inferno's stronger one).
+    status: enemyTickStatus(config),
     dropClass,
     chipPointerDown,
     chipClick,
@@ -818,7 +818,7 @@ export function BattleScreen({
                 <div className="card-title">
                   <h2>{label}</h2>
                   {/* A defeated enemy's leftover statuses never tick, so they aren't shown. */}
-                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyStatusConfig(config.status, config.pet)} />}
+                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyTickStatus(config)} />}
                 </div>
                 {intent && plan && !isOver && (
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
@@ -1230,7 +1230,7 @@ function intentPlan(
   return { intent, mark: null };
 }
 
-/** The Victory popup's gold: base, the unused paint bonus, interest, and Golden Bristle's (when there are any), and the total. */
+/** The Victory popup's gold: base, the unused paint bonus, interest, Golden Bristle's, and Fortune's (when there are any), and the total. */
 function GoldBreakdown({ reward }: { reward: VictoryGold }) {
   return (
     <dl className="gold-breakdown" aria-label={t('battle.goldEarned')}>
@@ -1258,6 +1258,13 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
             {brushName('golden_bristle')}
           </dt>
           <dd>{coinText(t('gold.plus', { amount: reward.brushGold }))}</dd>
+        </div>
+      )}
+      {/* Fortune's gold (RULES.md §4, Paint Mastery): a draft line until Stage 6. */}
+      {reward.masteryGold > 0 && (
+        <div className="gold-line">
+          <dt>{t('battle.fortune')}</dt>
+          <dd>{coinText(t('gold.plus', { amount: reward.masteryGold }))}</dd>
         </div>
       )}
       <div className="gold-line gold-total">

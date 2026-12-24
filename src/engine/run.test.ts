@@ -93,6 +93,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     pet: null,
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,
+    mastery: null,
     ...overrides,
   };
 }
@@ -413,6 +414,7 @@ describe('gold interest', () => {
       base: 10,
       leftover: 2,
       brushGold: 0,
+      masteryGold: 0,
       perColor: 2,
       bonus: 4,
       held: 18,
