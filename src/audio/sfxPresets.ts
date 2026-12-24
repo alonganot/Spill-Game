@@ -108,8 +108,8 @@ export const SFX_IDS: readonly SfxId[] = [
   'pageFlip', 'pageRiffle', 'mapStep', 'brush', 'scrub',
 ];
 
-/** Damage at or above this plays the heavier hit. */
-export const BIG_HIT = 10;
+/** HP lost in one hit from which it is a heavy one: the heavier sound, hit-stop, and knockback (DESIGN.md §9). */
+export const BIG_HIT = 7;
 
 /** How many copies of one sound may ring at once; more are dropped, so fast beats don't pile up. */
 export const MAX_VOICES_PER_SFX = 3;

@@ -50,7 +50,8 @@ describe('floatsFor', () => {
 describe('stageFxFor', () => {
   it('reacts to hits and status ticks on the target only', () => {
     expect(stageFxFor(hit(3, 0), 0)).toBe('hit');
-    expect(stageFxFor(hit(10, 0), 0)).toBe('hit-heavy');
+    expect(stageFxFor(hit(6, 0), 0)).toBe('hit');
+    expect(stageFxFor(hit(7, 0), 0)).toBe('hit-heavy');
     expect(stageFxFor(hit(10, 0, 'poison'), 0)).toBe('poison');
     expect(stageFxFor(hit(3, 0, 'poison'), 0)).toBe('poison');
     expect(stageFxFor(hit(3, 0, 'burn'), 0)).toBe('burn');

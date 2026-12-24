@@ -453,7 +453,7 @@ Textures too big to draw as grids come from `scripts/gen-art.mjs` (`npm run art`
 - Motion is short and physical: buttons press down, drops lift, the vial pulses, stars twinkle slowly.
 - Everything new must respect `prefers-reduced-motion: reduce`: no pulses, bobs, or twinkles; state changes become instant. Follow the existing `@media (prefers-reduced-motion: reduce)` blocks in `battle.css` and `fx.css`, and `useReducedMotion` in `anim.ts` for JS-driven motion.
 - No motion blocks input or changes timing of the event playback (`usePlayback.ts`).
-- **Hit-stop** (`hitStop.ts`): the arena's animations hold on the first frame of a hard `damaged` beat: 30ms for a heavy hit (`BIG_HIT`, 10, or more HP lost in one hit, by you or an enemy; never a Poison or Burn tick), 40ms for the first damage an Amped spell deals to an enemy, 50ms for an enemy's defeat from any source; the longest wins. `BattleScreen` sets `data-hit-stop` on `.arena` and `fx.css` pauses everything inside, so nothing re-renders, the beat keeps its length (450ms, its shake 350ms), and a skip ends it. CSS transitions can't be paused, so the HP bar waits 50ms before it moves.
+- **Hit-stop** (`hitStop.ts`): the arena's animations hold on the first frame of a hard `damaged` beat: 30ms for a heavy hit (`BIG_HIT`, 7, or more HP lost in one hit, by you or an enemy; never a Poison or Burn tick), 40ms for the first damage an Amped spell deals to an enemy, 50ms for an enemy's defeat from any source; the longest wins. `BattleScreen` sets `data-hit-stop` on `.arena` and `fx.css` pauses everything inside, so nothing re-renders, the beat keeps its length (450ms, its shake 350ms), and a skip ends it. CSS transitions can't be paused, so the HP bar waits 50ms before it moves.
 - **Arena shake** (`.arena-shake`, 0.3s, up to 4px): only for heavy hits on you and a Boss's defeat (the toughest enemy of a Boss fight). On phones the arena's cards shake.
 - **Squash and stretch:** a die landing on the roll stage drops stretched, squashes, and settles (`stage-land`, 0.3s). A drop landing in the pool does the same in 0.25s (`drop-land`) while its puddle appears under it and stays still. The motion is on the drop, never the chip, which holds the puddle and its place on the palette.
 - Under reduced motion there's no freeze, knockback, shake, squash, or HP trail; damage numbers still come in their sizes.
@@ -492,7 +492,7 @@ Code lives in `src/audio/` (no React); `src/ui/useAudio.ts` wires it to the page
 | Roll, then each die landing | `roll`, `dieLand` (timed with `dieLandMs`) |
 | Mix | `mix` |
 | Spell cast | By its first cost color: fire (red, orange), water (blue, cyan), frost, nature (green, blight), light (white, pink, jade), shadow (black, grey, crimson), arcane (purple, or 3+ colors), gold |
-| Damage | `hit` (enemy), `hitBig` (10+), `hurt` (player), `blockedHit` (all soaked by Block), `poisonTick`, `burnTick` |
+| Damage | `hit` (enemy), `hitBig` (7+), `hurt` (player), `blockedHit` (all soaked by Block), `poisonTick`, `burnTick` |
 | Block, status, heal, gold, cleanse | `block`, `status`, `heal`, `gold`, `cleanse` |
 | Enemy acts / is Silenced or resists | `enemyAct` / `resisted` |
 | A Stain lands / fizzles (Issue #36) | `stain` (a wet noise slap over a low sinking blip) / `resisted` |
