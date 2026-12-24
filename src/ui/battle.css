@@ -416,6 +416,7 @@
   .hp-trail { display: none; }
 }
 
+.hp-fill-low,
 .enemy .hp-fill {
   background: var(--hp-low);
 }

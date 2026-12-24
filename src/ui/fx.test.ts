@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../engine';
-import { BLACK_RIM, breaksBlock, COLOR_HEX, floatsFor, glowHex, isHurt, spellSplashes, stageFxFor } from './fx';
+import { BLACK_RIM, breaksBlock, coinCount, COLOR_HEX, floatsFor, glowHex, goldFrom, isHurt, isLowHp, spellSplashes, stageFxFor } from './fx';
 
 const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' | 'pet' = 'attack', enemy = 0): BattleEvent => ({
   type: 'damaged',
@@ -54,6 +54,28 @@ describe('isHurt', () => {
     expect(isHurt(stageFxFor(hit(3, 0), 1))).toBe(false);
     expect(isHurt('heal')).toBe(false);
     expect(isHurt('guard')).toBe(false);
+  });
+});
+
+describe('gold coins', () => {
+  it('fly from you for a spell, and from the enemy that paid for a Bounty or Gilt', () => {
+    expect(goldFrom({ type: 'goldGained', amount: 3, source: 'spell' })).toBe('player');
+    expect(goldFrom({ type: 'goldGained', amount: 3, source: 'bounty', enemy: 2 })).toBe(2);
+    expect(goldFrom({ type: 'goldGained', amount: 3, source: 'pet', enemy: 1 })).toBe(1);
+  });
+
+  it('are one for each gold, up to six', () => {
+    expect([0, 1, 5, 6, 7, 40].map(coinCount)).toEqual([0, 1, 5, 6, 6, 6]);
+  });
+});
+
+describe('isLowHp', () => {
+  it('starts under 30% of your max HP, not at it', () => {
+    expect(isLowHp(15, 50)).toBe(false);
+    expect(isLowHp(14, 50)).toBe(true);
+    expect(isLowHp(10, 33)).toBe(false);
+    expect(isLowHp(9, 33)).toBe(true);
+    expect(isLowHp(50, 50)).toBe(false);
   });
 });
 

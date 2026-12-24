@@ -39,9 +39,9 @@ import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
 import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
-import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
+import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
-import { breaksBlock, COLOR_HEX, floatsFor, glowHex, spellSplashes, stageFxFor } from './fx';
+import { breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
 import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
@@ -281,6 +281,11 @@ export function BattleScreen({
   const petBoltColor = beatEvent?.type === 'petActed' ? PET_BOLT_COLORS[beatEvent.pet] : undefined;
   const petBolt =
     beatEvent?.type === 'petActed' && beatEvent.enemy !== undefined && petBoltColor ? { enemy: beatEvent.enemy, color: petBoltColor } : null;
+  // Gold earned on this beat flies to your gold counter, from you or from the enemy that paid it.
+  const goldRef = useRef<HTMLSpanElement>(null);
+  const goldBeat = beatEvent?.type === 'goldGained' ? { from: goldFrom(beatEvent), amount: beatEvent.amount } : null;
+  // The arena's edge glows red while you're low, by the HP this beat shows.
+  const lowHp = isLowHp(player.hp, player.maxHp);
   // A spell that reaches enemies sends a bolt of its first cost color: to its target, or to every living enemy.
   // Spells that only touch the player (Block, Heal, Cleanse, Gold) send none.
   const castAttack =
@@ -749,7 +754,7 @@ export function BattleScreen({
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
       <div ref={arenaRef} className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}${shake}`}>
-      {desktop && <ArenaBackdrop arena={arena} />}
+      {desktop ? <ArenaBackdrop arena={arena} lowHp={lowHp} /> : lowHp && <LowHpEdge />}
       {desktop && (
         <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} />
       )}
@@ -913,12 +918,19 @@ export function BattleScreen({
             </div>
             <span className="card-meta">
               <Tip text={interestTip(shownGold, interest)} className="gold" focusable>
-                <span aria-label={t('battle.runGold', { gold: shownGold })}><CoinIcon /> {formatNumber(shownGold)}</span>
+                <span aria-label={t('battle.runGold', { gold: shownGold })}>
+                  <span ref={goldRef} className="gold-counter-coin">
+                    <span key={goldBeat ? beatKey : 'still'} className={goldBeat ? 'gold-pop' : undefined}>
+                      <CoinIcon />
+                    </span>
+                  </span>{' '}
+                  {formatNumber(shownGold)}
+                </span>
               </Tip>
               <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
-          <HpBar combatant={player} playing={playing} />
+          <HpBar combatant={player} playing={playing} low={lowHp} />
         </div>
       </section>
       </div>
@@ -1041,6 +1053,15 @@ export function BattleScreen({
         <Projectile key={`${beatKey}-pet`} from={petStageRef} to={enemyStageRefs[petBolt.enemy]!} color={petBolt.color} />
       )}
 
+      {goldBeat && (
+        <FlyingCoins
+          key={`${beatKey}-gold`}
+          from={goldBeat.from === 'player' ? heroStageRef : enemyStageRefs[goldBeat.from]!}
+          to={goldRef}
+          amount={goldBeat.amount}
+        />
+      )}
+
       {playing && <button type="button" className="skip-layer" aria-label={t('battle.skip')} onClick={skip} />}
 
       <div className="sr-only" aria-live="polite">
@@ -1098,10 +1119,9 @@ function chipColor(color: Color): CSSProperties {
 /**
  * The arena's scenery (DESIGN.md §5): the galaxy sky and its small stars, drifting slowly, a few
  * twinkling stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
- * plates read, and the frame's corner gems. All decorative.
+ * plates read, the red edge while you're low, and the frame's corner gems. All decorative.
  */
-
-function ArenaBackdrop({ arena }: { arena: ArenaId }) {
+function ArenaBackdrop({ arena, lowHp }: { arena: ArenaId; lowHp: boolean }) {
   const motes = arena === 2 ? ['ember-1', 'ember-2', 'ember-3', 'ember-4', 'ember-5'] : ['sparkle-1', 'sparkle-2', 'sparkle-3', 'sparkle-4'];
   return (
     <>
@@ -1114,10 +1134,19 @@ function ArenaBackdrop({ arena }: { arena: ArenaId }) {
         <div className="arena-floor" />
         <div className="arena-shade-top" />
         <div className="arena-shade" />
+        {lowHp && <LowHpEdge />}
       </div>
       <FrameGems />
     </>
   );
+}
+
+/**
+ * The soft red edge while you're under 30% HP (DESIGN.md §5): on desktop part of the backdrop, behind the fighters;
+ * on phones, where the arena has no box, around the window.
+ */
+function LowHpEdge() {
+  return <div className="low-hp-edge" aria-hidden="true" />;
 }
 
 /**

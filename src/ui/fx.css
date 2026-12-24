@@ -41,7 +41,7 @@
 }
 
 /* A defeated enemy breaks into pixels (Particles): its sprite goes as they fly, and stays gone. The wrapper stays,
-   so a Bounty still shows as it pays out. */
+   so a paid Bounty's mark still flares. */
 .breaking .fighter > .sprite {
   animation: break 60ms steps(1, end) forwards;
 }
@@ -172,9 +172,8 @@
   to { transform: translate(-50%, -22px) scale(1.2); opacity: 0; }
 }
 
-/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse and gold also send their icon up (gold's is the
-   pixel coin, `.fx-puff`, an element in Fighters.tsx);
-   the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
+/* White, Pink, Black, and Gold effects: a tinted glow. Cleanse also sends its icon up, and gold its coins
+   to the counter (`.flying-coins`); the rest flare their status overlay, and Heal plays its sparkle burst (DESIGN.md §5.1). */
 .fighter.fx-heal,
 .fighter.fx-cleanse,
 .fighter.fx-curse,
@@ -216,16 +215,14 @@
 .fighter.fx-dragged { --aura: var(--slow); }
 .fighter.fx-scramble { --aura: var(--pink); }
 
-.fighter.fx-cleanse::after,
-.fighter .fx-puff {
+.fighter.fx-cleanse::after {
+  content: '✨';
   position: absolute;
   left: 50%;
   top: 20%;
   font-size: 1.1rem;
   animation: puff-up 0.5s ease-out forwards;
 }
-
-.fighter.fx-cleanse::after { content: '✨'; }
 
 @keyframes aura {
   0% { filter: drop-shadow(0 0 0 var(--aura)); }
@@ -632,6 +629,79 @@
   100% { transform: translate(var(--dx), var(--dy)) scale(1.4); opacity: 0; }
 }
 
+/* Gold earned in the fight flies to the gold counter (FlyingCoins, positions set there): each coin hops up, then
+   dives in, and the counter's own coin pops as they land. */
+.flying-coins {
+  position: fixed;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.flying-coin {
+  position: absolute;
+  translate: -50% -50%;
+  line-height: 0;
+  opacity: 0;
+}
+
+.flying-coins.flying .flying-coin {
+  animation: coin-fly var(--coin-ms) linear both;
+}
+
+@keyframes coin-fly {
+  0% { transform: scale(0.5); opacity: 1; animation-timing-function: ease-out; }
+  35% { transform: translate(var(--hop-x), var(--hop-y)) scale(1.1); animation-timing-function: ease-in; }
+  90% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.67); opacity: 0; }
+}
+
+.gold-counter-coin,
+.gold-counter-coin > span {
+  display: inline-block;
+}
+
+.gold-pop {
+  animation: gold-pop 0.4s ease-out;
+}
+
+@keyframes gold-pop {
+  0%, 60% { transform: none; }
+  80% { transform: scale(1.35); }
+  100% { transform: none; }
+}
+
+/* Under 30% HP: a soft red edge that breathes slowly. It fills the arena's backdrop on desktop; on phones the arena
+   has no box, so it runs around the window, over the cards and under every popup. Only its opacity moves. */
+.low-hp-edge {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 0 36px 4px color-mix(in srgb, var(--danger) var(--edge, 60%), transparent);
+  opacity: 0.9;
+  animation: low-hp-in 0.4s ease-out, low-hp-pulse 2.4s ease-in-out 0.4s infinite;
+}
+
+/* The crucible is red already, so its edge is stronger. */
+.arena-2 .low-hp-edge { --edge: 78%; }
+
+@media (min-width: 900px) {
+  .low-hp-edge {
+    position: absolute;
+    z-index: auto;
+    box-shadow: inset 0 0 90px 10px color-mix(in srgb, var(--danger) var(--edge, 60%), transparent);
+  }
+}
+
+@keyframes low-hp-in {
+  from { opacity: 0; }
+}
+
+@keyframes low-hp-pulse {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.6; }
+}
+
 /* Mix splash: the new color pops in with a ring of its own color. */
 .chip.chip-splash {
   animation: splash-pop 0.3s ease-out, splash-ring 0.45s ease-out;
@@ -704,9 +774,10 @@
   .arena-shake .card.with-sprite,
   .fighter,
   .fighter::after,
-  .fighter .fx-puff,
   .float,
   .projectile.flying,
+  .gold-pop,
+  .low-hp-edge,
   .chip.chip-splash,
   .stain-splat,
   .rinse-sparkle {

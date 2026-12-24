@@ -263,8 +263,24 @@ export type StageFx =
   | 'dragged'
   | 'scramble';
 
-/** Where a beat's gold rises: a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
-function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): Who {
+/** Most coins that fly for one payout, however big it is. */
+const MAX_COINS = 6;
+
+/** How many coins fly to your gold counter for `amount` gold: one each, up to `MAX_COINS` (DESIGN.md §9). */
+export function coinCount(amount: number): number {
+  return Math.max(0, Math.min(MAX_COINS, amount));
+}
+
+/** The arena's edge glows red under this share of your max HP (DESIGN.md §5). */
+const LOW_HP = 0.3;
+
+/** Whether you're in danger: under 30% HP, as the beat on screen shows it. */
+export function isLowHp(hp: number, maxHp: number): boolean {
+  return hp < maxHp * LOW_HP;
+}
+
+/** Where a beat's gold rises (and its coins fly from): a spell's off the player, a Bounty's or Gilt's off the defeated enemy. */
+export function goldFrom(event: Extract<BattleEvent, { type: 'goldGained' }>): 'player' | number {
   return event.source === 'spell' ? 'player' : (event.enemy ?? 0);
 }
 

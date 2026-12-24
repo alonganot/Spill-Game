@@ -3,9 +3,9 @@ import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemySheet, type HeroFrame, type PetF
 import { useReducedMotion } from './anim';
 import { breakBits, Particles, SHARD_BITS, SPLASH_BITS } from './Particles';
 import { enemyFrame, enemyLook } from './enemyLook';
-import { isHurt, type FloatText, type StageFx } from './fx';
+import { coinCount, isHurt, type FloatText, type StageFx } from './fx';
 import { FIGHTER_GRID, spritePixel, type OverlayKind } from './overlayLayers';
-import { CoinIcon, coinText } from './CoinIcon';
+import { COIN_FLIGHT_SIZE, CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusOverlay } from './StatusOverlay';
 import { SkinFx } from './SkinFx';
@@ -102,11 +102,10 @@ export const EnemyStage = forwardRef<HTMLDivElement, EnemyStageProps>(
     return (
       <div className="sprite-stage" ref={ref} style={{ width: size, height: size }}>
         {/* The bob sits outside the per-beat key, so a new beat never restarts it. */}
-        {/* A defeated enemy's sprite is gone, but what a beat just removed from it still shows (a Bounty paying out). */}
+        {/* A defeated enemy's sprite is gone, but what a beat just removed from it still shows (a paid Bounty's mark). */}
         <div className={`ov-host ${breaking ? 'breaking' : defeated ? 'broken' : 'bob'}`} style={fighterPx(size)}>
           <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
             <PixelSprite sprite={sprite as SpriteSheet} frame={frame} size={size} label={name} />
-            {fx === 'gold' && <CoinIcon className="fx-puff" />}
           </div>
           {(!defeated || fx) && (
             <StatusOverlay vitals={vitals} fx={fx} who={index} beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
@@ -157,7 +156,6 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
       <div className={`ov-host ${defeated ? 'defeated' : 'bob bob-slow'}`} style={fighterPx(size)}>
         <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
-          {fx === 'gold' && <CoinIcon className="fx-puff" />}
         </div>
         {!defeated && <SkinFx vfx={vfx} size={size} />}
         {(!defeated || fx) && (
@@ -253,4 +251,53 @@ export function Projectile({
     el.classList.add('flying');
   }, [from, to]);
   return <span ref={ref} className={`projectile${prismatic ? ' projectile-prismatic' : ''}`} style={{ '--fx-color': color } as CSSProperties} aria-hidden="true" />;
+}
+
+/** How long one coin flies, and how far apart they leave, in ms: the last of the most coins lands inside the `goldGained` beat. */
+export const COIN_FLIGHT_MS = { flight: 270, stagger: 20 } as const;
+
+/** Where each coin hops to before it flies off, in CSS px from where it starts. Fixed, so nothing is random. */
+const COIN_HOPS = [
+  [-8, -16],
+  [9, -20],
+  [-18, -8],
+  [19, -10],
+  [-3, -26],
+  [4, -6],
+] as const;
+
+/**
+ * Gold earned on a beat, flying as coins from who it was earned from to the gold counter (DESIGN.md §9). Like the
+ * bolt, it's drawn only while its beat plays, so a skip ends it; nothing at all under reduced motion.
+ */
+export function FlyingCoins({ from, to, amount }: { from: RefObject<HTMLElement | null>; to: RefObject<HTMLElement | null>; amount: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    const start = from.current?.getBoundingClientRect();
+    const end = to.current?.getBoundingClientRect();
+    const el = ref.current;
+    if (!start || !end || !el) return;
+    const sx = start.left + start.width / 2;
+    const sy = start.top + start.height / 2;
+    el.style.left = `${sx}px`;
+    el.style.top = `${sy}px`;
+    el.style.setProperty('--dx', `${end.left + end.width / 2 - sx}px`);
+    el.style.setProperty('--dy', `${end.top + end.height / 2 - sy}px`);
+    el.classList.add('flying');
+  }, [from, to, reduced]);
+  if (reduced) return null;
+  return (
+    <span ref={ref} className="flying-coins" style={{ '--coin-ms': `${COIN_FLIGHT_MS.flight}ms` } as CSSProperties} aria-hidden="true">
+      {COIN_HOPS.slice(0, coinCount(amount)).map(([x, y], i) => (
+        <span
+          key={i}
+          className="flying-coin"
+          style={{ '--hop-x': `${x}px`, '--hop-y': `${y}px`, animationDelay: `${i * COIN_FLIGHT_MS.stagger}ms` } as CSSProperties}
+        >
+          <CoinIcon size={COIN_FLIGHT_SIZE} />
+        </span>
+      ))}
+    </span>
+  );
 }
