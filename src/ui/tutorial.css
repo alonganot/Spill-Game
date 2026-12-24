@@ -207,7 +207,9 @@
   margin-top: 10px;
 }
 
+/* Its two buttons stack when a translation is too long for one line on a phone. */
 .tutorial-guide-finale .tutorial-actions {
+  flex-wrap: wrap;
   justify-content: flex-end;
 }
 

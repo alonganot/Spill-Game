@@ -37,20 +37,17 @@ function useArrowGroup() {
 
 interface VaultPickerProps {
   title: string;
-  /** A muted line under the title (what the tab's items are bought with). */
-  note: string;
   children: ReactNode;
 }
 
 /** The left panel: a framed list of tiles. ← → ↑ ↓ move between them, picking as they go. */
-export function VaultPicker({ title, note, children }: VaultPickerProps) {
+export function VaultPicker({ title, children }: VaultPickerProps) {
   const { ref, onKeyDown } = useArrowGroup();
   return (
     <section className="vault-panel vault-picker ornate-frame" aria-label={title}>
       <FrameGems />
       <header className="vault-panel-head">
         <h3>{title}</h3>
-        <p className="muted small">{note}</p>
       </header>
       <div className="vault-picker-scroll">
         <ul className="vault-tiles" ref={ref} onKeyDown={onKeyDown}>
@@ -161,14 +158,11 @@ export function VaultStage({ size, children }: { size: number; children: ReactNo
 }
 
 /** The option row under the stage: a heading over four option cards (Default + 3 skins, or the finishes). */
-export function VaultOptions({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function VaultOptions({ title, children }: { title: string; children: ReactNode }) {
   const { ref, onKeyDown } = useArrowGroup();
   return (
     <section className="vault-options" aria-label={title}>
-      <h4 className="vault-options-title">
-        {title}
-        {note && <span className="muted small vault-options-note">{note}</span>}
-      </h4>
+      <h4 className="vault-options-title">{title}</h4>
       <ul className="vault-option-row" ref={ref} onKeyDown={onKeyDown}>
         {children}
       </ul>
