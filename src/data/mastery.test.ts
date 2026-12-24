@@ -31,7 +31,7 @@ describe('Paint Mastery (RULES.md §4, Paint Mastery)', () => {
   it('matches the rules table: stats and amounts per level', () => {
     expect(CLEAN_COLORS.map((c) => [c, MASTERY_STATS[c].stat, MASTERY_STATS[c].amountPerLevel])).toEqual([
       ['red', 'power', 1],
-      ['blue', 'armor', 5],
+      ['blue', 'armor', 2],
       ['green', 'venom', 1],
       ['white', 'purity', 2],
       ['black', 'malice', 1],

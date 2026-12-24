@@ -22,6 +22,15 @@ function playUntil(seed: number, cfg: RunConfig, stop: (run: RunState) => boolea
   return run;
 }
 
+/** A run left at its defeat popup: the first seed the bot loses, so a balance change can't turn it into a win. */
+function lostRun(cfg: RunConfig): RunState {
+  for (let seed = 1; seed <= 50; seed++) {
+    const run = playUntil(seed, cfg, (r) => r.battle?.phase === 'defeat');
+    if (run.battle?.phase === 'defeat') return run;
+  }
+  throw new Error('the bot lost none of 50 runs');
+}
+
 /** The Essence leaving `run` now would pay. */
 function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
   const ended = endIfLeft(run, cfg);
@@ -30,7 +39,7 @@ function unconfirmedEssence(run: RunState, cfg: RunConfig, seeded: boolean) {
 
 describe('leaving a finished fight unconfirmed', () => {
   it("pays a lost fight left at the defeat popup what See results would pay", () => {
-    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
+    const lost = lostRun(config);
     expect(lost.battle?.phase).toBe('defeat');
     const confirmed = applyRunAction(lost, { type: 'continue' }, config, () => 0);
     if (!confirmed.ok) throw new Error(confirmed.error);
@@ -46,7 +55,7 @@ describe('leaving a finished fight unconfirmed', () => {
     const wonFight1 = playUntil(1, config, (r) => r.battle?.phase === 'victory');
     expect(wonFight1.battle?.phase).toBe('victory');
     expect(unconfirmedEssence(wonFight1, config, false)).toBeNull();
-    const lost = playUntil(1, config, (r) => r.battle?.phase === 'defeat');
+    const lost = lostRun(config);
     expect(unconfirmedEssence(lost, config, true)).toBeNull();
   });
 

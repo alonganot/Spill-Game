@@ -14,7 +14,7 @@ export const MASTERY_DROP_LIMIT: Readonly<MasteryDropLimit> = { max: 10, fullThr
 /** Each clean color's stat. */
 export const MASTERY_STATS: Readonly<Record<CleanColor, MasteryStat>> = {
   red: { stat: 'power', tier: 'base', amountPerLevel: 1 },
-  blue: { stat: 'armor', tier: 'base', amountPerLevel: 5 },
+  blue: { stat: 'armor', tier: 'base', amountPerLevel: 2 },
   green: { stat: 'venom', tier: 'base', amountPerLevel: 1 },
   white: { stat: 'purity', tier: 'base', amountPerLevel: 2 },
   black: { stat: 'malice', tier: 'base', amountPerLevel: 1 },

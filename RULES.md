@@ -449,7 +449,7 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
 | Color | Stat | Per level |
 |---|---|---|
 | Red | Power | +1 to each damage effect of your spells |
-| Blue | Armor | Start each fight with 5 Armor (§2) |
+| Blue | Armor | Start each fight with 2 Armor (§2) |
 | Green | Venom | +1 stack on each Poison effect of your spells |
 | White | Purity | The first 2 Poison or Burn stacks that would land on you each fight are ignored |
 | Black | Malice | +1 to Curse's bonus damage (`curseBonus`) |

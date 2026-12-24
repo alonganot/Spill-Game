@@ -536,7 +536,7 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
   | Color | Stat | Per level |
   |---|---|---|
   | Red | Power | +1 to each spell damage effect, after Amped and Hum (like Palette Knife) |
-  | Blue | Armor | +5 Armor at fight start. A hit takes Block first, then Armor, then HP. It lasts the fight, not just the turn. Poison and Burn ignore it |
+  | Blue | Armor | +2 Armor at fight start. A hit takes Block first, then Armor, then HP. It lasts the fight, not just the turn. Poison and Burn ignore it |
   | Green | Venom | +1 stack on each spell Poison effect, after Amped and Hum (like Stippling) |
   | White | Purity | The first 2 Poison or Burn stacks that would land on you each fight are ignored (Smear's and Snare's own starting Poison still lands) |
   | Black | Malice | +1 to `curseBonus` |
@@ -591,7 +591,7 @@ Branch `milestone-27` off `main` ([issue 78](https://github.com/alonganot/Spill-
     - **Failing:** 12 of the 14 win-rate caps (40%; the Demon passes); the Apprentice's Floor 7 above Floor 6 (8% against 0%, with vault dice 10% against 4%); Gilt as useless (−1.4 points); Endless on Floor 1 (median step 52, band 31–45; Floor 2, also over at 51, was not reached by the check). Arena 2, Brushes, and Daily pass.
     - **Why (Apprentice / Warrior / Pyro, Floor 1, 50 seeds):** no Mastery 10 / 16 / 22%; new bot but no levels 18 / 16 / 26%; every stat but Armor 22 / 14 / 24%; Armor 1 a level 30 / 20 / 46%; Armor 2, 38 / 40 / 42%; Armor 5 (as built) 66 / 50 / 68%.
     - **Levels and the drop limit (vault dice):** Floor 1: 5.4 levels a run (7.5 in a won run), 4.5 of them Armor; fights won on turn 5.3 (median 5, 90% by 8, max 40); 2.12 clean drops left a win, 1.90 counted; the limit cut some in 7.6% of wins. Floor 5: 2.9 levels (6.9), 2.6 of them Armor; turn 6.0 (median 5, 90% by 10, max 41); 1.78 left, 1.57 counted; 7.5%.
-    - **Open question for the user:** what to do about Armor, before Stage 7.
+    - **Decided after Stage 4 (2026-12-24, by the user):** Armor is 2 a level, not 5. The numbers above, except the "Armor 2" row, are from before this change; a wider check is still to come.
 - [ ] **Stage 5 — Bleed, Ignite, and Armor on screen.**
   - **Goal:** the new statuses read as clearly as the old ones.
   - **What:** badges, tooltips, log lines, overlays, sounds, and a beat per Burn tick, with repeated ticks shortened so a high Ignite (no cap) doesn't play for many seconds. The Burn tooltip counts an Ignited enemy's extra ticks (`burnTip` shows one tick's damage today). `beforeOpeningRoll` also undoes everything Mastery does as a fight starts (Ward's Block, Arcana's Bleed, and Contagion's Poison are done; check Cleansing), and the Burn tooltip counts Backdraft on the extra ticks. Stage 4 left drafts to finish: the log lines for a dodge and an ignored stack (`log.dodged`, `log.poisonIgnored`, `log.burnIgnored`) have no float; a hit Armor soaks whole logs "You take 0 damage"; and the Thorns stat's strike has no line saying where it came from.
