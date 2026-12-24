@@ -1065,11 +1065,11 @@ body::before {
   background-color: var(--bg);
 }
 
-/* The small stars are nearer, so they pass a little faster. */
+/* The small stars are nearer, so they pass at twice the speed. */
 #root::before,
 .arena-stars {
   background-image: url('../assets/ui/stars.png');
-  animation-duration: 180s;
+  animation-duration: 120s;
 }
 
 @keyframes sky-drift {
