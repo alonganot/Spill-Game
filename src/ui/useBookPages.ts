@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { fillExtra, fitCaps, GRID_GAP, paginate, toUnits, uniformRowHeights, type BookBlock, type BookUnit, type UnitSize } from './bookPages';
+import { fillExtra, fitCaps, GRID_GAP, leadPages, paginate, toUnits, uniformRowHeights, type BookBlock, type BookUnit, type UnitSize } from './bookPages';
 
 /** The `data-measure` key of a table's head row, measured on its own. */
 export const headKey = (blockKey: string) => `${blockKey}:head`;
@@ -91,7 +91,8 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[], perSpread = 2):
       if (!sizes) return null;
       let pages = paginate(sizes, size.height);
       const rowMinHeights = new Map<string, number>();
-      if (pages.length <= perSpread) {
+      const fits = leadPages(sizes, pages) <= perSpread;
+      if (fits) {
         // It fits: grow the fit grids' rows into the room left, so both pages are used.
         const grows = units.map((u) => {
           const block = blocks[u.block];
@@ -106,7 +107,7 @@ export function useBookPages<N>(blocks: readonly BookBlock<N>[], perSpread = 2):
         }
       }
       last = { units, pages, rowHeights, rowMinHeights };
-      if (pages.length <= perSpread) break;
+      if (fits) break;
     }
     return last;
   }, [layouts, heights, blocks, size.height, perSpread]);
@@ -138,6 +139,7 @@ function unitSizes<N>(
     sizes.push({
       height: block.kind === 'table' ? height - head : (rowHeights.get(unit.block) ?? height),
       keepWithNext: unit.keepWithNext,
+      startPage: unit.startPage,
       block: unit.block,
       groupGap: block.kind === 'grid' ? GRID_GAP : 0,
       headHeight: head,

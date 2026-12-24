@@ -63,39 +63,133 @@
   filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.6));
 }
 
-/* Its tooltip: a stat and its effect per line, in two columns past 11 so all 21 fit. */
-.tip.tip-mastery {
-  max-width: min(320px, calc(100vw - 16px));
+/* A paint and its level: a big drop over its numeral. */
+.mastery-drop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.tip-mastery .tip-list .tip-icon-line {
+.mastery-drop-none {
+  color: var(--muted);
+}
+
+.mastery-drop-none .paint-drop {
+  opacity: 0.45;
+}
+
+/* In a fight, the chip's tooltip is just those, up to seven a row. */
+.mastery-drops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 300px;
+}
+
+.mastery-drops .mastery-drop {
+  min-width: 36px;
+}
+
+.tip:has(.mastery-drops) {
+  max-width: min(324px, calc(100vw - 16px));
+}
+
+/* Outside one, the chip opens the full list under it. */
+.mastery-progress {
+  position: relative;
+  display: inline-flex;
+}
+
+button.mastery-chip {
+  display: inline-flex;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mastery-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 60px);
+  gap: 12px 4px;
+  margin: 0;
+  padding: 14px 12px;
+  border: 2px solid var(--frame);
+  background: var(--surface-2);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.5);
+  color: var(--text);
+  list-style: none;
+}
+
+.mastery-standing {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Narrow windows: five a row, so the list stays inside. */
+@media (max-width: 759px) {
+  .mastery-list {
+    grid-template-columns: repeat(5, 60px);
+  }
+}
+
+/* Phones: the chip is on a centered line of its own, so the list spans the window under it, five a row. */
+@media (max-width: 599px) {
+  .mastery-progress {
+    position: static;
+  }
+
+  .run-kit:has(.mastery-progress) {
+    position: relative;
+  }
+
+  .mastery-list {
+    right: 50%;
+    translate: 50% 0;
+    width: min(344px, calc(100vw - 16px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ---------- The Spellbook's Mastery pages ---------- */
+
+.mastery-book-note {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+}
+
+.mastery-entry {
+  display: flex;
   align-items: flex-start;
-  /* Padding, not a margin, so both columns start level. */
-  margin-top: 0;
-  padding-top: 4px;
-}
-
-.tip-mastery .tip-icon {
-  margin-top: 3px;
-}
-
-.tip.tip-mastery-wide {
-  max-width: min(600px, calc(100vw - 16px));
-  font-size: 0.75rem;
+  gap: 10px;
+  height: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.8rem;
   line-height: 1.3;
 }
 
-.tip-mastery-wide .tip-list {
-  column-count: 2;
-  column-gap: 14px;
+.mastery-entry .paint-drop {
+  flex: none;
 }
 
-.tip-mastery-wide .tip-list li {
-  break-inside: avoid;
-}
-
-.tip-mastery-wide .tip-list li:first-child {
-  column-span: all;
+.mastery-entry p {
+  margin: 2px 0 0;
+  color: var(--muted);
 }
 
 /* ---------- The Victory popup ---------- */
@@ -288,10 +382,6 @@
   justify-content: flex-end;
   gap: 4px 12px;
   min-width: 0;
-}
-
-.tip-title {
-  margin-right: 6px;
 }
 
 /* On phones the scrollbar lies over the list, so the pips stay clear of it. */

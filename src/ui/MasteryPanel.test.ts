@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MASTERY_STATS, runMasteryConfig } from '../data/mastery';
 import { defaultRunConfig } from '../data/run';
 import { createRun, createSeededRng, masteryAmountAt, masteryLevels, type CleanColor, type Color, type MasteryDrops, type RunState } from '../engine';
-import { lostPlaces, masteryCounterTip, masteryGainRows, masteryTip, masteryView } from './MasteryPanel';
+import { lostPlaces, masteryCounterTip, masteryBlocks, masteryGainRows, masteryStandings, masteryTip, masteryView, standingTip } from './MasteryPanel';
 import { masteryEffect, masteryTitle, roman } from './names';
 
 const config = defaultRunConfig();
@@ -86,9 +86,30 @@ describe('the stats’ text', () => {
 
   it('lists each leveled stat in the summary, spoken with its level as a number', () => {
     const run = won([], 1, { pink: 8, red: 5, blue: 4 });
-    const tip = masteryTip(masteryLevels(run, config));
-    expect(tip).toHaveLength(3);
-    expect(tip[1]).toMatchObject({ title: 'Power I', text: 'Each spell hit deals +1 damage' });
-    expect(tip[2]).toMatchObject({ title: 'Health II', spoken: 'Health, level 2: +6 max HP' });
+    expect(masteryTip(masteryLevels(run, config))).toEqual(['Paint Mastery', 'Power, level 1: Each spell hit deals +1 damage', 'Health, level 2: +6 max HP']);
+  });
+});
+
+describe('every color’s standing', () => {
+  const drops: MasteryDrops = { pink: 9, red: 3 };
+
+  it('gives all 21 colors in the config’s order, with the level and the drops toward the next', () => {
+    const standings = masteryStandings({ rules, drops });
+    expect(standings.map((s) => s.color)).toEqual(Object.keys(MASTERY_STATS));
+    expect(standings.find((s) => s.color === 'pink')).toEqual({ color: 'pink', stat: 'health', level: 2, amount: 6, have: 1, need: 4 });
+    expect(standings.find((s) => s.color === 'red')).toMatchObject({ level: 0, amount: 0, have: 3, need: 5 });
+    expect(standings.find((s) => s.color === 'yellow')).toMatchObject({ level: 0, have: 0, need: 3 });
+  });
+
+  it('says what each does in its tooltip, at level I before it has one', () => {
+    const tip = (color: CleanColor) => standingTip(masteryStandings({ rules, drops }).find((s) => s.color === color)!, rules);
+    expect(tip('red')).toEqual(['Power', 'At level I: Each spell hit deals +1 damage']);
+    expect(tip('pink')).toMatchObject([{ text: 'Health II', spoken: 'Health' }, { text: '+6 max HP', spoken: 'Health, level 2: +6 max HP' }]);
+  });
+
+  it('fills the Spellbook’s Mastery pages, on a page of their own', () => {
+    const [heading, stats] = masteryBlocks({ rules, drops });
+    expect(heading).toMatchObject({ kind: 'item', startPage: true, keepWithNext: true });
+    expect(stats!.kind === 'grid' && stats!.items).toHaveLength(21);
   });
 });

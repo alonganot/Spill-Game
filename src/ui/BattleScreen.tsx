@@ -1018,6 +1018,7 @@ export function BattleScreen({
         <Spellbook
           spells={spells}
           recipes={config.recipes}
+          mastery={mastery}
           unavailableOnly={unavailableOnly}
           onToggleUnavailableOnly={() => setUnavailableOnly((v) => !v)}
           onClose={closeBook}

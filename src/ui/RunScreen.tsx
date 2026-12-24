@@ -23,7 +23,7 @@ import './battle.css';
 import './run.css';
 import { CoinIcon } from './CoinIcon';
 import { BrushRow } from './BrushRow';
-import { MasteryChip, masteryView } from './MasteryPanel';
+import { MasteryProgress, masteryView } from './MasteryPanel';
 
 /** Errors with their own message (`error.<id>` in the catalog); the rest get `error.fallback`. */
 const ERRORS_WITH_TEXT: readonly RunError[] = [
@@ -142,6 +142,9 @@ export function RunScreen({
   // Kept stable, like the skins: Run End's card is drawn from them.
   const levels = useMemo(() => masteryLevels({ paintMastery: run.paintMastery }, config), [run.paintMastery, config]);
 
+  // The top bar's list shows from the first counted drop.
+  const mastering = Object.values(run.paintMastery).some((drops) => drops > 0);
+
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
     if (view.error === null) return;
@@ -170,10 +173,10 @@ export function RunScreen({
         </span>
         <span className="topbar-right">
           {/* A finished run lists its Brushes and Mastery on the run end screen instead. */}
-          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && run.brushes.length + levels.length > 0 && (
+          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && (run.brushes.length > 0 || mastering) && (
             <span className="run-kit">
               <BrushRow brushes={run.brushes} />
-              <MasteryChip levels={levels} />
+              {mastering && config.mastery && <MasteryProgress rules={config.mastery} drops={run.paintMastery} />}
             </span>
           )}
           <span className="stats">

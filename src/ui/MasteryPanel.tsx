@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   countedDrops,
   masteryAmountAt,
@@ -17,6 +17,7 @@ import {
 } from '../engine';
 import { PALETTE_ICON } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
+import type { BookBlock } from './bookPages';
 import { coinText } from './CoinIcon';
 import { KeyHint } from './components';
 import { glowHex } from './fx';
@@ -96,33 +97,203 @@ export function lostPlaces(pool: readonly Color[], turn: number, places: number,
   return lost;
 }
 
-/** The summary's tooltip: each stat with a level, base colors first. */
-export function masteryTip(levels: readonly MasteryLevel[]): TipLine[] {
+/** What screen readers hear for the fight's summary: each stat with a level, its level, and its effect. */
+export function masteryTip(levels: readonly MasteryLevel[]): string[] {
   return [
     t('mastery.title'),
-    ...levels.map(({ color, stat, level, amount }) => {
-      const effect = masteryEffect(stat, amount);
-      return {
-        title: masteryTitle(stat, level),
-        text: effect,
-        spoken: t('mastery.spoken', { stat: masteryName(stat), level, effect }),
-        icon: <PaintDrop color={color} size={12} />,
-      };
-    }),
+    ...levels.map(({ stat, level, amount }) => t('mastery.spoken', { stat: masteryName(stat), level, effect: masteryEffect(stat, amount) })),
   ];
 }
 
-/** The levels in one chip: a painter's palette and their total. Hidden until the first level. */
+/** A stat as its paint: a big drop with the level under it, faded before level I. */
+function MasteryDrop({ color, level }: { color: CleanColor; level: number }) {
+  return (
+    <span className={`mastery-drop${level === 0 ? ' mastery-drop-none' : ''}`} aria-hidden="true">
+      <PaintDrop color={color} size={36} />
+      <span>{level === 0 ? formatNumber(0) : roman(level)}</span>
+    </span>
+  );
+}
+
+/** Drops toward the next level, one square each. */
+function MasteryPips({ color, have, need }: { color: CleanColor; have: number; need: number }) {
+  return (
+    <span className="mastery-pips" style={{ '--paint': glowHex(color) } as CSSProperties} role="img" aria-label={t('mastery.progress', { have, need })}>
+      {Array.from({ length: need }, (_, i) => (
+        <span key={i} className={i < have ? 'filled' : undefined} />
+      ))}
+    </span>
+  );
+}
+
+const totalLevels = (stats: readonly Pick<MasteryLevel, 'level'>[]) => stats.reduce((sum, { level }) => sum + level, 0);
+
+/** In a fight: the palette and the total of levels; its tooltip shows each leveled paint. Hidden until the first level. */
 export function MasteryChip({ levels }: { levels: readonly MasteryLevel[] }) {
   if (levels.length === 0) return null;
-  const total = levels.reduce((sum, { level }) => sum + level, 0);
+  const total = totalLevels(levels);
+  const picture = (
+    <span className="mastery-drops">
+      {levels.map(({ color, level }) => (
+        <MasteryDrop key={color} color={color} level={level} />
+      ))}
+    </span>
+  );
   return (
-    <Tip text={masteryTip(levels)} className="mastery-chip" bubbleClass={levels.length > 11 ? 'tip-mastery tip-mastery-wide' : 'tip-mastery'} focusable>
+    <Tip text={masteryTip(levels)} picture={picture} className="mastery-chip" focusable>
       <span className="sr-only">{t('mastery.total', { count: total })}</span>
       <PaletteIcon />
       <span aria-hidden="true">{formatNumber(total)}</span>
     </Tip>
   );
+}
+
+/** A color's stat with or without levels, and its drops toward the next one. */
+export interface MasteryStanding extends MasteryLevel {
+  have: number;
+  need: number;
+}
+
+/** Every color's standing in the run, in the config's order. */
+export function masteryStandings({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>): MasteryStanding[] {
+  return (Object.keys(rules.stats) as CleanColor[]).map((color) => {
+    const { stat, tier } = rules.stats[color];
+    const total = drops[color] ?? 0;
+    const level = masteryLevel(color, total, rules);
+    const need = rules.thresholds[tier];
+    return { color, stat, level, amount: masteryAmountAt(color, level, rules), have: total % need, need };
+  });
+}
+
+/** A paint's tooltip in the full list: its stat and what it does, at its level (spoken as a number) or at level I before it has one. */
+export function standingTip({ color, stat, level, amount }: MasteryLevel, rules: RunMasteryConfig): TipLine[] {
+  if (level === 0) return [masteryName(stat), t('mastery.atLevel', { level: roman(1), effect: masteryEffect(stat, masteryAmountAt(color, 1, rules)) })];
+  const effect = masteryEffect(stat, amount);
+  return [{ text: masteryTitle(stat, level), spoken: masteryName(stat) }, { text: effect, spoken: t('mastery.spoken', { stat: masteryName(stat), level, effect }) }];
+}
+
+/** How long the list stays after the mouse leaves it, so crossing the gap from the chip doesn't close it. */
+const LEAVE_MS = 200;
+
+/**
+ * Outside a fight: the same chip, which opens the full list, every color with its level and progress. It opens on mouse
+ * hover, or stays open after a click, tap, or key press until the next one, Escape, or a press or focus elsewhere. Each paint's own
+ * tooltip says what it does.
+ */
+export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>) {
+  const [open, setOpen] = useState<'hover' | 'pinned' | null>(null);
+  const ref = useRef<HTMLSpanElement>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const id = useId();
+
+  useEffect(() => () => clearTimeout(leaving.current), []);
+  useEffect(() => {
+    if (!open) return;
+    const onPress = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // Handled here, so the global back action doesn't also open the menu.
+      e.preventDefault();
+      // The list takes a focused paint with it: focus goes back to the chip.
+      if (ref.current?.contains(document.activeElement)) ref.current.querySelector('button')?.focus();
+      setOpen(null);
+    };
+    document.addEventListener('pointerdown', onPress);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPress);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+
+  const standings = masteryStandings({ rules, drops });
+  const total = totalLevels(standings);
+  return (
+    <span
+      ref={ref}
+      className="mastery-progress"
+      onBlur={(e) => {
+        // Tabbing past the list closes it.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(null);
+      }}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(leaving.current);
+        setOpen((now) => now ?? 'hover');
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        leaving.current = setTimeout(() => setOpen((now) => (now === 'hover' ? null : now)), LEAVE_MS);
+      }}
+    >
+      <button
+        type="button"
+        className="mastery-chip"
+        aria-expanded={open !== null}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen((now) => (now === 'pinned' ? null : 'pinned'))}
+      >
+        <span className="sr-only">{t('mastery.total', { count: total })}</span>
+        <PaletteIcon />
+        <span aria-hidden="true">{formatNumber(total)}</span>
+      </button>
+      {open && (
+        <ul id={id} className="mastery-list" aria-label={t('mastery.title')}>
+          {standings.map((standing) => {
+            const { color, level, have, need } = standing;
+            return (
+              <li key={color}>
+                <Tip text={standingTip(standing, rules)} className="mastery-standing" focusable>
+                  <MasteryDrop color={color} level={level} />
+                  <MasteryPips color={color} have={have} need={need} />
+                </Tip>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </span>
+  );
+}
+
+/** The Spellbook's Mastery pages: what each color's stat does, after the spells and mixes, from a new page on. */
+export function masteryBlocks({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>): BookBlock<ReactNode>[] {
+  return [
+    {
+      kind: 'item',
+      key: 'mastery',
+      keepWithNext: true,
+      startPage: true,
+      node: (
+        <>
+          <h4 className="book-heading">{t('mastery.title')}</h4>
+          <p className="muted mastery-book-note">{t('book.masteryNote')}</p>
+        </>
+      ),
+    },
+    {
+      kind: 'grid',
+      key: 'mastery-stats',
+      className: 'mastery-book',
+      label: t('mastery.title'),
+      minWidth: 220,
+      maxColumns: 2,
+      items: masteryStandings({ rules, drops }).map(({ color, stat, level, amount }) => ({
+        key: color,
+        node: (
+          <div className="mastery-entry">
+            <PaintDrop color={color} size={24} label={colorName(color)} />
+            <div>
+              <strong>{level > 0 ? masteryTitle(stat, level) : masteryName(stat)}</strong>
+              <p>{coinText(masteryEffect(stat, level > 0 ? amount : masteryAmountAt(color, 1, rules)))}</p>
+            </div>
+          </div>
+        ),
+      })),
+    },
+  ];
 }
 
 /** A finished run's stats, each a drop with its numeral; its tooltip names it. */
@@ -181,17 +352,13 @@ export function MasteryGainList({ mastery, pool }: { mastery: MasteryView; pool:
         {rows.map(({ color, drops, level, gained, have, need }) => {
           const { stat } = mastery.rules.stats[color];
           return (
-            <li key={color} className={gained === null ? undefined : 'mastery-up'} style={{ '--paint': glowHex(color) } as CSSProperties}>
+            <li key={color} className={gained === null ? undefined : 'mastery-up'}>
               <span className="mastery-gain-line">
                 {/* 12px art, so it's drawn at 1x beside the text. */}
                 <PaintDrop color={color} size={16} label={colorName(color)} />
                 <span className="mastery-gain-count">+{formatNumber(drops)}</span>
                 <span className="mastery-gain-name">{level > 0 ? masteryTitle(stat, level) : masteryName(stat)}</span>
-                <span className="mastery-pips" role="img" aria-label={t('mastery.progress', { have, need })}>
-                  {Array.from({ length: need }, (_, i) => (
-                    <span key={i} className={i < have ? 'filled' : undefined} />
-                  ))}
-                </span>
+                <MasteryPips color={color} have={have} need={need} />
               </span>
               {gained !== null && <span className="mastery-gain-effect">{coinText(masteryEffect(stat, gained))}</span>}
             </li>
