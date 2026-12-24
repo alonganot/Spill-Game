@@ -208,6 +208,9 @@ export function formatEvent(
       }
       const params = { amount: event.amount, blocked: event.blocked, name: enemy ? name(event.enemy) : '' };
       if (enemy) return t(event.blocked > 0 ? 'log.enemyDamagedBlocked' : 'log.enemyDamaged', params);
+      if (event.armored) {
+        return t(event.blocked > 0 ? 'log.playerDamagedBlockedArmored' : 'log.playerDamagedArmored', { ...params, armored: event.armored });
+      }
       return t(event.blocked > 0 ? 'log.playerDamagedBlocked' : 'log.playerDamaged', params);
     }
     case 'blockGained':
@@ -280,7 +283,7 @@ export function formatEvent(
       return t('log.silenceResisted', { name: name(event.enemy) });
     case 'statusResisted':
       return t(event.status === 'slow' ? 'log.slowResisted' : 'log.scareResisted', { name: name(event.enemy) });
-    // Milestone 27: Evasion and Purity (drafts).
+    // Milestone 27: Evasion and Purity.
     case 'dodged':
       return t('log.dodged', { name: name(event.enemy) });
     case 'statusIgnored':
@@ -322,6 +325,8 @@ export function formatEvent(
     }
     case 'spiked':
       return t('log.spiked', { name: name(event.enemy) });
+    case 'pricked':
+      return t('log.pricked', { name: name(event.enemy) });
     case 'cleaned': {
       // Cleanse Die and Sanctuary: the line names the die, as the sparkle on its face shows which one.
       const die = config.dice[event.die];
@@ -473,9 +478,21 @@ export function poisonTip(stacks: number, owner: Owner, status: StatusConfig): s
   return owner.kind === 'player' ? t('tip.poisonPlayer', params) : t('tip.poisonEnemy', { ...params, name: owner.name });
 }
 
-export function burnTip(stacks: number, owner: Owner, status: StatusConfig): string {
-  const params = { stacks, damage: status.burnDamage * stacks, per: status.burnDamage };
+/**
+ * A Burn badge's tooltip. An Ignited enemy's Burn ticks once more per `ignite` stack, each of those ticks `backdraft`
+ * stronger per Burn stack (RULES.md §2 and §4), so its total counts them all, with what a Curse adds to each tick (`curse`).
+ * A single tick leaves that to the Curse badge, like Poison's.
+ */
+export function burnTip(stacks: number, owner: Owner, status: StatusConfig, { ignite = 0, backdraft = 0, curse = 0 } = {}): string {
+  const first = status.burnDamage * stacks;
+  const params = { stacks, damage: first, per: status.burnDamage };
   if (owner.kind === 'player') return t(stacks > 1 ? 'tip.burnPlayerStacks' : 'tip.burnPlayer', params);
+  if (ignite > 0) {
+    const tick = first + curse;
+    const extra = tick + backdraft * stacks;
+    const ticks = { stacks, name: owner.name, ticks: 1 + ignite, damage: tick + ignite * extra, first: tick, extra };
+    return t(extra === tick ? 'tip.burnEnemyTicks' : 'tip.burnEnemyTicksExtra', ticks);
+  }
   return t(stacks > 1 ? 'tip.burnEnemyStacks' : 'tip.burnEnemy', { ...params, name: owner.name });
 }
 
@@ -500,6 +517,21 @@ export function chillTip(name: string, status: StatusConfig): string {
 /** A Bounty badge's tooltip: the gold the enemy pays when defeated. */
 export function bountyTip(stacks: number, name: string, status: StatusConfig): string {
   return t('tip.bounty', { stacks, name, total: stacks * status.bountyGold, per: status.bountyGold });
+}
+
+/** A Bleed badge's tooltip (Milestone 27): what its stacks add to each hit of your spells. */
+export function bleedTip(stacks: number, name: string, status: StatusConfig): string {
+  return t('tip.bleed', { stacks, name, bonus: stacks * status.bleedBonus });
+}
+
+/** An Ignite badge's tooltip (Milestone 27): how many more times the enemy's Burn ticks. */
+export function igniteTip(stacks: number, name: string): string {
+  return t('tip.ignite', { name, count: stacks });
+}
+
+/** Your Armor's (Milestone 27): the layer under your Block. */
+export function armorTip(amount: number): string {
+  return t('tip.armor', { amount });
 }
 
 /** Slowed (Milestone 18): the enemy puts its next action off a turn. */

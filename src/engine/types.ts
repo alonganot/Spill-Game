@@ -380,6 +380,8 @@ export type BattleEvent =
   | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
   /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
   | { type: 'spiked'; enemy: number }
+  /** Your Thorns stat (Paint Mastery) hits enemy `enemy` back for its Attack hit (a `damaged` on it follows). */
+  | { type: 'pricked'; enemy: number }
   /** Enemy `enemy`'s Thorns deal part of your spell's hit back to you (a `damaged` on you follows). */
   | { type: 'thorned'; enemy: number }
   /** Enemy `enemy`'s Scramble turned pool drop `index` from `from` to `to`, for each drop it changed (none: no clean drop). */

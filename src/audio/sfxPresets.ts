@@ -95,7 +95,12 @@ export type SfxId =
   | 'mapStep'
   // Brushes (Milestone 22.4): a Brush acts / Turpentine Sponge scrubs
   | 'brush'
-  | 'scrub';
+  | 'scrub'
+  // Milestone 27: Bleed and Ignite land / your Armor stops a hit / you dodge one
+  | 'bleed'
+  | 'ignite'
+  | 'armorHit'
+  | 'dodge';
 
 export const SFX_IDS: readonly SfxId[] = [
   'roll', 'dieLand', 'mix', 'spellFire', 'spellWater', 'spellFrost', 'spellNature', 'spellLight',
@@ -106,6 +111,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'drag', 'hide', 'scramble', 'thorns', 'prick', 'fizzle', 'victory',
   'defeat', 'click', 'back', 'buy', 'error', 'reward', 'unlock',
   'pageFlip', 'pageRiffle', 'mapStep', 'brush', 'scrub',
+  'bleed', 'ignite', 'armorHit', 'dodge',
 ];
 
 /** HP lost in one hit from which it is a heavy one: the heavier sound, hit-stop, and knockback (DESIGN.md §9). */
@@ -324,6 +330,21 @@ export const SFX_PRESETS: Record<SfxId, readonly SfxVoice[]> = {
     { wave: 'noise', freq: 1800, slideTo: 3000, attack: 0.01, sustain: 0.03, decay: 0.05, volume: 0.12, delay: 0.09 },
     { wave: 'sine', freq: 900, slideTo: 1500, attack: 0.002, sustain: 0.02, decay: 0.05, volume: 0.1, delay: 0.18 },
   ],
+  // Milestone 27. Bleed is a quick slice, then a drip; Ignite a match struck, catching with a rising roar; a hit on
+  // Armor a low plate clank, under Block's ring; a dodge one swish past.
+  bleed: [
+    { wave: 'noise', freq: 5000, slideTo: 1400, attack: 0.002, sustain: 0.03, decay: 0.06, volume: 0.16 },
+    { wave: 'sine', freq: 620, slideTo: 240, attack: 0.003, sustain: 0.02, decay: 0.08, volume: 0.2, delay: 0.09 },
+  ],
+  ignite: [
+    { wave: 'noise', freq: 900, slideTo: 4200, attack: 0.01, sustain: 0.06, decay: 0.14, volume: 0.2 },
+    { wave: 'sawtooth', freq: 160, slideTo: 320, attack: 0.01, sustain: 0.06, decay: 0.12, volume: 0.1, lowpass: 1400, delay: 0.04 },
+  ],
+  armorHit: [
+    { wave: 'triangle', freq: 420, slideTo: 330, attack: 0.001, sustain: 0.03, decay: 0.16, volume: 0.28, vibrato: { rate: 38, depth: 0.03 } },
+    { wave: 'noise', freq: 2600, slideTo: 900, attack: 0.001, sustain: 0.015, decay: 0.05, volume: 0.14 },
+  ],
+  dodge: [{ wave: 'noise', freq: 1000, slideTo: 3800, attack: 0.03, sustain: 0.04, decay: 0.09, volume: 0.16 }],
   pageRiffle: [
     { wave: 'noise', freq: 5600, slideTo: 1800, attack: 0.02, sustain: 0.05, decay: 0.07, volume: 0.1 },
     { wave: 'noise', freq: 5000, slideTo: 1500, attack: 0.02, sustain: 0.05, decay: 0.07, volume: 0.1, delay: 0.09 },

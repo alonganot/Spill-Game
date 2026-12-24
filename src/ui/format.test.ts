@@ -270,6 +270,10 @@ describe('the Milestone 18 spells', () => {
     [{ type: 'rerolled', thrown: ['red', 'red'], colors: ['blue'], faces: [0], discarded: [] }, 'Threw away 2 drops and rerolled Blue'],
     [{ type: 'rerolled', thrown: [], colors: ['blue'], faces: [0], discarded: ['blue'] }, 'Rerolled Blue (pool full, 1 lost)'],
     [{ type: 'spiked', enemy: 0 }, 'Your Spikes strike Ink Blob back'],
+    [{ type: 'pricked', enemy: 0 }, 'Your Thorns strike Ink Blob back'],
+    [{ type: 'dodged', enemy: 0 }, "You dodge Ink Blob's hit"],
+    [{ type: 'damaged', target: 'player', amount: 0, blocked: 0, armored: 4, source: 'attack' }, 'You take 0 damage (4 soaked by Armor)'],
+    [{ type: 'damaged', target: 'player', amount: 1, blocked: 2, armored: 4, source: 'attack' }, 'You take 1 damage (2 blocked, 4 soaked by Armor)'],
     [{ type: 'cleaned', die: 0, face: 1, to: 'red' }, 'A Dirty face of your Standard die is clean again: Red'],
   ] as [BattleEvent, string][])('%o -> %s', (event, expected) => {
     expect(formatEvent(event, config)).toBe(expected);

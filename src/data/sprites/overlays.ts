@@ -18,7 +18,11 @@ export type OverlayParticle =
   | 'spikeLeft'
   | 'spark'
   | 'target'
-  | 'weight';
+  | 'weight'
+  | 'slash'
+  | 'coals'
+  | 'hotFlame'
+  | 'plate';
 export type OverlayFrame = 'a' | 'b';
 
 /** Spikes point at the foe: right for the hero, mirrored (`spikeLeft`) for enemies. */
@@ -28,6 +32,11 @@ const SPIKE_SHEET: SpriteSheet<OverlayFrame> = {
     a: ['d...', 'dss.', 'dssS', 'dss.', 'd...'],
     b: ['d...', 'dsS.', 'dsss', 'dss.', 'd...'],
   },
+};
+
+const FLAME_FRAMES: SpriteSheet<OverlayFrame>['frames'] = {
+  a: ['..y..', '..o..', '.oyo.', '.oyo.', 'roYor', 'royor', '.rrr.'],
+  b: ['.....', '.o...', '.oy..', 'oyYo.', 'royor', 'royor', '.rrr.'],
 };
 
 const mirrored = (sheet: SpriteSheet<OverlayFrame>): SpriteSheet<OverlayFrame> => ({
@@ -47,9 +56,35 @@ export const OVERLAY_SPRITES: Readonly<Record<OverlayParticle, SpriteSheet<Overl
   // Burn: --red, --orange, and --bounty flames, flickering left.
   flame: {
     palette: { r: '#ef4b4b', o: '#ff9229', y: '#ffd36b', Y: '#fff1a8' },
+    frames: FLAME_FRAMES,
+  },
+  // Burn on an Ignited enemy (Milestone 27): the same flames with an --ignite core.
+  hotFlame: {
+    palette: { r: '#ef4b4b', o: '#ff9229', y: '#ffc2a0', Y: '#fff6ee' },
+    frames: FLAME_FRAMES,
+  },
+  // Ignite: a low bed of --ignite coals with a --burn rim, their white-hot spots shifting.
+  coals: {
+    palette: { r: '#b5442a', o: '#ff9229', i: '#ffc2a0', I: '#fff6ee' },
     frames: {
-      a: ['..y..', '..o..', '.oyo.', '.oyo.', 'roYor', 'royor', '.rrr.'],
-      b: ['.....', '.o...', '.oy..', 'oyYo.', 'royor', 'royor', '.rrr.'],
+      a: ['..oo...oo....', '.oIio.oiio.o.', 'oiiioroiIioio', 'rrrrrrrrrrrrr'],
+      b: ['..oo...oo....', '.oiio.oIio.o.', 'oiIioroiiioIo', 'rrrrrrrrrrrrr'],
+    },
+  },
+  // Bleed: a --bleed slash with a dark edge, a drop falling from it.
+  slash: {
+    palette: { k: '#4a1026', r: '#ff5c8a', R: '#ffd0dc' },
+    frames: {
+      a: ['...rk', '..Rrk', '.Rrk.', 'Rrk..', 'rk...', '.r...', '.....', '.....'],
+      b: ['...rk', '..rrk', '.rrk.', 'rrk..', 'rk...', '.....', '.....', '.r...'],
+    },
+  },
+  // Armor: a small riveted --armor breastplate, a glint sliding down it.
+  plate: {
+    palette: { k: '#3a2416', a: '#c08a62', d: '#8a5a3a', A: '#f3d3b4' },
+    frames: {
+      a: ['kk...kk', 'kAakaak', 'kaAaadk', 'kaaaadk', 'kdaaadk', '.kaaak.', '..kkk..'],
+      b: ['kk...kk', 'kAakaak', 'kaaaadk', 'kaaAadk', 'kdaaAdk', '.kaaak.', '..kkk..'],
     },
   },
   // Chill: a --frost crystal, then a smaller sparkle.

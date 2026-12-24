@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Color, ColorCost, Combatant, StatusConfig } from '../engine';
 import {
   ampedTip,
+  armorTip,
+  bleedTip,
   blockTip,
   bountyTip,
   burnTip,
@@ -10,6 +12,7 @@ import {
   curseTip,
   draggedTip,
   hiddenTip,
+  igniteTip,
   poisonTip,
   scapegoatTip,
   scareTip,
@@ -25,6 +28,7 @@ import { TITLE_SPRITE } from '../data/sprites';
 import { t } from '../i18n';
 import { colorName } from './names';
 import { PixelSprite } from './PixelSprite';
+import { StatusIcon } from './StatusIcon';
 import type { Conditions, PlayerConditions } from './timeline';
 import { Tip } from './Tooltip';
 
@@ -79,23 +83,26 @@ export function HpBar({ combatant, playing, low = false }: { combatant: Combatan
 
 /**
  * Block and status badges; hover, focus, or tap one to see what it does. Enemies also show their
- * Conditions, and you your Amped, Spikes, and Dragged (Milestone 18).
+ * Conditions, and you your Armor, Amped, Spikes, and Dragged. `backdraft` is the fight's Backdraft (RULES.md §4, Paint
+ * Mastery), which an Ignited enemy's Burn tooltip counts.
  */
 export function Badges({
   combatant,
   owner,
   status,
+  backdraft = 0,
 }: {
   combatant: Combatant & Partial<Conditions> & PlayerConditions;
   owner: Owner;
   status: StatusConfig;
+  backdraft?: number;
 }) {
   const { block, statuses, cursed, silenced, silenceImmune, chilled, bounty = 0 } = combatant;
   const { slowed, slowImmune, scared = 0, scareImmune, confused, scapegoat, amped, spikes } = combatant;
-  const { hidden, thorns, dragged = 0 } = combatant;
+  const { hidden, thorns, dragged = 0, armor = 0, bleed = 0, ignite = 0 } = combatant;
   const name = owner.kind === 'enemy' ? owner.name : t('ui.you');
   const any =
-    block > 0 || statuses.poison > 0 || statuses.burn > 0 || bounty > 0 || scared > 0 || dragged > 0 ||
+    block > 0 || statuses.poison > 0 || statuses.burn > 0 || bounty > 0 || scared > 0 || dragged > 0 || armor > 0 || bleed > 0 || ignite > 0 ||
     [cursed, silenced, silenceImmune, chilled, slowed, slowImmune, scareImmune, confused, scapegoat, amped, spikes, hidden, thorns].some(Boolean);
   if (!any) return null;
   return (
@@ -105,14 +112,35 @@ export function Badges({
           <span className="badge badge-block">🛡 {block}</span>
         </Tip>
       )}
+      {armor > 0 && (
+        <Tip text={armorTip(armor)} focusable>
+          <span className="badge badge-armor">
+            <StatusIcon id="armor" named /> {armor}
+          </span>
+        </Tip>
+      )}
       {statuses.poison > 0 && (
         <Tip text={poisonTip(statuses.poison, owner, status)} focusable>
           <span className="badge badge-poison">☠ {statuses.poison}</span>
         </Tip>
       )}
       {statuses.burn > 0 && (
-        <Tip text={burnTip(statuses.burn, owner, status)} focusable>
+        <Tip text={burnTip(statuses.burn, owner, status, { ignite, backdraft, curse: cursed ? status.curseBonus : 0 })} focusable>
           <span className="badge badge-burn">🔥 {statuses.burn}</span>
+        </Tip>
+      )}
+      {ignite > 0 && (
+        <Tip text={igniteTip(ignite, name)} focusable>
+          <span className="badge badge-ignite">
+            <StatusIcon id="ignite" named /> {ignite}
+          </span>
+        </Tip>
+      )}
+      {bleed > 0 && (
+        <Tip text={bleedTip(bleed, name, status)} focusable>
+          <span className="badge badge-bleed">
+            <StatusIcon id="bleed" named /> {bleed}
+          </span>
         </Tip>
       )}
       {cursed && (

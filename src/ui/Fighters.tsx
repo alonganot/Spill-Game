@@ -1,12 +1,13 @@
 import { forwardRef, Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemySheet, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
-import { breakBits, Particles, SHARD_BITS, SPLASH_BITS } from './Particles';
+import { ARMOR_BITS, breakBits, Particles, SHARD_BITS, SPLASH_BITS } from './Particles';
 import { enemyFrame, enemyLook } from './enemyLook';
 import { coinCount, isHurt, type FloatText, type StageFx } from './fx';
 import { FIGHTER_GRID, spritePixel, type OverlayKind } from './overlayLayers';
 import { COIN_FLIGHT_SIZE, CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
+import { StatusIcon } from './StatusIcon';
 import { StatusOverlay } from './StatusOverlay';
 import { SkinFx } from './SkinFx';
 import type { SkinVfx } from '../data/cosmetics';
@@ -40,12 +41,13 @@ export function useBlink(): boolean {
 }
 
 /** Numbers that rise from a combatant on the current beat. */
-function Floats({ floats }: { floats: readonly FloatText[] }) {
+function Floats({ floats, quick = false }: { floats: readonly FloatText[]; quick?: boolean }) {
   if (floats.length === 0) return null;
   return (
-    <div className="floats" aria-hidden="true">
+    <div className={`floats${quick ? ' floats-quick' : ''}`} aria-hidden="true">
       {floats.map((f, i) => (
         <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms`, ...(f.scale && { '--float-scale': f.scale }) } as CSSProperties}>
+          {f.icon && <StatusIcon id={f.icon} />}
           {coinText(f.text)}
         </span>
       ))}
@@ -63,7 +65,7 @@ interface StageProps {
   size: number;
   /** Block and statuses as this beat shows them, drawn on the sprite (DESIGN.md §5.1). */
   vitals: Vitals;
-  /** Overlays this beat touches beyond `fx` (the hero's Cleanse). */
+  /** Overlays this beat touches beyond `fx` (`touchedOverlays`). */
   touched?: readonly OverlayKind[];
   /** This beat's hit used up its Block, which breaks into shards. */
   blockBroke?: boolean;
@@ -86,10 +88,12 @@ interface EnemyStageProps extends StageProps {
   breaking?: boolean;
   /** The paint a spell splashes on it on this beat. */
   splash?: string | null;
+  /** One of an Ignited enemy's shortened Burn ticks: its float starts already risen, so it reads in the time it has. */
+  quick?: boolean;
 }
 
 export const EnemyStage = forwardRef<HTMLDivElement, EnemyStageProps>(
-  function EnemyStage({ sprite, name, index, maxHp, fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, breaking, splash }, ref) {
+  function EnemyStage({ sprite, name, index, maxHp, fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, breaking, splash, quick }, ref) {
     const blinking = useBlink();
     // The look follows the HP this beat shows, so a heal brings the healthier one back. A hit shuts
     // its eyes, and a defeat keeps them shut.
@@ -117,7 +121,7 @@ export const EnemyStage = forwardRef<HTMLDivElement, EnemyStageProps>(
           {blockBroke && <BlockShards size={size} inset={inset} />}
           {splash && <Particles bits={SPLASH_BITS} color={splash} px={px} ms={splashMs} inset={inset} />}
         </Fragment>
-        <Floats key={`floats-${beatKey}`} floats={floats} />
+        <Floats key={`floats-${beatKey}`} floats={floats} quick={quick} />
       </div>
     );
   },
@@ -147,8 +151,12 @@ function heroFrame(fx: StageFx | null): HeroFrame {
   return 'idle';
 }
 
-export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx }>(function HeroStage(
-  { fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, sprite = HERO_SPRITE, vfx = null },
+export const HeroStage = forwardRef<
+  HTMLDivElement,
+  // `armorBroke`: this beat's hit used up your Armor, which breaks into shards like Block.
+  StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx; armorBroke?: boolean }
+>(function HeroStage(
+  { fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, armorBroke, sprite = HERO_SPRITE, vfx = null },
   ref,
 ) {
   return (
@@ -162,7 +170,10 @@ export const HeroStage = forwardRef<HTMLDivElement, StageProps & { sprite?: Spri
           <StatusOverlay vitals={vitals} fx={fx} who="player" beatKey={beatKey} size={size} touched={touched} defeated={defeated} />
         )}
       </div>
-      {blockBroke && <BlockShards key={`burst-${beatKey}`} size={size} />}
+      <Fragment key={`burst-${beatKey}`}>
+        {blockBroke && <BlockShards size={size} />}
+        {armorBroke && <Particles bits={ARMOR_BITS} color="var(--armor)" px={spritePixel(size)} ms={BURST_MS.shards} />}
+      </Fragment>
       <Floats key={`floats-${beatKey}`} floats={floats} />
     </div>
   );

@@ -60,6 +60,18 @@ export const SHARD_BITS: readonly Bit[] = [
   bit(62, 12, 2, -5, 4, 1),
 ];
 
+/** Your Armor's breastplate breaking off your chest, inside where Block's shell would be, so both can break at once. */
+export const ARMOR_BITS: readonly Bit[] = [
+  bit(40, 56, -6, -4, 5, 2),
+  bit(60, 56, 6, -4, 5, 2),
+  bit(36, 66, -7, 0, 4, 1),
+  bit(64, 66, 7, 0, 4, 1),
+  bit(42, 76, -5, 3, 3, 2),
+  bit(58, 76, 5, 3, 3, 2),
+  bit(47, 52, -2, -7, 5, 1),
+  bit(53, 52, 2, -7, 5, 1),
+];
+
 /** A defeated sprite breaks into a grid of this many pieces a side (fewer where it's empty). */
 const BREAK_GRID = 4;
 

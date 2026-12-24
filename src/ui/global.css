@@ -96,6 +96,10 @@
   --paint-gold: #d9a520;
   --paint-gold-shine: #fff1a8;
   --bounty: #ffd36b;
+  /* The Milestone 27 statuses (DESIGN.md §2.1): badge, float, glow, and overlay. */
+  --bleed: #ff5c8a;
+  --ignite: #ffc2a0;
+  --armor: #c08a62;
   --curse: #b58cff;
   --silence: #c9c3d8;
   --chill: #a6ecff;

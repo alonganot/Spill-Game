@@ -79,6 +79,14 @@ describe('sfxFor', () => {
     [{ type: 'statusEnded', target: 'player', status: 'dragged' }, null],
     [{ type: 'cleaned', die: 0, face: 0, to: 'red' }, 'cleanse'],
     [{ type: 'statusEnded', target: 'player', status: 'amped' }, null],
+    // Milestone 27.
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bleed', stacks: 1 }, 'bleed'],
+    [{ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'ignite', stacks: 1 }, 'ignite'],
+    [{ type: 'damaged', target: 'player', amount: 0, blocked: 2, armored: 3, source: 'attack' }, 'armorHit'],
+    [{ type: 'damaged', target: 'player', amount: 2, blocked: 0, armored: 3, source: 'attack' }, 'hurt'],
+    [{ type: 'dodged', enemy: 0 }, 'dodge'],
+    [{ type: 'statusIgnored', target: 'player', status: 'burn', stacks: 1 }, 'resisted'],
+    [{ type: 'pricked', enemy: 0 }, 'prick'],
     [{ type: 'victory' }, 'victory'],
     [{ type: 'defeat' }, 'defeat'],
   ])('maps %o to %s', (event, sound) => {

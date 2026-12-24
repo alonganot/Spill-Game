@@ -19,6 +19,8 @@ import {
   type DieDefinition,
   type Rng,
 } from '../engine';
+import { stainsFromEvents } from '../engine/run';
+import { beatDuration } from './anim';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type Conditions } from './timeline';
 
 function battle(overrides: Partial<BattleState> = {}): BattleState {
@@ -310,8 +312,54 @@ describe('buildTimeline with the fight stats of Paint Mastery', () => {
     expect(types).toContain('dodged');
     expect(types).toContain('statusIgnored');
     const replayed = buildTimeline(state, [...result.events, { type: 'victory' }], result.state, config.status).at(-2)!;
-    expect([replayed.player.hp, replayed.player.statuses]).toEqual([result.state.player.hp, result.state.player.statuses]);
+    expect([replayed.player.hp, replayed.player.armor, replayed.player.statuses]).toEqual([result.state.player.hp, result.state.player.armor, result.state.player.statuses]);
+    // Armor is there from the start, and goes on the beat of the hit it soaks. Each Thorns strike says so first.
+    const steps = buildTimeline(state, result.events, result.state, config.status);
+    expect([...new Set(steps.map((s) => s.player.armor))]).toEqual([5, 1, 0]);
+    expect(types.filter((type, i) => type === 'pricked' && result.events[i + 1]!.type === 'damaged')).toHaveLength(2);
     expect(replayed.enemies.map((e) => e.hp)).toEqual(result.state.enemies.map((e) => e.hp));
+  });
+});
+
+describe("Cleansing's face as a fight starts", () => {
+  it('stays Dirty until its own beat, which comes before the opening roll', () => {
+    const base = defaultBattleConfig();
+    const dirty: DieDefinition = { id: 'a', faces: ['dirty', 'red', 'red', 'red', 'red', 'red'] };
+    const stains = [{ dieIndex: 0, faceIndex: 0, from: 'blue' as const }];
+    const { state, events } = createBattle({ ...base, dice: [dirty], stains, mastery: { cleansing: 1, armor: 4 } }, () => 0);
+    // The run's dice, and so the fight's config, are clean already as the beats start.
+    const dice = stainsFromEvents([dirty], events);
+    expect(dice[0]!.faces[0]).toBe('blue');
+    const cleanedAt = events.findIndex((e) => e.type === 'cleaned');
+    expect(cleanedAt).toBeLessThan(events.findIndex((e) => e.type === 'rolled'));
+    expect(diceAtBeat(dice, events, cleanedAt - 1)[0]!.faces[0]).toBe('dirty');
+    expect(diceAtBeat(dice, events, cleanedAt)[0]!.faces[0]).toBe('blue');
+    // The cleaned face lands as clean paint, only once the dice do.
+    const steps = buildTimeline(beforeOpeningRoll(state, events), events, state, base.status);
+    expect(steps.map((s) => s.pool)).toEqual([[], ['blue']]);
+    expect(steps.map((s) => s.player.armor)).toEqual([4, 4]);
+  });
+});
+
+describe('Burn ticks', () => {
+  const tick = (enemy: number): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy, amount: 1, blocked: 0, source: 'burn' });
+  const steps = (events: BattleEvent[]) => buildTimeline(battle(), events, battle(), STATUS_CONFIG);
+
+  it('are counted for each enemy on its own', () => {
+    expect(steps([tick(0), tick(0), tick(1), { type: 'victory' }]).map((s) => s.burnTick)).toEqual([
+      { index: 0, count: 2 },
+      { index: 1, count: 2 },
+      { index: 0, count: 1 },
+      undefined,
+    ]);
+  });
+
+  it('play the first and last in full and share a bounded time between, however high the Ignite', () => {
+    const lengths = (n: number) => steps(Array.from({ length: n }, () => tick(0))).map((s) => beatDuration(s.event, s.burnTick));
+    expect(lengths(1)).toEqual([450]);
+    expect(lengths(2)).toEqual([450, 450]);
+    expect(lengths(3)).toEqual([450, 240, 450]);
+    expect(lengths(100).reduce((a, b) => a + b)).toBeCloseTo(1800);
   });
 });
 
@@ -362,6 +410,7 @@ describe('buildTimeline against the engine', () => {
           hp: result.state.player.hp,
           block: result.state.player.block,
           statuses: result.state.player.statuses,
+          armor: result.state.player.armor,
           amped: result.state.amped,
           spikes: result.state.spikes,
           dragged: result.state.dragged,

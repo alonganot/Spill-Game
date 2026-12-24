@@ -4,6 +4,8 @@ import { MIX_RECIPES } from '../data/colors';
 import { upgradeAttack, type AttackDefinition, type StatusConfig } from '../engine';
 import { spellName } from './names';
 import {
+  armorTip,
+  bleedTip,
   blockTip,
   bountyTip,
   burnTip,
@@ -13,6 +15,7 @@ import {
   dieTip,
   effectSentence,
   groupEffects,
+  igniteTip,
   formatEvent,
   intentTip,
   interestTip,
@@ -40,6 +43,23 @@ describe('status tooltips', () => {
       'Burn 1: Ink Blob takes 6 damage at the end of the turn, then it goes out. Ignores Block. Burning again adds a stack.',
     );
     expect(burnTip(3, enemy, { ...status, burnDamage: 6 })).toContain('takes 18 damage (6 per stack)');
+  });
+
+  it("counts an Ignited enemy's extra Burn ticks, and Backdraft on them", () => {
+    expect(burnTip(2, enemy, status, { ignite: 2 })).toContain('takes 24 damage at the end of the turn (3 ticks of 8, from Ignite)');
+    expect(burnTip(2, enemy, status, { ignite: 2, backdraft: 1 })).toContain('takes 28 damage at the end of the turn (3 ticks, from Ignite: 8, then 10 each)');
+    // A Curse adds its bonus to every tick.
+    expect(burnTip(2, enemy, status, { ignite: 2, curse: 3 })).toContain('takes 33 damage at the end of the turn (3 ticks of 11, from Ignite)');
+    expect(burnTip(2, enemy, status, { ignite: 2, backdraft: 1, curse: 3 })).toContain('takes 37 damage at the end of the turn (3 ticks, from Ignite: 11, then 13 each)');
+    // Backdraft needs Ignite, and your own Burn never has it.
+    expect(burnTip(1, enemy, status, { backdraft: 3 })).toBe(burnTip(1, enemy, status));
+  });
+
+  it('explains Bleed, Ignite, and Armor', () => {
+    expect(bleedTip(3, 'Ink Blob', { ...status, bleedBonus: 2 })).toContain('Ink Blob takes 6 more damage from each hit of your spells');
+    expect(igniteTip(1, 'Ink Blob')).toContain("Ink Blob's Burn ticks 1 more time at");
+    expect(igniteTip(2, 'Ink Blob')).toContain('2 more times');
+    expect(armorTip(4)).toContain('absorbs the next 4 attack damage');
   });
 
   it('says how long block lasts for each side', () => {

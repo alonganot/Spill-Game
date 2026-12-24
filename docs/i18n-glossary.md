@@ -55,6 +55,10 @@ Change a term here first, then in every message that uses it. English is the sou
 | Bounty | Botín | Prêmio | Награда за голову | 悬赏 |
 | Bleed (Milestone 27, draft) | Sangrado | Sangramento | Кровотечение | 流血 |
 | Ignite (Milestone 27, draft) | Ignición | Ignição | Воспламенение | 引燃 |
+| Armor (Milestone 27, draft; your layer under Block) | Armadura | Armadura | Броня | 护甲 |
+| Dodged (Evasion, Milestone 27, draft) | Esquivado | Esquivou | Уклонение | 闪避 |
+| Ignored (Purity, Milestone 27, draft) | Ignorado | Ignorado | Не действует | 无视 |
+| tick (of Poison or Burn) | tic | tique | тик | 跳 |
 | Paint Mastery (Milestone 27, draft) | Maestría de pintura | Maestria de tinta | Мастерство красок | 颜料精通 |
 | Fortune (Mastery stat, Milestone 27, draft) | Fortuna | Fortuna | Фортуна | 财运 |
 | Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
@@ -134,7 +138,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Drag (enemy intent: you roll a die fewer) | Lastre | Arrasto | Путы | 拖累 |
 | Hide / Hidden (enemy intent and status) | Esconderse / Oculto | Esconder-se / Escondido | Укрыться / Скрыт | 隐匿 / 隐匿中 |
 | Scramble (enemy intent: changes your drops) | Revoltijo | Embaralhar | Мешанина | 搅乱 |
-| Thorns (an enemy's; not the same word as your Spikes) | Espinas | Farpas | Колючки | 荆棘 |
+| Thorns (an enemy's, and your Paint Mastery stat; not the same word as your Spikes) | Espinas | Farpas | Колючки | 荆棘 |
 
 ## Colors
 

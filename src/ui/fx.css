@@ -191,7 +191,10 @@
 .fighter.fx-hidden,
 .fighter.fx-thorns,
 .fighter.fx-dragged,
-.fighter.fx-scramble {
+.fighter.fx-scramble,
+.fighter.fx-bleed,
+.fighter.fx-ignite,
+.fighter.fx-ignored {
   position: relative;
   animation: aura 0.5s ease-out;
 }
@@ -214,6 +217,19 @@
 .fighter.fx-thorns { --aura: var(--spikes); }
 .fighter.fx-dragged { --aura: var(--slow); }
 .fighter.fx-scramble { --aura: var(--pink); }
+.fighter.fx-bleed { --aura: var(--bleed); }
+.fighter.fx-ignite { --aura: var(--ignite); }
+.fighter.fx-ignored { --aura: var(--white); }
+
+/* A dodge (Evasion, Milestone 27): a quick step back out of the hit's way, and no shake. */
+.fighter.fx-dodge {
+  animation: dodge 0.34s ease-out;
+}
+
+@keyframes dodge {
+  0%, 100% { transform: none; }
+  30%, 55% { transform: translateX(-14px) skewX(6deg); }
+}
 
 .fighter.fx-cleanse::after {
   content: '✨';
@@ -382,6 +398,11 @@
 .ov-spikes { --move: none; --swap-time: 2s; opacity: 0.9; }
 /* Dragged (Milestone 18.3): the weight hangs still; only its glint swaps. */
 .ov-drag { --move: none; --swap-time: 1.8s; opacity: 0.9; }
+/* Milestone 27: Bleed, Ignite, and Armor last, so they're quiet at rest (a slow drip, glow, and glint) and flare on
+   the beats they act. */
+.ov-bleed { --move: none; --swap-time: 1.8s; opacity: 0.85; }
+.ov-ignite { --move: ov-glow; --move-time: 2.4s; --swap-time: 1.6s; opacity: 0.9; }
+.ov-armor { --move: none; --swap-time: 2.4s; opacity: 0.95; }
 .ov-amped { --move: ov-twinkle; --move-time: 0.5s; --stagger: -0.17s; --swap-time: 0.3s; opacity: 0.9; }
 
 /* A sweat drop slides down a few sprite pixels and fades. */
@@ -413,6 +434,11 @@
 
 @keyframes ov-twinkle {
   0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes ov-glow {
+  0%, 100% { opacity: 0.75; }
   50% { opacity: 1; }
 }
 
@@ -560,7 +586,8 @@
 .float-poison { color: #7ee08a; }
 .float-burn { color: #ffae6b; }
 .float-block { color: #9cc0ff; font-size: 0.95rem; }
-.float-blocked { color: var(--muted); font-size: 0.75rem; }
+.float-blocked { color: #9cc0ff; font-size: 0.95rem; }
+.float-armored { color: #f2c9a6; font-size: 0.95rem; }
 .float-heal { color: var(--heal); }
 .float-cleanse { color: var(--white); font-size: 0.95rem; }
 .float-curse { color: var(--curse); font-size: 0.95rem; }
@@ -581,6 +608,22 @@
 .float-thorns { color: var(--spikes); font-size: 0.95rem; }
 .float-dragged { color: var(--slow); font-size: 0.95rem; }
 .float-scramble { color: var(--pink); font-size: 0.95rem; }
+.float-bleed { color: var(--bleed); font-size: 0.95rem; }
+.float-ignite { color: var(--ignite); font-size: 0.95rem; }
+.float-dodge { color: var(--text); font-size: 0.95rem; }
+.float-ignored { color: var(--white); font-size: 0.95rem; }
+/* Small numbers that land on the hero's busiest pixels: outlined, so they read over the beard and coat. */
+.float-blocked,
+.float-armored {
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 2px 0 #000, 0 0 6px rgb(0 0 0 / 0.8);
+}
+.float .status-icon {
+  margin-right: 0.25em;
+  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
+}
+
+/* A shortened Burn tick (isQuickTick in anim.ts): its number is already up as the beat starts. */
+.floats-quick .float { animation-delay: -90ms !important; }
 
 @keyframes float-up {
   0% { transform: translateY(6px) scale(0.7); opacity: 0; }

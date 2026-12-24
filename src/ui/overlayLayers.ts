@@ -1,6 +1,6 @@
 import type { BattleEvent } from '../engine';
 import type { StageFx, Who } from './fx';
-import type { Vitals } from './timeline';
+import type { Step, Vitals } from './timeline';
 
 /** The fighters' grids are 22 pixels across (DESIGN.md §8). */
 export const FIGHTER_GRID = 22;
@@ -26,7 +26,11 @@ export type OverlayKind =
   | 'slow'
   | 'confuse'
   | 'bounty'
-  | 'drag';
+  | 'drag'
+  // Milestone 27: Bleed and Ignite on enemies, Armor on you.
+  | 'bleed'
+  | 'ignite'
+  | 'armor';
 
 /** Draw order, back to front: the frame first, the head-top marks last. */
 export const OVERLAY_ORDER: readonly OverlayKind[] = [
@@ -34,7 +38,11 @@ export const OVERLAY_ORDER: readonly OverlayKind[] = [
   'spikes',
   'chill',
   'drag',
+  'armor',
+  // The coals lie under the flames.
+  'ignite',
   'burn',
+  'bleed',
   'poison',
   'curse',
   'scapegoat',
@@ -75,6 +83,9 @@ export function overlaysFor(v: Vitals): OverlayKind[] {
     // An enemy's Thorns are drawn like your Spikes; your Dragged is a weight on a chain (Milestone 18.3).
     spikes: !!v.spikes || !!v.thorns,
     drag: (v.dragged ?? 0) > 0,
+    bleed: (v.bleed ?? 0) > 0,
+    ignite: (v.ignite ?? 0) > 0,
+    armor: (v.armor ?? 0) > 0,
   };
   return OVERLAY_ORDER.filter((kind) => on[kind]);
 }
@@ -88,6 +99,8 @@ export function overlayPulse(fx: StageFx | null, who: Who): OverlayKind | null {
     case 'burn':
     case 'chill':
     case 'bounty':
+    case 'bleed':
+    case 'ignite':
       return fx;
     case 'curse':
     case 'silence':
@@ -119,6 +132,17 @@ export function cleansedOverlays(event: BattleEvent | null): OverlayKind[] {
   return kinds;
 }
 
+/**
+ * The overlays a beat touches on `who` beyond its sprite reaction: what a Cleanse strips, the Armor a hit went through,
+ * the Bleed a spell's hit adds to (`spell`: the beat is part of a cast), and the Ignite behind each Burn tick after the first.
+ */
+export function touchedOverlays({ event, burnTick, enemies }: Pick<Step, 'event' | 'burnTick' | 'enemies'>, who: Who, spell: boolean): OverlayKind[] {
+  if (who === 'player') return event?.type === 'damaged' && event.target === 'player' && event.armored ? ['armor'] : cleansedOverlays(event);
+  if (who === 'pet' || event?.type !== 'damaged' || event.target !== 'enemy' || event.enemy !== who) return [];
+  if (burnTick) return burnTick.index > 0 ? ['ignite'] : [];
+  return spell && event.source === 'attack' && (enemies[who]?.bleed ?? 0) > 0 ? ['bleed'] : [];
+}
+
 interface LayerOptions {
   /** More overlays this beat touches, beyond the one its sprite reaction names (a Cleanse's). */
   touched?: readonly OverlayKind[];
@@ -144,11 +168,16 @@ export function overlayLayers(v: Vitals, fx: StageFx | null, who: Who, options: 
 }
 
 /** Layers drawn as one mark (a shield, a rune, a coin, an hourglass, a target), or as a pair. */
-const SINGLE: ReadonlySet<OverlayKind> = new Set(['block', 'silence', 'immune', 'bounty', 'slow', 'scapegoat', 'drag']);
+const SINGLE: ReadonlySet<OverlayKind> = new Set(['block', 'silence', 'immune', 'bounty', 'slow', 'scapegoat', 'drag', 'ignite', 'armor']);
 const PAIRS: ReadonlySet<OverlayKind> = new Set(['scare', 'confuse']);
 
-/** How many particles a layer draws: Burn grows with its stacks; small pixels draw fewer. */
+/** How many particles a layer draws: Burn and Bleed grow with their stacks; small pixels draw fewer. */
 export function particleCount(kind: OverlayKind, v: Vitals, px: number): number {
-  const base = kind === 'burn' ? Math.min(3, Math.max(1, v.statuses.burn) + 1) : SINGLE.has(kind) ? 1 : PAIRS.has(kind) ? 2 : 3;
-  return px > 3 ? base : Math.min(2, base);
+  return Math.min(px > 3 ? 3 : 2, fullCount(kind, v));
+}
+
+function fullCount(kind: OverlayKind, v: Vitals): number {
+  if (kind === 'burn') return Math.max(1, v.statuses.burn) + 1;
+  if (kind === 'bleed') return Math.max(1, v.bleed ?? 0);
+  return SINGLE.has(kind) ? 1 : PAIRS.has(kind) ? 2 : 3;
 }

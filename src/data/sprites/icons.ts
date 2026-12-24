@@ -25,6 +25,19 @@ export const CHROMA_ICON: SpriteSheet<'gem'> = {
   },
 };
 
+/** The Milestone 27 statuses, whose badges and floats have a pixel icon in place of an emoji. */
+export type StatusIconId = 'bleed' | 'ignite' | 'armor';
+
+/** Their icons (7×7, DESIGN.md §5.1): a split --bleed drop, a blackish lump of charcoal (grey where the light hits, so it reads on the dark badge) with an ember in its cracks, and an --armor breastplate. */
+export const STATUS_ICONS: SpriteSheet<StatusIconId> = {
+  palette: { b: '#ff5c8a', B: '#ffd0dc', g: '#625d6b', G: '#86808f', k: '#3b3742', n: '#24212a', e: '#ff7a2e', a: '#c08a62', A: '#f3d3b4', d: '#8a5a3a' },
+  frames: {
+    bleed: ['...b...', '..bb.b.', '.bb.bb.', 'bBb.bbb', 'bBb.bbb', 'bb.bbb.', '.b.bb..'],
+    ignite: ['.gGGg..', 'gGGkkk.', 'gGkkkkk', 'gkkekkn', 'kkekknn', '.kkkknn', '..knnn.'],
+    armor: ['aa...aa', 'aAa.aaa', 'aAAaaad', 'aAaaaad', 'aaaaadd', '.aaadd.', '..add..'],
+  },
+};
+
 /** The flame beside the count of Daily Challenges won on the main menu (9×11): --red, --orange, and --yellow, like the Flame-forged aura. */
 export const DAILY_ICON: SpriteSheet<'flame'> = {
   palette: FLAME_PALETTE,

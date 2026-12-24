@@ -13,6 +13,7 @@ import {
   attackHitDamage,
   castError,
   echoCopy,
+  masteryAmount,
   skipResistance,
   type AttackDefinition,
   enemyTickStatus,
@@ -37,11 +38,11 @@ import type { SkinId, SkinVfx } from '../data/cosmetics';
 import { Badges, FrameGems, HpBar, KeyHint } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
-import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
+import { chipPopMs, dieLandMs, isQuickTick, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
-import { cleansedOverlays } from './overlayLayers';
-import { breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { touchedOverlays } from './overlayLayers';
+import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
 import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
@@ -235,7 +236,7 @@ export function BattleScreen({
   const beatKey = `${actionCount}-${index}`;
   // The run's dice already carry this action's Stains; each face keeps its old color until its
   // `stained` beat plays, where a splat of Dirty paint lands on it (DESIGN.md §6.1). A cleaned face
-  // (Cleanse Die, Sanctuary) stays Dirty until its `cleaned` beat, where a sparkle marks it.
+  // (Cleanse Die, Sanctuary, Cleansing) stays Dirty until its `cleaned` beat, where a sparkle marks it.
   const dice = useMemo(() => (playing ? diceAtBeat(config.dice, events, index) : config.dice), [playing, config.dice, events, index]);
   const faceMark =
     beatEvent?.type === 'stained' || beatEvent?.type === 'cleaned'
@@ -305,6 +306,8 @@ export function BattleScreen({
   // The paint the action's spell splashes on each enemy it hits: its bolt's color, for as long as its beats play.
   const spellCast = playing ? events.find((e) => e.type === 'triggered') : undefined;
   const spellCost = spellCast && config.attacks.find((x) => x.id === spellCast.attackId)?.cost;
+  /** The overlays this beat touches on a fighter beyond its reaction; none once the beats are done. */
+  const touched = (who: 'player' | number) => (playing ? touchedOverlays(step, who, spellCast !== undefined) : undefined);
   const spellColor = spellCost && (Object.keys(spellCost)[0] as Color | undefined);
   // A mix splatters the bowl, and appends its output to the pool, so the splash goes on the last chip.
   const mixBurst = beatEvent?.type === 'mixed' ? { inputs: beatEvent.inputs, output: beatEvent.output, key: beatKey } : null;
@@ -778,7 +781,9 @@ export function BattleScreen({
               maxHp={enemy.maxHp}
               vitals={enemy}
               fx={beatEvent ? stageFxFor(beatEvent, i) : null}
+              touched={touched(i)}
               floats={floatsFor(beatEvent, i)}
+              quick={isQuickTick(step.burnTick)}
               beatKey={beatKey}
               defeated={down}
               breaking={breaking}
@@ -818,7 +823,7 @@ export function BattleScreen({
                 <div className="card-title">
                   <h2>{label}</h2>
                   {/* A defeated enemy's leftover statuses never tick, so they aren't shown. */}
-                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyTickStatus(config)} />}
+                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyTickStatus(config)} backdraft={masteryAmount(config.mastery, 'backdraft')} />}
                 </div>
                 {intent && plan && !isOver && (
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
@@ -901,12 +906,13 @@ export function BattleScreen({
             sprite={heroSprite}
             vfx={heroVfx}
             vitals={player}
-            touched={cleansedOverlays(beatEvent)}
+            touched={touched('player')}
             fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
             floats={floatsFor(beatEvent, 'player')}
             beatKey={beatKey}
             defeated={player.hp === 0}
             blockBroke={breaksBlock(beatEvent, 'player', player.block)}
+            armorBroke={breaksArmor(beatEvent, player.armor)}
             size={heroSize}
           />
         </div>

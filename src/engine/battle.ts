@@ -822,7 +822,10 @@ function performIntent(
           hitBack(amount);
         }
         // The Thorns stat (RULES.md §4, Paint Mastery) hits back after Spikes, for a hit your Block soaked too.
-        if (thorns > 0 && !isDefeated(player) && !isDefeated(attacker)) hitBack(thorns);
+        if (thorns > 0 && !isDefeated(player) && !isDefeated(attacker)) {
+          events.push({ type: 'pricked', enemy: index });
+          hitBack(thorns);
+        }
       }
       return withEnemy({ ...state, player }, index, attacker);
     }

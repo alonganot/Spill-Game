@@ -20,8 +20,9 @@ export type Conditions = Pick<
   | 'thorns'
 >;
 
-/** Your own statuses (Milestone 18): they live on the battle, not on your combatant. `dragged` counts the Drags on your next roll. */
+/** What only you carry: Amped, Spikes, and Dragged (the Drags on your next roll) live on the battle, Armor on your combatant. */
 export interface PlayerConditions {
+  armor?: number;
   amped?: boolean;
   spikes?: boolean;
   dragged?: number;
@@ -29,12 +30,18 @@ export interface PlayerConditions {
 
 /**
  * The parts of a combatant that change beat by beat during playback. Enemies also carry their
- * Conditions; you, your Amped, Spikes, and Dragged.
+ * Conditions; you, your Armor, Amped, Spikes, and Dragged.
  */
 export interface Vitals extends Partial<Conditions>, PlayerConditions {
   hp: number;
   block: number;
   statuses: Statuses;
+}
+
+/** Which of a fighter's Burn ticks this action a beat is: the first is 0. An Ignited enemy's Burn ticks several times. */
+export interface BurnTick {
+  index: number;
+  count: number;
 }
 
 /** One beat of playback: an event and what the screen shows while it plays. */
@@ -49,6 +56,8 @@ export interface Step {
   goldGained: number;
   /** The pet as this beat shows it (RULES.md §4, Pets). */
   pet: PetVitals;
+  /** Only on a Burn tick's beat. */
+  burnTick?: BurnTick;
 }
 
 /** What the pet shows beat by beat: Hum's meter, Scrape's uses left and the enemy it guards. */
@@ -62,9 +71,9 @@ function petVitals(state: BattleState): PetVitals {
   return { meter: state.petMeter, uses: state.petUses, guarding: state.guarding };
 }
 
-/** You as the screen shows you: your combatant, plus Amped, Spikes, and Dragged from the battle. */
+/** You as the screen shows you: your combatant with its Armor, plus Amped, Spikes, and Dragged from the battle. */
 function playerVitals(state: BattleState): Vitals {
-  return { ...vitals(state.player), amped: state.amped, spikes: state.spikes, dragged: state.dragged };
+  return { ...vitals(state.player), armor: state.player.armor, amped: state.amped, spikes: state.spikes, dragged: state.dragged };
 }
 
 function vitals(c: Combatant | EnemyState): Vitals {
@@ -88,6 +97,14 @@ function vitals(c: Combatant | EnemyState): Vitals {
     hidden: c.hidden,
     thorns: c.thorns,
   };
+}
+
+/** Which Burn tick of its fighter event `index` is, or undefined for any other event. */
+function burnTickAt(events: readonly BattleEvent[], index: number): BurnTick | undefined {
+  const event = events[index]!;
+  if (event.type !== 'damaged' || event.source !== 'burn') return undefined;
+  const same = (e: BattleEvent) => e.type === 'damaged' && e.source === 'burn' && e.target === event.target && e.enemy === event.enemy;
+  return { index: events.slice(0, index).filter(same).length, count: events.filter(same).length };
 }
 
 /**
@@ -118,17 +135,17 @@ export function buildTimeline(
   };
 
   for (const [index, event] of events.entries()) {
+    const burnTick = burnTickAt(events, index);
     switch (event.type) {
       case 'damaged': {
         const { source } = event;
         // An Ignited enemy's Burn ticks several times: the Burn goes out only on the last one.
-        const burnsAgain =
-          source === 'burn' &&
-          events.slice(index + 1).some((e) => e.type === 'damaged' && e.source === 'burn' && e.target === event.target && e.enemy === event.enemy);
+        const burnsAgain = burnTick !== undefined && burnTick.index < burnTick.count - 1;
         const hit = (v: Vitals): Vitals => ({
           ...v,
           hp: Math.max(0, v.hp - event.amount),
           block: Math.max(0, v.block - event.blocked),
+          ...(event.armored !== undefined && { armor: Math.max(0, (v.armor ?? 0) - event.armored) }),
           // A tick uses up its status the way the engine resolves it: a Poison kill takes the Burn with it, unticked.
           statuses:
             source === 'poison'
@@ -187,6 +204,7 @@ export function buildTimeline(
       case 'redirected':
       case 'echoed':
       case 'spiked':
+      case 'pricked':
       case 'cleaned':
         break;
       case 'recycled':
@@ -285,10 +303,11 @@ export function buildTimeline(
       case 'defeat':
         break;
     }
-    steps.push({ event, player, enemies, pool, goldGained, pet });
+    steps.push({ event, player, enemies, pool, goldGained, pet, ...(burnTick && { burnTick }) });
   }
 
   const final: Step = {
+    ...steps.at(-1),
     event: steps.at(-1)?.event ?? null,
     player: playerVitals(after),
     enemies: after.enemies.map(vitals),
@@ -305,7 +324,8 @@ export function buildTimeline(
  * The state just before a fresh battle starts, so its opening events can play back too: same
  * combatants, minus the colors the opening roll added (with Loaded Brush's, less the Sponge's scrubs), the Poison a
  * pet or Contagion put on anyone (Smear's, on you as the fight starts and on an enemy after the roll), Arcana's Bleed, and
- * Fresh Bristles' Amped.
+ * Fresh Bristles' Amped. Your Armor has no beat of its own: it's there from the start. The face Cleansing cleaned is
+ * the dice's, not the battle's: `diceAtBeat` keeps it Dirty until its beat.
  */
 export function beforeOpeningRoll(after: BattleState, events: readonly BattleEvent[]): BattleState {
   let added = 0;
@@ -343,7 +363,7 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
  * The dice as they stood at beat `index` of an action's `events`. `dice` already carry every Stain
  * the action made (the run's dice change as the action resolves), so a Stain whose beat hasn't
  * played yet is undone: its face shows the color it had (`from`) until the `stained` beat lands (and a face
- * Sanctuary cleans stays Dirty until its `cleaned` beat).
+ * Sanctuary, Cleanse Die, or Cleansing cleans stays Dirty until its `cleaned` beat).
  * Returns `dice` itself when nothing is undone.
  */
 export function diceAtBeat(
@@ -355,7 +375,7 @@ export function diceAtBeat(
   for (let i = events.length - 1; i > index; i--) {
     const e = events[i]!;
     if (e.type !== 'stained' && e.type !== 'cleaned') continue;
-    // A face Sanctuary cleans stays Dirty until its `cleaned` beat.
+    // A cleaned face stays Dirty until its `cleaned` beat.
     const was: Color = e.type === 'stained' ? e.from : 'dirty';
     shown = shown.map((d, j) => (j === e.die ? { ...d, faces: d.faces.map((c, f) => (f === e.face ? was : c)) } : d));
   }

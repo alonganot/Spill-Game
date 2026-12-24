@@ -16,7 +16,7 @@ export {
 export { drawEvent, eventChoiceBlock, eventDefinition, isLeaveChoice } from './events';
 export { allPaths, generateActMap, mapNode, mapRng, reachableFrom } from './map';
 export { rollDie, rollDice, rollFace, rollFaces } from './dice';
-export { countedDrops, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel } from './mastery';
+export { countedDrops, masteryAmount, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel } from './mastery';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
 export { applyAction, armPetError, attackHitDamage, castError, createBattle, echoCopy, enemyTickStatus, firstLivingEnemy, firstTargetableEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';

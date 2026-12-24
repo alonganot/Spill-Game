@@ -42,6 +42,9 @@ const STATUS_SFX: Partial<Record<Extract<BattleEvent, { type: 'statusApplied' }>
   hidden: 'hide',
   thorns: 'thorns',
   dragged: 'drag',
+  // Milestone 27.
+  bleed: 'bleed',
+  ignite: 'ignite',
 };
 
 /** Pets with a voice of their own (Milestone 21); the rest chirp (`pet`). Suds pops on the Reward screen. */
@@ -67,7 +70,8 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'damaged':
       if (event.source === 'poison') return 'poisonTick';
       if (event.source === 'burn') return 'burnTick';
-      if (event.amount <= 0) return event.blocked > 0 || (event.armored ?? 0) > 0 ? 'blockedHit' : null;
+      // A hit that ends in your Armor clanks lower than one your Block stops.
+      if (event.amount <= 0) return (event.armored ?? 0) > 0 ? 'armorHit' : event.blocked > 0 ? 'blockedHit' : null;
       if (event.target === 'player') return 'hurt';
       return event.amount >= BIG_HIT ? 'hitBig' : 'hit';
     case 'blockGained':
@@ -83,10 +87,11 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'silenceResisted':
     case 'statusResisted':
     case 'enemySkipped':
-    // Milestone 27: Evasion and Purity (drafts).
-    case 'dodged':
+    // Purity (Milestone 27): the stack never lands.
     case 'statusIgnored':
       return 'resisted';
+    case 'dodged':
+      return 'dodge';
     // Milestone 18 (DESIGN.md §11).
     case 'burnForged':
       return 'forge';
@@ -103,6 +108,7 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'parry';
     // Milestone 18.3: Thorns prick back (your hurt follows), a Scramble that changed nothing stays quiet.
     case 'thorned':
+    case 'pricked':
       return 'prick';
     case 'scrambled':
       return event.drops.length > 0 ? 'scramble' : null;
