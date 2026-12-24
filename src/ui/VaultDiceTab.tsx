@@ -109,7 +109,7 @@ function FinishOptions({ meta, id, preview, onPreview }: { meta: MetaSave; id: F
   const die = finishDie(id);
   const worn = equippedFinish(meta, id);
   return (
-    <VaultOptions title={t('vault.finishes')} note={t('vault.finishesNote')}>
+    <VaultOptions title={t('vault.finishes')}>
       {FINISH_ORDER.map((finish) => {
         const owned = isFinishOwned(meta, id, finish);
         const { price } = FINISHES[finish];
@@ -248,14 +248,7 @@ function DieInspector({ meta, id, onAsk, onUnlock, onBuyFinish, onEquipFinish }:
               <DieFaces die={die} />
             </span>
           </Tip>
-          {vault ? (
-            <>
-              <p className="muted small vault-desc">{tId(`die.${die.id}.description`)}</p>
-              <p className="muted small vault-desc">{t('vault.diceNote')}</p>
-            </>
-          ) : (
-            <p className="muted small vault-desc">{t('vault.starterDieNote')}</p>
-          )}
+          {vault && <p className="muted small vault-desc">{tId(`die.${die.id}.description`)}</p>}
         </>
       }
       options={<FinishOptions meta={meta} id={id} preview={preview} onPreview={setPreview} />}
@@ -283,7 +276,7 @@ export function VaultDiceTab({ meta, selected, onSelect, ...rest }: VaultDiceTab
   return (
     <VaultLayout
       picker={
-        <VaultPicker title={t('vault.dice')} note={t('vault.diceFinishesNote')}>
+        <VaultPicker title={t('vault.dice')}>
           <VaultTileGroup title={t('vault.tierGroup', { tier: 1 })} note={t('vault.starterDice')} />
           {STARTER_DIE_ORDER.map((id) => (
             <DieTile key={id} meta={meta} id={id} selected={id === selected} onSelect={() => onSelect(id)} />

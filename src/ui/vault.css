@@ -130,10 +130,6 @@
   text-wrap: balance;
 }
 
-.vault-panel-head p {
-  margin: 0;
-}
-
 /* ---------- Picker ---------- */
 
 .vault-picker {
@@ -395,18 +391,8 @@
 
 .vault-options-title {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 2px 10px;
   font-size: 16px;
   text-align: center;
-}
-
-.vault-options-note {
-  font-family: var(--font-body);
-  font-weight: 400;
 }
 
 .vault-option-row {

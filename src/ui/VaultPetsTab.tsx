@@ -52,7 +52,7 @@ export function VaultPetsTab({ meta, selected, onSelect, onAsk, onUnlock, onBuyS
   return (
     <VaultLayout
       picker={
-        <VaultPicker title={t('vault.pets')} note={t('vault.unlockWithEssence')}>
+        <VaultPicker title={t('vault.pets')}>
           {PET_ORDER.map((id) => {
             const unlocked = isPetUnlocked(meta, id);
             const name = petName(id);

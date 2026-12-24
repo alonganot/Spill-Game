@@ -26,7 +26,7 @@ interface SpellbookTabProps extends Pick<RunTally, 'casts' | 'mixes'> {
  * The Journal's Spellbook tab (RULES.md §4, Journal; DESIGN.md §7): the paint collection, then every mix
  * and spell with the Floor it needs and how often it was used. One whose Floor isn't cleared yet, and
  * never used (a character's own dice can bring one early), is a blank card with a lock. Book blocks:
- * the note, the paints, then a heading and its cards for the mixes (one grid per group) and the spells.
+ * the paints, then a heading and its cards for the mixes (one grid per group) and the spells.
  */
 export function spellbookBlocks({ casts, mixes, highestFloorCleared }: SpellbookTabProps): BookBlock<ReactNode>[] {
   const heading = (key: string, text: string): BookBlock<ReactNode> => ({
@@ -36,7 +36,6 @@ export function spellbookBlocks({ casts, mixes, highestFloorCleared }: Spellbook
     node: <h3 className="book-heading">{text}</h3>,
   });
   return [
-    { kind: 'item', key: 'intro', node: <p className="muted journal-intro">{t('spells.since')}</p> },
     ...paintCollectionBlocks(highestFloorCleared),
     heading('mixes', t('book.mixes')),
     ...RECIPE_GROUPS.map(

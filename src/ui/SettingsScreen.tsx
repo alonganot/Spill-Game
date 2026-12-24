@@ -174,8 +174,7 @@ export function SettingsScreen({
             <VolumeSlider label={t('settings.music')} field="musicVolume" value={settings.musicVolume} disabled={settings.muted} />
             <VolumeSlider label={t('settings.effects')} field="sfxVolume" value={settings.sfxVolume} disabled={settings.muted} />
             <p className="muted settings-hint">
-              {t('settings.sfxCredit')}
-              {creditLines(MUSIC_CREDITS).map((line) => ` ${line}`)}
+              {creditLines(MUSIC_CREDITS).join(' ')}
             </p>
           </div>
 
@@ -297,7 +296,7 @@ const KEY_LIST: readonly { key: MessageKey | { text: string; spoken?: MessageKey
 /** The list of keyboard shortcuts, with one Close button (Escape closes it too). */
 function KeysDialog({ onClose }: { onClose: () => void }) {
   return (
-    <ConfirmDialog title={t('settings.keys')} body={t('settings.keysBody')} confirmLabel={t('dialog.close')} onConfirm={onClose} onEscape={onClose}>
+    <ConfirmDialog title={t('settings.keys')} confirmLabel={t('dialog.close')} onConfirm={onClose} onEscape={onClose}>
       <dl className="key-list">
         {KEY_LIST.map(({ key, does }) => {
           const { text, spoken } = typeof key === 'string' ? { text: t(key) } : key;
@@ -326,7 +325,7 @@ function LanguagePick() {
   const { language } = useSettings();
   const system = LOCALES.find((l) => l.id === systemLocale())?.name ?? '';
   return (
-    <label className="language-pick" title={t('settings.languageHint')}>
+    <label className="language-pick">
       <span aria-hidden="true">🌐</span>
       <select
         className="language-select"

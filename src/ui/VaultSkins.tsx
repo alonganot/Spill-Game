@@ -48,7 +48,7 @@ export function SkinOptions({ meta, owner, preview, onPreview, art }: SkinOption
     ...SKIN_TIERS.map((tier) => ({ id: skinId(owner, tier), kicker: tierLabel(tier), name: skinName(skinId(owner, tier)) })),
   ];
   return (
-    <VaultOptions title={t('vault.wardrobe')} note={t('vault.wardrobeNote')}>
+    <VaultOptions title={t('vault.wardrobe')}>
       {options.map(({ id, kicker, name }) => {
         const { node, text } = status(id);
         return (

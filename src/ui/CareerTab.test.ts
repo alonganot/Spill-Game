@@ -22,7 +22,7 @@ describe('careerBlocks', () => {
 
   it('starts with the characters, so they all fit the first page, then the totals', () => {
     const keys = careerBlocks({ journal: DEFAULT_META.journal, bestEndless: {}, unlocked: CHARACTER_ORDER, clears: {} }).map((b) => b.key);
-    expect(keys).toEqual(['characters', 'table', 'totals', 'note', 'endless']);
+    expect(keys).toEqual(['characters', 'table', 'totals', 'endless']);
   });
 
   it('shows each character medals in its row: a lit tier per Floor won, sockets for the rest', () => {

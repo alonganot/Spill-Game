@@ -88,28 +88,6 @@
   font-size: 16px;
 }
 
-/* A tab's opening note, straight on the sky, with a count at its right. */
-.journal-intro {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  font-family: var(--font-body);
-  text-shadow: 0 1px 0 var(--bg-deep), 0 0 4px var(--bg-deep);
-}
-
-.journal-intro p {
-  margin: 0;
-}
-
-@media (max-width: 599px) {
-  .journal-intro {
-    flex-direction: column;
-    gap: 4px;
-  }
-}
-
 /* A card in the book's grids (enemies, spells, mixes): the book sets the columns. */
 .journal-card {
   box-sizing: border-box;
@@ -330,13 +308,6 @@
 
 .career-total-poison dd {
   color: var(--poison);
-}
-
-.career-note {
-  margin: -6px 0 0;
-  font-family: var(--font-body);
-  /* It sits straight on the sky. */
-  text-shadow: 0 1px 0 var(--bg-deep), 0 0 4px var(--bg-deep);
 }
 
 /* Each character's record. */

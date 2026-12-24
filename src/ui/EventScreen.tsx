@@ -138,15 +138,13 @@ function LineList({ lines, className }: { lines: readonly Line[]; className: str
 function ChoiceDetail({ choice, run, paint }: { choice: EventChoice; run: RunState; paint: Color | null }) {
   const total = choice.outcomes.reduce((sum, o) => sum + o.weight, 0);
   const free = choice.outcomes.length === 1 && choice.outcomes[0]!.effects.length === 0;
+  // Leave: its name says it all.
+  if (free) return null;
   return (
     <span className="choice-detail event-detail">
-      {!free && <LineList lines={[costLine(choice)]} className={hasCost(choice) ? 'event-cost' : 'event-cost event-free'} />}
+      <LineList lines={[costLine(choice)]} className={hasCost(choice) ? 'event-cost' : 'event-cost event-free'} />
       {choice.outcomes.length === 1 ? (
-        free ? (
-          <span className="event-line">{t('event.leaveDetail')}</span>
-        ) : (
-          <LineList lines={choice.outcomes[0]!.effects.map((e) => effectLine(e, run, paint))} className="event-gives" />
-        )
+        <LineList lines={choice.outcomes[0]!.effects.map((e) => effectLine(e, run, paint))} className="event-gives" />
       ) : (
         <span className="event-odds">
           {choice.outcomes.map((outcome) => (

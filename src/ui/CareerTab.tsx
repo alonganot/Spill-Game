@@ -78,7 +78,6 @@ export function careerBlocks({ journal, bestEndless, unlocked, clears }: CareerT
         </dl>
       ),
     },
-    { kind: 'item', key: 'note', node: <p className="muted career-note">{t('career.since')}</p> },
     { kind: 'item', key: 'endless', node: <EndlessBests bestEndless={bestEndless} /> },
   ];
 }

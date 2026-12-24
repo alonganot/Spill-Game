@@ -36,7 +36,7 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
   return (
     <VaultLayout
       picker={
-        <VaultPicker title={t('vault.characters')} note={t('vault.unlockWithEssence')}>
+        <VaultPicker title={t('vault.characters')}>
           {PICKER_TIERS.flatMap((tier) => [
             <VaultTileGroup key={`tier-${tier}`} title={t('vault.tierGroup', { tier })} />,
             ...CHARACTER_ORDER.filter((id) => Math.max(1, CHARACTERS[id].tier) === tier).map((id) => {
