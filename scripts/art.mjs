@@ -1,5 +1,6 @@
 // Seeded pixel art too big to draw as sprite grids (DESIGN.md §8.1): the galaxy
-// sky and the stone floor tile, and Arena 2's crucible sky and basalt floor tile. Pure functions; `gen-art.mjs` writes the PNGs.
+// sky and the stone floor tile, Arena 2's crucible sky and basalt floor tile, and each sky's layer of small stars.
+// The skies drift, so they and their stars repeat from side to side with no seam. Pure functions; `gen-art.mjs` writes the PNGs.
 import { deflateSync, inflateSync } from 'node:zlib';
 
 /** A deterministic generator in [0, 1) (an LCG; never Math.random, so the art never changes by itself). */
@@ -11,33 +12,35 @@ function random(seed) {
   };
 }
 
-/** Smooth value noise over a 64×64 lattice that wraps. */
+/** Smooth value noise over a 64×64 lattice that wraps. It also repeats every `period` (a whole number) across. */
 function valueNoise(seed) {
   const next = random(seed);
   const size = 64;
   const grid = Array.from({ length: size * size }, next);
   const at = (x, y) => grid[(((y % size) + size) % size) * size + (((x % size) + size) % size)];
   const smooth = (t) => t * t * (3 - 2 * t);
-  return (x, y) => {
+  return (x, y, period) => {
     const xi = Math.floor(x);
+    const left = xi % period;
+    const right = (xi + 1) % period;
     const yi = Math.floor(y);
     const fx = smooth(x - xi);
     const fy = smooth(y - yi);
-    const a = at(xi, yi);
-    const b = at(xi + 1, yi);
-    const c = at(xi, yi + 1);
-    const d = at(xi + 1, yi + 1);
+    const a = at(left, yi);
+    const b = at(right, yi);
+    const c = at(left, yi + 1);
+    const d = at(right, yi + 1);
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
   };
 }
 
-/** Five octaves of noise, about 0..1. */
-function fbm(noise, x, y) {
+/** Five octaves of noise, about 0..1, repeating every `period` across. */
+function fbm(noise, x, y, period) {
   let total = 0;
   let amp = 0.5;
   let freq = 1;
   for (let i = 0; i < 5; i++) {
-    total += amp * noise(x * freq, y * freq);
+    total += amp * noise(x * freq, y * freq, period * freq);
     amp *= 0.5;
     freq *= 2;
   }
@@ -87,20 +90,30 @@ function spiral(img, cx, cy, scale, rotation, hue) {
   for (const [dx, dy] of [[-1, 0], [0, 0], [1, 0], [0, -1], [0, 1]]) setPixel(img, cx + dx, cy + dy, white);
 }
 
+/** A sky's size: wide enough that one copy covers most windows at full height, and a multiple of 4, so the dithering repeats too. */
+const SKY_WIDTH = 420;
+const SKY_HEIGHT = 160;
+/** Noise cells across a sky, for the clouds and for their hue. Whole numbers, so the noise repeats at its edge. */
+const CLOUD_CELLS = 19;
+const HUE_CELLS = 13;
+
 /** A dithered nebula band in two hue families (`[far, near]` palettes, 7 steps each), filling the whole image. */
 function clouds(img, cloudSeed, hueSeed, [first, second]) {
   const { width: w, height: h } = img;
   const cloud = valueNoise(cloudSeed);
   const hues = valueNoise(hueSeed);
+  const cloudScale = CLOUD_CELLS / w;
+  const hueScale = HUE_CELLS / w;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      // A diagonal band of denser cloud across the upper middle.
-      const band = Math.exp(-((y / h - 0.4 - (x / w - 0.5) * 0.35) ** 2) / 0.03);
-      let density = fbm(cloud, x * 0.045, y * 0.045) * 0.9 + band * 0.45 - 0.35;
+      // A band of denser cloud across the upper middle, in one long wave, so it ends where it starts.
+      const middle = 0.4 + 0.17 * Math.sin((x / w - 0.5) * 2 * Math.PI);
+      const band = Math.exp(-((y / h - middle) ** 2) / 0.03);
+      let density = fbm(cloud, x * cloudScale, y * cloudScale, CLOUD_CELLS) * 0.9 + band * 0.45 - 0.35;
       density = Math.max(0, Math.min(0.999, density * 1.5));
       const level = density * 6 + BAYER_4[(y % 4) * 4 + (x % 4)] - 0.5;
       const step = Math.max(0, Math.min(6, Math.round(level)));
-      const palette = fbm(hues, x * 0.03, y * 0.03) > 0.45 ? second : first;
+      const palette = fbm(hues, x * hueScale, y * hueScale, HUE_CELLS) > 0.45 ? second : first;
       setPixel(img, x, y, palette[step]);
     }
   }
@@ -117,14 +130,27 @@ function speckle(img, seed, count, [bright, mid, dim]) {
   }
 }
 
-/** The arena sky: a dithered nebula band, a star field, and three spiral galaxies (140×160). */
+/** The arena sky: a dithered nebula band, a star field, and nine spiral galaxies, all clear of the side edges (420×160). */
 export function nebula() {
-  const img = image(140, 160);
+  const img = image(SKY_WIDTH, SKY_HEIGHT);
   clouds(img, 7, 91, [VIOLET, BLUE]);
-  speckle(img, 3, 260, [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#6a7aa8')]);
+  speckle(img, 3, 780, [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#6a7aa8')]);
   spiral(img, 112, 26, 1.1, -0.4, '#a6ecff');
   spiral(img, 122, 80, 0.7, 0.3, '#d0b8ff');
   spiral(img, 24, 98, 0.5, 0.6, '#a8d8ff');
+  spiral(img, 196, 34, 0.8, 0.5, '#d0b8ff');
+  spiral(img, 246, 78, 1, -0.6, '#a8d8ff');
+  spiral(img, 168, 104, 0.5, -0.2, '#a6ecff');
+  spiral(img, 318, 28, 0.6, -0.5, '#a6ecff');
+  spiral(img, 384, 62, 1.1, 0.4, '#a8d8ff');
+  spiral(img, 330, 106, 0.7, 0.2, '#d0b8ff');
+  return img;
+}
+
+/** The small stars that drift over the arena sky, on a clear background (420×160). */
+export function stars() {
+  const img = image(SKY_WIDTH, SKY_HEIGHT);
+  speckle(img, 13, 210, [rgb('#ffffff'), rgb('#cfe8ff'), rgb('#8a9ac8')]);
   return img;
 }
 
@@ -144,14 +170,27 @@ function glow(img, cx, cy, radius, hue) {
   setPixel(img, cx, cy, rgb('#fff2c8'));
 }
 
-/** Arena 2's sky (140×160): a warm crimson and amber nebula, drifting sparks, and three molten glows. */
+/** Arena 2's sky (420×160): a warm crimson and amber nebula, sparks, and nine molten glows, all clear of the side edges. */
 export function nebulaCrucible() {
-  const img = image(140, 160);
+  const img = image(SKY_WIDTH, SKY_HEIGHT);
   clouds(img, 23, 57, [CRIMSON, AMBER]);
-  speckle(img, 5, 200, [rgb('#ffd27a'), rgb('#ff7a2f'), rgb('#8a2a2a')]);
+  speckle(img, 5, 600, [rgb('#ffd27a'), rgb('#ff7a2f'), rgb('#8a2a2a')]);
   glow(img, 108, 30, 6, '#ff7a2f');
   glow(img, 26, 92, 4, '#ffb04a');
   glow(img, 120, 104, 3, '#ff7a2f');
+  glow(img, 192, 40, 4, '#ffb04a');
+  glow(img, 250, 74, 6, '#ff7a2f');
+  glow(img, 170, 108, 3, '#ffb04a');
+  glow(img, 316, 32, 5, '#ff7a2f');
+  glow(img, 386, 66, 4, '#ffb04a');
+  glow(img, 332, 110, 3, '#ff7a2f');
+  return img;
+}
+
+/** The small sparks that drift over Arena 2's sky, on a clear background (420×160). */
+export function starsCrucible() {
+  const img = image(SKY_WIDTH, SKY_HEIGHT);
+  speckle(img, 17, 170, [rgb('#ffe0a8'), rgb('#ffb04a'), rgb('#b8502f')]);
   return img;
 }
 
@@ -289,7 +328,9 @@ export function decodePng(file) {
 /** Every generated file, by name under `src/assets/ui/`. */
 export const ART = {
   'nebula.png': nebula,
+  'stars.png': stars,
   'floor-stone.png': floorStone,
   'nebula-crucible.png': nebulaCrucible,
+  'stars-crucible.png': starsCrucible,
   'floor-basalt.png': floorBasalt,
 };

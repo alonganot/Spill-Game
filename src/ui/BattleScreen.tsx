@@ -1085,8 +1085,8 @@ function chipColor(color: Color): CSSProperties {
 }
 
 /**
- * The arena's scenery (DESIGN.md §5): the galaxy sky with a few twinkling
- * stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
+ * The arena's scenery (DESIGN.md §5): the galaxy sky and its small stars, drifting slowly, a few
+ * twinkling stars (Arena 2: the crucible sky with rising embers), the stone floor in perspective, a shade that darkens its front so the
  * plates read, and the frame's corner gems. All decorative.
  */
 
@@ -1095,6 +1095,8 @@ function ArenaBackdrop({ arena }: { arena: ArenaId }) {
   return (
     <>
       <div className="arena-backdrop" aria-hidden="true">
+        <div className="arena-sky" />
+        <div className="arena-stars" />
         {motes.map((mote) => (
           <span key={mote} className={`${mote.split('-')[0]} ${mote}`} />
         ))}
