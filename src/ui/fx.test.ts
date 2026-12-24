@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../engine';
-import { BLACK_RIM, COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
+import { BLACK_RIM, COLOR_HEX, floatsFor, glowHex, isHurt, stageFxFor } from './fx';
 
-const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' = 'attack', enemy = 0): BattleEvent => ({
+const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' | 'pet' = 'attack', enemy = 0): BattleEvent => ({
   type: 'damaged',
   target: 'enemy',
   enemy,
@@ -44,6 +44,16 @@ describe('floatsFor', () => {
   it('shows nothing for other events', () => {
     expect(floatsFor(null, 0)).toEqual([]);
     expect(floatsFor({ type: 'victory' }, 0)).toEqual([]);
+  });
+});
+
+describe('isHurt', () => {
+  it('counts every hit and tick that takes HP, but not a fully blocked hit, a heal, or a guard', () => {
+    for (const event of [hit(3, 0), hit(12, 0), hit(3, 0, 'poison'), hit(3, 0, 'burn'), hit(3, 0, 'pet')]) expect(isHurt(stageFxFor(event, 0))).toBe(true);
+    expect(isHurt(stageFxFor(hit(0, 5), 0))).toBe(false);
+    expect(isHurt(stageFxFor(hit(3, 0), 1))).toBe(false);
+    expect(isHurt('heal')).toBe(false);
+    expect(isHurt('guard')).toBe(false);
   });
 });
 

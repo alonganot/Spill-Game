@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemyFrame, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
+import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemySheet, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
-import type { FloatText, StageFx } from './fx';
+import { enemyFrame, enemyLook } from './enemyLook';
+import { isHurt, type FloatText, type StageFx } from './fx';
 import { spritePixel, type OverlayKind } from './overlayLayers';
 import { CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
@@ -65,16 +66,19 @@ interface StageProps {
   touched?: readonly OverlayKind[];
 }
 
-export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: SpriteSheet<EnemyFrame>; name: string; index: number }>(
-  function EnemyStage({ sprite, name, index, fx, floats, beatKey, defeated, size, vitals, touched }, ref) {
+export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: EnemySheet; name: string; index: number; maxHp: number }>(
+  function EnemyStage({ sprite, name, index, maxHp, fx, floats, beatKey, defeated, size, vitals, touched }, ref) {
     const blinking = useBlink();
+    // The look follows the HP this beat shows, so a heal brings the healthier one back. A hit shuts
+    // its eyes, and a defeat keeps them shut.
+    const frame = enemyFrame(sprite, enemyLook(vitals.hp, maxHp), defeated || blinking || isHurt(fx));
     return (
       <div className="sprite-stage" ref={ref} style={{ width: size, height: size }}>
         {/* The bob and defeat fade sit outside the per-beat key, so a new beat never restarts them. */}
         {/* A defeated fighter keeps only what a beat just removed from it (a Bounty pays out as it fades). */}
         <div className={`ov-host ${defeated ? 'defeated' : 'bob'}`} style={fighterPx(size)}>
           <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
-            <PixelSprite sprite={sprite} frame={blinking && !defeated ? 'blink' : 'idle'} size={size} label={name} />
+            <PixelSprite sprite={sprite as SpriteSheet} frame={frame} size={size} label={name} />
             {fx === 'gold' && <CoinIcon className="fx-puff" />}
           </div>
           {(!defeated || fx) && (
@@ -107,7 +111,7 @@ function fighterPx(size: number): CSSProperties {
 
 function heroFrame(fx: StageFx | null): HeroFrame {
   if (fx === 'cast') return 'cast';
-  if (fx === 'hit' || fx === 'hit-heavy' || fx === 'poison' || fx === 'burn') return 'hit';
+  if (isHurt(fx)) return 'hit';
   return 'idle';
 }
 

@@ -764,6 +764,7 @@ export function BattleScreen({
               sprite={art}
               name={label}
               index={i}
+              maxHp={enemy.maxHp}
               vitals={enemy}
               fx={beatEvent ? stageFxFor(beatEvent, i) : null}
               floats={floatsFor(beatEvent, i)}

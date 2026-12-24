@@ -203,6 +203,11 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   return [];
 }
 
+/** Whether a reaction hurts (a hit, or Poison or Burn landing or ticking): the hero winces and an enemy shuts its eyes. */
+export function isHurt(fx: StageFx | null): boolean {
+  return fx === 'hit' || fx === 'hit-heavy' || fx === 'poison' || fx === 'burn';
+}
+
 /** How a combatant's sprite reacts on this beat. */
 export type StageFx =
   | 'hit'

@@ -480,15 +480,16 @@ Branch `milestone-26` off `main` ([issue 63](https://github.com/alonganot/Spill-
   - **Done when:** a test checks that the skies' left and right edges join; there's no visible seam or jump at the loop in either Arena; the pool's palette and the Victory popup, which use the same images, still look right; and a fight stays smooth.
   - **Code review:** yes.
   - **How it was built:** both skies are 420×160 and seamless (the noise repeats a whole number of times across, the cloud band is one long wave), with new star layers `stars.png` and `stars-crucible.png`. One CSS animation (`sky-drift`: 240s for the sky, 120s for the stars) slides two copies of each image by one copy. The arena has two new layers inside `ArenaBackdrop`; the page uses `body::before`, `#root::before`, and `body::after` (the wash, which stays still). Page pixels are smaller than before on wide windows, since the wider image is scaled by height, and the run card's sky likewise. Checked in the browser at 1280×768 and 375×812, at the loop point and the image edge in both Arenas; frame times in Electron are the same with the drift on or off.
-- [ ] **Stage 3 — Wounded enemies, Floors 1–5.**
+- [x] **Stage 3 — Wounded enemies, Floors 1–5.**
   - **Goal:** you can see how hurt an enemy is.
   - **What:** `wounded` and `critical` frames (and their blinks) for the enemies that first appear on Floors 1–5 (the grouping in `src/ui/journalGroups.ts`), the helper that picks the frame from HP, and the blink on a hit. Until Stage 4 the others keep their usual look. The Bestiary, menu, and tutorial guide keep the healthy look.
   - **Files:** `src/data/sprites/enemies.ts`, `types.ts`, `sprites.test.ts`; `Fighters.tsx`; `DESIGN.md` §5 and §8.
   - **Done when:** the user approves a preview sheet; tests cover the picker at 50% and 25% and each frame's 22×22 size; and in a fight the look changes on the beat that causes it, and back on a heal.
   - **Code review:** yes.
+  - **How it was built:** the damage is in its own module, `src/data/sprites/enemyWounds.ts` (`ENEMY_WOUNDS`), as patches over each healthy sheet; `withWounds` makes the four new frames. `src/ui/enemyLook.ts` picks the look from the HP and falls back to the healthy one where none is drawn. Poison and Burn beats shut the eyes too, like the hero's `hit` frame, and a defeated enemy keeps them shut. The Drip and Leech Drip share their damage, as do the Smear and Mildew Knights. Preview sheet approved 2026-12-24; checked in the browser at 1280×768 and 375×812 with hits, a heal, a defeat, and reduced motion.
 - [ ] **Stage 4 — Wounded enemies, Floors 6–10.**
   - **Goal:** all 48 enemies have both looks.
-  - **Files:** `src/data/sprites/enemies.ts`, `types.ts`, `sprites.test.ts`.
+  - **Files:** `src/data/sprites/enemyWounds.ts`, `enemies.ts`, `types.ts`, `sprites.test.ts`; `src/ui/enemyLook.ts`; `DESIGN.md` §5.
   - **Done when:** the user approves the preview sheet, and the types and a test require both looks for every enemy.
   - **Code review:** no (art only).
 - [ ] **Stage 5 — Paint and particles.**
