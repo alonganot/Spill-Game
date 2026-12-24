@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   canAfford,
   firstTargetableEnemy,
@@ -42,6 +42,7 @@ import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { cleansedOverlays } from './overlayLayers';
 import { COLOR_HEX, floatsFor, glowHex, stageFxFor } from './fx';
+import { bossIndex, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
@@ -96,6 +97,8 @@ interface BattleScreenProps {
   lastRoll: RolledEvent | null;
   actionCount: number;
   isFinalFight: boolean;
+  /** A Boss fight: its Boss's defeat shakes the arena (DESIGN.md §9). */
+  isBossFight?: boolean;
   /** The run's gold, shown beside the player's HP. */
   gold: number;
   /** The run's gold interest rule, explained in the gold counter's tooltip. */
@@ -158,6 +161,7 @@ export function BattleScreen({
   lastRoll,
   actionCount,
   isFinalFight,
+  isBossFight = false,
   gold,
   interest,
   paused,
@@ -248,6 +252,26 @@ export function BattleScreen({
     return () => timers.forEach(clearTimeout);
     // The beat key changes exactly when a new beat starts.
   }, [beatKey]);
+
+  // A hard hit holds the arena on its first frame (DESIGN.md §9). Set on the element, not in state, so nothing
+  // re-renders; a skip or the next beat clears it early.
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const shownHp = step.enemies.map((e) => e.hp);
+  useLayoutEffect(() => {
+    const arenaEl = arenaRef.current;
+    const freeze = playing ? hitStopMs(events, index, shownHp, reducedMotion) : 0;
+    if (!arenaEl || freeze === 0) return;
+    const release = () => delete arenaEl.dataset.hitStop;
+    arenaEl.dataset.hitStop = '';
+    const timer = setTimeout(release, freeze);
+    return () => {
+      clearTimeout(timer);
+      release();
+    };
+    // The beat key changes exactly when a new beat starts.
+  }, [beatKey]);
+  // Two shakes in a row take turns between twin animations, so the second one restarts it.
+  const shake = shakesArena(beatEvent, shownHp, isBossFight ? bossIndex(state.enemies) : null) ? ` arena-shake arena-shake-${index % 2}` : '';
   // The Brush acting on this beat pulses beside your gold, only on its own beat (DESIGN.md §7, Battle).
   const brushPulse = beatEvent?.type === 'brushActed' ? { brush: beatEvent.brush, key: beatKey } : null;
   const enemyStageRefs = useMemo(() => config.enemies.map(() => createRef<HTMLDivElement>()), [config.enemies]);
@@ -719,7 +743,7 @@ export function BattleScreen({
     <WorkbenchProvider value={workbench}>
       {/* On phones these wrappers are display: contents, so it's one column; on desktop, an arena and a side panel. */}
       <div className="battle-layout">
-      <div className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}`}>
+      <div ref={arenaRef} className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}${shake}`}>
       {desktop && <ArenaBackdrop arena={arena} />}
       {desktop && (
         <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} />
@@ -793,7 +817,7 @@ export function BattleScreen({
                     </span>
                   </Tip>
                 )}
-                <HpBar combatant={enemy} />
+                <HpBar combatant={enemy} playing={playing} />
               </div>
               {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
             </section>
@@ -883,7 +907,7 @@ export function BattleScreen({
               <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
-          <HpBar combatant={player} />
+          <HpBar combatant={player} playing={playing} />
         </div>
       </section>
       </div>

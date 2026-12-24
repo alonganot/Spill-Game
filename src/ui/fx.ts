@@ -1,5 +1,6 @@
 import type { BattleEvent, Color } from '../engine';
 import { t } from '../i18n';
+import { isHeavyHit } from './hitStop';
 
 /** Who is on screen: the player, an enemy by index, or the run's pet (it is never a target). */
 export type Who = 'player' | number | 'pet';
@@ -89,6 +90,20 @@ export type FloatKind =
 export interface FloatText {
   text: string;
   kind: FloatKind;
+  /** How much bigger than usual it's drawn; left out at the usual size. */
+  scale?: number;
+}
+
+/** Damage numbers grow with the hit, in steps (DESIGN.md §5): from this much HP lost, this much bigger. */
+const DAMAGE_SCALES = [
+  { from: 20, scale: 1.8 },
+  { from: 10, scale: 1.45 },
+  { from: 5, scale: 1.2 },
+] as const;
+
+function damageFloat(amount: number, kind: FloatKind): FloatText {
+  const scale = DAMAGE_SCALES.find((s) => amount >= s.from)?.scale;
+  return { text: `-${amount}`, kind, ...(scale && { scale }) };
 }
 
 /** What rises above `who` on this beat. */
@@ -96,7 +111,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   if (!event) return [];
   if (event.type === 'damaged' && aimsAt(event, who)) {
     const floats: FloatText[] = [];
-    if (event.amount > 0) floats.push({ text: `-${event.amount}`, kind: event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source });
+    if (event.amount > 0) floats.push(damageFloat(event.amount, event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source));
     if (event.blocked > 0) floats.push({ text: `🛡−${event.blocked}`, kind: 'blocked' });
     return floats;
   }
@@ -191,6 +206,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
 /** How a combatant's sprite reacts on this beat. */
 export type StageFx =
   | 'hit'
+  | 'hit-heavy'
   | 'poison'
   | 'burn'
   | 'guard'
@@ -234,7 +250,8 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
   switch (event.type) {
     case 'damaged':
       if (!aimsAt(event, who) || event.amount === 0) return null;
-      return event.source === 'attack' || event.source === 'pet' ? 'hit' : event.source;
+      if (event.source !== 'attack' && event.source !== 'pet') return event.source;
+      return isHeavyHit(event) ? 'hit-heavy' : 'hit';
     case 'blockGained':
       return aimsAt(event, who) ? 'guard' : null;
     case 'statusApplied':

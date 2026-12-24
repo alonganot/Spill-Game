@@ -43,7 +43,7 @@ function Floats({ floats }: { floats: readonly FloatText[] }) {
   return (
     <div className="floats" aria-hidden="true">
       {floats.map((f, i) => (
-        <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms` }}>
+        <span key={i} className={`float float-${f.kind}`} style={{ animationDelay: `${i * 110}ms`, ...(f.scale && { '--float-scale': f.scale }) } as CSSProperties}>
           {coinText(f.text)}
         </span>
       ))}
@@ -107,7 +107,7 @@ function fighterPx(size: number): CSSProperties {
 
 function heroFrame(fx: StageFx | null): HeroFrame {
   if (fx === 'cast') return 'cast';
-  if (fx === 'hit' || fx === 'poison' || fx === 'burn') return 'hit';
+  if (fx === 'hit' || fx === 'hit-heavy' || fx === 'poison' || fx === 'burn') return 'hit';
   return 'idle';
 }
 

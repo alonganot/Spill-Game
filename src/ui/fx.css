@@ -45,6 +45,68 @@
   animation: shake 0.35s ease, flash 0.22s ease-out;
 }
 
+/* A heavy hit knocks the fighter back, away from whoever hit it, before it shakes off. Up and down on phones
+   (the enemies are above you), sideways on desktop. */
+.fighter.fx-hit-heavy {
+  animation: knockback 0.35s ease-out, flash 0.22s ease-out;
+}
+
+.enemy { --knock-y: -10px; }
+.player { --knock-y: 10px; }
+
+@media (min-width: 900px) {
+  .arena .enemy { --knock-x: 18px; --knock-y: 0px; }
+  .arena .player { --knock-x: -18px; --knock-y: 0px; }
+}
+
+@keyframes knockback {
+  0% { transform: none; }
+  22% { transform: translate(var(--knock-x, 0px), var(--knock-y, 0px)) scale(0.95); }
+  50% { transform: translate(calc(var(--knock-x, 0px) * 0.55), calc(var(--knock-y, 0px) * 0.55)); }
+  68% { transform: translate(calc(var(--knock-x, 0px) * 0.55 - 3px), calc(var(--knock-y, 0px) * 0.4)); }
+  84% { transform: translate(calc(var(--knock-x, 0px) * 0.15 + 2px), 0); }
+  100% { transform: none; }
+}
+
+/* A small shake of the whole arena: heavy hits on you and a Boss's defeat (shakesArena in hitStop.ts). On phones
+   the arena has no box of its own (display: contents), so its cards shake. The twins let two in a row restart. */
+.arena-shake { --shake: arena-shake-a; }
+.arena-shake-1 { --shake: arena-shake-b; }
+
+@media (min-width: 900px) {
+  .arena-shake { animation: var(--shake) 0.3s linear; }
+}
+
+@media (max-width: 899px) {
+  .arena-shake .card.with-sprite { animation: var(--shake) 0.3s linear; }
+}
+
+@keyframes arena-shake-a {
+  0%, 100% { translate: 0 0; }
+  15% { translate: -4px 2px; }
+  35% { translate: 4px -2px; }
+  55% { translate: -3px -1px; }
+  75% { translate: 2px 1px; }
+}
+
+@keyframes arena-shake-b {
+  0%, 100% { translate: 0 0; }
+  15% { translate: -4px 2px; }
+  35% { translate: 4px -2px; }
+  55% { translate: -3px -1px; }
+  75% { translate: 2px 1px; }
+}
+
+/* Hit-stop (hitStop.ts): BattleScreen marks the arena for 30-50ms, and everything in it holds its frame. */
+.arena[data-hit-stop],
+.arena[data-hit-stop]::before,
+.arena[data-hit-stop]::after,
+.arena[data-hit-stop] *,
+.arena[data-hit-stop] *::before,
+.arena[data-hit-stop] *::after {
+  animation-play-state: paused !important;
+}
+
 @keyframes flash {
   0% { filter: brightness(3) saturate(0); }
   100% { filter: none; }
@@ -455,7 +517,8 @@
 
 .float {
   font-weight: 800;
-  font-size: 1.15rem;
+  /* --float-scale grows damage numbers with the hit (floatsFor in fx.ts). */
+  font-size: calc(1.15rem * var(--float-scale, 1));
   line-height: 1;
   white-space: nowrap;
   text-shadow: 0 2px 0 #000, 0 0 6px rgb(0 0 0 / 0.8);
@@ -602,6 +665,8 @@
   .bob,
   .pet-fly,
   .defeated,
+  .arena-shake,
+  .arena-shake .card.with-sprite,
   .fighter,
   .fighter::after,
   .fighter .fx-puff,

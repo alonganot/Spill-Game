@@ -20,6 +20,12 @@ describe('floatsFor', () => {
     expect(floatsFor(hit(3, 2), 'player')).toEqual([]);
   });
 
+  it('grows with the hit, ticks too', () => {
+    const scales = [4, 5, 9, 10, 19, 20, 60].map((n) => floatsFor(hit(n, 0), 0)[0]!.scale ?? 1);
+    expect(scales).toEqual([1, 1.2, 1.2, 1.45, 1.45, 1.8, 1.8]);
+    expect(floatsFor(hit(10, 3, 'poison'), 0)).toEqual([{ text: '-10', kind: 'poison', scale: 1.45 }, { text: '🛡−3', kind: 'blocked' }]);
+  });
+
   it('shows a fully blocked hit as just the blocked amount', () => {
     expect(floatsFor(hit(0, 5), 0)).toEqual([{ text: '🛡−5', kind: 'blocked' }]);
   });
@@ -44,6 +50,8 @@ describe('floatsFor', () => {
 describe('stageFxFor', () => {
   it('reacts to hits and status ticks on the target only', () => {
     expect(stageFxFor(hit(3, 0), 0)).toBe('hit');
+    expect(stageFxFor(hit(10, 0), 0)).toBe('hit-heavy');
+    expect(stageFxFor(hit(10, 0, 'poison'), 0)).toBe('poison');
     expect(stageFxFor(hit(3, 0, 'poison'), 0)).toBe('poison');
     expect(stageFxFor(hit(3, 0, 'burn'), 0)).toBe('burn');
     expect(stageFxFor(hit(0, 3), 0)).toBeNull();
