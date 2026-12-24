@@ -181,6 +181,8 @@ export function buildTimeline(
         break;
       case 'silenceResisted':
       case 'statusResisted':
+      case 'dodged':
+      case 'statusIgnored':
       case 'confused':
       case 'redirected':
       case 'echoed':
@@ -302,7 +304,8 @@ export function buildTimeline(
 /**
  * The state just before a fresh battle starts, so its opening events can play back too: same
  * combatants, minus the colors the opening roll added (with Loaded Brush's, less the Sponge's scrubs), the Poison a
- * pet put on anyone (Smear's, on you as the fight starts and on an enemy after the roll), and Fresh Bristles' Amped.
+ * pet or Contagion put on anyone (Smear's, on you as the fight starts and on an enemy after the roll), Arcana's Bleed, and
+ * Fresh Bristles' Amped.
  */
 export function beforeOpeningRoll(after: BattleState, events: readonly BattleEvent[]): BattleState {
   let added = 0;
@@ -326,6 +329,9 @@ export function beforeOpeningRoll(after: BattleState, events: readonly BattleEve
     statuses: { ...c.statuses, poison: Math.max(0, c.statuses.poison - stacks) },
   });
   for (const e of events) {
+    if (e.type === 'statusApplied' && e.status === 'bleed') {
+      before = { ...before, enemies: before.enemies.map((v, i) => (i === e.enemy ? { ...v, bleed: Math.max(0, v.bleed - e.stacks) } : v)) };
+    }
     if (e.type !== 'statusApplied' || e.status !== 'poison') continue;
     if (e.target === 'player') before = { ...before, player: unpoison(before.player, e.stacks) };
     else before = { ...before, enemies: before.enemies.map((v, i) => (i === e.enemy ? unpoison(v, e.stacks) : v)) };

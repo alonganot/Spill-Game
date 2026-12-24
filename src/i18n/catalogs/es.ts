@@ -376,6 +376,9 @@ export const es: Catalog = {
   'log.spikesEnded': 'Tus Púas se caen',
   'log.slowResisted': '{name} resiste la Lentitud',
   'log.scareResisted': '{name} resiste el Susto',
+  'log.dodged': 'Esquivas el golpe de {name}',
+  'log.poisonIgnored': 'Ignoras {stacks} de Veneno',
+  'log.burnIgnored': 'Ignoras {stacks} de Quemadura',
   'log.enemySlowedSkips': '{name} está ralentizado y deja {intent} para el turno siguiente',
   'log.enemyScaredSkips': '{name} está asustado y se salta {intent}',
   'log.burnForged': plural({

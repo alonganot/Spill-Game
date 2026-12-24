@@ -169,7 +169,7 @@ describe('Charcoal Brush', () => {
 describe('Siphon Brush', () => {
   it('heals you for each enemy a spell defeats, after the spell, capped at max HP', () => {
     const config = cfg(['siphon_brush'], { enemies: [frail, frail, calm] });
-    const hurt = start(config, { pool: ['blue'], player: { hp: 10, maxHp: 20, block: 0, statuses: { poison: 0, burn: 0 } } });
+    const hurt = start(config, { pool: ['blue'], player: { hp: 10, maxHp: 20, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } } });
     const { state, events } = cast(hurt, 'splash', config);
     expect(state.player.hp).toBe(14);
     expect(events.filter((e) => e.type === 'brushActed')).toEqual([
@@ -193,7 +193,7 @@ describe('Siphon Brush', () => {
     const spiker: EnemyDefinition = { id: 'spiker', maxHp: 3, intents: [{ type: 'attack', amount: 4 }] };
     const hitter: EnemyDefinition = { id: 'hitter', maxHp: 30, intents: [{ type: 'attack', amount: 9 }] };
     const config = cfg(['siphon_brush'], { enemies: [spiker, hitter] });
-    const state = start(config, { spikes: true, player: { hp: 12, maxHp: 20, block: 0, statuses: { poison: 0, burn: 0 } } });
+    const state = start(config, { spikes: true, player: { hp: 12, maxHp: 20, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } } });
     // 12 − 4 (the spiked hit, dealt back: the spiker falls) + 2 (Siphon) − 9 = 1. Healed only at the end, 8 − 9 would be a loss.
     const after = endTurn(state, config).state;
     expect(after.enemies[0]!.hp).toBe(0);

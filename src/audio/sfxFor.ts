@@ -67,7 +67,7 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'damaged':
       if (event.source === 'poison') return 'poisonTick';
       if (event.source === 'burn') return 'burnTick';
-      if (event.amount <= 0) return event.blocked > 0 ? 'blockedHit' : null;
+      if (event.amount <= 0) return event.blocked > 0 || (event.armored ?? 0) > 0 ? 'blockedHit' : null;
       if (event.target === 'player') return 'hurt';
       return event.amount >= BIG_HIT ? 'hitBig' : 'hit';
     case 'blockGained':
@@ -83,6 +83,9 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
     case 'silenceResisted':
     case 'statusResisted':
     case 'enemySkipped':
+    // Milestone 27: Evasion and Purity (drafts).
+    case 'dodged':
+    case 'statusIgnored':
       return 'resisted';
     // Milestone 18 (DESIGN.md §11).
     case 'burnForged':

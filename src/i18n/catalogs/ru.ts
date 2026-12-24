@@ -387,6 +387,9 @@ export const ru: Catalog = {
   'log.spikesEnded': 'Ваши Шипы пропали',
   'log.slowResisted': '{name}: Замедление не действует',
   'log.scareResisted': '{name}: Испуг не действует',
+  'log.dodged': 'Вы уклоняетесь от удара ({name})',
+  'log.poisonIgnored': 'Яд на вас не действует (−{stacks})',
+  'log.burnIgnored': 'Ожог на вас не действует (−{stacks})',
   'log.enemySlowedSkips': '{name}: замедление, «{intent}» откладывается на следующий ход',
   'log.enemyScaredSkips': '{name}: испуг, пропускает «{intent}»',
   'log.burnForged': plural({

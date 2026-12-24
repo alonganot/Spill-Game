@@ -101,6 +101,32 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
 }
 
 describe('replayRun', () => {
+  it('accepts a free reroll (Luck), read back from storage and replayed', () => {
+    const lucky: typeof config = { ...config, mastery: { ...config.mastery!, thresholds: { base: 1, secondary: 1, tertiary: 1 } }, startingDice: [{ id: 'violet', faces: ['violet'] }, ...config.startingDice] };
+    const rng = createSeededRng(3);
+    let run = createRun(lucky, rng, 3).state;
+    const actions: RunAction[] = [];
+    let rerolls = 0;
+    for (let n = 0; n < 400 && rerolls === 0 && run.phase !== 'victory' && run.phase !== 'defeat'; n++) {
+      const free: RunAction = { type: 'battle', action: { type: 'freeReroll' } };
+      const tried = applyRunAction(run, free, lucky, rng);
+      const action = tried.ok ? free : botAction(run, lucky);
+      const result = tried.ok ? tried : applyRunAction(run, action, lucky, rng);
+      if (!result.ok) throw new Error(result.error);
+      if (tried.ok) rerolls++;
+      run = result.state;
+      actions.push(action);
+    }
+    expect(rerolls).toBe(1);
+    const save = parseSave(JSON.stringify({ version: 16, ...SETUP, seed: 3, seeded: false, actions }));
+    const replayed = replayRun(save!, lucky);
+    expect(replayed?.run).toEqual(run);
+    // The tray shows the free reroll's dice after a reload.
+    expect(replayed?.lastRoll?.colors[0]).toBe('violet');
+    // An older or broken save with a reroll it never had doesn't replay.
+    expect(replayRun({ ...save!, actions: [...actions, ...Array<RunAction>(9).fill({ type: 'battle', action: { type: 'freeReroll' } })] }, lucky)).toBeNull();
+  });
+
   it('rebuilds exactly the live run from its seed and successful actions', () => {
     let replays = 0;
     const phasesSeen = new Set<string>();

@@ -366,6 +366,9 @@ export const zhHans: Catalog = {
   'log.spikesEnded': '你的尖刺消失了',
   'log.slowResisted': '{name}抵抗了迟缓',
   'log.scareResisted': '{name}抵抗了惊吓',
+  'log.dodged': '你闪避了{name}的攻击',
+  'log.poisonIgnored': '你无视了{stacks}层中毒',
+  'log.burnIgnored': '你无视了{stacks}层灼烧',
   'log.enemySlowedSkips': '{name}被迟缓，把{intent}推迟到下回合',
   'log.enemyScaredSkips': '{name}受惊，跳过了{intent}',
   'log.burnForged': plural({

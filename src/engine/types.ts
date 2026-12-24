@@ -227,6 +227,8 @@ export interface Combatant {
   hp: number;
   maxHp: number;
   block: number;
+  /** Your Armor (RULES.md §2): soaks hits after Block, and what's left lasts the fight. Always 0 on enemies. */
+  armor: number;
   statuses: Statuses;
 }
 
@@ -313,6 +315,10 @@ export interface BattleState {
   lastCast: string | null;
   /** Dice your next roll leaves out: one per enemy Drag since your last roll (Milestone 18). */
   dragged: number;
+  /** Poison and Burn stacks Purity still ignores this fight (RULES.md §4, Paint Mastery). */
+  purity: number;
+  /** Free rerolls left this fight (Luck; RULES.md §4, Paint Mastery). */
+  freeRerolls: number;
 }
 
 export type BattleAction =
@@ -321,6 +327,8 @@ export type BattleAction =
   | { type: 'trigger'; attackId: string; target?: number }
   /** Arms a tap pet (Scrape) on enemy `target` (RULES.md §4, Pets). */
   | { type: 'armPet'; target: number }
+  /** Uses one of Luck's free rerolls (RULES.md §4, Paint Mastery): the Reroll spell's effect, but not a cast. */
+  | { type: 'freeReroll' }
   | { type: 'endTurn' };
 
 export type Target = 'player' | 'enemy';
@@ -335,8 +343,12 @@ export type BattleEvent =
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
-  /** `source` `pet` is Hum's sting (on the player, ignoring Block) or Snare's hit on an enemy that skipped its action. */
-  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
+  /** `amount` is the HP lost; `blocked` and `armored` (only on you, left out at 0) are what Block and Armor soaked. `source` `pet` is Hum's sting (on the player, ignoring Block) or Snare's hit on an enemy that skipped its action. */
+  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; armored?: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
+  /** You dodged one hit of enemy `enemy`'s Attack (Evasion): it touched nothing. */
+  | { type: 'dodged'; enemy: number }
+  /** Purity ignored `stacks` Poison or Burn stacks that would have landed on you (any others follow as a `statusApplied`). */
+  | { type: 'statusIgnored'; target: 'player'; status: 'poison' | 'burn'; stacks: number }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /**
    * Poison, Burn, and (enemies only) Bounty, Bleed, and Ignite add `stacks`; Scare's `stacks` are the actions it lasts;
@@ -364,7 +376,7 @@ export type BattleEvent =
   | { type: 'echoed'; attackId: string; upgraded: boolean; target: number }
   /** Tidal Recycle added `added` to the pool; `discarded` didn't fit. */
   | { type: 'recycled'; added: readonly Color[]; discarded: readonly Color[] }
-  /** Reroll threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
+  /** Reroll (or a free reroll) threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
   | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
   /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
   | { type: 'spiked'; enemy: number }
@@ -374,7 +386,7 @@ export type BattleEvent =
   | { type: 'scrambled'; enemy: number; drops: readonly { index: number; from: Color; to: Color }[] }
   /** Enemy `enemy` is Confused and its Drag or Scramble (just announced by `enemyIntent`) fizzles. */
   | { type: 'fizzled'; enemy: number }
-  /** Sanctuary cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
+  /** Sanctuary (or Cleansing, as a fight starts) cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
   | { type: 'cleaned'; die: number; face: number; to: Color }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
@@ -459,7 +471,9 @@ export type ActionError =
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, Stain, Drag, or Scramble intent. */
-  | 'not_guardable';
+  | 'not_guardable'
+  /** No free reroll left this fight (Luck). */
+  | 'no_free_reroll';
 
 export type ActionResult =
   | { ok: true; state: BattleState; events: BattleEvent[] }

@@ -208,7 +208,7 @@ describe('Thorns', () => {
     const two = fight(THORNY, THORNY);
     const big: AttackDefinition = { id: 'big', cost: { red: 1 }, effects: [{ type: 'damage', amount: 4, area: true }, { type: 'block', amount: 5 }] };
     const cfgBig = { ...two, attacks: [big] };
-    const s = withState(endTurn(start(two), two).state, { player: { hp: 2, maxHp: 20, block: 0, statuses: { poison: 0, burn: 0 } } });
+    const s = withState(endTurn(start(two), two).state, { player: { hp: 2, maxHp: 20, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } } });
     const { state, events } = cast(s, 'big', cfgBig);
     expect(state.enemies.map((e) => e.hp)).toEqual([26, 30]);
     expect(state.player).toMatchObject({ hp: 0, block: 0 });

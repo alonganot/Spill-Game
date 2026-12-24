@@ -1,20 +1,22 @@
 import type { Combatant } from './types';
 
-/** Damage hits block first, then HP. */
+/** Damage hits block first, then armor (only you ever have any), then HP. */
 export function takeDamage<C extends Combatant>(
   target: C,
   amount: number,
-): { combatant: C; blocked: number; dealt: number } {
+): { combatant: C; blocked: number; armored: number; dealt: number } {
   const blocked = Math.min(target.block, amount);
-  const dealt = Math.min(target.hp, amount - blocked);
+  const armored = Math.min(target.armor, amount - blocked);
+  const dealt = Math.min(target.hp, amount - blocked - armored);
   return {
-    combatant: { ...target, block: target.block - blocked, hp: target.hp - dealt },
+    combatant: { ...target, block: target.block - blocked, armor: target.armor - armored, hp: target.hp - dealt },
     blocked,
+    armored,
     dealt,
   };
 }
 
-/** Status damage ignores block. */
+/** Status damage ignores block and armor. */
 export function loseHp<C extends Combatant>(target: C, amount: number): { combatant: C; dealt: number } {
   const dealt = Math.min(target.hp, amount);
   return { combatant: { ...target, hp: target.hp - dealt }, dealt };
@@ -30,5 +32,5 @@ export function isDefeated(c: Combatant): boolean {
 
 /** Starting HP is clamped to [1, maxHp] so a combatant never starts a battle already defeated. */
 export function createCombatant(maxHp: number, hp: number = maxHp): Combatant {
-  return { hp: Math.max(1, Math.min(hp, maxHp)), maxHp, block: 0, statuses: { poison: 0, burn: 0 } };
+  return { hp: Math.max(1, Math.min(hp, maxHp)), maxHp, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } };
 }

@@ -280,6 +280,11 @@ export function formatEvent(
       return t('log.silenceResisted', { name: name(event.enemy) });
     case 'statusResisted':
       return t(event.status === 'slow' ? 'log.slowResisted' : 'log.scareResisted', { name: name(event.enemy) });
+    // Milestone 27: Evasion and Purity (drafts).
+    case 'dodged':
+      return t('log.dodged', { name: name(event.enemy) });
+    case 'statusIgnored':
+      return t(event.status === 'poison' ? 'log.poisonIgnored' : 'log.burnIgnored', { stacks: event.stacks });
     case 'burnForged':
       return t('log.burnForged', { name: name(event.enemy), count: event.stacks });
     case 'confused': {

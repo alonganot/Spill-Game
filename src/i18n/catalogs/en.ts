@@ -374,6 +374,9 @@ export const en = {
   'log.spikesEnded': 'Your Spikes fall away',
   'log.slowResisted': '{name} resists Slow',
   'log.scareResisted': '{name} resists Scare',
+  'log.dodged': "You dodge {name}'s hit",
+  'log.poisonIgnored': 'You ignore {stacks} Poison',
+  'log.burnIgnored': 'You ignore {stacks} Burn',
   'log.enemySlowedSkips': '{name} is slowed and puts off {intent} until next turn',
   'log.enemyScaredSkips': '{name} is scared and skips {intent}',
   'log.burnForged': plural({

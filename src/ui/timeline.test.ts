@@ -281,6 +281,40 @@ describe('beforeOpeningRoll', () => {
   });
 });
 
+describe('buildTimeline with the fight stats of Paint Mastery', () => {
+  it("starts from before Arcana's Bleed and Contagion's Poison, so each shows once", () => {
+    const config: BattleConfig = { ...defaultBattleConfig(), mastery: { arcana: 2, contagion: 3 } };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect(before.enemies.every((e) => e.bleed === 0 && e.statuses.poison === 0)).toBe(true);
+    const steps = buildTimeline(before, events, state, config.status);
+    expect(Math.max(...steps.flatMap((s) => s.enemies.map((e) => e.bleed ?? 0)))).toBe(2);
+    expect(Math.max(...steps.flatMap((s) => s.enemies.map((e) => e.statuses.poison)))).toBe(3);
+  });
+
+  it("ends an enemy's turn on the real numbers: Armor soaks, Purity ignores, Evasion dodges", () => {
+    const base = defaultBattleConfig();
+    const config: BattleConfig = {
+      ...base,
+      enemies: [
+        { id: 'a', maxHp: 40, intents: [{ type: 'attack', amount: 4, hits: 3 }] },
+        { id: 'b', maxHp: 40, intents: [{ type: 'poison', stacks: 3 }] },
+      ],
+      mastery: { armor: 5, purity: 2, evasion: 0.3, thorns: 2 },
+    };
+    const state = createBattle(config, createSeededRng(1)).state;
+    let n = 0;
+    const result = applyAction(state, { type: 'endTurn' }, config, () => (n++ === 0 ? 0 : 0.5));
+    if (!result.ok) throw new Error(result.error);
+    const types = result.events.map((e) => e.type);
+    expect(types).toContain('dodged');
+    expect(types).toContain('statusIgnored');
+    const replayed = buildTimeline(state, [...result.events, { type: 'victory' }], result.state, config.status).at(-2)!;
+    expect([replayed.player.hp, replayed.player.statuses]).toEqual([result.state.player.hp, result.state.player.statuses]);
+    expect(replayed.enemies.map((e) => e.hp)).toEqual(result.state.enemies.map((e) => e.hp));
+  });
+});
+
 function legalActions(state: BattleState, config: BattleConfig): BattleAction[] {
   const actions: BattleAction[] = [{ type: 'endTurn' }];
   for (const attack of config.attacks) {

@@ -439,9 +439,16 @@ export function applyEffect(
   return { player: you, enemies: next, events };
 }
 
+/** A hit of `amount` on you, through your Block, then your Armor (RULES.md §2), logged as one `damaged`. */
+export function hitPlayer(player: Combatant, amount: number, events: BattleEvent[]): Combatant {
+  const { combatant, blocked, armored, dealt } = takeDamage(player, amount);
+  events.push({ type: 'damaged', target: 'player', amount: dealt, blocked, ...(armored > 0 && { armored }), source: 'attack' });
+  return combatant;
+}
+
 /**
  * Thorns (RULES.md §2): a spell's damage effect on a Thorned enemy deals `thornsShare` of its amount
- * (Curse and Bleed included, before the enemy's Block, rounded down) back to you, through your Block. A hit
+ * (Curse and Bleed included, before the enemy's Block, rounded down) back to you, through your Block and Armor. A hit
  * that defeats the enemy isn't dealt back.
  */
 function thornsBack(
@@ -456,9 +463,8 @@ function thornsBack(
   if (!before.thorns || isDefeated(after)) return player;
   const back = Math.floor((amount + spellHitBonus(before, status)) * status.thornsShare);
   if (back <= 0) return player;
-  const { combatant, blocked, dealt } = takeDamage(player, back);
-  events.push({ type: 'thorned', enemy: index }, { type: 'damaged', target: 'player', amount: dealt, blocked, source: 'attack' });
-  return combatant;
+  events.push({ type: 'thorned', enemy: index });
+  return hitPlayer(player, back, events);
 }
 
 /**

@@ -376,6 +376,9 @@ export const ptBR: Catalog = {
   'log.spikesEnded': 'Seus Espinhos caem',
   'log.slowResisted': '{name} resiste à Lentidão',
   'log.scareResisted': '{name} resiste ao Susto',
+  'log.dodged': 'Você se esquiva do golpe de {name}',
+  'log.poisonIgnored': 'Você ignora {stacks} de Veneno',
+  'log.burnIgnored': 'Você ignora {stacks} de Queimadura',
   'log.enemySlowedSkips': '{name} está lento e adia {intent} para o próximo turno',
   'log.enemyScaredSkips': '{name} está assustado e pula {intent}',
   'log.burnForged': plural({

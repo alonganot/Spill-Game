@@ -10,10 +10,11 @@ import { VAULT_DIE_ORDER, vaultDieFloor } from '../data/vault';
 import { createSeededRng } from './rng';
 import { runAchievements, type RunStep } from './achievements';
 import { gainBrush } from './brushes';
+import { masteryGain, masteryLevel } from './mastery';
 import { applyRunAction, createRun, runLength, runStep, runWon } from './run';
 import { toughened } from './toughened';
 import { botAction } from './testBot';
-import type { AchievementId, RunConfig } from './types';
+import type { AchievementId, CleanColor, RunConfig, RunState } from './types';
 
 /**
  * Seeded runs per check: 200 by default. `SPILL_BALANCE_SEEDS=50 npm run test:balance` gives a
@@ -430,6 +431,64 @@ describe('Daily Challenge modifiers (greedy bot, Floor 1)', () => {
       expect(average(rates.get(modifier)!), modifier).toBeGreaterThanOrEqual(DAILY_WIN_MIN);
       expect(average(rates.get(modifier)!), modifier).toBeLessThanOrEqual(DAILY_WIN_MAX);
     }
+  }, 1_800_000);
+});
+
+/**
+ * Not a balance band: how many Mastery levels a run makes, how long its fights last, and how often the drop limit holds
+ * drops back (Milestone 27, RULES.md §4 Paint Mastery).
+ */
+describe('Paint Mastery (greedy bot, report only)', () => {
+  it('reports levels per run, fight length, and what the drop limit cuts', () => {
+    const rows: string[] = [];
+    const mean = (xs: readonly number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+    const at = (xs: readonly number[], q: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * q))] ?? 0;
+    for (const floor of [1, 5] as const) {
+      const all = { levels: [] as number[], wonLevels: [] as number[], turns: [] as number[], capped: 0, left: 0, counted: 0 };
+      const byStat = new Map<string, number>();
+      for (const id of CHARACTER_ORDER) {
+        const cfg = realConfig(id, floor, true);
+        const rules = cfg.mastery!;
+        const levels: number[] = [];
+        const turns: number[] = [];
+        for (let seed = 1; seed <= SEEDS; seed++) {
+          let last: RunState | null = null;
+          const { won } = playRun(seed, cfg, ({ before, after }) => {
+            last = after;
+            const battle = after.battle;
+            if (battle?.phase !== 'victory' || before.battle?.phase === 'victory') return;
+            turns.push(battle.turn);
+            const left = battle.pool.filter((c) => c !== 'dirty').length;
+            const counted = masteryGain(after, cfg)!.counted.length;
+            all.left += left;
+            all.counted += counted;
+            if (left > counted) all.capped++;
+          });
+          let sum = 0;
+          for (const [color, drops] of Object.entries((last as RunState | null)?.paintMastery ?? {})) {
+            const level = masteryLevel(color as CleanColor, drops, rules);
+            const { stat } = rules.stats[color as CleanColor];
+            sum += level;
+            byStat.set(stat, (byStat.get(stat) ?? 0) + level);
+          }
+          levels.push(sum);
+          if (won) all.wonLevels.push(sum);
+        }
+        all.levels.push(...levels);
+        all.turns.push(...turns);
+        rows.push(`  F${floor} ${id}: ${mean(levels).toFixed(1)} levels a run (max ${Math.max(...levels)}), fights won on turn ${mean(turns).toFixed(1)}`);
+      }
+      const runs = all.levels.length;
+      const perTurn = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => `${t}:${pct(all.turns.filter((x) => (t === 10 ? x >= t : x === t)).length / all.turns.length)}`);
+      rows.push(
+        `  F${floor} all: ${mean(all.levels).toFixed(1)} levels a run, ${mean(all.wonLevels).toFixed(1)} in a won run (${all.wonLevels.length}/${runs}); ` +
+          `won on turn ${mean(all.turns).toFixed(1)} (median ${at(all.turns, 0.5)}, 90% ${at(all.turns, 0.9)}, max ${at(all.turns, 1)}); by turn (10 is 10+) ${perTurn.join(' ')}\n` +
+          `    clean drops left ${(all.left / all.turns.length).toFixed(2)} a win, ${(all.counted / all.turns.length).toFixed(2)} counted; the limit cut some in ${pct(all.capped / all.turns.length)} of wins\n` +
+          `    levels a run by stat: ${[...byStat].sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} ${(n / runs).toFixed(2)}`).join(', ')}`,
+      );
+    }
+    console.log(`Paint Mastery (vault dice, ${SEEDS} seeds per character):\n${rows.join('\n')}`);
+    expect(rows.length).toBeGreaterThan(0);
   }, 1_800_000);
 });
 

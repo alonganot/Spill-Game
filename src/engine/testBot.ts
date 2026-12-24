@@ -1,11 +1,11 @@
 // A simple greedy bot for simulation tests. Not part of the game.
 import { isAreaEffect, isTouchable, resistsSkip, spellHitBonus } from './attacks';
-import { armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
+import { applyAction, armPetError, attackHitDamage, castError, cleanableFaces, echoCopy, firstLivingEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
-import { masterySpellEffects } from './mastery';
+import { countedDrops, masterySpellEffects } from './mastery';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
@@ -22,6 +22,7 @@ import type {
   Effect,
   RunAction,
   RunConfig,
+  RunMasteryConfig,
   RepaintTarget,
   RunState,
   StatusConfig,
@@ -152,6 +153,12 @@ function castEffects(attack: AttackDefinition, state: BattleState, config: Battl
 
 /** What one new drop in the pool is worth to the bot (Tidal Recycle, Reroll). */
 const DROP_WORTH = 2;
+/** What rolling every die again is worth: fresh paint, minus the clean drops thrown away (left over, so worth a little less). */
+function rerollWorth(state: BattleState, config: BattleConfig): number {
+  const thrown = state.pool.filter((c) => c !== 'dirty').length;
+  return (config.dice.length - thrown * 0.75) * DROP_WORTH;
+}
+
 /** What Spikes are worth per point of damage they'd deal back. */
 const SPIKES_WORTH = 0.8;
 /** What Amped is worth against the best spell it could double next (that spell isn't sure to come). */
@@ -194,7 +201,9 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   // Spells can't touch a Scared enemy, so it counts for nothing here.
   const living = state.enemies.map((e, i) => ({ e, i })).filter(({ e }) => isTouchable(e));
   const { player } = state;
-  const uncoveredHit = Math.max(0, incomingDamage(state, config) - player.block);
+  // Armor soaks what Block doesn't, and it's gone after the fight anyway.
+  const soak = player.block + player.armor;
+  const uncoveredHit = Math.max(0, incomingDamage(state, config) - soak);
   const afflicted = player.statuses.poison > 0 || player.statuses.burn > 0;
   let value = humFeedWorth(attack, state, config);
   // Snare (RULES.md §4, Pets) hurts an enemy each time it skips an action, so a skip is worth that much more.
@@ -344,9 +353,7 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
         value += effect.drops * DROP_WORTH;
         break;
       case 'reroll': {
-        // Fresh paint for every die, minus the clean drops thrown away (left over, so worth a little less).
-        const thrown = state.pool.filter((c) => c !== 'dirty').length;
-        value += (config.dice.length - thrown * 0.75) * DROP_WORTH;
+        value += rerollWorth(state, config);
         break;
       }
       case 'echo': {
@@ -366,8 +373,8 @@ function score(attack: AttackDefinition, state: BattleState, config: BattleConfi
   }
   if (thorned > 0) {
     // Never a spell whose Thorns would take the bot down; otherwise each point back costs more when low.
-    if (thorned >= player.hp + player.block) return -Infinity;
-    value -= Math.max(0, thorned - player.block) * (player.hp < player.maxHp / 2 ? THORNS_HP_WORTH_LOW : 1);
+    if (thorned >= player.hp + soak) return -Infinity;
+    value -= Math.max(0, thorned - soak) * (player.hp < player.maxHp / 2 ? THORNS_HP_WORTH_LOW : 1);
   }
   return value;
 }
@@ -415,7 +422,37 @@ const BOT_MAX_MIXES = 3;
 /** A spell one mix away must beat the best ready spell by this factor before the bot mixes for it. */
 const MIX_WORTH = 1.5;
 
-function battleAction(state: BattleState, config: BattleConfig): RunAction {
+/**
+ * The cast that wins the fight now and leaves the best Mastery drops (RULES.md §4, Paint Mastery), or null when none
+ * wins it. Drops are worth the share of a level each makes; ties go to the most clean paint left (each drop pays gold).
+ */
+function winningCast(state: BattleState, config: BattleConfig, rules: RunMasteryConfig): RunAction | null {
+  let best: { action: RunAction; levels: number; left: number } | null = null;
+  for (const attack of config.attacks) {
+    if (!canAfford(state.pool, attack.cost) || !attack.effects.some((e) => e.type === 'damage' || e.type === 'echo')) continue;
+    for (let target = 0; target < state.enemies.length; target++) {
+      const action = { type: 'trigger', attackId: attack.id, target } as const;
+      // No draw decides whether a cast wins, so a fixed RNG tries it without peeking at the fight's own.
+      const result = applyAction(state, action, config, () => 0);
+      if (!result.ok || result.state.phase !== 'victory') continue;
+      const { pool, turn } = result.state;
+      const levels = countedDrops(pool, turn, rules).reduce((sum, i) => {
+        const color = pool[i]!;
+        return color === 'dirty' ? sum : sum + 1 / rules.thresholds[rules.stats[color].tier];
+      }, 0);
+      const left = pool.filter((c) => c !== 'dirty').length;
+      if (!best || levels > best.levels || (levels === best.levels && left > best.left)) {
+        best = { action: { type: 'battle', action }, levels, left };
+      }
+    }
+  }
+  return best?.action ?? null;
+}
+
+function battleAction(state: BattleState, config: BattleConfig, mastery: RunMasteryConfig | null): RunAction {
+  const win = mastery && winningCast(state, config, mastery);
+  if (win) return win;
+
   const ready = config.attacks
     .filter((a) => canAfford(state.pool, a.cost))
     .map((a) => ({ a, ...bestTarget(a, state, config) }))
@@ -448,6 +485,8 @@ function battleAction(state: BattleState, config: BattleConfig): RunAction {
   // a pool of a color that only blocks never makes room for one that hits (a stalemate, Milestone 22.4). Then the bot
   // spends paint on any spell it may cast.
   const overflows = state.pool.length + config.dice.length > config.maxPoolSize && new Set(state.pool).size === 1;
+  // A free reroll (Luck) comes before that, and before the turn ends, when it brings more paint than it throws away.
+  if (state.freeRerolls > 0 && (overflows || rerollWorth(state, config) > 0)) return { type: 'battle', action: { type: 'freeReroll' } };
   const dump = overflows ? ready.find((x) => x.value > -Infinity) : undefined;
   if (dump) return { type: 'battle', action: { type: 'trigger', attackId: dump.a.id, target: dump.target } };
 
@@ -873,7 +912,7 @@ function eventAction(run: RunState, cfg: RunConfig, repaints: boolean): RunActio
 }
 
 /**
- * Greedy bot: best spell now (or mix toward one). Rewards: heal when hurt, else a Brush, else a worthwhile
+ * Greedy bot: a cast that wins now, else the best spell (or mix toward one), else a free reroll. Rewards: heal when hurt, else a Brush, else a worthwhile
  * upgrade, else a worthwhile paint tube, else gold. Shops: heal when low, then a Brush, die, cap, repaints, heal, and upgrades.
  */
 export interface BotOptions {
@@ -888,7 +927,7 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     const battle = run.battle!;
     if (endless && cfg.endless && battle.phase === 'victory' && onFinalFight(run)) return { type: 'enterEndless' };
     if (battle.phase !== 'player') return { type: 'continue' };
-    return battleAction(battle, battleConfigFor(run, cfg));
+    return battleAction(battle, battleConfigFor(run, cfg), cfg.mastery);
   }
   if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run).id };
   if (run.phase === 'event') return eventAction(run, cfg, repaints);

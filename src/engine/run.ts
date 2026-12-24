@@ -1,4 +1,4 @@
-import { applyAction, applyStain, cleanableFaces, createBattle } from './battle';
+import { applyAction, applyStain, withFace, cleanableFaces, createBattle } from './battle';
 import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
 import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
@@ -306,7 +306,7 @@ export function goldFromEvents(events: readonly BattleEvent[]): number {
 export function stainsFromEvents(dice: DieDefinition[], events: readonly BattleEvent[]): DieDefinition[] {
   return events.reduce((d, e) => {
     if (e.type === 'stained') return applyStain(d, e.die, e.face);
-    if (e.type === 'cleaned') return d.map((die, i) => (i === e.die ? { ...die, faces: die.faces.map((c, f) => (f === e.face ? e.to : c)) } : die));
+    if (e.type === 'cleaned') return withFace(d, e.die, e.face, e.to);
     return d;
   }, dice);
 }
@@ -736,12 +736,15 @@ function nodeStage(run: RunState, node: MapNode, config: RunConfig, rng: Rng): S
   return drawStages([slot], rng)[0]!;
 }
 
-/** Moves to a stage and starts its fight; past the last stage, the run is won. */
+/**
+ * Moves to a stage and starts its fight, whose Cleansing (RULES.md §4, Paint Mastery) may clean a face of the run's dice;
+ * past the last stage, the run is won.
+ */
 function startStage(run: RunState, stageIndex: number, config: RunConfig, rng: Rng): Started {
   const next: RunState = { ...run, stageIndex };
   if (!currentStage(next)) return { state: { ...next, phase: 'victory', battle: null }, events: [] };
   const { state: battle, events } = createBattle(battleConfigFor(next, config), rng);
-  return { state: { ...next, phase: 'battle', battle }, events };
+  return { state: { ...next, phase: 'battle', battle, dice: stainsFromEvents(next.dice, events) }, events };
 }
 
 /**
