@@ -544,6 +544,16 @@ button.face.face-drop.selected {
     align-self: center;
   }
 
+  /* No fade behind the button: its edges showed as a dim box on the galaxy. A long Shop scrolls past at its sides, still clickable. */
+  .run-screen > .footer {
+    background: none;
+    pointer-events: none;
+  }
+
+  .run-screen > .footer > .btn {
+    pointer-events: auto;
+  }
+
   .run-screen > .panel {
     margin-top: 16px;
     gap: 14px;

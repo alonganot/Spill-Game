@@ -328,6 +328,7 @@ Each workbench section (Mixing bowl, Craftable spells, Color pool) is its own `.
 
 ### 6.5 Footer
 - End turn is the largest `.btn-primary`, a frosted cyan bar across the bottom of the right column. During playback it is flat and disabled.
+- Leave shop floats over the galaxy on PC with nothing behind it. Only phones keep the dark fade under the sticky footer (`.footer`).
 
 ### 6.6 Chroma Aura (upgraded `+` spells, Milestone 9)
 An upgraded spell must read as empowered at a glance, in the Workbench, Spellbook, Reward and Shop previews, and tooltips. It uses CSS only: no shaders, no images.
