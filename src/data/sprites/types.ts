@@ -14,9 +14,7 @@ export const TRANSPARENT = '.';
 export type EnemyFrame = 'idle' | 'blink';
 /** The hurt looks and their blinks (`enemyWounds.ts`). */
 export type EnemyWoundFrame = 'wounded' | 'woundedBlink' | 'critical' | 'criticalBlink';
-/** An enemy's sheet: always the healthy look, and the hurt ones where they're drawn. */
-export interface EnemySheet extends SpriteSheet<EnemyFrame> {
-  frames: SpriteSheet<EnemyFrame>['frames'] & Partial<SpriteSheet<EnemyWoundFrame>['frames']>;
-}
+/** An enemy's sheet: the healthy look and both hurt ones. */
+export type EnemySheet = SpriteSheet<EnemyFrame | EnemyWoundFrame>;
 export type HeroFrame = 'idle' | 'cast' | 'hit';
 export type EnemyId = keyof typeof ENEMIES;

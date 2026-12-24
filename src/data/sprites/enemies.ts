@@ -1,4 +1,4 @@
-import { ENEMY_WOUNDS, withWounds, type EnemyWounds } from './enemyWounds';
+import { ENEMY_WOUNDS, withWounds } from './enemyWounds';
 import { mirror, withRows } from './helpers';
 import type { EnemyFrame, EnemyId, EnemySheet, SpriteSheet } from './types';
 
@@ -1540,12 +1540,9 @@ const HEALTHY_SPRITES: Record<EnemyId, SpriteSheet<EnemyFrame>> = {
   },
 };
 
-/** Every enemy, with its wounded and critical looks where they're drawn (Floors 1-5 so far). */
+/** Every enemy, with its wounded and critical looks. */
 export const ENEMY_SPRITES = Object.fromEntries(
-  Object.entries(HEALTHY_SPRITES).map(([id, sheet]) => {
-    const wounds: EnemyWounds | undefined = (ENEMY_WOUNDS as Partial<Record<string, EnemyWounds>>)[id];
-    return [id, wounds ? withWounds(sheet, wounds) : sheet];
-  }),
+  Object.entries(HEALTHY_SPRITES).map(([id, sheet]) => [id, withWounds(sheet, ENEMY_WOUNDS[id as EnemyId])]),
 ) as Record<EnemyId, EnemySheet>;
 
 /** Enemies with no art of their own: the tutorial's practice enemies borrow these sprites. */

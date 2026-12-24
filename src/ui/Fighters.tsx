@@ -71,7 +71,7 @@ export const EnemyStage = forwardRef<HTMLDivElement, StageProps & { sprite: Enem
     const blinking = useBlink();
     // The look follows the HP this beat shows, so a heal brings the healthier one back. A hit shuts
     // its eyes, and a defeat keeps them shut.
-    const frame = enemyFrame(sprite, enemyLook(vitals.hp, maxHp), defeated || blinking || isHurt(fx));
+    const frame = enemyFrame(enemyLook(vitals.hp, maxHp), defeated || blinking || isHurt(fx));
     return (
       <div className="sprite-stage" ref={ref} style={{ width: size, height: size }}>
         {/* The bob and defeat fade sit outside the per-beat key, so a new beat never restarts them. */}

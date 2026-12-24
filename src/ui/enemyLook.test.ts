@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { enemySprite } from '../data/sprites';
 import { enemyFrame, enemyLook } from './enemyLook';
 
 describe('enemyLook', () => {
@@ -25,21 +24,12 @@ describe('enemyLook', () => {
 });
 
 describe('enemyFrame', () => {
-  const slime = enemySprite('puddleSlime')!;
-
   it('has an open and a shut frame for each look', () => {
-    expect(enemyFrame(slime, 'healthy', false)).toBe('idle');
-    expect(enemyFrame(slime, 'healthy', true)).toBe('blink');
-    expect(enemyFrame(slime, 'wounded', false)).toBe('wounded');
-    expect(enemyFrame(slime, 'wounded', true)).toBe('woundedBlink');
-    expect(enemyFrame(slime, 'critical', false)).toBe('critical');
-    expect(enemyFrame(slime, 'critical', true)).toBe('criticalBlink');
-  });
-
-  it('keeps the usual look for a sheet without the hurt ones', () => {
-    const { palette, frames } = slime;
-    const plain = { palette, frames: { idle: frames.idle, blink: frames.blink } };
-    expect(enemyFrame(plain, 'wounded', false)).toBe('idle');
-    expect(enemyFrame(plain, 'critical', true)).toBe('blink');
+    expect(enemyFrame('healthy', false)).toBe('idle');
+    expect(enemyFrame('healthy', true)).toBe('blink');
+    expect(enemyFrame('wounded', false)).toBe('wounded');
+    expect(enemyFrame('wounded', true)).toBe('woundedBlink');
+    expect(enemyFrame('critical', false)).toBe('critical');
+    expect(enemyFrame('critical', true)).toBe('criticalBlink');
   });
 });

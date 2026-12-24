@@ -41,7 +41,6 @@ import {
   petSkinSprite,
   skinVfx,
 } from '.';
-import { enemiesByFloor } from '../../ui/journalGroups';
 import { SKIN_TIERS } from '../cosmetics';
 import { EVENT_FIGURE_ORDER } from '../eventFigures';
 
@@ -154,10 +153,9 @@ describe('sprites', () => {
     }
   });
 
-  it('every enemy that first appears on Floors 1-5 has a wounded and a critical look, each 22×22 with its own blink', () => {
-    const early = enemiesByFloor().filter(({ floor }) => floor <= 5).flatMap(({ enemies }) => enemies);
-    expect(early).toHaveLength(28);
-    for (const { id } of early) {
+  it('every enemy has a wounded and a critical look, each 22×22 with its own blink', () => {
+    expect(Object.keys(ENEMY_WOUNDS).sort()).toEqual(Object.keys(ENEMIES).sort());
+    for (const id of Object.keys(ENEMIES)) {
       const { frames } = enemySprite(id)!;
       expect(Object.keys(frames), id).toEqual(['idle', 'blink', 'wounded', 'woundedBlink', 'critical', 'criticalBlink']);
       for (const [frame, rows] of Object.entries(frames)) {
