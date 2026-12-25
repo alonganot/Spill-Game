@@ -131,14 +131,14 @@ describe('every color’s standing', () => {
 
   it('says what each does in its tooltip, at level I before it has one', () => {
     const tip = (color: CleanColor) => standingTip(masteryStandings({ rules, drops }).find((s) => s.color === color)!, rules);
-    expect(tip('red')).toEqual(['Power', 'At level I: Each spell hit deals +1 damage']);
+    expect(tip('red')).toEqual(['Power', 'Level I: Each spell hit deals +1 damage']);
     expect(tip('pink')).toMatchObject([{ text: 'Health II', spoken: 'Health' }, { text: '+6 max HP', spoken: 'Health, level 2: +6 max HP' }]);
   });
 
   it('says in the Journal what level I does and the drops a level takes, by tier', () => {
-    expect(paintMasteryTip('red', rules)).toEqual(['Power', 'At level I: Each spell hit deals +1 damage', 'In runs with this Mastery, every 5 drops left after wins: +1 level']);
-    expect(paintMasteryTip('pink', rules).at(-1)).toBe('In runs with this Mastery, every 4 drops left after wins: +1 level');
-    expect(paintMasteryTip('violet', rules).at(-1)).toBe('In runs with this Mastery, every 3 drops left after wins: +1 level');
+    expect(paintMasteryTip('red', rules)).toEqual(['Power', 'Level I: Each spell hit deals +1 damage', '5 leftover drops per level']);
+    expect(paintMasteryTip('pink', rules).at(-1)).toBe('4 leftover drops per level');
+    expect(paintMasteryTip('violet', rules).at(-1)).toBe('3 leftover drops per level');
   });
 
   it('fills the Spellbook’s Mastery pages, on a page of their own', () => {

@@ -45,7 +45,7 @@ describe('spellbookBlocks', () => {
   it('tells each paint’s Mastery in its tooltip, locked or not', () => {
     const paint = (floor: number, color: string) => render(floor).match(/<li class="paint-item.*?<\/li>/gs)!.find((li) => li.includes(`>${color}</span>`))!;
     expect(paint(0, 'Red')).toContain('Power');
-    expect(paint(0, 'Violet')).toMatch(/paint-item locked.*Luck.*every 3 drops left after wins: \+1 level/s);
+    expect(paint(0, 'Violet')).toMatch(/paint-item locked.*Luck.*3 leftover drops per level/s);
     expect(paint(10, 'Violet')).toContain('Luck');
   });
 
