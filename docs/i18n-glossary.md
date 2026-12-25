@@ -148,6 +148,9 @@ Change a term here first, then in every message that uses it. English is the sou
 | Save image / Copy image (Share dialog; "image" is the picture of the run card) | Guardar imagen / Copiar imagen | Salvar imagem / Copiar imagem | Сохранить изображение / Копировать изображение | 保存图片 / 复制图片 |
 | tutorial | tutorial | tutorial | обучение | 教程 |
 | Tertiary (color, Milestone 18; feminine to match "paint") | Terciaria | Terciária | Третичная | 三次色 |
+| Brush (Milestone 22, a run's passive item) | Pincel | Pincel | Кисть | 画笔 |
+| Mystery Event (the map's name for it, short) | Misterio | Mistério | Тайна | 神秘事件 |
+| step (of a run) | paso | etapa | шаг | 步 |
 | Base paints (the Journal's paint group, Milestone 18; Secondary paints use the rarity badge's word) | Pinturas base | Tintas base | Базовые краски | 基础颜料 |
 | Arena (Arena 1: Floors 1–5, Arena 2: Floors 6–10) | Arena | Arena | Арена | 竞技场 |
 | Flame-forged (medal, feminine like "medal") | Forjada en llamas | Forjada no fogo | Закалённая в пламени | 炎铸 |

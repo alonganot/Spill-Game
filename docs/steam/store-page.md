@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 15 mixes (10 Secondary, 5 two-step Tertiary), 44 spells each with a `+` form, Paint Mastery (leftover paint after a won fight levels up a stat for the rest of the run; 21 stats, one a color, and each run draws the 5 colors that count; not in the tutorial), 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 57 skins (3 for each character and pet) and 4 dice finishes bought with Chroma (a cosmetic-only currency every run earns), 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 29 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 15 mixes (10 Secondary, 5 two-step Tertiary), 44 spells each with a `+` form, Paint Mastery (leftover paint after a won fight levels up a stat for the rest of the run; 21 stats, one a color, and each run draws the 5 colors that count; not in the tutorial), 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 57 skins (3 for each character and pet) and 4 dice finishes bought with Chroma (a cosmetic-only currency every run earns), 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 54 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -38,7 +38,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 
 - Single-player.
 - Steam Cloud: tick it once Auto-Cloud is set up (`docs/steam/uploading.md`).
-- Steam Achievements: tick it once the 29 achievements are created and published in Steamworks (`docs/steam/achievements.md`).
+- Steam Achievements: tick it once the 54 achievements are created and published in Steamworks (`docs/steam/achievements.md`).
 - Full controller support: no. The game uses mouse, keyboard, or touch.
 
 ### Languages (Steamworks → Languages)
@@ -97,7 +97,7 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [*][b]Endless Mode:[/b] win a run, then keep climbing to see how deep your build can go.
 [*][b]A Daily Challenge:[/b] one set character, Floor, and twist each day, and a count of every one you clear.
 [*][b]Seeded runs[/b] to share with friends.
-[*][b]29 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
+[*][b]54 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [*][b]The Alchemist's Journal:[/b] your achievements, every enemy you've met, every spell and mix you've used, and your record with each character.
 [/list]
 
@@ -150,7 +150,7 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [*][b]Modo Infinito:[/b] gana una partida y sigue subiendo para ver hasta dónde llega tu equipo.
 [*][b]Desafío diario:[/b] cada día, un personaje, un piso y un giro fijos, y un contador de todos los que superes.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
-[*][b]29 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
+[*][b]54 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [*][b]La Bitácora del alquimista:[/b] tus logros, cada enemigo que has visto, cada hechizo y mezcla que has usado, y tu historial con cada personaje.
 [/list]
 
@@ -203,7 +203,7 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [*][b]Modo Infinito:[/b] vença uma partida e continue subindo para ver até onde você chega.
 [*][b]Desafio diário:[/b] a cada dia, um personagem, um andar e uma reviravolta definidos, e um contador de todos os que você vencer.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
-[*][b]29 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
+[*][b]54 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [*][b]O Caderno do alquimista:[/b] suas conquistas, cada inimigo que você encontrou, cada feitiço e mistura que usou, e seu histórico com cada personagem.
 [/list]
 
@@ -256,7 +256,7 @@ Spill — пошаговый рогалик за верстаком художн
 [*][b]Бесконечный режим:[/b] выиграйте забег и продолжайте, чтобы узнать, как далеко вы зайдёте.
 [*][b]Испытание дня:[/b] каждый день — заданные персонаж, этаж и особое условие, а ещё счётчик всех пройденных испытаний.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
-[*][b]29 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
+[*][b]54 достижения[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [*][b]Дневник алхимика:[/b] ваши достижения, все встреченные враги, все использованные заклинания и смеси и ваши результаты за каждого персонажа.
 [/list]
 
@@ -309,7 +309,7 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [*][b]无尽模式：[/b]赢下一次冒险后继续前进，看看你能走多远。
 [*][b]每日挑战：[/b]每天一个固定的角色、楼层和特殊规则，还会记录你通关的总次数。
 [*][b]种子冒险，[/b]可以分享给朋友。
-[*][b]29 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
+[*][b]54 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [*][b]炼金师手记：[/b]记录你的成就、遇见过的每个敌人、用过的每个法术和调配，以及每名角色的战绩。
 [/list]
 

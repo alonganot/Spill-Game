@@ -1,6 +1,6 @@
 # Spill's achievements in Steamworks
 
-The 29 achievements to create in Steamworks (**App Admin → Stats & Achievements → Achievements**), with the exact API names the game sends. The game unlocks them by these names (`src/data/achievements.ts`), so a typo in Steamworks means that achievement never unlocks on Steam.
+The 54 achievements to create in Steamworks (**App Admin → Stats & Achievements → Achievements**), with the exact API names the game sends. The game unlocks them by these names (`src/data/achievements.ts`), so a typo in Steamworks means that achievement never unlocks on Steam.
 
 ## How to enter them
 
@@ -29,7 +29,19 @@ The numbers come from `ACHIEVEMENT_GOALS` in `src/data/achievements.ts`. If a go
 | `full_roster` | Full Roster | Unlock every character. |
 | `workshop_completionist` | Workshop Completionist | Reach 100% Completion on the main menu. |
 | `chroma_champion` | Chroma Champion | Earn every Floor medal with one character. |
+| `arena_two_conqueror` | Arena 2 Challenger | Win a fight on Floor 6. |
+| `chroma_leviathan_slayer` | Leviathan Slayer | Defeat the Chroma Leviathan and clear Floor 10. |
+| `flame_forged_champion` | Flame-Forged Champion | Win Floors 6 to 10 with one character, for all its Flame-forged medals. |
+| `beyond_the_end` | Beyond the Horizon | Clear step 36 in Endless Mode. |
+| `daily_devotee` | Daily Ritual | Win a Daily Challenge. |
+| `daily_streak` | Dedicated Alchemist | Win 3 Daily Challenges. |
+| `best_friends` | Menagerie | Unlock all 10 pets in the Vault. |
+| `event_horizon` | Event Horizon | Finish a run, won or lost, after 6 or more Mystery Events. |
 | `palette_overflow` | Palette Overflow | Start a turn with the Color pool full. |
+| `tertiary_master` | Tier 3 Alchemist | Mix a Tertiary color. |
+| `spectrum_brewer` | Full Spectrum Brewer | Mix all 5 Tertiary colors in one fight. |
+| `mastery_initiate` | Color Adept | Reach Mastery III in a base color. |
+| `mastery_polymath` | Chromatic Scholar | Reach Mastery II in 3 colors in one run. |
 | `trial_by_fire` | Trial by Fire | Put 5 stacks of Burn on one enemy in a single turn. |
 | `toxic_overload` | Toxic Overload | Defeat an enemy with a Poison tick while it has 40 or more Poison. |
 | `double_trouble` | Double Trouble | Defeat 3 or more enemies at once with one area spell. |
@@ -37,10 +49,22 @@ The numbers come from `ACHIEVEMENT_GOALS` in `src/data/achievements.ts`. If a go
 | `untouchable` | Untouchable | Defeat a Boss without losing any HP. Block soaking hits is fine. |
 | `by_a_thread` | By a Thread | Win a fight with exactly 1 HP left. |
 | `fortress` | Fortress | Have 50 or more Block at once. |
+| `amp_overload` | Quadruple Cast | Cast a spell while both Amped and boosted by a charged Hum. |
+| `no_hands` | Outsmarted | In Arena 2, have a Confused enemy defeat itself or an ally. |
+| `scared_stiff` | Peek-a-Boo | Defeat a Scared enemy with a Poison or Burn tick. |
+| `echo_master` | Double Vision | Defeat an enemy with Echo Cast's copy of a + spell. |
+| `unstoppable_spikes` | Taste of Their Own Medicine | Defeat an enemy with Spikes in a turn when none of your damage spells hit it. |
+| `pyro_chain` | Chain Reaction | Defeat 3 Ignited enemies with Burn at the end of one turn. |
+| `inferno_engine` | Wildfire Engine | Make Burn tick 5 or more times on one enemy in one turn. |
+| `hemorrhage` | Bloodletter | Have 4 or more Bleed on one enemy. |
+| `bleed_out` | Death by a Thousand Drops | Defeat a Boss or Elite with a hit that only Bleed made strong enough. |
 | `wanted_dead` | Wanted Dead | Defeat an enemy with 4 or more Bounty on it. |
 | `minimalist` | Minimalist | Win a run without buying a die or a dice slot. |
 | `penny_pincher` | Penny Pincher | Win a run holding 200 gold or more. |
+| `brush_collector` | Master Brushwork | Own 5 Brushes in one run. |
 | `monochrome_obsession` | Monochrome Obsession | Repaint a die until every face is the same color. |
+| `jade_purifier` | Jade Cleanser | Clean 3 Dirty faces in one fight with Cleanse Die+. |
+| `dirty_die` | Deep Clean Needed | Have a die with every face Dirty. |
 | `crimson_abstinence` | Crimson Abstinence | Win a run without spending or mixing any Red paint. |
 | `sapphire_abstinence` | Sapphire Abstinence | Win a run without spending or mixing any Blue paint. |
 | `emerald_abstinence` | Emerald Abstinence | Win a run without spending or mixing any Green paint. |
@@ -50,6 +74,7 @@ The numbers come from `ACHIEVEMENT_GOALS` in `src/data/achievements.ts`. If a go
 | `glass_cannon` | Glass Cannon | Win a run without gaining any Block. |
 | `broke_champion` | Broke Champion | Win a run without spending any gold in shops. |
 | `essence_millionaire` | Essence Millionaire | Earn 25000 Essence over all your runs. |
+| `full_brush_case` | Full Brush Case | Own all 12 Brushes in one run. |
 
 In the game, Penny Pincher shows the coin icon instead of the word "gold"; Steam can't show icons, so it says "gold" here.
 
@@ -63,4 +88,4 @@ In the game, Penny Pincher shows the coin icon instead of the word "gold"; Steam
 
 ## Redrawing the icons
 
-`npm run achievement:art` redraws all 58 PNGs from the game's sprites (`AchievementIcon`, through the dev-only `store-art.html` page). Rerun it after an icon changes, upload the new files in Steamworks, and commit them. `scripts/steam-assets.test.ts` checks there's an unlocked and a locked 256×256 icon for every achievement, and nothing extra.
+`npm run achievement:art` redraws all 108 PNGs from the game's sprites (`AchievementIcon`, through the dev-only `store-art.html` page). Rerun it after an icon changes, upload the new files in Steamworks, and commit them. `scripts/steam-assets.test.ts` checks there's an unlocked and a locked 256×256 icon for every achievement, and nothing extra.

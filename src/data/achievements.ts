@@ -1,4 +1,4 @@
-import type { AchievementGoals, AchievementId, Color } from '../engine/types';
+import type { AchievementGoals, AchievementId, BrushId, Color, PetId } from '../engine/types';
 import { BRUSH_ORDER } from './brushes';
 import type { CharacterId } from './characters';
 import { TERTIARY_COLORS } from './colors';
@@ -122,18 +122,23 @@ export function isAchievementId(value: unknown): value is AchievementId {
 
 /**
  * One piece of an achievement's icon, all game sprites (DESIGN.md §8): a paint drop, a die
- * painted one color, a status particle, a Floor medal, a hero or enemy, the coin, the cauldron,
- * or `forbid`, the ring-and-slash that marks a "without" challenge.
+ * painted one color, a status particle, a Floor medal (plain or Flame-forged), a pet, a Brush,
+ * a hero or enemy, the coin, the cauldron, the map's Mystery Event mark, or `forbid`, the
+ * ring-and-slash that marks a "without" challenge.
  */
 export type IconArt =
   | { kind: 'drop'; color: Color }
   | { kind: 'die'; color: Color }
   | { kind: 'particle'; particle: OverlayParticle }
   | { kind: 'medal'; tier: 1 | 2 | 3 | 4 | 5 }
+  | { kind: 'forgedMedal'; tier: 1 | 2 | 3 | 4 | 5 }
+  | { kind: 'pet'; pet: PetId }
+  | { kind: 'brush'; brush: BrushId }
   | { kind: 'hero'; character: CharacterId; frame?: 'idle' | 'cast' | 'hit' }
   | { kind: 'enemy'; enemy: string }
   | { kind: 'coin' }
   | { kind: 'cauldron' }
+  | { kind: 'event' }
   | { kind: 'forbid' };
 
 /** An achievement's icon: its main art, and a smaller one in the bottom-right corner. */
@@ -144,19 +149,20 @@ export interface AchievementIcon {
 
 const forbid: IconArt = { kind: 'forbid' };
 
+/** No two may look alike, locked (greyed) ones included: a different paint color alone isn't enough (`achievements.test.ts`). */
 export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>> = {
   tower_climber: { art: { kind: 'medal', tier: 1 } },
   pure_light: { art: { kind: 'drop', color: 'white' } },
   dark_abyss: { art: { kind: 'drop', color: 'black' } },
-  golden_touch: { art: { kind: 'drop', color: 'gold' } },
-  master_of_the_spectrum: { art: { kind: 'medal', tier: 5 } },
+  golden_touch: { art: { kind: 'drop', color: 'gold' }, corner: { kind: 'coin' } },
+  master_of_the_spectrum: { art: { kind: 'medal', tier: 5 }, corner: { kind: 'particle', particle: 'sparkle' } },
   full_roster: { art: { kind: 'hero', character: 'apprentice', frame: 'cast' }, corner: { kind: 'hero', character: 'plaguemancer' } },
   workshop_completionist: { art: { kind: 'cauldron' }, corner: { kind: 'particle', particle: 'sparkle' } },
   chroma_champion: { art: { kind: 'medal', tier: 4 }, corner: { kind: 'medal', tier: 5 } },
   palette_overflow: { art: { kind: 'drop', color: 'purple' }, corner: { kind: 'drop', color: 'cyan' } },
   trial_by_fire: { art: { kind: 'particle', particle: 'flame' } },
   toxic_overload: { art: { kind: 'particle', particle: 'droplet' }, corner: { kind: 'enemy', enemy: 'moldPuff' } },
-  double_trouble: { art: { kind: 'drop', color: 'blue' }, corner: { kind: 'enemy', enemy: 'drip' } },
+  double_trouble: { art: { kind: 'enemy', enemy: 'drip' }, corner: { kind: 'drop', color: 'blue' } },
   clean_slate: { art: { kind: 'drop', color: 'white' }, corner: { kind: 'particle', particle: 'sparkle' } },
   untouchable: { art: { kind: 'hero', character: 'tank' }, corner: { kind: 'particle', particle: 'shield' } },
   by_a_thread: { art: { kind: 'hero', character: 'warrior', frame: 'hit' } },
@@ -166,8 +172,8 @@ export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>>
   penny_pincher: { art: { kind: 'coin' }, corner: { kind: 'medal', tier: 3 } },
   monochrome_obsession: { art: { kind: 'die', color: 'crimson' } },
   crimson_abstinence: { art: { kind: 'drop', color: 'red' }, corner: forbid },
-  sapphire_abstinence: { art: { kind: 'drop', color: 'blue' }, corner: forbid },
-  emerald_abstinence: { art: { kind: 'drop', color: 'green' }, corner: forbid },
+  sapphire_abstinence: { art: forbid, corner: { kind: 'drop', color: 'blue' } },
+  emerald_abstinence: { art: { kind: 'pet', pet: 'smear' }, corner: forbid },
   primary_purist: { art: { kind: 'cauldron' }, corner: forbid },
   one_color_wonder: { art: { kind: 'die', color: 'gold' }, corner: { kind: 'enemy', enemy: 'rustGolem' } },
   the_hard_way: { art: { kind: 'enemy', enemy: 'theBlot' }, corner: forbid },
@@ -176,27 +182,27 @@ export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>>
   essence_millionaire: { art: { kind: 'particle', particle: 'rune' }, corner: { kind: 'particle', particle: 'sparkle' } },
   arena_two_conqueror: { art: { kind: 'enemy', enemy: 'dustScarab' }, corner: { kind: 'particle', particle: 'hotFlame' } },
   chroma_leviathan_slayer: { art: { kind: 'enemy', enemy: 'chromaLeviathan' } },
-  flame_forged_champion: { art: { kind: 'medal', tier: 5 }, corner: { kind: 'particle', particle: 'hotFlame' } },
+  flame_forged_champion: { art: { kind: 'forgedMedal', tier: 5 } },
   beyond_the_end: { art: { kind: 'particle', particle: 'star' }, corner: { kind: 'medal', tier: 3 } },
   daily_devotee: { art: { kind: 'particle', particle: 'hourglass' } },
-  daily_streak: { art: { kind: 'particle', particle: 'hourglass' }, corner: { kind: 'medal', tier: 3 } },
-  best_friends: { art: { kind: 'hero', character: 'apprentice', frame: 'cast' }, corner: { kind: 'particle', particle: 'sparkle' } },
-  event_horizon: { art: { kind: 'particle', particle: 'rune' }, corner: { kind: 'particle', particle: 'star' } },
-  tertiary_master: { art: { kind: 'cauldron' }, corner: { kind: 'drop', color: 'yellow' } },
+  daily_streak: { art: { kind: 'medal', tier: 3 }, corner: { kind: 'particle', particle: 'hourglass' } },
+  best_friends: { art: { kind: 'pet', pet: 'quill' }, corner: { kind: 'pet', pet: 'gilt' } },
+  event_horizon: { art: { kind: 'event' }, corner: { kind: 'particle', particle: 'star' } },
+  tertiary_master: { art: { kind: 'drop', color: 'amber' }, corner: { kind: 'cauldron' } },
   spectrum_brewer: { art: { kind: 'cauldron' }, corner: { kind: 'drop', color: 'violet' } },
-  mastery_initiate: { art: { kind: 'drop', color: 'red' }, corner: { kind: 'particle', particle: 'star' } },
+  mastery_initiate: { art: { kind: 'drop', color: 'red' }, corner: { kind: 'particle', particle: 'rune' } },
   mastery_polymath: { art: { kind: 'drop', color: 'teal' }, corner: { kind: 'medal', tier: 3 } },
-  amp_overload: { art: { kind: 'particle', particle: 'spark' }, corner: { kind: 'particle', particle: 'star' } },
+  amp_overload: { art: { kind: 'pet', pet: 'hum' }, corner: { kind: 'particle', particle: 'spark' } },
   no_hands: { art: { kind: 'enemy', enemy: 'sandWisp' }, corner: { kind: 'particle', particle: 'star' } },
   scared_stiff: { art: { kind: 'enemy', enemy: 'hourglassMite' }, corner: { kind: 'particle', particle: 'sweat' } },
-  echo_master: { art: { kind: 'drop', color: 'violet' }, corner: { kind: 'drop', color: 'violet' } },
+  echo_master: { art: { kind: 'hero', character: 'demon', frame: 'cast' }, corner: { kind: 'hero', character: 'demon', frame: 'cast' } },
   unstoppable_spikes: { art: { kind: 'particle', particle: 'spike' }, corner: { kind: 'particle', particle: 'shield' } },
-  pyro_chain: { art: { kind: 'particle', particle: 'hotFlame' }, corner: { kind: 'enemy', enemy: 'drip' } },
+  pyro_chain: { art: { kind: 'pet', pet: 'cinder' }, corner: { kind: 'particle', particle: 'hotFlame' } },
   inferno_engine: { art: { kind: 'particle', particle: 'coals' }, corner: { kind: 'particle', particle: 'hotFlame' } },
   hemorrhage: { art: { kind: 'particle', particle: 'slash' } },
   bleed_out: { art: { kind: 'enemy', enemy: 'rustGolem' }, corner: { kind: 'particle', particle: 'slash' } },
-  brush_collector: { art: { kind: 'coin' }, corner: { kind: 'particle', particle: 'sparkle' } },
+  brush_collector: { art: { kind: 'brush', brush: 'loaded_brush' }, corner: { kind: 'particle', particle: 'sparkle' } },
   jade_purifier: { art: { kind: 'die', color: 'jade' }, corner: { kind: 'particle', particle: 'sparkle' } },
-  dirty_die: { art: { kind: 'die', color: 'dirty' } },
-  full_brush_case: { art: { kind: 'coin' }, corner: { kind: 'medal', tier: 5 } },
+  dirty_die: { art: { kind: 'die', color: 'dirty' }, corner: { kind: 'enemy', enemy: 'inkBlob' } },
+  full_brush_case: { art: { kind: 'brush', brush: 'hake_brush' }, corner: { kind: 'brush', brush: 'golden_bristle' } },
 };

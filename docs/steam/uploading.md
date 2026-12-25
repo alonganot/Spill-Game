@@ -15,7 +15,7 @@ in Steamworks: **SteamPipe → Builds → Set build live on default**. Nothing h
    - **Launch option:** executable `Spill.exe`, OS Windows.
    - **Steam Cloud** (Application → Steam Cloud): quota ~1 MB, Auto-Cloud root
      `WinAppDataRoaming`, subdirectory `Spill/saves`, pattern `*.json`.
-   - **Achievements** (App Admin → Stats & Achievements): create the 29 from
+   - **Achievements** (App Admin → Stats & Achievements): create the 54 from
      [`achievements.md`](achievements.md), with their icons, none hidden.
    - Publish these changes in Steamworks.
 3. **The Steamworks DLL:** copy the SDK's `sdk/redistributable_bin/win64/steam_api64.dll` to

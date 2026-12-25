@@ -4,7 +4,7 @@ A plain-language guide to Steam and to how Spill is set up for it (Milestone 15)
 
 The other files in this folder:
 - [`uploading.md`](uploading.md): the exact upload steps.
-- [`achievements.md`](achievements.md): the 29 achievements to create in Steamworks, with their API names and icons (`achievements/`).
+- [`achievements.md`](achievements.md): the 54 achievements to create in Steamworks, with their API names and icons (`achievements/`).
 - [`store-page.md`](store-page.md): the text to paste into Steamworks.
 - [`trailer-plan.md`](trailer-plan.md): the trailer's shot list.
 - [`steam-input.md`](steam-input.md): a suggested controller layout, built on the game's keys.
@@ -45,7 +45,7 @@ The same game builds in two flavors:
 ### Steamworks (`electron/steam.cjs`)
 - **Steamworks** is Valve's library that lets a game talk to the Steam client. It comes as Valve's `steam_api64.dll` (Steamworks SDK 1.65), and the `steamworks-ffi-node` package lets the code call it.
 - **The game never depends on Steam.** If Steam is closed or out of date, or the DLL is missing, Steam features turn off and the game still plays. SDK 1.65 needs a recent Steam client.
-- **Achievements (Milestone 16):** the game keeps its own record of the 29 achievements and mirrors each unlock to Steam (`src/desktop/achievements.ts`). They show on Steam only once they're created and published in Steamworks with the same API names: see [`achievements.md`](achievements.md).
+- **Achievements (Milestone 16):** the game keeps its own record of the 54 achievements and mirrors each unlock to Steam (`src/desktop/achievements.ts`). They show on Steam only once they're created and published in Steamworks with the same API names: see [`achievements.md`](achievements.md).
 - **The App ID is `STEAM_APP_ID` in `electron/steam.cjs`** (480 until the real one exists).
 - **The DLL isn't in this public repo,** because Valve's license forbids sharing it.
   - On your PC it sits in the git-ignored `steamworks_sdk/redistributable_bin/win64/` folder. Copy it there from the SDK's `sdk/redistributable_bin/win64/`.
@@ -107,7 +107,7 @@ It's safe. Every Steam step in the workflow runs only when the repo variable `ST
    - Turn on Steam Cloud Auto-Cloud: root WinAppDataRoaming, path `Spill/saves`, pattern `*.json`, about 1 MB quota.
 3. **Put the App ID in the code:** set `STEAM_APP_ID` in `electron/steam.cjs`, and `STEAM_DEPOT_ID` if the depot isn't App ID + 1.
 4. **Do the first upload by hand** with `uploading.md`. Then install the game from your Steam library's beta branch, and check the overlay (Shift+Tab) and Steam Cloud on two PCs.
-5. **Create the 29 achievements** in Steamworks from [`achievements.md`](achievements.md) (API names, text, the icons in `achievements/`, none hidden), and publish them. Then, in the Steam version, unlock one (Tower Climber comes back on the next launch for anyone who has cleared Floor 1) and check it shows in the overlay.
+5. **Create the 54 achievements** in Steamworks from [`achievements.md`](achievements.md) (API names, text, the icons in `achievements/`, none hidden), and publish them. Then, in the Steam version, unlock one (Tower Climber comes back on the next launch for anyone who has cleared Floor 1) and check it shows in the overlay.
 6. **Fill in the store page** from this folder (tick Steam Achievements), set a price, and submit "Coming soon" for review.
 7. **Turn on automatic uploads to `beta`:**
    - Make an upload-only Steam account.
