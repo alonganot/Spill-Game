@@ -282,6 +282,19 @@ export function enemyTickStatus(config: Pick<BattleConfig, 'status' | 'pet' | 'b
   return infernoStatusConfig(brushStatusConfig(enemyStatusConfig(config.status, config.pet), config.brushes), config.mastery);
 }
 
+/**
+ * Enemy `index`'s Poison and Burn in the status step (RULES.md §3), Curse's bonus and Ignite's extra ticks included, which
+ * Backdraft strengthens. The fight and its damage preview (preview.ts) share it.
+ */
+export function tickEnemy(
+  enemy: EnemyState,
+  index: number,
+  config: Pick<BattleConfig, 'status' | 'pet' | 'brushes' | 'mastery'>,
+): { combatant: EnemyState; events: BattleEvent[] } {
+  const bonus = enemy.cursed ? config.status.curseBonus : 0;
+  return resolveStatuses(enemy, 'enemy', enemyTickStatus(config), index, bonus, 1 + enemy.ignite, masteryAmount(config.mastery, 'backdraft'));
+}
+
 function triggerAttack(
   state: BattleState,
   attackId: string,
@@ -487,16 +500,12 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   let current = state;
   const over = () => current.phase !== 'player';
 
-  // 1. Status effects: each living enemy in order, then the player. Backdraft strengthens only an enemy's
-  // extra Burn ticks from Ignite.
-  const enemyStatus = enemyTickStatus(config);
-  const backdraft = masteryAmount(config.mastery, 'backdraft');
+  // 1. Status effects: each living enemy in order, then the player.
   const charcoal = brushNumbers(config.brushes, 'charcoal_brush') !== null;
   for (let i = 0; i < current.enemies.length; i++) {
     const enemy = current.enemies[i]!;
     if (isDefeated(enemy)) continue;
-    const bonus = enemy.cursed ? config.status.curseBonus : 0;
-    const resolved = resolveStatuses(enemy, 'enemy', enemyStatus, i, bonus, 1 + enemy.ignite, backdraft);
+    const resolved = tickEnemy(enemy, i, config);
     const burned = resolved.events.some((e) => e.type === 'damaged' && e.source === 'burn');
     if (charcoal && burned) events.push({ type: 'brushActed', brush: 'charcoal_brush', enemy: i });
     events.push(...resolved.events);
