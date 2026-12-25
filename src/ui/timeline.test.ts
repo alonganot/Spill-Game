@@ -19,6 +19,8 @@ import {
   type DieDefinition,
   type Rng,
 } from '../engine';
+import { stainsFromEvents } from '../engine/run';
+import { beatDuration } from './anim';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type Conditions } from './timeline';
 
 function battle(overrides: Partial<BattleState> = {}): BattleState {
@@ -37,6 +39,8 @@ const conditionsOf = (e: Partial<Conditions>) => ({
   silenceImmune: e.silenceImmune,
   chilled: e.chilled,
   bounty: e.bounty,
+  bleed: e.bleed,
+  ignite: e.ignite,
   slowed: e.slowed,
   slowImmune: e.slowImmune,
   scared: e.scared,
@@ -152,6 +156,35 @@ describe('buildTimeline', () => {
     ]);
   });
 
+  it("puts an Ignited enemy's Burn out only on its last tick, and adds up Bleed and Ignite", () => {
+    const base = battle();
+    const enemy = { ...base.enemies[0]!, hp: 30, maxHp: 30, bleed: 1, ignite: 0, statuses: { poison: 0, burn: 2 } };
+    const before = { ...base, enemies: [enemy, { ...enemy }] };
+    const tick = (i: number): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy: i, amount: 8, blocked: 0, source: 'burn' });
+    const events: BattleEvent[] = [
+      { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bleed', stacks: 2 },
+      { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'ignite', stacks: 1 },
+      tick(0),
+      tick(0),
+      tick(1),
+      { type: 'victory' },
+    ];
+    const steps = buildTimeline(before, events, before, STATUS_CONFIG);
+    expect(steps[1]!.enemies[0]).toMatchObject({ bleed: 3, ignite: 1 });
+    expect(steps.slice(2, 5).map((s) => s.enemies.map((e) => [e.hp, e.statuses.burn]))).toEqual([
+      [[22, 2], [30, 2]],
+      [[14, 0], [30, 2]],
+      [[14, 0], [22, 0]],
+    ]);
+  });
+
+  it('drops the Burn of an enemy its Poison defeats, with no Burn tick to come', () => {
+    const base = battle();
+    const before = { ...base, enemies: [{ ...base.enemies[0]!, hp: 2, statuses: { poison: 3, burn: 2 } }] };
+    const events: BattleEvent[] = [{ type: 'damaged', target: 'enemy', enemy: 0, amount: 2, blocked: 0, source: 'poison' }, { type: 'victory' }];
+    expect(buildTimeline(before, events, before, STATUS_CONFIG)[0]!.enemies[0]).toMatchObject({ hp: 0, statuses: { poison: 2, burn: 0 } });
+  });
+
   it('steps poison and burn ticks one at a time', () => {
     const before = withVitals(battle(), 'enemy', 20, 0);
     const events: BattleEvent[] = [
@@ -238,6 +271,96 @@ describe('beforeOpeningRoll', () => {
     expect(selfPoison?.player.statuses.poison).toBe(PET_NUMBERS.smear.startingSelfPoison);
     expect(steps.at(-1)?.enemies.map((e) => e.statuses.poison)).toEqual(state.enemies.map((e) => e.statuses.poison));
   });
+
+  it("takes back Ward's Block, so it shows only once the roll is done", () => {
+    const config: BattleConfig = { ...defaultBattleConfig(), mastery: { ward: 7 } };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect([state.player.block, before.player.block]).toEqual([7, 0]);
+    const steps = buildTimeline(before, events, state, config.status);
+    expect(steps.find((s) => s.event?.type === 'rolled')?.player.block).toBe(0);
+    expect(steps.at(-1)?.player.block).toBe(7);
+  });
+});
+
+describe('buildTimeline with the fight stats of Paint Mastery', () => {
+  it("starts from before Arcana's Bleed and Contagion's Poison, so each shows once", () => {
+    const config: BattleConfig = { ...defaultBattleConfig(), mastery: { arcana: 2, contagion: 3 } };
+    const { state, events } = createBattle(config, createSeededRng(1));
+    const before = beforeOpeningRoll(state, events);
+    expect(before.enemies.every((e) => e.bleed === 0 && e.statuses.poison === 0)).toBe(true);
+    const steps = buildTimeline(before, events, state, config.status);
+    expect(Math.max(...steps.flatMap((s) => s.enemies.map((e) => e.bleed ?? 0)))).toBe(2);
+    expect(Math.max(...steps.flatMap((s) => s.enemies.map((e) => e.statuses.poison)))).toBe(3);
+  });
+
+  it("ends an enemy's turn on the real numbers: Armor soaks, Purity ignores, Evasion dodges", () => {
+    const base = defaultBattleConfig();
+    const config: BattleConfig = {
+      ...base,
+      enemies: [
+        { id: 'a', maxHp: 40, intents: [{ type: 'attack', amount: 4, hits: 3 }] },
+        { id: 'b', maxHp: 40, intents: [{ type: 'poison', stacks: 3 }] },
+      ],
+      mastery: { armor: 5, purity: 2, evasion: 0.3, thorns: 2 },
+    };
+    const state = createBattle(config, createSeededRng(1)).state;
+    let n = 0;
+    const result = applyAction(state, { type: 'endTurn' }, config, () => (n++ === 0 ? 0 : 0.5));
+    if (!result.ok) throw new Error(result.error);
+    const types = result.events.map((e) => e.type);
+    expect(types).toContain('dodged');
+    expect(types).toContain('statusIgnored');
+    const replayed = buildTimeline(state, [...result.events, { type: 'victory' }], result.state, config.status).at(-2)!;
+    expect([replayed.player.hp, replayed.player.armor, replayed.player.statuses]).toEqual([result.state.player.hp, result.state.player.armor, result.state.player.statuses]);
+    // Armor is there from the start, and goes on the beat of the hit it soaks. Each Thorns strike says so first.
+    const steps = buildTimeline(state, result.events, result.state, config.status);
+    expect([...new Set(steps.map((s) => s.player.armor))]).toEqual([5, 1, 0]);
+    expect(types.filter((type, i) => type === 'pricked' && result.events[i + 1]!.type === 'damaged')).toHaveLength(2);
+    expect(replayed.enemies.map((e) => e.hp)).toEqual(result.state.enemies.map((e) => e.hp));
+  });
+});
+
+describe("Cleansing's face as a fight starts", () => {
+  it('stays Dirty until its own beat, which comes before the opening roll', () => {
+    const base = defaultBattleConfig();
+    const dirty: DieDefinition = { id: 'a', faces: ['dirty', 'red', 'red', 'red', 'red', 'red'] };
+    const stains = [{ dieIndex: 0, faceIndex: 0, from: 'blue' as const }];
+    const { state, events } = createBattle({ ...base, dice: [dirty], stains, mastery: { cleansing: 1, armor: 4 } }, () => 0);
+    // The run's dice, and so the fight's config, are clean already as the beats start.
+    const dice = stainsFromEvents([dirty], events);
+    expect(dice[0]!.faces[0]).toBe('blue');
+    const cleanedAt = events.findIndex((e) => e.type === 'cleaned');
+    expect(cleanedAt).toBeLessThan(events.findIndex((e) => e.type === 'rolled'));
+    expect(diceAtBeat(dice, events, cleanedAt - 1)[0]!.faces[0]).toBe('dirty');
+    expect(diceAtBeat(dice, events, cleanedAt)[0]!.faces[0]).toBe('blue');
+    // The cleaned face lands as clean paint, only once the dice do.
+    const steps = buildTimeline(beforeOpeningRoll(state, events), events, state, base.status);
+    expect(steps.map((s) => s.pool)).toEqual([[], ['blue']]);
+    expect(steps.map((s) => s.player.armor)).toEqual([4, 4]);
+  });
+});
+
+describe('Burn ticks', () => {
+  const tick = (enemy: number): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy, amount: 1, blocked: 0, source: 'burn' });
+  const steps = (events: BattleEvent[]) => buildTimeline(battle(), events, battle(), STATUS_CONFIG);
+
+  it('are counted for each enemy on its own', () => {
+    expect(steps([tick(0), tick(0), tick(1), { type: 'victory' }]).map((s) => s.burnTick)).toEqual([
+      { index: 0, count: 2 },
+      { index: 1, count: 2 },
+      { index: 0, count: 1 },
+      undefined,
+    ]);
+  });
+
+  it('play the first and last in full and share a bounded time between, however high the Ignite', () => {
+    const lengths = (n: number) => steps(Array.from({ length: n }, () => tick(0))).map((s) => beatDuration(s.event, s.burnTick));
+    expect(lengths(1)).toEqual([450]);
+    expect(lengths(2)).toEqual([450, 450]);
+    expect(lengths(3)).toEqual([450, 240, 450]);
+    expect(lengths(100).reduce((a, b) => a + b)).toBeCloseTo(1800);
+  });
 });
 
 function legalActions(state: BattleState, config: BattleConfig): BattleAction[] {
@@ -287,6 +410,7 @@ describe('buildTimeline against the engine', () => {
           hp: result.state.player.hp,
           block: result.state.player.block,
           statuses: result.state.player.statuses,
+          armor: result.state.player.armor,
           amped: result.state.amped,
           spikes: result.state.spikes,
           dragged: result.state.dragged,

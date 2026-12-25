@@ -1,3 +1,4 @@
+import type { StatusIconId } from '../data/sprites';
 import type { BattleEvent, Color } from '../engine';
 import { t } from '../i18n';
 import { isHeavyHit } from './hitStop';
@@ -73,6 +74,8 @@ export type FloatKind =
   | 'resist'
   | 'gold'
   | 'bounty'
+  | 'bleed'
+  | 'ignite'
   | 'pet'
   | 'slow'
   | 'scare'
@@ -84,12 +87,17 @@ export type FloatKind =
   | 'hidden'
   | 'thorns'
   | 'dragged'
-  | 'scramble';
+  | 'scramble'
+  | 'armored'
+  | 'dodge'
+  | 'ignored';
 
 /** A number that rises from a combatant on one playback beat. */
 export interface FloatText {
   text: string;
   kind: FloatKind;
+  /** A pixel icon before the text, for a status with no emoji. */
+  icon?: StatusIconId;
   /** How much bigger than usual it's drawn; left out at the usual size. */
   scale?: number;
 }
@@ -113,6 +121,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
     const floats: FloatText[] = [];
     if (event.amount > 0) floats.push(damageFloat(event.amount, event.source === 'attack' || event.source === 'pet' ? 'damage' : event.source));
     if (event.blocked > 0) floats.push({ text: `🛡−${event.blocked}`, kind: 'blocked' });
+    if (event.armored) floats.push({ text: `−${event.armored}`, kind: 'armored', icon: 'armor' });
     return floats;
   }
   if (event.type === 'blockGained' && aimsAt(event, who)) {
@@ -132,6 +141,10 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
         return [{ text: `❄ ${t('float.chilled')}`, kind: 'chill' }];
       case 'bounty':
         return [{ text: `🎯 ${t('float.bounty', { stacks: event.stacks })}`, kind: 'bounty' }];
+      case 'bleed':
+        return [{ text: t('float.bleed', { stacks: event.stacks }), kind: 'bleed', icon: 'bleed' }];
+      case 'ignite':
+        return [{ text: t('float.ignite', { stacks: event.stacks }), kind: 'ignite', icon: 'ignite' }];
       case 'slow':
         return [{ text: `⏳ ${t('float.slowed')}`, kind: 'slow' }];
       case 'scare':
@@ -156,6 +169,10 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   // Thorns strike back off the Thorned enemy (your damage follows as its own beat); a Scramble rises off
   // you when it changed any drops; a Confused Drag or Scramble fizzles off its enemy.
   if (event.type === 'thorned' && event.enemy === who) return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+  // Your own Thorns (Paint Mastery) rise off you, like a dodge and a stack Purity ignored.
+  if (event.type === 'pricked' && who === 'player') return [{ text: `🌵 ${t('float.thorns')}`, kind: 'thorns' }];
+  if (event.type === 'dodged' && who === 'player') return [{ text: t('float.dodged'), kind: 'dodge' }];
+  if (event.type === 'statusIgnored' && who === 'player') return [{ text: t('float.ignored'), kind: 'ignored' }];
   if (event.type === 'scrambled' && who === 'player' && event.drops.length > 0) {
     return [{ text: `🔀 ${t('float.scrambled')}`, kind: 'scramble' }];
   }
@@ -234,6 +251,11 @@ export function breaksBlock(event: BattleEvent | null, who: Who, block: number):
   return event?.type === 'damaged' && aimsAt(event, who) && event.blocked > 0 && block === 0;
 }
 
+/** Whether a hit used up the last of your Armor; `armor` is what the beat leaves you. */
+export function breaksArmor(event: BattleEvent | null, armor: number): boolean {
+  return event?.type === 'damaged' && event.target === 'player' && (event.armored ?? 0) > 0 && armor === 0;
+}
+
 /** How a combatant's sprite reacts on this beat. */
 export type StageFx =
   | 'hit'
@@ -249,6 +271,8 @@ export type StageFx =
   | 'silence'
   | 'chill'
   | 'bounty'
+  | 'bleed'
+  | 'ignite'
   | 'gold'
   | 'petAct'
   | 'slow'
@@ -261,7 +285,9 @@ export type StageFx =
   | 'hidden'
   | 'thorns'
   | 'dragged'
-  | 'scramble';
+  | 'scramble'
+  | 'dodge'
+  | 'ignored';
 
 /** Most coins that fly for one payout, however big it is. */
 const MAX_COINS = 6;
@@ -326,6 +352,12 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
       return who === 'player' ? 'spikes' : null;
     case 'thorned':
       return event.enemy === who ? 'thorns' : null;
+    case 'pricked':
+      return who === 'player' ? 'thorns' : null;
+    case 'dodged':
+      return who === 'player' ? 'dodge' : null;
+    case 'statusIgnored':
+      return who === 'player' ? 'ignored' : null;
     case 'scrambled':
       return who === 'player' && event.drops.length > 0 ? 'scramble' : null;
     case 'fizzled':

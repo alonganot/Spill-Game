@@ -7,7 +7,7 @@ import type { BattleEvent } from '../engine';
 import { beatDuration } from './anim';
 import { BURST_MS } from './Fighters';
 import { HIT_STOP_MS } from './hitStop';
-import { breakBits, FLASK_BITS, lightness, Particles, SHARD_BITS, SPIT_BITS, SPLASH_BITS } from './Particles';
+import { ARMOR_BITS, breakBits, FLASK_BITS, lightness, Particles, SHARD_BITS, SPIT_BITS, SPLASH_BITS } from './Particles';
 import { MIX_BURST_MS } from './workbench';
 
 const hit: BattleEvent = { type: 'damaged', target: 'enemy', enemy: 0, amount: 5, blocked: 0, source: 'attack' };
@@ -53,7 +53,7 @@ describe('Particles', () => {
   });
 
   it('keeps each burst small', () => {
-    expect([SPIT_BITS, FLASK_BITS, SPLASH_BITS, SHARD_BITS].map((b) => b.length)).toEqual([4, 6, 8, 8]);
+    expect([SPIT_BITS, FLASK_BITS, SPLASH_BITS, SHARD_BITS, ARMOR_BITS].map((b) => b.length)).toEqual([4, 6, 8, 8, 8]);
   });
 
   it('fits every burst inside its beat, the longest hit-stop included', () => {

@@ -9,6 +9,7 @@ import { EffectLine, SpellName } from './SpellUpgrade';
 import { KeyHint } from './components';
 import { Book } from './Book';
 import type { BookBlock } from './bookPages';
+import { masteryBlocks, type MasteryView } from './MasteryPanel';
 import { Tip } from './Tooltip';
 import { costSlots } from './staging';
 import { SlotChip, useWorkbench } from './workbench';
@@ -203,6 +204,8 @@ interface SpellbookProps {
   spells: readonly Spell[];
   /** Every mix recipe, listed after the spells. */
   recipes: readonly MixRecipe[];
+  /** The run's Paint Mastery, on pages of its own at the end; null for a run without any (the tutorial). */
+  mastery: MasteryView | null;
   unavailableOnly: boolean;
   onToggleUnavailableOnly: () => void;
   onClose: () => void;
@@ -219,12 +222,13 @@ const RECIPE_MIN_WIDTH = 125;
 
 /**
  * Every spell, ready or not, as an open book over the fight (DESIGN.md §7, Spellbook): compact cards
- * that still take paint and cast, then every mix recipe and the legend, page after page. ← → and
+ * that still take paint and cast, then every mix recipe and the legend, page after page, then what Paint Mastery's stats do. ← → and
  * PageUp PageDown turn the pages; Tab and Escape close it.
  */
 export function Spellbook({
   spells,
   recipes,
+  mastery,
   unavailableOnly,
   onToggleUnavailableOnly,
   onClose,
@@ -331,6 +335,7 @@ export function Spellbook({
       </p>
     ),
   });
+  if (mastery) blocks.push(...masteryBlocks(mastery));
 
   return (
     <>

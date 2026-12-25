@@ -464,6 +464,10 @@
 .badge-hidden { color: var(--scare); }
 .badge-thorns { color: var(--spikes); }
 .badge-dragged { color: var(--slow); }
+/* Milestone 27. */
+.badge-bleed { color: var(--bleed); }
+.badge-ignite { color: var(--ignite); }
+.badge-armor { color: var(--armor); }
 
 .intent {
   font-size: 0.85rem;

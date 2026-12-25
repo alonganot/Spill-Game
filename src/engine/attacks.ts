@@ -303,6 +303,11 @@ function applyCross(
   }
 }
 
+/** What an enemy's Curse and Bleed add to each spell damage effect on it, before its Block (RULES.md §2). */
+export function spellHitBonus(enemy: Pick<EnemyState, 'cursed' | 'bleed'>, status: StatusConfig): number {
+  return (enemy.cursed ? status.curseBonus : 0) + enemy.bleed * status.bleedBonus;
+}
+
 /** One effect on one enemy. */
 function applyToEnemy(
   effect: Exclude<Effect, PlayerEffect | SelfEffect | Extract<Effect, { type: 'spreadPoison' | 'burnToBlock' }>>,
@@ -317,7 +322,7 @@ function applyToEnemy(
     events.push({ type: 'statusApplied', target: 'enemy', enemy: index, status: s, stacks });
   switch (effect.type) {
     case 'damage': {
-      const amount = effect.amount + (enemy.cursed ? status.curseBonus : 0);
+      const amount = effect.amount + spellHitBonus(enemy, status);
       const { combatant, blocked, dealt } = takeDamage(enemy, amount);
       events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
       return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack', pet);
@@ -325,6 +330,12 @@ function applyToEnemy(
     case 'bounty':
       applied('bounty', effect.stacks);
       return { ...enemy, bounty: enemy.bounty + effect.stacks };
+    case 'bleed':
+      applied('bleed', effect.stacks);
+      return { ...enemy, bleed: enemy.bleed + effect.stacks };
+    case 'ignite':
+      applied('ignite', effect.stacks);
+      return { ...enemy, ignite: enemy.ignite + effect.stacks };
     case 'poison':
       applied('poison', effect.stacks);
       return { ...enemy, statuses: { ...enemy.statuses, poison: enemy.statuses.poison + effect.stacks } };
@@ -428,9 +439,16 @@ export function applyEffect(
   return { player: you, enemies: next, events };
 }
 
+/** A hit of `amount` on you, through your Block, then your Armor (RULES.md §2), logged as one `damaged`. */
+export function hitPlayer(player: Combatant, amount: number, events: BattleEvent[]): Combatant {
+  const { combatant, blocked, armored, dealt } = takeDamage(player, amount);
+  events.push({ type: 'damaged', target: 'player', amount: dealt, blocked, ...(armored > 0 && { armored }), source: 'attack' });
+  return combatant;
+}
+
 /**
  * Thorns (RULES.md §2): a spell's damage effect on a Thorned enemy deals `thornsShare` of its amount
- * (Curse included, before the enemy's Block, rounded down) back to you, through your Block. A hit
+ * (Curse and Bleed included, before the enemy's Block, rounded down) back to you, through your Block and Armor. A hit
  * that defeats the enemy isn't dealt back.
  */
 function thornsBack(
@@ -443,11 +461,10 @@ function thornsBack(
   events: BattleEvent[],
 ): Combatant {
   if (!before.thorns || isDefeated(after)) return player;
-  const back = Math.floor((amount + (before.cursed ? status.curseBonus : 0)) * status.thornsShare);
+  const back = Math.floor((amount + spellHitBonus(before, status)) * status.thornsShare);
   if (back <= 0) return player;
-  const { combatant, blocked, dealt } = takeDamage(player, back);
-  events.push({ type: 'thorned', enemy: index }, { type: 'damaged', target: 'player', amount: dealt, blocked, source: 'attack' });
-  return combatant;
+  events.push({ type: 'thorned', enemy: index });
+  return hitPlayer(player, back, events);
 }
 
 /**

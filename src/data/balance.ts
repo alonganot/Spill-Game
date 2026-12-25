@@ -10,6 +10,8 @@ export const STATUS_CONFIG: StatusConfig = {
   burnDamage: 4,
   poisonDecay: 1,
   curseBonus: 3,
+  /** Bleed (Milestone 27): damage each stack adds to every spell damage effect on the enemy. */
+  bleedBonus: 1,
   chillMultiplier: 0.5,
   bountyGold: BOUNTY_GOLD_PER_STACK,
   confusedStainDamage: 1,

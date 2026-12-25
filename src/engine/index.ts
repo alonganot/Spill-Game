@@ -16,11 +16,12 @@ export {
 export { drawEvent, eventChoiceBlock, eventDefinition, isLeaveChoice } from './events';
 export { allPaths, generateActMap, mapNode, mapRng, reachableFrom } from './map';
 export { rollDie, rollDice, rollFace, rollFaces } from './dice';
+export { countedDrops, drawMasteryColors, masteryAmount, masteryAmountAt, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel, masteryLevels, masteryRules } from './mastery';
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
-export { applyAction, armPetError, attackHitDamage, castError, createBattle, echoCopy, firstLivingEnemy, firstTargetableEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
+export { applyAction, armPetError, attackHitDamage, castError, createBattle, echoCopy, enemyTickStatus, firstLivingEnemy, firstTargetableEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 export { isDefeated } from './combat';
-export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, type SilenceResistance } from './attacks';
+export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, spellHitBonus, type SilenceResistance } from './attacks';
 export { isUntouchable } from './statuses';
 export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEndlessEssence, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';
 export { applyRunAction, battleConfigFor, calculateGoldInterest, capUpgradePrice, createRun, currentStage, drawEndlessStage, drawFavoriteColor, drawStages, runFoe, goldFromEvents, draftRepaintPrice, drawPaints, nextNodes, onFinalFight, paintTier, runLength, runPoolSize, runShopPrice, runStep, runWon, victoryGold } from './run';

@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultRunConfig } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, runStep, type DieDefinition } from '../engine';
+import { applyRunAction, createRun, createSeededRng, runStep, type CleanColor, type DieDefinition } from '../engine';
 import { botAction } from '../engine/testBot';
 import { setLocale } from '../i18n';
 import { arenaFor, type FloorId } from '../data/floors';
 import { BRUSH_ORDER } from '../data/brushes';
+import { MASTERY_STATS } from '../data/mastery';
 import { CARD_COLORS, CARD_HEIGHT, CARD_WIDTH, fitText, petFavoriteHex, runCardData, runCardLayout, runCardText, type Box, type RunCardData } from './runCard';
 
 const die: DieDefinition = { id: 'standard', faces: ['red', 'blue', 'green', 'red', 'dirty', 'green'] };
@@ -25,6 +26,7 @@ function card(changes: Partial<RunCardData> = {}): RunCardData {
     turns: 1234,
     dice: [die, die],
     brushes: [],
+    mastery: [],
     ...changes,
   };
 }
@@ -54,6 +56,7 @@ describe('runCardData', () => {
       turns: run.stats.turns,
       dice: run.dice,
       brushes: run.brushes,
+      mastery: [],
     });
   });
 });
@@ -83,6 +86,7 @@ describe('runCardText', () => {
       ],
       diceTitle: 'Final dice',
       dice: ['Standard', 'Standard'],
+      mastery: [],
     });
   });
 
@@ -185,6 +189,23 @@ describe('runCardLayout', () => {
       layout.brushes.forEach((a, i) => layout.brushes.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
     }
     expect(runCardLayout(card()).brushes).toEqual([]);
+  });
+
+  it.each([1, 5, 6, 21])('puts %i Mastery stats under the Brushes, clear of the logo and the hero, on whole pixels', (count) => {
+    const mastery = (Object.keys(MASTERY_STATS) as CleanColor[]).slice(0, count).map((color) => ({ color, level: 8 }));
+    for (const brushes of [[], BRUSH_ORDER.slice(0, 9), BRUSH_ORDER]) {
+      const layout = runCardLayout(card({ mastery, brushes, pet: { id: 'quill', favoriteColor: null } }));
+      expect(layout.mastery).toHaveLength(count);
+      const left: Box = { x: 36, y: 0, width: 384, height: CARD_HEIGHT };
+      const boxes = [...layout.brushes, ...layout.mastery.flatMap(({ drop, level }) => [drop, level])];
+      for (const box of boxes) {
+        expect(inside(box, left)).toBe(true);
+        expect([box.x, box.y, box.width, box.height].every(Number.isInteger)).toBe(true);
+        for (const other of [layout.logo, layout.hero, layout.pet!]) expect(apart(box, other)).toBe(true);
+      }
+      boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
+    }
+    expect(runCardText(card({ mastery })).mastery[0]).toBe('VIII');
   });
 
   it('leaves the hero in place without a pet', () => {

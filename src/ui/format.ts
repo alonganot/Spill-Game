@@ -6,6 +6,7 @@ import {
   dayNumber,
   isAreaSpell,
   isUntouchable,
+  spellHitBonus,
   type ActionError,
   type AttackDefinition,
   type BattleConfig,
@@ -76,6 +77,10 @@ export function describeEffect(effect: Effect, stacks = 1): string {
       return t('effect.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effect.bounty', 'effect.bountyAll'), { stacks: effect.stacks });
+    case 'bleed':
+      return t('effect.bleed', { stacks: effect.stacks });
+    case 'ignite':
+      return t(key('effect.ignite', 'effect.igniteAll'), { stacks: effect.stacks });
     case 'slow':
       return t('effect.slow');
     case 'scare':
@@ -203,6 +208,9 @@ export function formatEvent(
       }
       const params = { amount: event.amount, blocked: event.blocked, name: enemy ? name(event.enemy) : '' };
       if (enemy) return t(event.blocked > 0 ? 'log.enemyDamagedBlocked' : 'log.enemyDamaged', params);
+      if (event.armored) {
+        return t(event.blocked > 0 ? 'log.playerDamagedBlockedArmored' : 'log.playerDamagedArmored', { ...params, armored: event.armored });
+      }
       return t(event.blocked > 0 ? 'log.playerDamagedBlocked' : 'log.playerDamaged', params);
     }
     case 'blockGained':
@@ -227,6 +235,11 @@ export function formatEvent(
           return t(enemy ? 'log.enemyChilled' : 'log.playerChilled', params);
         case 'bounty':
           return t(enemy ? 'log.enemyBounty' : 'log.playerBounty', params);
+        // Milestone 27: only enemies carry these.
+        case 'bleed':
+          return t('log.enemyBleeding', params);
+        case 'ignite':
+          return t('log.enemyIgnited', params);
         // The Milestone 18 statuses: enemies get the spells' four, you get Amped and Spikes.
         case 'slow':
           return t('log.enemySlowed', params);
@@ -270,6 +283,11 @@ export function formatEvent(
       return t('log.silenceResisted', { name: name(event.enemy) });
     case 'statusResisted':
       return t(event.status === 'slow' ? 'log.slowResisted' : 'log.scareResisted', { name: name(event.enemy) });
+    // Milestone 27: Evasion and Purity.
+    case 'dodged':
+      return t('log.dodged', { name: name(event.enemy) });
+    case 'statusIgnored':
+      return t(event.status === 'poison' ? 'log.poisonIgnored' : 'log.burnIgnored', { stacks: event.stacks });
     case 'burnForged':
       return t('log.burnForged', { name: name(event.enemy), count: event.stacks });
     case 'confused': {
@@ -307,6 +325,8 @@ export function formatEvent(
     }
     case 'spiked':
       return t('log.spiked', { name: name(event.enemy) });
+    case 'pricked':
+      return t('log.pricked', { name: name(event.enemy) });
     case 'cleaned': {
       // Cleanse Die and Sanctuary: the line names the die, as the sparkle on its face shows which one.
       const die = config.dice[event.die];
@@ -458,9 +478,21 @@ export function poisonTip(stacks: number, owner: Owner, status: StatusConfig): s
   return owner.kind === 'player' ? t('tip.poisonPlayer', params) : t('tip.poisonEnemy', { ...params, name: owner.name });
 }
 
-export function burnTip(stacks: number, owner: Owner, status: StatusConfig): string {
-  const params = { stacks, damage: status.burnDamage * stacks, per: status.burnDamage };
+/**
+ * A Burn badge's tooltip. An Ignited enemy's Burn ticks once more per `ignite` stack, each of those ticks `backdraft`
+ * stronger per Burn stack (RULES.md §2 and §4), so its total counts them all, with what a Curse adds to each tick (`curse`).
+ * A single tick leaves that to the Curse badge, like Poison's.
+ */
+export function burnTip(stacks: number, owner: Owner, status: StatusConfig, { ignite = 0, backdraft = 0, curse = 0 } = {}): string {
+  const first = status.burnDamage * stacks;
+  const params = { stacks, damage: first, per: status.burnDamage };
   if (owner.kind === 'player') return t(stacks > 1 ? 'tip.burnPlayerStacks' : 'tip.burnPlayer', params);
+  if (ignite > 0) {
+    const tick = first + curse;
+    const extra = tick + backdraft * stacks;
+    const ticks = { stacks, name: owner.name, ticks: 1 + ignite, damage: tick + ignite * extra, first: tick, extra };
+    return t(extra === tick ? 'tip.burnEnemyTicks' : 'tip.burnEnemyTicksExtra', ticks);
+  }
   return t(stacks > 1 ? 'tip.burnEnemyStacks' : 'tip.burnEnemy', { ...params, name: owner.name });
 }
 
@@ -485,6 +517,21 @@ export function chillTip(name: string, status: StatusConfig): string {
 /** A Bounty badge's tooltip: the gold the enemy pays when defeated. */
 export function bountyTip(stacks: number, name: string, status: StatusConfig): string {
   return t('tip.bounty', { stacks, name, total: stacks * status.bountyGold, per: status.bountyGold });
+}
+
+/** A Bleed badge's tooltip (Milestone 27): what its stacks add to each hit of your spells. */
+export function bleedTip(stacks: number, name: string, status: StatusConfig): string {
+  return t('tip.bleed', { stacks, name, bonus: stacks * status.bleedBonus });
+}
+
+/** An Ignite badge's tooltip (Milestone 27): how many more times the enemy's Burn ticks. */
+export function igniteTip(stacks: number, name: string): string {
+  return t('tip.ignite', { name, count: stacks });
+}
+
+/** Your Armor's (Milestone 27): the layer under your Block. */
+export function armorTip(amount: number): string {
+  return t('tip.armor', { amount });
 }
 
 /** Slowed (Milestone 18): the enemy puts its next action off a turn. */
@@ -566,7 +613,7 @@ export type CastCheck =
 /**
  * A spell's Thorns warning: a damage hit of it lands on a Thorned enemy that's still standing (the
  * target, or any touchable one for an area hit) and is big enough that some of it comes back (the
- * engine rounds the share down, Curse included: `thornsBack`).
+ * engine rounds the share down, Curse and Bleed included: `thornsBack`).
  */
 export function thornsCheck(attack: AttackDefinition, enemies: readonly EnemyState[], target: number, status: StatusConfig): CastCheck {
   const hits = attack.effects.flatMap((e) => (e.type === 'damage' ? [e] : []));
@@ -575,7 +622,7 @@ export function thornsCheck(attack: AttackDefinition, enemies: readonly EnemySta
       e.hp > 0 &&
       e.thorns &&
       !isUntouchable(e) &&
-      hits.some((h) => (h.area === true || i === target) && Math.floor((h.amount + (e.cursed ? status.curseBonus : 0)) * status.thornsShare) > 0),
+      hits.some((h) => (h.area === true || i === target) && Math.floor((h.amount + spellHitBonus(e, status)) * status.thornsShare) > 0),
   );
   return thorned ? { kind: 'thorns', percent: thornsPercent(status) } : null;
 }
@@ -701,6 +748,10 @@ export function effectSentence(effect: Effect, status: StatusConfig, stacks = 1)
       return t('effectText.gold', { amount: effect.amount });
     case 'bounty':
       return t(key('effectText.bounty', 'effectText.bountyAll'), { stacks: effect.stacks, gold: status.bountyGold });
+    case 'bleed':
+      return t('effectText.bleed', { stacks: effect.stacks, bonus: status.bleedBonus });
+    case 'ignite':
+      return t(key('effectText.ignite', 'effectText.igniteAll'), { stacks: effect.stacks });
     case 'slow':
       return t('effectText.slow');
     case 'scare':

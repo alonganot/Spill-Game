@@ -26,6 +26,10 @@ const LAYOUT: Record<OverlayKind, { particle: OverlayParticle; spots: readonly (
   amped: { particle: 'spark', spots: [[18, 36], [12, 54], [24, 70]] },
   // Dragged (Milestone 18.3, only ever on the hero): a weight low on the back side, clear of Burn at the feet.
   drag: { particle: 'weight', spots: [[86, 78]] },
+  // Milestone 27. Ignite's coals lie along the floor, under Burn's flames; Armor (the hero's) is on the chest.
+  bleed: { particle: 'slash', spots: [[42, 62], [60, 58], [52, 74]] },
+  ignite: { particle: 'coals', spots: [[50, 97]] },
+  armor: { particle: 'plate', spots: [[50, 64]] },
 };
 
 /**
@@ -34,9 +38,10 @@ const LAYOUT: Record<OverlayKind, { particle: OverlayParticle; spots: readonly (
  */
 const FACING: ReadonlySet<OverlayKind> = new Set(['block', 'spikes', 'amped', 'drag']);
 
-/** A layer's particle and spots for this fighter: the hero's foe-facing layers sit on its right. */
-function layout(kind: OverlayKind, who: Who): (typeof LAYOUT)[OverlayKind] {
+/** A layer's particle and spots for this fighter: the hero's foe-facing layers sit on its right, and Ignite heats the flames. */
+function layout(kind: OverlayKind, who: Who, vitals: Vitals): (typeof LAYOUT)[OverlayKind] {
   const base = LAYOUT[kind];
+  if (kind === 'burn' && (vitals.ignite ?? 0) > 0) return { ...base, particle: 'hotFlame' };
   if (!FACING.has(kind) || who !== 'player') return base;
   return {
     particle: base.particle === 'spikeLeft' ? 'spike' : base.particle,
@@ -93,7 +98,7 @@ interface StatusOverlayProps {
   beatKey: string;
   /** The fighter sprite's size prop; particles use its pixel scale (`--fpx`, set by the stage). */
   size: number;
-  /** Overlays this beat touches beyond `fx` (a Cleanse strips Poison and Burn). */
+  /** Overlays this beat touches beyond `fx` (`touchedOverlays`). */
   touched?: readonly OverlayKind[];
   defeated: boolean;
 }
@@ -107,7 +112,7 @@ export function StatusOverlay({ vitals, fx, who, beatKey, size, touched, defeate
   return (
     <div className="status-overlay" aria-hidden="true">
       {layers.map(({ kind, pulse, out }) => {
-        const { particle, spots } = layout(kind, who);
+        const { particle, spots } = layout(kind, who, vitals);
         const count = particleCount(kind, vitals, px);
         return (
           <Layer key={kind} kind={kind} pulse={pulse} out={out} beatKey={beatKey}>

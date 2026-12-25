@@ -1,5 +1,5 @@
 # Spill-Game
-Spill is a turn-based roguelite: roll paint dice, mix colors, and cast spells across a 27-step run on a branching map, with Brushes and Mystery Events along the way.
+Spill is a turn-based roguelite: roll paint dice, mix colors, and cast spells across a 27-step run on a branching map, with Brushes and Mystery Events along the way. Each run draws 5 Mastery colors: paint of those colors left over after a won fight makes you stronger for the rest of the run (Paint Mastery).
 
 ## Play
 - Browser: `npm install`, then `npm run dev`.

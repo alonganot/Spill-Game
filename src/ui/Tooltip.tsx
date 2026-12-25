@@ -27,6 +27,8 @@ interface TipProps {
    */
   children: ReactNode | ((describedBy: string) => ReactNode);
   className?: string;
+  /** Drawn in the bubble instead of `text`, which screen readers then hear (Mastery's drops). */
+  picture?: ReactNode;
   /**
    * Makes the anchor itself focusable, for content with nothing focusable
    * inside (badges, intents). Leave off when the content has its own buttons.
@@ -40,7 +42,7 @@ interface TipProps {
  * to the window, so scrolling or clipped panels never cut it off. Above the
  * anchor when there's room, otherwise below; always inside the window.
  */
-export function Tip({ text, children, className, focusable = false }: TipProps) {
+export function Tip({ text, children, className, picture, focusable = false }: TipProps) {
   const [open, setOpen] = useState(false);
   const inner = typeof children === 'function' ? children : null;
   const lines = typeof text === 'string' ? null : text;
@@ -61,7 +63,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       window.innerWidth - width - GAP_PX,
     );
     const above = anchor.top - height - GAP_PX;
-    const top = above >= GAP_PX ? above : anchor.bottom + GAP_PX;
+    const top = above >= GAP_PX ? above : Math.max(GAP_PX, Math.min(anchor.bottom + GAP_PX, window.innerHeight - height - GAP_PX));
     bubble.style.left = `${left}px`;
     bubble.style.top = `${top}px`;
     bubble.dataset.side = above >= GAP_PX ? 'above' : 'below';
@@ -110,7 +112,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
       {open &&
         createPortal(
           <span ref={bubbleRef} className="tip" aria-hidden="true">
-            {lines ? (
+            {picture ?? (lines ? (
               <ul className="tip-list">
                 {lines.map((line, i) => {
                   const rich = typeof line === 'string' ? null : line;
@@ -126,7 +128,7 @@ export function Tip({ text, children, className, focusable = false }: TipProps) 
               </ul>
             ) : (
               coinText(content)
-            )}
+            ))}
           </span>,
           document.body,
         )}

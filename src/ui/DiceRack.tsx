@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
 import { joinList, t } from '../i18n';
 import { dieTip } from './format';
@@ -20,6 +20,8 @@ interface DiceRackProps {
   trayRef: RefObject<HTMLDivElement | null>;
   /** The face a Stain lands on this beat (a splat of Dirty paint) or that is cleaned (a sparkle); `key` restarts it per beat. */
   mark?: (FaceMark & { die: number; face: number }) | null;
+  /** A button beside the title (Luck's free reroll). */
+  action?: ReactNode;
 }
 
 /**
@@ -27,7 +29,7 @@ interface DiceRackProps {
  * beside it. Only the face that landed stays bright, even when the die has
  * other faces of the same color.
  */
-export function DiceRack({ dice, roll, kept, away, trayRef, mark = null }: DiceRackProps) {
+export function DiceRack({ dice, roll, kept, away, trayRef, mark = null, action }: DiceRackProps) {
   const slots = rollSlots(roll, dice.length);
   // Each die wears its own finish (Milestone 24).
   const finishOf = useFinishStyles();
@@ -35,6 +37,7 @@ export function DiceRack({ dice, roll, kept, away, trayRef, mark = null }: DiceR
     <section className="dice-rack-section" aria-label={t('ui.yourDice')} data-tutorial="dice">
       <div className="section-head">
         <h3>{t('ui.yourDice')}</h3>
+        {action}
       </div>
       <div className="dice-rack" ref={trayRef}>
         {dice.map((die, i) => {

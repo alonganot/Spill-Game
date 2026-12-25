@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleansedOverlays, spritePixel, OVERLAY_ORDER, overlayLayers, overlayPulse, overlaysFor, particleCount } from './overlayLayers';
+import { cleansedOverlays, spritePixel, OVERLAY_ORDER, overlayLayers, overlayPulse, overlaysFor, particleCount, touchedOverlays } from './overlayLayers';
+import type { BattleEvent } from '../engine';
 import type { Vitals } from './timeline';
 
 function v(changes: Partial<Vitals> & { poison?: number; burn?: number } = {}): Vitals {
@@ -28,6 +29,9 @@ describe('overlaysFor', () => {
     [{ scapegoat: true }, 'scapegoat'],
     [{ amped: true }, 'amped'],
     [{ spikes: true }, 'spikes'],
+    [{ bleed: 1 }, 'bleed'],
+    [{ ignite: 2 }, 'ignite'],
+    [{ armor: 4 }, 'armor'],
   ] as const)('%o shows %s', (changes, kind) => {
     expect(overlaysFor(v(changes))).toEqual([kind]);
   });
@@ -36,7 +40,7 @@ describe('overlaysFor', () => {
     const all = v({ block: 4, poison: 2, burn: 2, cursed: true, chilled: true, silenced: false, silenceImmune: true, bounty: 1 });
     expect(overlaysFor(all)).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'immune', 'bounty']);
     expect(overlaysFor({ ...all, silenced: true })).toEqual(['block', 'chill', 'burn', 'poison', 'curse', 'silence', 'bounty']);
-    expect(OVERLAY_ORDER).toHaveLength(15);
+    expect(OVERLAY_ORDER).toHaveLength(18);
   });
 
   it("draws an enemy's Thorns as spikes and your Dragged as a weight (Milestone 18.3)", () => {
@@ -139,6 +143,32 @@ describe('a defeated fighter', () => {
   });
 });
 
+describe('touchedOverlays', () => {
+  const hit = (changes: object = {}): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy: 0, amount: 3, blocked: 0, source: 'attack', ...changes });
+  const enemies = [v({ bleed: 2 }), v()];
+
+  it("flares Bleed on a spell's hit on a bleeding enemy, a blocked one too, and on nothing else", () => {
+    expect(touchedOverlays({ event: hit(), enemies }, 0, true)).toEqual(['bleed']);
+    expect(touchedOverlays({ event: hit({ amount: 0, blocked: 3 }), enemies }, 0, true)).toEqual(['bleed']);
+    expect(touchedOverlays({ event: hit(), enemies }, 0, false)).toEqual([]);
+    expect(touchedOverlays({ event: hit({ enemy: 1 }), enemies }, 1, true)).toEqual([]);
+    expect(touchedOverlays({ event: hit({ source: 'pet' }), enemies }, 0, true)).toEqual([]);
+  });
+
+  it('flares Ignite on each Burn tick after the first', () => {
+    const event = hit({ source: 'burn' });
+    expect(touchedOverlays({ event, enemies, burnTick: { index: 0, count: 2 } }, 0, false)).toEqual([]);
+    expect(touchedOverlays({ event, enemies, burnTick: { index: 1, count: 2 } }, 0, false)).toEqual(['ignite']);
+    expect(touchedOverlays({ event, enemies, burnTick: { index: 1, count: 2 } }, 1, false)).toEqual([]);
+  });
+
+  it('flares your Armor on a hit it soaks, and what a Cleanse strips', () => {
+    expect(touchedOverlays({ event: hit({ target: 'player', enemy: undefined, armored: 2 }), enemies }, 'player', false)).toEqual(['armor']);
+    expect(touchedOverlays({ event: hit({ target: 'player', enemy: undefined }), enemies }, 'player', false)).toEqual([]);
+    expect(touchedOverlays({ event: { type: 'cleansed', target: 'player', poison: 1, burn: 0 }, enemies }, 'player', true)).toEqual(['poison']);
+  });
+});
+
 describe('spritePixel', () => {
   it('is the whole-pixel scale of a 22-pixel fighter', () => {
     expect(spritePixel(176)).toBe(8);
@@ -153,6 +183,8 @@ describe('particleCount', () => {
     expect(particleCount('burn', v({ burn: 1 }), 6)).toBe(2);
     expect(particleCount('burn', v({ burn: 5 }), 6)).toBe(3);
     expect(particleCount('burn', v(), 6)).toBe(2);
+    expect([1, 2, 5].map((bleed) => particleCount('bleed', v({ bleed }), 6))).toEqual([1, 2, 3]);
+    expect([particleCount('ignite', v({ ignite: 5 }), 6), particleCount('armor', v({ armor: 9 }), 6)]).toEqual([1, 1]);
   });
 
   it('draws at most 2 particles with small pixels, and one Block shield', () => {

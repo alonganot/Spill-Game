@@ -12,10 +12,12 @@ import {
   nextIntents,
   attackHitDamage,
   castError,
+  countedDrops,
   echoCopy,
+  masteryAmount,
   skipResistance,
   type AttackDefinition,
-  enemyStatusConfig,
+  enemyTickStatus,
   type BattleAction,
   type BattleConfig,
   type BattleEvent,
@@ -37,11 +39,11 @@ import type { SkinId, SkinVfx } from '../data/cosmetics';
 import { Badges, FrameGems, HpBar, KeyHint } from './components';
 import { BattleLog } from './BattleLog';
 import { SpellCard, Spellbook, type Spell } from './Spellbook';
-import { chipPopMs, dieLandMs, useReducedMotion } from './anim';
+import { chipPopMs, dieLandMs, isQuickTick, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
-import { cleansedOverlays } from './overlayLayers';
-import { breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { touchedOverlays } from './overlayLayers';
+import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
 import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
@@ -50,6 +52,7 @@ import { INTENT_ICON } from './intentIcon';
 import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { BrushIcon, BrushRow } from './BrushRow';
+import { FortuneLabel, FreeRerollButton, lostPlaces, MasteryChip, MasteryCounter, MasteryGainList, MasteryRing, type MasteryView } from './MasteryPanel';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './timeline';
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
@@ -125,6 +128,8 @@ interface BattleScreenProps {
   onWorkbench?: (bench: WorkbenchSnapshot) => void;
   /** The run's Brushes, beside your gold; each pulses on the beat it acts (DESIGN.md §7, Battle). */
   brushes?: readonly BrushId[];
+  /** The run's Paint Mastery (RULES.md §4); null for a run without any (the tutorial). */
+  mastery?: MasteryView | null;
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
   /** Goes on to Endless from the won final fight; left out when the run can only finish there. */
@@ -175,6 +180,7 @@ export function BattleScreen({
   continueLabel,
   onWorkbench,
   brushes = [],
+  mastery = null,
   onAction,
   onContinue,
   onEndless,
@@ -235,7 +241,7 @@ export function BattleScreen({
   const beatKey = `${actionCount}-${index}`;
   // The run's dice already carry this action's Stains; each face keeps its old color until its
   // `stained` beat plays, where a splat of Dirty paint lands on it (DESIGN.md §6.1). A cleaned face
-  // (Cleanse Die, Sanctuary) stays Dirty until its `cleaned` beat, where a sparkle marks it.
+  // (Cleanse Die, Sanctuary, Cleansing) stays Dirty until its `cleaned` beat, where a sparkle marks it.
   const dice = useMemo(() => (playing ? diceAtBeat(config.dice, events, index) : config.dice), [playing, config.dice, events, index]);
   const faceMark =
     beatEvent?.type === 'stained' || beatEvent?.type === 'cleaned'
@@ -305,6 +311,8 @@ export function BattleScreen({
   // The paint the action's spell splashes on each enemy it hits: its bolt's color, for as long as its beats play.
   const spellCast = playing ? events.find((e) => e.type === 'triggered') : undefined;
   const spellCost = spellCast && config.attacks.find((x) => x.id === spellCast.attackId)?.cost;
+  /** The overlays this beat touches on a fighter beyond its reaction; none once the beats are done. */
+  const touched = (who: 'player' | number) => (playing ? touchedOverlays(step, who, spellCast !== undefined) : undefined);
   const spellColor = spellCost && (Object.keys(spellCost)[0] as Color | undefined);
   // A mix splatters the bowl, and appends its output to the pool, so the splash goes on the last chip.
   const mixBurst = beatEvent?.type === 'mixed' ? { inputs: beatEvent.inputs, output: beatEvent.output, key: beatKey } : null;
@@ -537,8 +545,8 @@ export function BattleScreen({
     locked,
     autoCast,
     recipes: config.recipes,
-    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn).
-    status: enemyStatusConfig(config.status, config.pet),
+    // Spells' statuses land on enemies, so their text uses the enemies' tick rules (Cinder's weaker Burn, Inferno's stronger one).
+    status: enemyTickStatus(config),
     dropClass,
     chipPointerDown,
     chipClick,
@@ -621,6 +629,9 @@ export function BattleScreen({
     armPet: () => {
       if (pet?.id === 'scrape') act({ type: 'armPet', target });
     },
+    freeReroll: () => {
+      if (state.freeRerolls > 0) act({ type: 'freeReroll' });
+    },
   };
   /** What a shortcut is about to do, for `allowShortcut`. */
   function shortcutMove(shortcut: Shortcut): ShortcutMove {
@@ -634,7 +645,9 @@ export function BattleScreen({
         ? { type: 'endTurn' }
         : shortcut === 'armPet'
           ? { type: 'armPet', target }
-          : null;
+          : shortcut === 'freeReroll'
+            ? { type: 'freeReroll' }
+            : null;
     return { shortcut, spell: spell?.attack.id ?? null, action };
   }
   const resultOpen = isOver && !playing;
@@ -664,13 +677,20 @@ export function BattleScreen({
   // On PC each place, filled or free, sits around the palette's rim (DESIGN.md §6.4).
   const spots = rimSpots(Math.max(config.maxPoolSize, pool.length));
   const rimSpot = (index: number) => ({ '--x': `${spots[index]?.x ?? 50}%`, '--y': `${spots[index]?.y ?? 50}%` }) as CSSProperties;
+  // The drops a win right now would count for Mastery have a neon ring. Once the limit falls, Mastery drops and free places past it get a red circle.
+  const counted = new Set(mastery ? countedDrops(pool, state.turn, mastery.rules) : []);
+  const lost = lostPlaces(pool, state.turn, config.maxPoolSize, mastery);
+  const masteryClass = (index: number) => (counted.has(index) ? ' chip-counted' : lost.has(index) ? ' chip-lost' : '');
   const poolSection = (
       <section className={`pool-section${dropClass('pool')}`} data-drop="pool" data-tutorial="pool">
         <FrameGems />
         <div className="section-head">
           <h3>{t('battle.colorPool')}</h3>
-          <span className="muted">
-            {pool.length} / {config.maxPoolSize}
+          <span className="pool-counts">
+            {mastery && <MasteryCounter counted={counted.size} turn={state.turn} rules={mastery.rules} />}
+            <span className="muted">
+              {pool.length} / {config.maxPoolSize}
+            </span>
           </span>
         </div>
         <div className="pool">
@@ -679,8 +699,9 @@ export function BattleScreen({
             // A staged chip leaves a dashed gap where it was.
             if (staged.has(i))
               return (
-                <span key={i} className="chip chip-drop chip-ghost" style={{ ...chipColor(color), ...rimSpot(i) }} aria-hidden="true">
+                <span key={i} className={`chip chip-drop chip-ghost${masteryClass(i)}`} style={{ ...chipColor(color), ...rimSpot(i) }} aria-hidden="true">
                   <PaintDrop color={color} />
+                  {counted.has(i) && <MasteryRing />}
                 </span>
               );
             // While dice land, each new chip pops in as its die lands (after the chips already there: a
@@ -727,26 +748,32 @@ export function BattleScreen({
               <button
                 key={i}
                 type="button"
-                className={classes.join(' ')}
+                className={`${classes.join(' ')}${masteryClass(i)}`}
                 data-tutorial={`chip:${i}`}
                 style={style}
                 onPointerDown={(e) => chipPointerDown(e, i)}
                 onClick={chipClick(() => setStaging(staging, selectedChip === i ? null : i))}
                 disabled={locked}
                 aria-pressed={selectedChip === i}
-                aria-label={t('battle.chip', { color: colorName(color) })}
+                aria-label={t(counted.has(i) ? 'battle.chipCounted' : lost.has(i) ? 'battle.chipLost' : 'battle.chip', { color: colorName(color) })}
               >
                 <PaintDrop color={color} />
+                {counted.has(i) && <MasteryRing />}
               </button>
             );
           })}
           {/* On desktop every place shows, filled or free, around the palette's rim. */}
           {desktop &&
             Array.from({ length: Math.max(0, config.maxPoolSize - pool.length) }, (_, i) => (
-              <span key={`free-${i}`} className="chip chip-free" style={rimSpot(pool.length + i)} aria-hidden="true" />
+              <span key={`free-${i}`} className={`chip chip-free${masteryClass(pool.length + i)}`} style={rimSpot(pool.length + i)} aria-hidden="true" />
             ))}
         </div>
       </section>
+  );
+
+  // Luck's free rerolls, by your dice, in runs that have any.
+  const freeReroll = masteryAmount(config.mastery, 'luck') > 0 && (
+    <FreeRerollButton uses={state.freeRerolls} locked={locked} keyHints={keyHints} onUse={runShortcut.freeReroll} />
   );
 
   return (
@@ -756,7 +783,7 @@ export function BattleScreen({
       <div ref={arenaRef} className={`arena${arena === 2 ? ' arena-2' : ''}${enemyCount > 1 ? ' arena-crowd' : ''}${upgradedCast ? ' cast-upgraded' : ''}${shake}`}>
       {desktop ? <ArenaBackdrop arena={arena} lowHp={lowHp} /> : lowHp && <LowHpEdge />}
       {desktop && (
-        <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} />
+        <DiceRack dice={dice} roll={shownRoll} kept={keptCount} away={onStage} trayRef={trayRef} mark={faceMark} action={freeReroll} />
       )}
       <div className={`enemy-row enemies-${enemyCount}`}>
         {config.enemies.map((def, i) => {
@@ -778,7 +805,9 @@ export function BattleScreen({
               maxHp={enemy.maxHp}
               vitals={enemy}
               fx={beatEvent ? stageFxFor(beatEvent, i) : null}
+              touched={touched(i)}
               floats={floatsFor(beatEvent, i)}
+              quick={isQuickTick(step.burnTick)}
               beatKey={beatKey}
               defeated={down}
               breaking={breaking}
@@ -818,7 +847,7 @@ export function BattleScreen({
                 <div className="card-title">
                   <h2>{label}</h2>
                   {/* A defeated enemy's leftover statuses never tick, so they aren't shown. */}
-                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyStatusConfig(config.status, config.pet)} />}
+                  {!down && <Badges combatant={enemy} owner={{ kind: 'enemy', name: label }} status={enemyTickStatus(config)} backdraft={masteryAmount(config.mastery, 'backdraft')} />}
                 </div>
                 {intent && plan && !isOver && (
                   <Tip text={intentTip(plan.intent, label, config.status, plan.mark)} focusable>
@@ -901,12 +930,13 @@ export function BattleScreen({
             sprite={heroSprite}
             vfx={heroVfx}
             vitals={player}
-            touched={cleansedOverlays(beatEvent)}
+            touched={touched('player')}
             fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
             floats={floatsFor(beatEvent, 'player')}
             beatKey={beatKey}
             defeated={player.hp === 0}
             blockBroke={breaksBlock(beatEvent, 'player', player.block)}
+            armorBroke={breaksArmor(beatEvent, player.armor)}
             size={heroSize}
           />
         </div>
@@ -927,6 +957,7 @@ export function BattleScreen({
                   {formatNumber(shownGold)}
                 </span>
               </Tip>
+              {mastery && <MasteryChip mastery={mastery} />}
               <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
@@ -989,6 +1020,7 @@ export function BattleScreen({
         <Spellbook
           spells={spells}
           recipes={config.recipes}
+          mastery={mastery}
           unavailableOnly={unavailableOnly}
           onToggleUnavailableOnly={() => setUnavailableOnly((v) => !v)}
           onClose={closeBook}
@@ -1014,15 +1046,18 @@ export function BattleScreen({
             );
           })}
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          data-tutorial="end-turn"
-          onClick={() => act({ type: 'endTurn' })}
-          disabled={locked}
-        >
-          {t('battle.endTurn')}
-        </button>
+        <div className="footer-actions">
+          {freeReroll}
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-tutorial="end-turn"
+            onClick={() => act({ type: 'endTurn' })}
+            disabled={locked}
+          >
+            {t('battle.endTurn')}
+          </button>
+        </div>
       </footer>
       )}
 
@@ -1081,7 +1116,8 @@ export function BattleScreen({
                 : defeatLine(state, labels)}
             </p>
             {state.phase === 'victory' && medal && <MedalAward {...medal} />}
-            {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} />}
+            {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} mastery={mastery} />}
+            {state.phase === 'victory' && mastery && <MasteryGainList mastery={mastery} pool={state.pool} />}
             {offerEndless && <p className="muted">{t('battle.winIsSafe')}</p>}
             <button type="button" className="btn btn-primary" ref={resultButton} onClick={onContinue}>
               {continueLabel ??
@@ -1230,8 +1266,8 @@ function intentPlan(
   return { intent, mark: null };
 }
 
-/** The Victory popup's gold: base, the unused paint bonus, interest, and Golden Bristle's (when there are any), and the total. */
-function GoldBreakdown({ reward }: { reward: VictoryGold }) {
+/** The Victory popup's gold: base, the unused paint bonus, interest, Golden Bristle's, and Fortune's (when there are any), and the total. */
+function GoldBreakdown({ reward, mastery }: { reward: VictoryGold; mastery: MasteryView | null }) {
   return (
     <dl className="gold-breakdown" aria-label={t('battle.goldEarned')}>
       <div className="gold-line">
@@ -1258,6 +1294,15 @@ function GoldBreakdown({ reward }: { reward: VictoryGold }) {
             {brushName('golden_bristle')}
           </dt>
           <dd>{coinText(t('gold.plus', { amount: reward.brushGold }))}</dd>
+        </div>
+      )}
+      {/* Fortune's gold (RULES.md §4, Paint Mastery), at the level the fight was fought with. */}
+      {reward.masteryGold > 0 && (
+        <div className="gold-line">
+          <dt className="gold-brush">
+            <FortuneLabel levels={mastery?.levels ?? []} />
+          </dt>
+          <dd>{coinText(t('gold.plus', { amount: reward.masteryGold }))}</dd>
         </div>
       )}
       <div className="gold-line gold-total">

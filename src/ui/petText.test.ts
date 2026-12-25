@@ -23,7 +23,7 @@ describe('pet text', () => {
   it('shows the data numbers in English', async () => {
     await setLocale('en');
     expect(petDescription('hum')).toBe('After you spend 1 drop of its favorite color, your next spell is ×2.');
-    expect(petCost('prism_beetle')).toBe('Your Color pool holds 4 fewer drops.');
+    expect(petCost('prism_beetle')).toBe('Your Color pool holds 2 fewer drops.');
     expect(petCost('scrape')).toBe('Arming it eats 1 random drop from your pool.');
   });
 

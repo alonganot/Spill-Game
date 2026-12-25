@@ -544,6 +544,16 @@ button.face.face-drop.selected {
     align-self: center;
   }
 
+  /* No fade behind the button: its edges showed as a dim box on the galaxy. A long Shop scrolls past at its sides, still clickable. */
+  .run-screen > .footer {
+    background: none;
+    pointer-events: none;
+  }
+
+  .run-screen > .footer > .btn {
+    pointer-events: auto;
+  }
+
   .run-screen > .panel {
     margin-top: 16px;
     gap: 14px;
@@ -807,17 +817,13 @@ button.face.face-drop.selected {
   min-width: 0;
 }
 
-.topbar-right .brush-row {
-  min-width: 0;
-}
-
-/* Phones: no room beside the stats, so the Brushes take their own centered line under the top bar's first. */
+/* Phones: no room beside the stats, so the Brushes and Mastery take their own centered line under the top bar's first. */
 @media (max-width: 599px) {
   .topbar-right {
     display: contents;
   }
 
-  .topbar-right .brush-row {
+  .topbar-right .run-kit {
     grid-column: 1 / -1;
     order: 1;
     justify-content: center;

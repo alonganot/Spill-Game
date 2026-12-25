@@ -65,6 +65,7 @@ const config: RunConfig = {
   pet: null,
   secondaryColors: [],
   brushes: null,
+  mastery: null,
 };
 
 /** Applies an action and returns what it earned. */

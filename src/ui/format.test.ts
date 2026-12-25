@@ -270,6 +270,10 @@ describe('the Milestone 18 spells', () => {
     [{ type: 'rerolled', thrown: ['red', 'red'], colors: ['blue'], faces: [0], discarded: [] }, 'Threw away 2 drops and rerolled Blue'],
     [{ type: 'rerolled', thrown: [], colors: ['blue'], faces: [0], discarded: ['blue'] }, 'Rerolled Blue (pool full, 1 lost)'],
     [{ type: 'spiked', enemy: 0 }, 'Your Spikes strike Ink Blob back'],
+    [{ type: 'pricked', enemy: 0 }, 'Your Thorns strike Ink Blob back'],
+    [{ type: 'dodged', enemy: 0 }, "You dodge Ink Blob's hit"],
+    [{ type: 'damaged', target: 'player', amount: 0, blocked: 0, armored: 4, source: 'attack' }, 'You take 0 damage (4 soaked by Armor)'],
+    [{ type: 'damaged', target: 'player', amount: 1, blocked: 2, armored: 4, source: 'attack' }, 'You take 1 damage (2 blocked, 4 soaked by Armor)'],
     [{ type: 'cleaned', die: 0, face: 1, to: 'red' }, 'A Dirty face of your Standard die is clean again: Red'],
   ] as [BattleEvent, string][])('%o -> %s', (event, expected) => {
     expect(formatEvent(event, config)).toBe(expected);
@@ -341,6 +345,7 @@ describe('the Arena 2 intents (Milestone 18.3)', () => {
     const tap = { id: 'tap', cost: { red: 1 }, effects: [{ type: 'damage', amount: 1 }] } as const;
     expect(thornsCheck(tap, enemies, 1, STATUS_CONFIG)).toBeNull();
     expect(thornsCheck(tap, enemies.map((e) => ({ ...e, cursed: true })), 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
+    expect(thornsCheck(tap, enemies.map((e) => ({ ...e, bleed: 1 })), 1, STATUS_CONFIG)).toEqual({ kind: 'thorns', percent: 50 });
     expect(castNote({ kind: 'thorns', percent: 50 })).toBe('🌵 Thorns deal 50% of its damage back to you');
   });
 });

@@ -42,13 +42,23 @@ describe('spellbookBlocks', () => {
     }
   });
 
+  it('tells each paint’s Mastery in its tooltip, locked or not', () => {
+    const paint = (floor: number, color: string) => render(floor).match(/<li class="paint-item.*?<\/li>/gs)!.find((li) => li.includes(`>${color}</span>`))!;
+    expect(paint(0, 'Red')).toContain('Power');
+    expect(paint(0, 'Violet')).toMatch(/paint-item locked.*Luck.*3 leftover drops per level/s);
+    expect(paint(10, 'Violet')).toContain('Luck');
+  });
+
   it('lists every spell and mix once Floor 10 is cleared', () => {
     const html = render(10);
     expect(html.match(/<article/g)).toHaveLength(STARTING_ATTACKS.length);
     for (const attack of STARTING_ATTACKS) expect(html).toContain(`<article class="journal-card spell-entry" aria-label="${spellName(attack)}"`);
     for (const recipe of MIX_RECIPES) expect(html).toContain(recipeText(recipe));
     expect(html).not.toContain('journal-locked');
-    expect(html).not.toContain(' id="');
+    // The book draws its pieces more than once, so an id may only come from `useId` (the paints' tooltips).
+    const ids = [...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(paints.length);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('lays a spell card out compactly: name and effects left, cost right, then the + line and the foot', () => {

@@ -87,6 +87,8 @@ export function tutorialRunConfig(): RunConfig {
     economy: { ...base.economy, upgradeRewardChance: 1 },
     // No Brushes in the practice run (RULES.md §4, Brushes): its reward and shop stay the same every time.
     brushes: null,
+    // No Paint Mastery either (RULES.md §4, Paint Mastery).
+    mastery: null,
   };
 }
 

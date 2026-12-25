@@ -155,7 +155,7 @@ export function isDailyModifierId(value: unknown): value is DailyModifierId {
 /** Each weekday's Floor, Monday first: it climbs over the week. */
 export const WEEKDAY_FLOORS: readonly FloorId[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** Pets a modifier never comes with: Prism Beetle on Small Palette's pool of 7 would leave 3 drops. */
+/** Pets a modifier never comes with: Prism Beetle on Small Palette's pool of 7 would leave 5 drops. */
 const PET_CLASHES: Readonly<Partial<Record<DailyModifierId, readonly PetId[]>>> = { smallPalette: ['prism_beetle'] };
 
 /**

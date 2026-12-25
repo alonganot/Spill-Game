@@ -399,12 +399,12 @@ describe('no hand-typed numbers in what the guide says', () => {
 });
 
 describe('the keyboard', () => {
-  const ALL: readonly Shortcut[] = ['spellPrev', 'spellNext', 'targetPrev', 'targetNext', 'spell', 'endTurn', 'book', 'armPet'];
+  const ALL: readonly Shortcut[] = ['spellPrev', 'spellNext', 'targetPrev', 'targetNext', 'spell', 'endTurn', 'book', 'armPet', 'freeReroll'];
   /** A key with nothing under the cursor, and the action the key always plays. */
   const key = (shortcut: Shortcut): ShortcutMove => ({
     shortcut,
     spell: null,
-    action: shortcut === 'endTurn' ? { type: 'endTurn' } : shortcut === 'armPet' ? { type: 'armPet', target: 0 } : null,
+    action: shortcut === 'endTurn' ? { type: 'endTurn' } : shortcut === 'armPet' ? { type: 'armPet', target: 0 } : shortcut === 'freeReroll' ? { type: 'freeReroll' } : null,
   });
   const cast = (spell: string, target = 0): ShortcutMove => ({ shortcut: 'spell', spell, action: { type: 'trigger', attackId: spell, target } });
   const mix = (spell: string, colors: ['red' | 'blue' | 'green', 'red' | 'blue' | 'green']): ShortcutMove => ({

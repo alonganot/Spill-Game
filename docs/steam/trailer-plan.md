@@ -12,20 +12,20 @@ A shot list for the store-page trailer (about 60 seconds). You record it; this p
 ## Setting up a moment
 The saves in `docs/steam/saves/` reproduce the screenshot moments exactly. A run is its seed plus the actions so far, so a save replays the same fight every time.
 1. Run `npm run dev` and open the game in a browser at 1920×1080 (or use the game with `SPILL_USER_DATA=<a throwaway folder>`, so your own saves stay untouched).
-2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v15`, then reload:
+2. In the DevTools console, load `meta.json` as `spill.meta.v1` and a run save as `spill.run.v16`, then reload:
    ```js
    localStorage.setItem('spill.meta.v1', JSON.stringify(/* paste meta.json */));
-   localStorage.setItem('spill.run.v15', JSON.stringify(/* paste mixing.json */));
+   localStorage.setItem('spill.run.v16', JSON.stringify(/* paste mixing.json */));
    location.reload();
    ```
 3. Press **Continue**. The run replays to the saved moment, and you play on from there.
 
 | Save | Character | Moment |
 |---|---|---|
-| `mixing.json` | Apprentice, Floor 1 | Step 10 (Act 2's first fight), the start of turn 2, against Mold Puff and Gnat Swarm, with Red and Green in the pool |
-| `statuses.json` | Venom, Floor 1 | Step 14, mid-turn 2, with Poison on three enemies |
+| `mixing.json` | Apprentice, Floor 1 | Step 10 (Act 2's first fight), the start of turn 2, against Mold Puff and Gnat Swarm, with Red ×2 and Green in the pool and Wildfire+ learned |
+| `statuses.json` | Venom, Floor 1 | Step 13, mid-turn 2, with Poison on three enemies and Armor I |
 | `boss.json` | Pyro, Floor 2 | Step 27, the Varnish Colossus (the Floor 2 boss), the start of turn 2, with 7 Brushes |
-| `shop.json` | Warrior, Floor 3 | Step 18, arriving at the shop after Act 2's boss, with Haggler's Brush and a Brush for sale |
+| `shop.json` | Warrior, Floor 3 | Step 18, arriving at the shop after Act 2's boss, with 6 Brushes (Haggler's Brush among them), a Brush for sale, and gold for it and a Draft Repaint |
 | `map.json` | Tank, Floor 2 | Step 14, on Act 2's map, choosing the next node, with 3 Brushes |
 | `event.json` | Apprentice, Floor 2 | Step 15, the Lost Brush Mystery Event, before the choice |
 | `meta.json` | — | A profile with seven characters, Floors 1–3 cleared, and some medals |

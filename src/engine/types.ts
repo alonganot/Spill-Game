@@ -22,7 +22,9 @@ export type HazardColor = 'dirty';
  * Floor's first clear. Mix only: never on a face, a vault die, or a Repaint draw.
  */
 export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
-export type Color = BaseColor | SecondaryColor | TertiaryColor | HazardColor;
+/** Every paint you can mix, spend, or level up in Paint Mastery: all but the hazards. */
+export type CleanColor = BaseColor | SecondaryColor | TertiaryColor;
+export type Color = CleanColor | HazardColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;
@@ -42,7 +44,7 @@ export interface MixRecipe {
 export type ColorCost = Partial<Record<Color, number>>;
 
 /**
- * Damage and statuses (Poison, Burn, Curse, Silence, Chill, Bounty) hit the target enemy,
+ * Damage and statuses (Poison, Burn, Curse, Silence, Chill, Bounty, Bleed, Ignite) hit the target enemy,
  * or every living enemy when `area` is set. Block, Heal, Cleanse, and Gold go to the player.
  */
 export type Effect =
@@ -68,6 +70,10 @@ export type Effect =
   | { type: 'gold'; amount: number }
   /** Adds Bounty stacks: the enemy pays `bountyGold` per stack when it is defeated. */
   | { type: 'bounty'; stacks: number; area?: true }
+  /** Adds Bleed stacks (Milestone 27): each adds `bleedBonus` to every spell damage effect the enemy takes. */
+  | { type: 'bleed'; stacks: number }
+  /** Adds Ignite stacks (Milestone 27): the enemy's Burn ticks one more time per stack. */
+  | { type: 'ignite'; stacks: number; area?: true }
   /** Slows the enemy (Milestone 18): it skips its next action, and that intent comes back next turn. */
   | { type: 'slow' }
   /** Scares the enemy for `actions` of its actions: it skips them and is untouchable until then. */
@@ -155,6 +161,8 @@ export interface StatusConfig {
   poisonDecay: number;
   /** Extra damage a Cursed enemy takes per damage instance (hit or tick). */
   curseBonus: number;
+  /** Extra damage each spell damage effect deals an enemy per Bleed stack on it (Milestone 27). */
+  bleedBonus: number;
   /** A Chilled enemy's attack hits deal this fraction of their damage (rounded down). */
   chillMultiplier: number;
   /** Gold a defeated enemy pays per Bounty stack. */
@@ -202,6 +210,11 @@ export interface BattleConfig {
   basePaints?: readonly BaseColor[];
   /** The Brushes the run owns, with their numbers (RULES.md §4, Brushes); left out or null without any. */
   brushes?: BattleBrushes | null;
+  /**
+   * What the run's Paint Mastery stats add up to (RULES.md §4); left out or null without any. Malice, Winter, and Amp Power
+   * are already in `status`, and Overflow in `maxPoolSize` (`battleConfigFor`): a fight never adds those again.
+   */
+  mastery?: MasteryAmounts | null;
 }
 
 export interface Statuses {
@@ -214,6 +227,8 @@ export interface Combatant {
   hp: number;
   maxHp: number;
   block: number;
+  /** Your Armor (RULES.md §2): soaks hits after Block, and what's left lasts the fight. Always 0 on enemies. */
+  armor: number;
   statuses: Statuses;
 }
 
@@ -232,6 +247,10 @@ export interface EnemyState extends Combatant {
   chilled: boolean;
   /** Bounty stacks: paid out as gold when this enemy is defeated. Never decay. */
   bounty: number;
+  /** Bleed stacks: each adds `bleedBonus` to every spell damage effect it takes. Never decay (Milestone 27). */
+  bleed: number;
+  /** Ignite stacks: its Burn ticks `1 + ignite` times in the status step. Never decay (Milestone 27). */
+  ignite: number;
   /** Skips its next action without using up its intent, then gains Slow Immunity (Milestone 18). */
   slowed: boolean;
   /** Can't be Slowed until it next really acts. */
@@ -296,6 +315,10 @@ export interface BattleState {
   lastCast: string | null;
   /** Dice your next roll leaves out: one per enemy Drag since your last roll (Milestone 18). */
   dragged: number;
+  /** Poison and Burn stacks Purity still ignores this fight (RULES.md §4, Paint Mastery). */
+  purity: number;
+  /** Free rerolls left this fight (Luck; RULES.md §4, Paint Mastery). */
+  freeRerolls: number;
 }
 
 export type BattleAction =
@@ -304,6 +327,8 @@ export type BattleAction =
   | { type: 'trigger'; attackId: string; target?: number }
   /** Arms a tap pet (Scrape) on enemy `target` (RULES.md §4, Pets). */
   | { type: 'armPet'; target: number }
+  /** Uses one of Luck's free rerolls (RULES.md §4, Paint Mastery): the Reroll spell's effect, but not a cast. */
+  | { type: 'freeReroll' }
   | { type: 'endTurn' };
 
 export type Target = 'player' | 'enemy';
@@ -318,14 +343,18 @@ export type BattleEvent =
   | { type: 'mixed'; inputs: readonly [Color, Color]; output: Color }
   /** `target` is the enemy the spell was aimed at. */
   | { type: 'triggered'; attackId: string; target: number }
-  /** `source` `pet` is Hum's sting (on the player, ignoring Block) or Snare's hit on an enemy that skipped its action. */
-  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
+  /** `amount` is the HP lost; `blocked` and `armored` (only on you, left out at 0) are what Block and Armor soaked. `source` `pet` is Hum's sting (on the player, ignoring Block) or Snare's hit on an enemy that skipped its action. */
+  | { type: 'damaged'; target: Target; enemy?: number; amount: number; blocked: number; armored?: number; source: 'attack' | 'poison' | 'burn' | 'pet' }
+  /** You dodged one hit of enemy `enemy`'s Attack (Evasion): it touched nothing. */
+  | { type: 'dodged'; enemy: number }
+  /** Purity ignored `stacks` Poison or Burn stacks that would have landed on you (any others follow as a `statusApplied`). */
+  | { type: 'statusIgnored'; target: 'player'; status: 'poison' | 'burn'; stacks: number }
   | { type: 'blockGained'; target: Target; enemy?: number; amount: number }
   /**
-   * Poison, Burn, and Bounty (enemies only) add `stacks`; Scare's `stacks` are the actions it lasts;
+   * Poison, Burn, and (enemies only) Bounty, Bleed, and Ignite add `stacks`; Scare's `stacks` are the actions it lasts;
    * the other enemy conditions are on/off, with `stacks` 1.
    */
-  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | EnemyCondition | PlayerCondition; stacks: number }
+  | { type: 'statusApplied'; target: Target; enemy?: number; status: 'poison' | 'burn' | 'bounty' | 'bleed' | 'ignite' | EnemyCondition | PlayerCondition; stacks: number }
   /** Your status ended: Amped used up by a spell, Spikes at the start of your turn, or Dragged as your dice roll. */
   | { type: 'statusEnded'; target: 'player'; status: PlayerCondition }
   /**
@@ -347,17 +376,19 @@ export type BattleEvent =
   | { type: 'echoed'; attackId: string; upgraded: boolean; target: number }
   /** Tidal Recycle added `added` to the pool; `discarded` didn't fit. */
   | { type: 'recycled'; added: readonly Color[]; discarded: readonly Color[] }
-  /** Reroll threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
+  /** Reroll (or a free reroll) threw away the clean drops `thrown`, then rolled every die (like `rolled`, but not a new turn). */
   | { type: 'rerolled'; thrown: readonly Color[]; colors: readonly Color[]; faces: readonly number[]; discarded: readonly Color[] }
   /** Your Spikes deal enemy `enemy`'s Attack hit back to it (a `damaged` on it follows). */
   | { type: 'spiked'; enemy: number }
+  /** Your Thorns stat (Paint Mastery) hits enemy `enemy` back for its Attack hit (a `damaged` on it follows). */
+  | { type: 'pricked'; enemy: number }
   /** Enemy `enemy`'s Thorns deal part of your spell's hit back to you (a `damaged` on you follows). */
   | { type: 'thorned'; enemy: number }
   /** Enemy `enemy`'s Scramble turned pool drop `index` from `from` to `to`, for each drop it changed (none: no clean drop). */
   | { type: 'scrambled'; enemy: number; drops: readonly { index: number; from: Color; to: Color }[] }
   /** Enemy `enemy` is Confused and its Drag or Scramble (just announced by `enemyIntent`) fizzles. */
   | { type: 'fizzled'; enemy: number }
-  /** Sanctuary cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
+  /** Sanctuary (or Cleansing, as a fight starts) cleaned face `face` of die `die`: it's `to` again, the color it had before its Stain. */
   | { type: 'cleaned'; die: number; face: number; to: Color }
   /** Enemy `enemy` acts on its intent; the results follow as their own events. */
   | { type: 'enemyIntent'; enemy: number; intent: EnemyIntent }
@@ -442,7 +473,9 @@ export type ActionError =
   /** No tap pet, or it's already used (or armed) this fight. */
   | 'pet_unavailable'
   /** Scrape can only guard against an Attack, Poison, Burn, Stain, Drag, or Scramble intent. */
-  | 'not_guardable';
+  | 'not_guardable'
+  /** No free reroll left this fight (Luck). */
+  | 'no_free_reroll';
 
 export type ActionResult =
   | { ok: true; state: BattleState; events: BattleEvent[] }
@@ -796,6 +829,8 @@ export interface RunConfig {
   secondaryColors: readonly SecondaryColor[];
   /** The Brushes a run can get, with their numbers (RULES.md §4, Brushes); null for a run without any (the tutorial). */
   brushes: RunBrushConfig | null;
+  /** The rules leftover paint levels the run's stats up by (RULES.md §4, Paint Mastery); null for a run without any (the tutorial). */
+  mastery: RunMasteryConfig | null;
 }
 
 // ---------- Brushes (Milestone 22.4) ----------
@@ -852,6 +887,99 @@ export interface RunBrushConfig {
 export interface BattleBrushes {
   owned: readonly BrushId[];
   numbers: Readonly<BrushNumbers>;
+}
+
+// ---------- Paint Mastery (Milestone 27) ----------
+
+/** The Paint Mastery stats, one per clean color (RULES.md §4, Paint Mastery); their numbers live in `src/data/mastery.ts`. */
+export type MasteryStatId =
+  | 'power'
+  | 'armor'
+  | 'venom'
+  | 'purity'
+  | 'malice'
+  | 'fortune'
+  | 'arcana'
+  | 'ward'
+  | 'inferno'
+  | 'health'
+  | 'evasion'
+  | 'vampirism'
+  | 'contagion'
+  | 'winter'
+  | 'control'
+  | 'cleansing'
+  | 'amp_power'
+  | 'overflow'
+  | 'backdraft'
+  | 'luck'
+  | 'thorns';
+
+/** A color's tier, which sets how many leftover drops a level takes and which drops count first. */
+export type MasteryTier = 'base' | 'secondary' | 'tertiary';
+
+/** What a color's leftover paint levels up. */
+export interface MasteryStat {
+  stat: MasteryStatId;
+  tier: MasteryTier;
+  /** Added per level: an amount, or a share for chances and Winter (0.05 is 5%). */
+  amountPerLevel: number;
+  /** The most the stat's total reaches, however many levels it has; left out when it keeps growing. */
+  cap?: number;
+}
+
+/** How many leftover drops a won fight counts, by the turn it's won on. */
+export interface MasteryDropLimit {
+  /** The limit through turn `fullThroughTurn`. */
+  max: number;
+  fullThroughTurn: number;
+  /** How much lower it is each turn after that. */
+  lessPerTurn: number;
+  /** It never goes below this. */
+  min: number;
+}
+
+/** A run's Paint Mastery rules (`runMasteryConfig` in `src/data/mastery.ts`). */
+export interface RunMasteryConfig {
+  stats: Readonly<Record<CleanColor, MasteryStat>>;
+  /** Drops of a color per level, by its tier. */
+  thresholds: Readonly<Record<MasteryTier, number>>;
+  limit: Readonly<MasteryDropLimit>;
+  /** How many Mastery colors a run draws from each tier. */
+  draw: Readonly<Record<MasteryTier, number>>;
+}
+
+/** The rules with the run's own Mastery colors (`masteryRules`): only their paint counts. */
+export interface MasteryRules extends RunMasteryConfig {
+  /** In the config's order. */
+  colors: readonly CleanColor[];
+}
+
+/** Counted drops by color. */
+export type MasteryDrops = Readonly<Partial<Record<CleanColor, number>>>;
+
+/** What each stat with levels adds up to (its cap included). */
+export type MasteryAmounts = Readonly<Partial<Record<MasteryStatId, number>>>;
+
+/** A stat with levels in it (`masteryLevels`). */
+export interface MasteryLevel {
+  color: CleanColor;
+  stat: MasteryStatId;
+  level: number;
+  /** What its levels add up to (its cap included). */
+  amount: number;
+}
+
+/** What a won fight adds to the run's Mastery (`masteryGain`). */
+export interface MasteryGain {
+  /** The most drops that could count on the turn the fight was won. */
+  limit: number;
+  /** The drops that count, by index in the pool, ascending. */
+  counted: readonly number[];
+  /** Those drops by color. */
+  drops: MasteryDrops;
+  /** Each color that gains levels, in the config's order. */
+  levelUps: readonly { color: CleanColor; stat: MasteryStatId; from: number; to: number }[];
 }
 
 // ---------- Pets (Milestone 17) ----------
@@ -962,6 +1090,8 @@ export interface VictoryGold {
   interestRule: InterestRule;
   /** Golden Bristle's gold (RULES.md §4, Brushes); 0 without it. */
   brushGold: number;
+  /** Fortune's gold (RULES.md §4, Paint Mastery); 0 without levels in it. */
+  masteryGold: number;
   total: number;
 }
 
@@ -1007,6 +1137,10 @@ export interface RunState {
   brushes: BrushId[];
   /** This shop visit's Brush for sale; null outside a shop, or when the run has every Brush. */
   shopBrush: ShopBrush | null;
+  /** The colors this run can master, drawn from its seed (`drawMasteryColors`), in the config's order; none without Mastery. */
+  masteryColors: readonly CleanColor[];
+  /** Drops counted toward Paint Mastery so far, by color (RULES.md §4); the levels are worked out from them (`masteryLevel`). */
+  paintMastery: MasteryDrops;
 }
 
 // ---------- Achievements ----------

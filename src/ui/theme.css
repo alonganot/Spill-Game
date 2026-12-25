@@ -150,7 +150,8 @@ h3,
 }
 
 /* The pixel coin (`CoinIcon`) that stands for gold beside an amount; it sits on the text's baseline like a glyph. */
-.coin-icon {
+.coin-icon,
+.status-icon {
   display: inline-block;
   vertical-align: -0.15em;
   line-height: 0;
@@ -521,6 +522,8 @@ h3,
   }
 
   .side-panel > .spells-section > .attacks {
+    /* Keeps the cards' screen-reader labels inside the scrolling list: they made the whole panel scroll. */
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;

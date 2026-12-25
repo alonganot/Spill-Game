@@ -4,10 +4,10 @@ import type { DailyModifierId } from '../data/daily';
 import { heroSkinSprite, petSkinSprite, TITLE_SPRITE, type SpriteSheet } from '../data/sprites';
 import type { SkinId } from '../data/cosmetics';
 import type { BrushId } from '../data/brushes';
-import { runStep, runWon, type DieDefinition, type RunPet, type RunState } from '../engine';
+import { runStep, runWon, type DieDefinition, type MasteryLevel, type RunPet, type RunState } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { COLOR_HEX } from './fx';
-import { characterName, dieName, floorName, modifierName, petName } from './names';
+import { characterName, dieName, floorName, modifierName, petName, roman } from './names';
 
 // The run card (DESIGN.md §7): a finished run as a 1200×675 picture. This file is the pure half,
 // what the card says and where everything goes; `runCardCanvas.ts` draws it.
@@ -42,12 +42,14 @@ export interface RunCardData {
   dice: readonly DieDefinition[];
   /** The run's Brushes, in the order it got them (RULES.md §4, Brushes). */
   brushes: readonly BrushId[];
+  /** The run's Paint Mastery levels (RULES.md §4), base colors first; none for a run without any. */
+  mastery: readonly Pick<MasteryLevel, 'color' | 'level'>[];
 }
 
 /** The card's data for a finished run. */
 export function runCardData(
   run: Pick<RunState, 'phase' | 'endless' | 'stages' | 'stageIndex' | 'stats' | 'dice' | 'pet' | 'route' | 'brushes'>,
-  { seed, seeded, daily, characterId, floor, skins }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor' | 'skins'>,
+  { seed, seeded, daily, characterId, floor, skins, mastery = [] }: Pick<RunCardData, 'seed' | 'seeded' | 'daily' | 'characterId' | 'floor' | 'skins'> & Partial<Pick<RunCardData, 'mastery'>>,
 ): RunCardData {
   return {
     ...(skins && { skins }),
@@ -63,6 +65,7 @@ export function runCardData(
     turns: run.stats.turns,
     dice: run.dice,
     brushes: run.brushes,
+    mastery: mastery.map(({ color, level }) => ({ color, level })),
   };
 }
 
@@ -85,6 +88,8 @@ export interface RunCardText {
   diceTitle: string;
   /** Each die's name, in order. */
   dice: string[];
+  /** Each Mastery level's numeral, in order. */
+  mastery: string[];
 }
 
 /** The card's words, in the current language. */
@@ -107,6 +112,7 @@ export function runCardText(data: RunCardData): RunCardText {
     ],
     diceTitle: t('runCard.dice'),
     dice: data.dice.map(dieName),
+    mastery: data.mastery.map(({ level }) => roman(level)),
   };
 }
 
@@ -145,6 +151,8 @@ export interface RunCardLayout {
   pet: SpriteBox | null;
   /** The run's Brushes, one row between the logo and the hero. */
   brushes: SpriteBox[];
+  /** The run's Mastery under them: each stat's drop, then its numeral. */
+  mastery: { drop: SpriteBox; level: Box }[];
   /** The panel under the hero, and its two lines of text. */
   plate: Box;
   character: Box;
@@ -184,6 +192,13 @@ const COLUMN_GAP = 20;
 /** Brushes on the card: 3× while a row of them fits the left column, else 2× (all 12 fit at 2×). */
 const BRUSH_SCALES = [3, 2] as const;
 const BRUSH_GAP = 6;
+/** Mastery on the card: up to 5 stats in one row of 3× drops, else rows of 7 at 2× (all 21 take three). */
+const MASTERY_SIZES = [
+  { perRow: 5, scale: 3, levelWidth: 36 },
+  { perRow: 7, scale: 2, levelWidth: 26 },
+] as const;
+/** The logo's scale over a run with Mastery, which needs the room. */
+const LOGO_SCALE_MASTERY = 6;
 
 function spriteBox(sheet: SpriteSheet, frame: string, x: number, y: number, scale: number): SpriteBox {
   const rows = sheet.frames[frame]!;
@@ -195,7 +210,8 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
   const bottom = CARD_HEIGHT - MARGIN;
   const leftMiddle = MARGIN + LEFT_WIDTH / 2;
 
-  const logo = spriteBox(TITLE_SPRITE, 'logo', 0, MARGIN + 12, LOGO_SCALE);
+  const stats = data.mastery.length;
+  const logo = spriteBox(TITLE_SPRITE, 'logo', 0, MARGIN + (stats > 0 ? 6 : 12), stats > 0 ? LOGO_SCALE_MASTERY : LOGO_SCALE);
   logo.x = leftMiddle - logo.width / 2;
 
   const plate: Box = { x: MARGIN, y: bottom - PLATE_HEIGHT, width: LEFT_WIDTH, height: PLATE_HEIGHT };
@@ -210,19 +226,33 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
     pet.y = hero.y - Math.round(pet.height * 0.15);
   }
 
-  // The Brushes sit in one centered row, halfway between the logo and the top of the hero (or the pet over him).
-  const brushes: SpriteBox[] = [];
-  if (data.brushes.length > 0) {
-    const n = data.brushes.length;
-    const scale = BRUSH_SCALES.find((s) => n * 12 * s + (n - 1) * BRUSH_GAP <= LEFT_WIDTH) ?? BRUSH_SCALES.at(-1)!;
-    const size = 12 * scale;
-    const rowWidth = n * size + (n - 1) * BRUSH_GAP;
-    const top = logo.y + logo.height;
-    const bottomEdge = Math.min(hero.y, pet ? pet.y : hero.y);
-    const y = Math.round(top + (bottomEdge - top - size) / 2);
-    const x0 = Math.round(leftMiddle - rowWidth / 2);
-    data.brushes.forEach((_, i) => brushes.push({ x: x0 + i * (size + BRUSH_GAP), y, width: size, height: size, scale }));
-  }
+  // The Brushes sit in one centered row with the Mastery under them, halfway between the logo and the top of the hero (or the pet over him).
+  const { perRow, scale: dropScale, levelWidth } = MASTERY_SIZES.find((size) => stats <= size.perRow) ?? MASTERY_SIZES.at(-1)!;
+  const statRows = Math.ceil(stats / perRow);
+  // Three rows only fit packed close, under small Brushes.
+  const packed = statRows > 2;
+  const rowGap = packed ? 1 : 4;
+  const n = data.brushes.length;
+  const brushScale = BRUSH_SCALES.find((s) => !(packed && s > 2) && n * DROP_PIXELS * s + (n - 1) * BRUSH_GAP <= LEFT_WIDTH) ?? BRUSH_SCALES.at(-1)!;
+  const brushSize = DROP_PIXELS * brushScale;
+  const dropSize = DROP_PIXELS * dropScale;
+  const statWidth = dropSize + 3 + levelWidth;
+  const statsHeight = statRows * dropSize + Math.max(0, statRows - 1) * rowGap;
+  const kitHeight = (n > 0 ? brushSize : 0) + (n > 0 && stats > 0 ? (packed ? 4 : 8) : 0) + statsHeight;
+  const top = logo.y + logo.height;
+  const kitY = Math.round(top + (Math.min(hero.y, pet ? pet.y : hero.y) - top - kitHeight) / 2);
+  const brushX = Math.round(leftMiddle - (n * brushSize + (n - 1) * BRUSH_GAP) / 2);
+  const brushes = data.brushes.map((_, i) => ({ x: brushX + i * (brushSize + BRUSH_GAP), y: kitY, width: brushSize, height: brushSize, scale: brushScale }));
+  const mastery = data.mastery.map((_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, stats - row * perRow);
+    const x = Math.round(leftMiddle - (inRow * statWidth + (inRow - 1) * 2) / 2) + (i % perRow) * (statWidth + 2);
+    const y = kitY + kitHeight - statsHeight + row * (dropSize + rowGap);
+    return {
+      drop: { x, y, width: dropSize, height: dropSize, scale: dropScale },
+      level: { x: x + dropSize + 3, y, width: levelWidth, height: dropSize },
+    };
+  });
 
   const panelX = MARGIN + LEFT_WIDTH + 24;
   const panel: Box = { x: panelX, y: MARGIN, width: CARD_WIDTH - MARGIN - panelX, height: bottom - MARGIN };
@@ -273,6 +303,7 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
     hero,
     pet,
     brushes,
+    mastery,
     plate,
     character: line(plate.y + 12, 46),
     petName: line(plate.y + 58, 34),

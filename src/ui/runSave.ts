@@ -97,7 +97,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 15;
+  version: 16;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -144,7 +144,9 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // Only the run save moves: Essence and unlocks (`spill.meta.v1`) are untouched.
 // v15 (Milestone 23): Jade (Green + White) joins the Secondary paints, so Repaint, the event's paint, and Hum's
 // favorite color draw from a longer list and a v14 run can't replay.
-export const SAVE_KEY = 'spill.run.v15';
+// v16 (Milestone 27): Rend, Bloodletting, and Stoke join the upgrade draws, and Pyroclasm Ignites, so a v15 run
+// can't replay. Paint Mastery (the same milestone) stays on v16: nothing ships between 27's stages.
+export const SAVE_KEY = 'spill.run.v16';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -161,6 +163,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v12',
   'spill.run.v13',
   'spill.run.v14',
+  'spill.run.v15',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -250,7 +253,7 @@ export function parseSave(text: string | null): RunSave | null {
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
-  if (version !== 15) return null;
+  if (version !== 16) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.

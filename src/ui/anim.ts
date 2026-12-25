@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { BattleEvent } from '../engine';
+import type { BurnTick } from './timeline';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -33,6 +34,8 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   cleansed: 350,
   silenceResisted: 350,
   statusResisted: 350,
+  dodged: 350,
+  statusIgnored: 350,
   burnForged: 350,
   confused: 350,
   redirected: 350,
@@ -41,6 +44,7 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   recycled: 350,
   rerolled: 500,
   spiked: 300,
+  pricked: 250,
   thorned: 300,
   scrambled: 350,
   fizzled: 350,
@@ -51,6 +55,12 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   defeat: 300,
 };
 
+/**
+ * An Ignited enemy's Burn ticks (DESIGN.md §9): the first and the last play in full (the last may defeat it), and those
+ * between share this much time, each at most `BURN_REPEAT_MAX_MS`. Ignite has no cap, so neither would the wait.
+ */
+const BURN_REPEATS_MS = 900;
+const BURN_REPEAT_MAX_MS = 240;
 
 /*
  * A roll plays on a stage in the middle of the screen: the dice tumble (slowing
@@ -101,8 +111,14 @@ export function chipPopMs(diceCount: number, index: number): number {
   return prefersReducedMotion() ? 0 : rollReturnMs(diceCount) + ROLL_RETURN_MS * 0.7 + index * CHIP_STAGGER_MS;
 }
 
-export function beatDuration(event: BattleEvent | null): number {
+/** Whether a beat is one of the shortened Burn ticks, between an Ignited enemy's first and last. */
+export function isQuickTick(tick: BurnTick | undefined): boolean {
+  return tick !== undefined && tick.index > 0 && tick.index < tick.count - 1;
+}
+
+export function beatDuration(event: BattleEvent | null, burnTick?: BurnTick): number {
   if (event === null || prefersReducedMotion()) return 0;
+  if (burnTick && isQuickTick(burnTick)) return Math.min(BURN_REPEAT_MAX_MS, BURN_REPEATS_MS / (burnTick.count - 2));
   // Reroll (Milestone 18) plays the same roll on the stage as a turn's roll.
   if (event.type === 'rolled' || event.type === 'rerolled') {
     const n = event.colors.length;

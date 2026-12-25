@@ -17,6 +17,7 @@ export interface BookEntry<N> {
 /**
  * What a book page holds, top to bottom:
  * - `item`: one piece kept whole (a heading, a note, a panel). A heading sets `keepWithNext`, so it never ends a page.
+ *   `startPage` puts it on a new page (the Spellbook's Mastery), and `fit` then only counts the pages before it.
  * - `grid`: cards in as many columns as fit the page (`minWidth` each, at most `maxColumns`), cut into rows.
  *   `keepTogether` keeps its rows on one page when they fit one (a Bestiary Floor), else they run on.
  *   `uniform` makes every row as tall as its tallest (the achievement cards), so the cards all match.
@@ -26,7 +27,7 @@ export interface BookEntry<N> {
  * - `table`: rows under a head row, which each page repeats.
  */
 export type BookBlock<N> =
-  | { kind: 'item'; key: string; node: N; keepWithNext?: boolean }
+  | { kind: 'item'; key: string; node: N; keepWithNext?: boolean; startPage?: boolean }
   | {
       kind: 'grid';
       key: string;
@@ -51,6 +52,7 @@ export interface BookUnit<N> {
   /** A grid row's column count. */
   columns?: number;
   keepWithNext?: boolean;
+  startPage?: boolean;
   /** On a `keepTogether` grid's first row: how many rows the grid has, to keep on one page. */
   together?: number;
 }
@@ -78,7 +80,7 @@ export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number, colum
   return blocks.flatMap((block, index): BookUnit<N>[] => {
     switch (block.kind) {
       case 'item':
-        return [{ key: block.key, block: index, entries: [{ key: block.key, node: block.node }], keepWithNext: block.keepWithNext }];
+        return [{ key: block.key, block: index, entries: [{ key: block.key, node: block.node }], keepWithNext: block.keepWithNext, startPage: block.startPage }];
       case 'grid': {
         const widest = gridColumns(width, block.minWidth, block.maxColumns);
         const columns = block.fit ? Math.min(widest, columnCap) : widest;
@@ -99,6 +101,8 @@ export function toUnits<N>(blocks: readonly BookBlock<N>[], width: number, colum
 export interface UnitSize {
   height: number;
   keepWithNext?: boolean;
+  /** Always begins a page. */
+  startPage?: boolean;
   /** Units of one block, side by side on a page, are `groupGap` apart instead of `BLOCK_GAP`. */
   block: number;
   groupGap: number;
@@ -151,7 +155,7 @@ export function paginate(units: readonly UnitSize[], pageHeight: number): number
       if (span(last, []) <= pageHeight) end = last;
     }
     const need = span(end, page);
-    if (page.length > 0 && used + need > pageHeight) {
+    if (page.length > 0 && (units[i]!.startPage || used + need > pageHeight)) {
       pages.push(page);
       page = [];
       used = 0;
@@ -163,19 +167,21 @@ export function paginate(units: readonly UnitSize[], pageHeight: number): number
   return pages;
 }
 
+/** How many pages come before the first unit that starts its own (all of them without one): what `fit` keeps on a spread. */
+export function leadPages(units: readonly UnitSize[], pages: readonly (readonly number[])[]): number {
+  const at = pages.findIndex((page, i) => i > 0 && units[page[0]!]?.startPage);
+  return at < 0 ? pages.length : at;
+}
+
 /** The most a `fit` grid's rows grow to fill a spread, in px. */
 export const MAX_FILL = 48;
 
 /**
- * How many px every unit marked in `grows` can be made taller with the book still in `maxPages` pages
+ * How many px every unit marked in `grows` can be made taller with the book (up to a `startPage` unit) still in `maxPages` pages
  * (0 when it doesn't fit even as it is), at most `MAX_FILL`.
  */
 export function fillExtra(units: readonly UnitSize[], grows: readonly boolean[], pageHeight: number, maxPages: number): number {
-  const fits = (extra: number) =>
-    paginate(
-      units.map((u, i) => (grows[i] ? { ...u, height: u.height + extra } : u)),
-      pageHeight,
-    ).length <= maxPages;
+  const fits = (extra: number) => leadPages(units, paginate(units.map((u, i) => (grows[i] ? { ...u, height: u.height + extra } : u)), pageHeight)) <= maxPages;
   if (!grows.some(Boolean) || !fits(0)) return 0;
   let low = 0;
   let high = MAX_FILL;

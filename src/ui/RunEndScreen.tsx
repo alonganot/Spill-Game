@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { runStep, runWon, type EssenceReward, type RunState } from '../engine';
+import { runStep, runWon, type EssenceReward, type MasteryLevel, type RunState } from '../engine';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import { formatNumber, joinAnd, t } from '../i18n';
@@ -7,6 +7,7 @@ import { ChromaAmount } from './ChromaIcon';
 import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
 import { BrushRow } from './BrushRow';
+import { MasteryLevelList } from './MasteryPanel';
 import { formatEssence, formatMultiplier } from './format';
 import { dieName, enemyName, floorName, modifierDescription, modifierName } from './names';
 import { tRich } from './rich';
@@ -33,6 +34,8 @@ interface RunEndScreenProps {
   characterName: string;
   /** The skins the character and pet wear, drawn on the run card. */
   skins?: RunCardSkins;
+  /** The run's Paint Mastery levels (RULES.md §4). */
+  mastery: readonly MasteryLevel[];
   floor: FloorId;
   /** The steps (fights without a map) a won run clears before any Endless one (`runLength`). */
   fights: number;
@@ -68,6 +71,7 @@ export function RunEndScreen({
   characterId,
   characterName,
   skins,
+  mastery,
   floor,
   fights,
   floorClear,
@@ -87,8 +91,8 @@ export function RunEndScreen({
   const [sharing, setSharing] = useState(false);
   const modifier = daily?.modifier ?? null;
   const card = useMemo(
-    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor, skins }),
-    [run, seed, seeded, modifier, characterId, floor, skins],
+    () => runCardData(run, { seed, seeded, daily: modifier, characterId, floor, skins, mastery }),
+    [run, seed, seeded, modifier, characterId, floor, skins, mastery],
   );
   // Losing in Endless never takes the win back.
   const won = runWon(run);
@@ -134,6 +138,12 @@ export function RunEndScreen({
         <div>
           <h3 className="subhead">{t('brush.row')}</h3>
           <BrushRow brushes={run.brushes} className="run-end-brushes" />
+        </div>
+      )}
+      {mastery.length > 0 && (
+        <div>
+          <h3 className="subhead">{t('mastery.heading')}</h3>
+          <MasteryLevelList levels={mastery} />
         </div>
       )}
       <div>

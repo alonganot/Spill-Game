@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../engine';
-import { BLACK_RIM, breaksBlock, coinCount, COLOR_HEX, floatsFor, glowHex, goldFrom, isHurt, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { BLACK_RIM, breaksArmor, breaksBlock, coinCount, COLOR_HEX, floatsFor, glowHex, goldFrom, isHurt, isLowHp, spellSplashes, stageFxFor } from './fx';
 
 const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' | 'pet' = 'attack', enemy = 0): BattleEvent => ({
   type: 'damaged',
@@ -276,6 +276,34 @@ describe('Pet effects', () => {
     expect(floatsFor({ type: 'petGuarded', enemy: 0 }, 'pet')).toEqual([]);
     expect(floatsFor({ type: 'petActed', pet: 'hum' }, 'pet')).toHaveLength(1);
     expect(floatsFor({ type: 'petActed', pet: 'smear', enemy: 0 }, 'pet')).toEqual([]);
+  });
+});
+
+describe('the Milestone 27 statuses', () => {
+  const onYou = (amount: number, blocked: number, armored?: number): BattleEvent => ({ type: 'damaged', target: 'player', amount, blocked, ...(armored && { armored }), source: 'attack' });
+
+  it('Bleed and Ignite land with their pixel icon', () => {
+    expect(floatsFor({ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'bleed', stacks: 2 }, 0)).toEqual([{ text: 'Bleed +2', kind: 'bleed', icon: 'bleed' }]);
+    expect(floatsFor({ type: 'statusApplied', target: 'enemy', enemy: 0, status: 'ignite', stacks: 1 }, 0)).toEqual([{ text: 'Ignite +1', kind: 'ignite', icon: 'ignite' }]);
+  });
+
+  it('a hit on you floats what each layer took, and Armor breaks on its last', () => {
+    expect(floatsFor(onYou(1, 2, 3), 'player').map((f) => [f.kind, f.text])).toEqual([['damage', '-1'], ['blocked', '🛡−2'], ['armored', '−3']]);
+    expect(floatsFor(onYou(0, 0, 4), 'player')).toEqual([{ text: '−4', kind: 'armored', icon: 'armor' }]);
+    expect([breaksArmor(onYou(0, 0, 4), 0), breaksArmor(onYou(0, 0, 4), 2), breaksArmor(onYou(3, 0), 0)]).toEqual([true, false, false]);
+  });
+
+  it('a dodge, an ignored stack, and your Thorns rise off you alone', () => {
+    const cases: [BattleEvent, string, string][] = [
+      [{ type: 'dodged', enemy: 0 }, 'Dodged', 'dodge'],
+      [{ type: 'statusIgnored', target: 'player', status: 'poison', stacks: 1 }, 'Ignored', 'ignored'],
+      [{ type: 'pricked', enemy: 0 }, '🌵 Thorns', 'thorns'],
+    ];
+    for (const [event, text, kind] of cases) {
+      expect(floatsFor(event, 'player')).toEqual([{ text, kind }]);
+      expect(stageFxFor(event, 'player')).toBe(kind);
+      expect([floatsFor(event, 0), stageFxFor(event, 0)]).toEqual([[], null]);
+    }
   });
 });
 

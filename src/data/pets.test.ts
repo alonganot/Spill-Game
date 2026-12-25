@@ -42,7 +42,7 @@ describe('pets (RULES.md §4, Pets)', () => {
       smear: { poisonPerTurn: 2, startingSelfPoison: 1 },
       cinder: { bountyPerBurn: 1, burnTickReduction: 2 },
       gilt: { goldPerKill: 1, goldPerBounty: 1 },
-      prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
+      prism_beetle: { firstMixDrops: 2, poolSizeChange: -2 },
       suds: { facesPerWin: 1, goldPerFace: 2 },
       tock: { everyTurns: 3, poolSizeChange: -2 },
       snare: { damagePerSkip: 6, startingSelfPoison: 1 },

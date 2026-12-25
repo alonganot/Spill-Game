@@ -53,6 +53,34 @@ Change a term here first, then in every message that uses it. English is the sou
 | Immune (to Silence) | Inmune | Imune | Невосприимчив | 免疫 |
 | Chill / Chilled | Frío / Helado | Frio / Gelado | Озноб / Озябший | 寒冷 / 受寒 |
 | Bounty | Botín | Prêmio | Награда за голову | 悬赏 |
+| Bleed (Milestone 27, draft) | Sangrado | Sangramento | Кровотечение | 流血 |
+| Ignite (Milestone 27, draft) | Ignición | Ignição | Воспламенение | 引燃 |
+| Armor (Milestone 27, draft; your layer under Block) | Armadura | Armadura | Броня | 护甲 |
+| Dodged (Evasion, Milestone 27, draft) | Esquivado | Esquivou | Уклонение | 闪避 |
+| Ignored (Purity, Milestone 27, draft) | Ignorado | Ignorado | Не действует | 无视 |
+| tick (of Poison or Burn) | tic | tique | тик | 跳 |
+| Paint Mastery (Milestone 27, draft) | Maestría de pintura | Maestria de tinta | Мастерство красок | 颜料精通 |
+| Mastery (short form: the counter, the popup, the run's 5 Mastery colors) | Maestría | Maestria | Мастерство | 精通 |
+| Reroll (Luck's button, like the spell) | Relanzar | Rerrolar | Переброс | 重掷 |
+| Power (Mastery stat, draft) | Poder | Poder | Сила | 力量 |
+| Venom (Mastery stat, draft) | Ponzoña | Peçonha | Отрава | 毒液 |
+| Purity (Mastery stat, draft) | Pureza | Pureza | Чистота | 纯净 |
+| Malice (Mastery stat, draft) | Malicia | Malícia | Злоба | 恶意 |
+| Fortune (Mastery stat, draft) | Fortuna | Fortuna | Фортуна | 财运 |
+| Arcana (Mastery stat, draft) | Arcano | Arcano | Аркана | 奥秘 |
+| Ward (Mastery stat, draft) | Resguardo | Proteção | Оберег | 守护 |
+| Inferno (Mastery stat, draft) | Infierno | Inferno | Инферно | 炼狱 |
+| Health (Mastery stat, draft) | Salud | Saúde | Здоровье | 体力 |
+| Evasion (Mastery stat, draft) | Evasión | Evasão | Увёртливость | 闪避 |
+| Vampirism (Mastery stat, draft) | Vampirismo | Vampirismo | Вампиризм | 吸血 |
+| Contagion (Mastery stat, draft) | Contagio | Contágio | Зараза | 传染 |
+| Winter (Mastery stat, draft) | Invierno | Inverno | Зима | 寒冬 |
+| Control (Mastery stat, draft) | Control | Controle | Контроль | 控制 |
+| Cleansing (Mastery stat, draft) | Limpieza | Limpeza | Омовение | 净洗 |
+| Amp Power (Mastery stat, draft) | Potencia | Potência | Усиление | 增幅之力 |
+| Overflow (Mastery stat, draft) | Desborde | Transbordo | Перелив | 满溢 |
+| Backdraft (Mastery stat, draft) | Llamarada | Labareda | Обратная тяга | 回燃 |
+| Luck (Mastery stat, draft) | Suerte | Sorte | Удача | 幸运 |
 | Heal | Curar / curación | Curar / cura | Лечение | 治疗 |
 | Cleanse | Purificar | Purificar | Очищение | 净化 |
 | stack (of a status) | carga | acúmulo | заряд | 层 |
@@ -130,7 +158,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Drag (enemy intent: you roll a die fewer) | Lastre | Arrasto | Путы | 拖累 |
 | Hide / Hidden (enemy intent and status) | Esconderse / Oculto | Esconder-se / Escondido | Укрыться / Скрыт | 隐匿 / 隐匿中 |
 | Scramble (enemy intent: changes your drops) | Revoltijo | Embaralhar | Мешанина | 搅乱 |
-| Thorns (an enemy's; not the same word as your Spikes) | Espinas | Farpas | Колючки | 荆棘 |
+| Thorns (an enemy's, and your Paint Mastery stat; not the same word as your Spikes) | Espinas | Farpas | Колючки | 荆棘 |
 
 ## Colors
 

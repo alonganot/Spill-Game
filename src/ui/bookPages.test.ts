@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_GAP, fillExtra, fitCaps, MAX_FILL, GRID_GAP, gridColumns, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, uniformRowHeights, type BookBlock, type UnitSize } from './bookPages';
+import { BLOCK_GAP, fillExtra, fitCaps, MAX_FILL, GRID_GAP, gridColumns, leadPages, pageOfUnit, paginate, readProgress, spreadCount, spreadPages, toUnits, uniformRowHeights, type BookBlock, type UnitSize } from './bookPages';
 
 const unit = (height: number, extra: Partial<UnitSize> = {}, block = Math.random()): UnitSize => ({
   height,
@@ -151,6 +151,18 @@ describe('paginate', () => {
   it('lets a grid kept together run on when it is taller than a page', () => {
     const rows = [unit(100, { together: 4 }, 2), unit(100, {}, 2), unit(100, {}, 2), unit(100, {}, 2)];
     expect(paginate([unit(100, {}, 0), ...rows], 330)).toEqual([[0, 1, 2], [3, 4]]);
+  });
+
+  it('starts a page at a unit marked so, and counts only the pages before it as the lead', () => {
+    const units = [unit(50), unit(20, { startPage: true, keepWithNext: true }), unit(50), unit(50)];
+    const pages = paginate(units, 100);
+    expect(pages).toEqual([[0], [1, 2], [3]]);
+    expect(leadPages(units, pages)).toBe(1);
+    // First in the book, it needs no page before it.
+    expect(paginate(units.slice(1), 300)).toEqual([[0, 1, 2]]);
+    expect(leadPages([unit(50), unit(60)], [[0], [1]])).toBe(2);
+    // Rows still grow to fill the spread, whatever comes after.
+    expect(fillExtra(units, [true, false, false, false], 100, 1)).toBe(MAX_FILL);
   });
 
   it('gives one empty page for no content', () => {

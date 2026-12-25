@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
-import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS } from '../data/attacks';
+import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
 import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { DAILY_MODIFIERS } from '../data/daily';
@@ -9,6 +9,7 @@ import { EVENT_FIGURE_ORDER } from '../data/eventFigures';
 import { EVENTS } from '../data/events';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
+import { MASTERY_STATS } from '../data/mastery';
 import { PET_ORDER, PETS } from '../data/pets';
 import { TUTORIAL_BLOB, TUTORIAL_ENEMY } from '../data/tutorial';
 import { VAULT_DIE_ORDER } from '../data/vault';
@@ -50,7 +51,7 @@ describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
       ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
-      ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
+      ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
       ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
       ...VAULT_DIE_ORDER.map((id) => `die.${id}.description`),
@@ -61,6 +62,7 @@ describe('the English catalog', () => {
       ...ACHIEVEMENT_ORDER.flatMap((id) => [`achievement.${id}.name`, `achievement.${id}.description`]),
       ...ACHIEVEMENT_CATEGORIES.map((c) => `achievementCategory.${c}`),
       ...PET_ORDER.flatMap((id) => [`pet.${id}.name`, `pet.${id}.description`, `pet.${id}.cost`, `petKind.${PETS[id].kind}`]),
+      ...Object.values(MASTERY_STATS).flatMap(({ stat }) => [`mastery.${stat}.name`, `mastery.${stat}.effect`]),
       // Every battle error the pets add has its own message.
       'error.pet_unavailable',
       'error.not_guardable',

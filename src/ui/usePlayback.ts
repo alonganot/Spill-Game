@@ -24,7 +24,7 @@ export function usePlayback(steps: readonly Step[], playKey: number): Playback {
 
   useEffect(() => {
     if (current === undefined) return;
-    const timer = setTimeout(() => setProgress({ key: playKey, index: index + 1 }), beatDuration(current.event));
+    const timer = setTimeout(() => setProgress({ key: playKey, index: index + 1 }), beatDuration(current.event, current.burnTick));
     return () => clearTimeout(timer);
   }, [current, index, playKey]);
 
