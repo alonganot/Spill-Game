@@ -10,6 +10,8 @@ import {
   spendColors,
   getEnemyIntent,
   nextIntents,
+  previewSpellDamage,
+  previewTicks,
   attackHitDamage,
   castError,
   countedDrops,
@@ -62,6 +64,7 @@ import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
 import { resolveCursor, stepCursor, stepTarget, type Shortcut, type ShortcutMove, type SpellCursor } from './shortcuts';
 import { useShortcuts } from './useShortcuts';
+import { previewedSpell, stillToTick, usePreviewSources } from './spellPreview';
 import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
@@ -378,6 +381,23 @@ export function BattleScreen({
   const reachable = useMemo(() => new Set(spells.filter((s) => s.status !== 'locked').map((s) => s.attack.id)), [spells]);
   const staging = keepSpells(fresh ? stage.staging : EMPTY_STAGING, reachable);
   const selectedChip = fresh ? stage.selected : null;
+
+  // What each enemy's HP bar shows it's about to lose (DESIGN.md §5): to the spell you're looking at, if any, then to
+  // the end of the turn. While beats play, only the latter, by the statuses the beat shows. (Paused: a run left
+  // behind the tutorial hears its spell cards too.)
+  const { sources: previewSources, release: releasePreview } = usePreviewSources(selectedChip !== null);
+  const previewedId = locked || paused ? null : previewedSpell(previewSources, cursor?.id ?? null, craftableIds);
+  const spellPreview = useMemo(
+    () => (previewedId === null ? null : previewSpellDamage(state, config, previewedId, target)),
+    [state, config, previewedId, target],
+  );
+  const previewFor = (i: number) => {
+    if (isOver && !playing) return null;
+    if (spellPreview) return spellPreview[i]!;
+    if (!playing) return previewTicks(enemies[i]!, config);
+    const { enemy, burned } = stillToTick(enemies[i]!, i, events, index);
+    return previewTicks(enemy, config, burned);
+  };
   const setStaging = (next: Staging, selected: number | null = null) =>
     setStage({ key: actionCount, pool, staging: next, selected });
   /** Stages `next` for the action about to happen, which leaves the pool as `after`. */
@@ -497,6 +517,7 @@ export function BattleScreen({
   }
 
   function act(action: BattleAction) {
+    releasePreview();
     onAction(action);
   }
 
@@ -595,6 +616,8 @@ export function BattleScreen({
   // What the keyboard just moved to, for screen readers.
   const [announced, setAnnounced] = useState('');
   function moveCursor(step: 1 | -1) {
+    // The preview follows the cursor from here, not a card tapped or focused before.
+    releasePreview();
     const next = stepCursor(cursor, craftableIds, step);
     const spell = next && craftable[next.index];
     setCursor(next);
@@ -861,7 +884,7 @@ export function BattleScreen({
                     </span>
                   </Tip>
                 )}
-                <HpBar combatant={enemy} playing={playing} />
+                <HpBar combatant={enemy} playing={playing} preview={previewFor(i)} />
               </div>
               {targeted && <span className="target-tag">{t('battle.targetTag')}</span>}
             </section>

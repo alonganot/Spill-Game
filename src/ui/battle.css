@@ -411,8 +411,69 @@
   transition: transform 0.4s ease-in 0.4s;
 }
 
+/* What an enemy is about to lose, over the end of its fill, with a pattern per source (DESIGN.md §5). It moves with the fill. */
+.hp-preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hp-preview-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  /* The first source sits at the current HP, the rest to its left. */
+  flex-direction: row-reverse;
+  /* As wide as its segments' least widths, on a bar too long for the damage to show. */
+  min-width: min-content;
+  transition: right 0.15s ease 0.05s, width 0.15s ease 0.05s;
+}
+
+.hp-segment {
+  flex: 0 0 0;
+  min-width: 2px;
+  transition: flex-grow 0.15s ease 0.05s;
+}
+
+/* A pale and red hatch: enemies' bars are red already. */
+.hp-segment-spell {
+  background: repeating-linear-gradient(135deg, var(--hp-trail) 0 3px, var(--danger) 3px 6px);
+}
+
+.hp-segment-poison {
+  background: radial-gradient(circle, var(--recess) 0 1px, transparent 1.5px) 0 0 / 5px 5px, var(--poison);
+}
+
+.hp-segment-burn {
+  background: repeating-linear-gradient(45deg, var(--burn) 0 4px, color-mix(in srgb, var(--burn) 55%, var(--recess)) 4px 6px);
+}
+
+.hp-segment-curse {
+  background: repeating-linear-gradient(90deg, var(--curse) 0 3px, color-mix(in srgb, var(--curse) 50%, var(--recess)) 3px 5px);
+}
+
+/* The segment's pattern beside its tooltip line. */
+.hp-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--frame);
+}
+
+/* The damage to come defeats it: a still skull on the bar's left end. */
+.hp-skull {
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  line-height: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hp-fill { transition: none; }
+  .hp-fill,
+  .hp-preview-strip,
+  .hp-segment { transition: none; }
   .hp-trail { display: none; }
 }
 
@@ -1730,6 +1791,11 @@ button.attack-mix-tag {
   color: #1a1600;
 }
 
+/* A press on a Cast that can't be used is a press on its card: a tap there previews the spell (DESIGN.md §6.3). */
+.attack[data-preview] .attack-cast:disabled {
+  pointer-events: none;
+}
+
 .btn.attack-cast:disabled {
   background: var(--surface-2);
   color: var(--muted);
@@ -2102,6 +2168,13 @@ button.attack-mix-tag {
   outline-offset: 2px;
 }
 
+/* Around an enemy's HP bar, as wide as the bar. */
+.tip-anchor.hp-tip {
+  display: block;
+  align-self: stretch;
+  border-radius: 0;
+}
+
 /* A dotted underline hints that a spell's name explains it. */
 .attack-name-tip .attack-name {
   text-decoration: underline dotted color-mix(in srgb, var(--muted) 70%, transparent);
@@ -2159,6 +2232,11 @@ button.attack-mix-tag {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: 4px;
+}
+
+/* What such lines add up to (an HP bar's damage preview). */
+.tip-list .tip-icon-line + li:not([class]) {
   margin-top: 4px;
 }
 

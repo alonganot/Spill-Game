@@ -145,6 +145,7 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
       className={`attack attack-${status}${compact ? ' attack-compact' : ''}${selected ? ' attack-selected' : ''}${ready ? ' attack-charged' : ''}${attack.upgraded ? ' chroma-aura' : ''}${wb.dropClass(target)}`}
       data-drop={locked ? undefined : target}
       data-tutorial={`spell:${attack.id}`}
+      data-preview={compact ? undefined : attack.id}
       onPointerEnter={hint}
       onPointerLeave={() => wb.hint(null)}
       onClick={() => {

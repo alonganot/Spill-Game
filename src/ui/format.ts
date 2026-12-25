@@ -12,6 +12,7 @@ import {
   type BattleConfig,
   type BattleEvent,
   type Color,
+  type DamagePreview,
   type DayKey,
   type Effect,
   type EnemyIntent,
@@ -498,6 +499,37 @@ export function burnTip(stacks: number, owner: Owner, status: StatusConfig, { ig
 
 export function curseTip(name: string, status: StatusConfig): string {
   return t('tip.curse', { name, bonus: status.curseBonus });
+}
+
+/** Where the HP in a damage preview goes, in the order it's lost. */
+export type PreviewSource = 'spell' | 'poison' | 'burn' | 'curse';
+
+/** A damage preview's sources that take any HP, in the order the bar shows them from its current HP leftward (DESIGN.md §5). */
+export function previewParts(preview: DamagePreview): { source: PreviewSource; damage: number }[] {
+  const parts: { source: PreviewSource; damage: number }[] = [
+    { source: 'spell', damage: preview.directDamage },
+    { source: 'poison', damage: preview.poisonDamage },
+    { source: 'burn', damage: preview.burnDamage },
+    { source: 'curse', damage: preview.curseBonusDamage },
+  ];
+  return parts.filter((part) => part.damage > 0);
+}
+
+const PREVIEW_LINE: Record<PreviewSource, MessageKey> = {
+  spell: 'tip.previewSpell',
+  poison: 'tip.previewPoison',
+  burn: 'tip.previewBurn',
+  curse: 'tip.previewCurse',
+};
+
+/** An enemy HP bar's tooltip: a line for each source of the damage to come, then how it ends (no source). */
+export function previewLines(preview: DamagePreview): { source: PreviewSource | null; text: string }[] {
+  const end = preview.defeatedBySpell
+    ? t('tip.previewDefeatedSpell')
+    : preview.isLethal
+      ? t('tip.previewDefeatedTurn')
+      : t('tip.previewLeft', { hp: preview.remainingHp });
+  return [...previewParts(preview).map(({ source, damage }) => ({ source, text: t(PREVIEW_LINE[source], { damage }) })), { source: null, text: end }];
 }
 
 export function silenceTip(name: string): string {

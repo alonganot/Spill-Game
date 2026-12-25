@@ -29,12 +29,19 @@ type Losses = { direct: number; poison: number; burn: number };
 
 const withoutCurse = <C extends TickConfig>(config: C): C => ({ ...config, status: { ...config.status, curseBonus: 0 } });
 
-/** The HP `enemy` loses to its Poison and Burn ticks. */
-function tickLosses(enemy: EnemyState, config: TickConfig): Omit<Losses, 'direct'> {
+/** The HP `enemy` loses to its Poison and Burn ticks, less its first `burned` Burn ticks, which `enemy.hp` already took. */
+function tickLosses(enemy: EnemyState, config: TickConfig, burned = 0): Omit<Losses, 'direct'> {
   const losses = { poison: 0, burn: 0 };
   if (isDefeated(enemy)) return losses;
-  for (const event of tickEnemy(enemy, 0, config).events) {
-    if (event.type === 'damaged' && (event.source === 'poison' || event.source === 'burn')) losses[event.source] += event.amount;
+  let left = enemy.hp;
+  let skip = burned;
+  // Ticked with HP to spare, so the skipped ticks don't use up what the rest will take.
+  for (const event of tickEnemy({ ...enemy, hp: Infinity }, 0, config).events) {
+    if (event.type !== 'damaged' || (event.source !== 'poison' && event.source !== 'burn')) continue;
+    if (event.source === 'burn' && skip-- > 0) continue;
+    const lost = Math.min(left, event.amount);
+    losses[event.source] += lost;
+    left -= lost;
   }
   return losses;
 }
@@ -58,9 +65,16 @@ function split(hp: number, real: Losses, plain: Losses): DamagePreview {
   };
 }
 
-/** What `enemy` loses at the end of the turn as it stands, with no spell cast. */
-export function previewTicks(enemy: EnemyState, config: TickConfig): DamagePreview {
-  return split(enemy.hp, { direct: 0, ...tickLosses(enemy, config) }, { direct: 0, ...tickLosses(enemy, withoutCurse(config)) });
+/**
+ * What `enemy` loses at the end of the turn as it stands, with no spell cast. In the middle of its ticks, `burned` is how
+ * many of its Burn ticks landed already.
+ */
+export function previewTicks(enemy: EnemyState, config: TickConfig, burned = 0): DamagePreview {
+  return split(
+    enemy.hp,
+    { direct: 0, ...tickLosses(enemy, config, burned) },
+    { direct: 0, ...tickLosses(enemy, withoutCurse(config), burned) },
+  );
 }
 
 const costDrops = (cost: ColorCost): Color[] =>

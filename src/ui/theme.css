@@ -235,6 +235,16 @@ h3,
   text-shadow: 1px 1px 0 #000, 0 0 4px rgb(0 0 0 / 0.7);
 }
 
+/* Over the damage preview's patterns the number needs an outline all around. */
+.hp-previewed .hp-text {
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 3px #000;
+}
+
+/* The damage to come defeats it. */
+.hp-lethal {
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 0 10px 2px var(--danger), inset 0 2px 0 #000;
+}
+
 /* ---------- Badges and intents ---------- */
 
 .badge {
