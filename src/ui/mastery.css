@@ -21,7 +21,9 @@
   color: var(--text);
 }
 
-/* A place whose paint won't count for Mastery (from the turn the limit falls): a still red circle around it. */
+/* Paint a win now would count for Mastery has a neon ring around its base. Mastery paint and free places past the limit (from the
+   turn it falls) have a still red circle instead. */
+.chip.chip-counted,
 .chip.chip-lost {
   position: relative;
   isolation: isolate;
@@ -36,14 +38,75 @@
   width: 46px;
   height: 25px;
   translate: -50% 0;
-  border: 2px solid var(--danger);
   border-radius: 50%;
-  /* A dark gap, so it reads around red paint too. */
-  box-shadow: inset 0 0 0 3px #02030a;
   pointer-events: none;
 }
 
+/* A neon ring lying around the drop's base: a white-hot line from magenta through violet to cyan, with two flares opposite
+   each other, turning. Drawn twice, its far half behind the drop and its near half in front. No blur filters: many can show. */
+.mastery-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -17px;
+  z-index: -1;
+  width: 50px;
+  height: 50px;
+  translate: -50% 0;
+  transform: scaleY(0.42);
+  clip-path: inset(-12px -12px 50%);
+  pointer-events: none;
+}
+
+.mastery-ring-near {
+  z-index: 1;
+  clip-path: inset(50% -12px -12px);
+}
+
+.mastery-ring > span {
+  position: absolute;
+  inset: 0;
+  animation: mastery-ring 2.4s linear infinite;
+}
+
+/* The line, with a soft halo on both sides. */
+.mastery-ring > span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#fff, #f04dff 9%, #a663f0 25%, #35c9ff 41%, #fff 50%, #35c9ff 59%, #a663f0 75%, #f04dff 91%, #fff);
+  mask: radial-gradient(closest-side, transparent 58%, rgb(0 0 0 / 0.3) 74%, #000 79%, #000 87%, rgb(0 0 0 / 0.3) 90%, transparent);
+}
+
+/* The two flares. */
+.mastery-ring > span::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  background:
+    radial-gradient(circle at 50% 13px, #fff 2px, rgb(220 150 255 / 0.75) 4px, rgb(166 99 240 / 0.3) 8px, transparent 13px),
+    radial-gradient(circle at 50% calc(100% - 13px), #fff 2px, rgb(130 220 255 / 0.75) 4px, rgb(90 120 255 / 0.3) 8px, transparent 13px);
+}
+
+@keyframes mastery-ring {
+  to { rotate: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-ring > span {
+    animation: none;
+    rotate: 60deg;
+  }
+}
+
+.chip.chip-lost::after {
+  border: 2px solid var(--danger);
+  /* A dark gap, so it reads around red paint too. */
+  box-shadow: inset 0 0 0 3px #02030a;
+}
+
 @media (min-width: 900px) {
+  .side-panel .pool .chip.chip-counted,
   .side-panel .pool .chip.chip-lost {
     position: absolute;
   }
@@ -73,15 +136,11 @@
   line-height: 1.2;
 }
 
-.mastery-drop-none {
-  color: var(--muted);
-}
-
 .mastery-drop-none .paint-drop {
   opacity: 0.45;
 }
 
-/* In a fight, the chip's tooltip is just those, up to seven a row. */
+/* In a fight, the chip's tooltip is just those. */
 .mastery-drops {
   display: flex;
   flex-wrap: wrap;
@@ -95,6 +154,19 @@
 
 .tip:has(.mastery-drops) {
   max-width: min(324px, calc(100vw - 16px));
+}
+
+/* The counter's tooltip: the turn the limit next falls on, and from what to what. */
+.mastery-fall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mastery-fall-arrow {
+  color: var(--danger);
 }
 
 /* Outside one, the chip opens the full list under it. */
@@ -132,21 +204,20 @@ button.mastery-chip {
   list-style: none;
 }
 
+/* The pips line up along the bottom, under drops with a numeral and without. */
 .mastery-standing {
   width: 100%;
+  height: 100%;
   flex-direction: column;
   align-items: center;
   gap: 5px;
 }
 
-/* Narrow windows: five a row, so the list stays inside. */
-@media (max-width: 759px) {
-  .mastery-list {
-    grid-template-columns: repeat(var(--columns-narrow), 60px);
-  }
+.mastery-standing .mastery-pips {
+  margin-top: auto;
 }
 
-/* Phones: the chip is on a centered line of its own, so the list spans the window under it, five a row. */
+/* Phones: the chip is on a centered line of its own, so the list spans the window under it. */
 @media (max-width: 599px) {
   .mastery-progress {
     position: static;
@@ -161,7 +232,7 @@ button.mastery-chip {
     translate: 50% 0;
     width: max-content;
     max-width: calc(100vw - 16px);
-    grid-template-columns: repeat(var(--columns-narrow), minmax(0, 60px));
+    grid-template-columns: repeat(var(--columns), minmax(0, 60px));
   }
 }
 

@@ -6,16 +6,18 @@ import {
   masteryGain,
   masteryLevel,
   masteryLevels,
+  masteryRules,
   type CleanColor,
   type Color,
   type MasteryDrops,
   type MasteryGain,
   type MasteryLevel,
+  type MasteryRules,
   type RunConfig,
   type RunMasteryConfig,
   type RunState,
 } from '../engine';
-import { PALETTE_ICON } from '../data/sprites';
+import { MAGE_HAT_ICON } from '../data/sprites';
 import { formatNumber, t } from '../i18n';
 import type { BookBlock } from './bookPages';
 import { coinText } from './CoinIcon';
@@ -33,7 +35,8 @@ import './mastery.css';
 
 /** What a fight shows of the run's Mastery. */
 export interface MasteryView {
-  rules: RunMasteryConfig;
+  /** With the run's own colors: only those are shown, and count. */
+  rules: MasteryRules;
   /** The run's drops before this fight's count. */
   drops: MasteryDrops;
   levels: readonly MasteryLevel[];
@@ -43,37 +46,66 @@ export interface MasteryView {
 
 /** The run's Mastery for its fight; null for a run without any (the tutorial). */
 export function masteryView(run: RunState, config: RunConfig): MasteryView | null {
-  if (!config.mastery) return null;
-  return { rules: config.mastery, drops: run.paintMastery, levels: masteryLevels(run, config), gain: masteryGain(run, config) };
+  const rules = masteryRules(run, config);
+  return rules && { rules, drops: run.paintMastery, levels: masteryLevels(run, config), gain: masteryGain(run, config) };
 }
 
-/** The counter's tooltip: this turn's limit, what it does next, and what the red circles mean once there are any. */
-export function masteryCounterTip(turn: number, { limit: rules }: Pick<RunMasteryConfig, 'limit'>): string[] {
+/** The next turn the limit falls on, and how: null once it's at its lowest. */
+export function masteryNextFall(turn: number, { limit: rules }: Pick<MasteryRules, 'limit'>): { turn: number; from: number; to: number } | null {
+  const last = Math.max(turn, rules.fullThroughTurn);
+  const from = masteryDropLimit(last, rules);
+  const to = masteryDropLimit(last + 1, rules);
+  return to < from ? { turn: last + 1, from, to } : null;
+}
+
+/** The counter's tooltip in words, for screen readers and once the limit is at its lowest: this turn's limit, and what it does next. */
+export function masteryCounterTip(turn: number, { limit: rules }: Pick<MasteryRules, 'limit'>): string[] {
   const limit = masteryDropLimit(turn, rules);
   const next = masteryDropLimit(turn + 1, rules);
   const lines = [t('tip.masteryLimit', { limit })];
   if (next < limit) lines.push(t('tip.masteryFalls', { limit: next }));
   else if (limit > rules.min) lines.push(t('tip.masteryFallsLater', { turn: rules.fullThroughTurn + 1 }));
-  if (turn > rules.fullThroughTurn) lines.push(t('tip.masteryLost'));
   return lines;
 }
 
-/** Mastery's icon, a painter's palette. Decorative: the text beside it says what it counts. */
-function PaletteIcon() {
+/** Mastery's icon, a mage's hat. Decorative: the text beside it says what it counts. */
+function MageHatIcon() {
   return (
     <span className="mastery-icon" aria-hidden="true">
-      <PixelSprite sprite={PALETTE_ICON} frame="palette" size={20} label="" />
+      <PixelSprite sprite={MAGE_HAT_ICON} frame="hat" size={24} label="" />
     </span>
   );
 }
 
-/** The palette icon and `6/8` in the pool's title row: the drops a win now would count, then this turn's limit. */
-export function MasteryCounter({ counted, turn, rules }: { counted: number; turn: number; rules: RunMasteryConfig }) {
-  const limit = masteryDropLimit(turn, rules.limit);
+/** The neon ring around a drop that counts: its far half behind the drop, its near half in front. */
+export function MasteryRing() {
   return (
-    <Tip text={masteryCounterTip(turn, rules)} className={`mastery-counter${counted >= limit ? ' mastery-full' : ''}`} focusable>
+    <>
+      <span className="mastery-ring" aria-hidden="true">
+        <span />
+      </span>
+      <span className="mastery-ring mastery-ring-near" aria-hidden="true">
+        <span />
+      </span>
+    </>
+  );
+}
+
+/** The mage hat and `6/8` in the pool's title row: the drops a win now would count, then this turn's limit. */
+export function MasteryCounter({ counted, turn, rules }: { counted: number; turn: number; rules: MasteryRules }) {
+  const limit = masteryDropLimit(turn, rules.limit);
+  const fall = masteryNextFall(turn, rules);
+  const picture = fall && (
+    <span className="mastery-fall">
+      {t('battle.turn', { turn: fall.turn })}
+      <span className="mastery-fall-arrow">▼</span>
+      {formatNumber(fall.from)} → {formatNumber(fall.to)}
+    </span>
+  );
+  return (
+    <Tip text={masteryCounterTip(turn, rules)} picture={picture ?? undefined} className={`mastery-counter${counted >= limit ? ' mastery-full' : ''}`} focusable>
       <span className="sr-only">{t('battle.mastery', { count: counted, limit })}</span>
-      <PaletteIcon />
+      <MageHatIcon />
       <span aria-hidden="true">
         {formatNumber(counted)}/{formatNumber(limit)}
       </span>
@@ -82,35 +114,37 @@ export function MasteryCounter({ counted, turn, rules }: { counted: number; turn
 }
 
 /**
- * The pool's places whose paint a win on `turn` wouldn't count, by index: the clean drops over the limit, and the free places
- * past it. None before the limit starts to fall. Dirty drops never count, and look it.
+ * The pool's places whose paint a win on `turn` wouldn't count, by index: the drops of the run's Mastery colors over the limit,
+ * and the free places past it. None before the limit starts to fall. Other colors never count, so they get none.
  */
 export function lostPlaces(pool: readonly Color[], turn: number, places: number, mastery: MasteryView | null): ReadonlySet<number> {
   if (!mastery || turn <= mastery.rules.limit.fullThroughTurn) return new Set();
   const counted = new Set(countedDrops(pool, turn, mastery.rules));
   const lost = new Set<number>();
   pool.forEach((color, i) => {
-    if (color !== 'dirty' && !counted.has(i)) lost.add(i);
+    if (color !== 'dirty' && mastery.rules.colors.includes(color) && !counted.has(i)) lost.add(i);
   });
   const room = masteryDropLimit(turn, mastery.rules.limit) - counted.size;
   for (let i = pool.length + room; i < places; i++) lost.add(i);
   return lost;
 }
 
-/** What screen readers hear for the fight's summary: each stat with a level, its level, and its effect. */
-export function masteryTip(levels: readonly MasteryLevel[]): string[] {
+/** What screen readers hear for the fight's summary: each of the run's stats, its level, and its effect once it has one. */
+export function masteryTip(standings: readonly MasteryLevel[]): string[] {
   return [
     t('mastery.title'),
-    ...levels.map(({ stat, level, amount }) => t('mastery.spoken', { stat: masteryName(stat), level, effect: masteryEffect(stat, amount) })),
+    ...standings.map(({ stat, level, amount }) =>
+      level > 0 ? t('mastery.spoken', { stat: masteryName(stat), level, effect: masteryEffect(stat, amount) }) : t('mastery.level', { stat: masteryName(stat), level: formatNumber(0) }),
+    ),
   ];
 }
 
-/** A stat as its paint: a big drop with the level under it, faded before level I. */
+/** A stat as its paint: a big drop with the level under it; before level I, faded and with no number. */
 function MasteryDrop({ color, level }: { color: CleanColor; level: number }) {
   return (
     <span className={`mastery-drop${level === 0 ? ' mastery-drop-none' : ''}`} aria-hidden="true">
       <PaintDrop color={color} size={36} />
-      <span>{level === 0 ? formatNumber(0) : roman(level)}</span>
+      {level > 0 && <span>{roman(level)}</span>}
     </span>
   );
 }
@@ -128,22 +162,32 @@ function MasteryPips({ color, have, need }: { color: CleanColor; have: number; n
 
 const totalLevels = (stats: readonly Pick<MasteryLevel, 'level'>[]) => stats.reduce((sum, { level }) => sum + level, 0);
 
-/** In a fight: the palette and the total of levels; its tooltip shows each leveled paint. Hidden until the first level. */
-export function MasteryChip({ levels }: { levels: readonly MasteryLevel[] }) {
-  if (levels.length === 0) return null;
-  const total = totalLevels(levels);
+/** The mage hat and the total of the run's levels. */
+function ChipFace({ standings }: { standings: readonly MasteryStanding[] }) {
+  const total = totalLevels(standings);
+  return (
+    <>
+      <span className="sr-only">{t('mastery.total', { count: total })}</span>
+      <MageHatIcon />
+      <span aria-hidden="true">{formatNumber(total)}</span>
+    </>
+  );
+}
+
+/** In a fight: the palette and the total of levels; its tooltip shows each of the run's Mastery colors and its level. */
+export function MasteryChip({ mastery }: { mastery: Pick<MasteryView, 'rules' | 'drops'> }) {
+  const standings = masteryStandings(mastery);
+  if (standings.length === 0) return null;
   const picture = (
     <span className="mastery-drops">
-      {levels.map(({ color, level }) => (
+      {standings.map(({ color, level }) => (
         <MasteryDrop key={color} color={color} level={level} />
       ))}
     </span>
   );
   return (
-    <Tip text={masteryTip(levels)} picture={picture} className="mastery-chip" focusable>
-      <span className="sr-only">{t('mastery.total', { count: total })}</span>
-      <PaletteIcon />
-      <span aria-hidden="true">{formatNumber(total)}</span>
+    <Tip text={masteryTip(standings)} picture={picture} className="mastery-chip" focusable>
+      <ChipFace standings={standings} />
     </Tip>
   );
 }
@@ -154,20 +198,15 @@ export interface MasteryStanding extends MasteryLevel {
   need: number;
 }
 
-/** Every color's standing in the run, in the config's order. */
+/** The standing of each color the run can master, in the config's order. */
 export function masteryStandings({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>): MasteryStanding[] {
-  return (Object.keys(rules.stats) as CleanColor[]).map((color) => {
+  return rules.colors.map((color) => {
     const { stat, tier } = rules.stats[color];
     const total = drops[color] ?? 0;
     const level = masteryLevel(color, total, rules);
     const need = rules.thresholds[tier];
     return { color, stat, level, amount: masteryAmountAt(color, level, rules), have: total % need, need };
   });
-}
-
-/** The colors the top bar's list shows: those with a counted drop. */
-export function startedStandings(mastery: Pick<MasteryView, 'rules' | 'drops'>): MasteryStanding[] {
-  return masteryStandings(mastery).filter(({ level, have }) => level > 0 || have > 0);
 }
 
 /** A paint's tooltip in the full list: its stat and what it does, at its level (spoken as a number) or at level I before it has one. */
@@ -177,11 +216,17 @@ export function standingTip({ color, stat, level, amount }: MasteryLevel, rules:
   return [{ text: masteryTitle(stat, level), spoken: masteryName(stat) }, { text: effect, spoken: t('mastery.spoken', { stat: masteryName(stat), level, effect }) }];
 }
 
+/** A paint's tooltip outside any run (the Journal): its stat, what level I does, and the drops each level takes. */
+export function paintMasteryTip(color: CleanColor, rules: RunMasteryConfig): TipLine[] {
+  const { stat, tier } = rules.stats[color];
+  return [...standingTip({ color, stat, level: 0, amount: 0 }, rules), t('mastery.perLevel', { count: rules.thresholds[tier] })];
+}
+
 /** How long the list stays after the mouse leaves it, so crossing the gap from the chip doesn't close it. */
 const LEAVE_MS = 200;
 
 /**
- * Outside a fight: the same chip, which opens the full list, every color with a counted drop, its level, and its progress. It opens on mouse
+ * Outside a fight: the same chip, which opens the list: each color the run can master, its level, and its progress. It opens on mouse
  * hover, or stays open after a click, tap, or key press until the next one, Escape, or a press or focus elsewhere. Each paint's own
  * tooltip says what it does.
  */
@@ -213,10 +258,8 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
     };
   }, [open]);
 
-  const standings = startedStandings({ rules, drops });
-  // As wide as its colors need: up to seven a row, five in narrow windows.
-  const columns = { '--columns': Math.min(7, standings.length), '--columns-narrow': Math.min(5, standings.length) } as CSSProperties;
-  const total = totalLevels(standings);
+  const standings = masteryStandings({ rules, drops });
+  const columns = { '--columns': standings.length } as CSSProperties;
   return (
     <span
       ref={ref}
@@ -242,9 +285,7 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((now) => (now === 'pinned' ? null : 'pinned'))}
       >
-        <span className="sr-only">{t('mastery.total', { count: total })}</span>
-        <PaletteIcon />
-        <span aria-hidden="true">{formatNumber(total)}</span>
+        <ChipFace standings={standings} />
       </button>
       {open && (
         <ul id={id} className="mastery-list" style={columns} aria-label={t('mastery.title')}>
@@ -265,7 +306,7 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
   );
 }
 
-/** The Spellbook's Mastery pages: what each color's stat does, after the spells and mixes, from a new page on. */
+/** The Spellbook's Mastery pages: what each of the run's stats does, after the spells and mixes, from a new page on. */
 export function masteryBlocks({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>): BookBlock<ReactNode>[] {
   return [
     {
@@ -335,7 +376,7 @@ export interface MasteryGainRow {
 /** What a won fight adds, one row per color, in the config's order. */
 export function masteryGainRows({ rules, drops, gain }: Pick<MasteryView, 'rules' | 'drops' | 'gain'>): MasteryGainRow[] {
   if (!gain) return [];
-  return (Object.keys(rules.stats) as CleanColor[]).flatMap((color) => {
+  return rules.colors.flatMap((color) => {
     const added = gain.drops[color] ?? 0;
     if (added === 0) return [];
     const total = (drops[color] ?? 0) + added;
@@ -351,7 +392,7 @@ export function MasteryGainList({ mastery, pool }: { mastery: MasteryView; pool:
   const rows = masteryGainRows(mastery);
   if (rows.length === 0) return null;
   const counted = mastery.gain!.counted.length;
-  const clean = pool.filter((c) => c !== 'dirty').length;
+  const clean = pool.filter((c) => c !== 'dirty' && mastery.rules.colors.includes(c)).length;
   return (
     <section className={`mastery-gain${rows.length > 4 ? ' mastery-gain-many' : ''}`} aria-label={t('mastery.title')}>
       <h3>{t('mastery.heading')}</h3>

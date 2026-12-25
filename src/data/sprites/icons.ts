@@ -38,11 +38,22 @@ export const STATUS_ICONS: SpriteSheet<StatusIconId> = {
   },
 };
 
-/** Paint Mastery's levels (Milestone 27, DESIGN.md §7): a painter's palette, --armor wood dabbed with red, yellow, green, and blue paint, with a thumb hole. */
-export const PALETTE_ICON: SpriteSheet<'palette'> = {
-  palette: { a: '#c08a62', A: '#f3d3b4', d: '#8a5a3a', r: '#ef4b4b', y: '#ffe94d', g: '#45c95a', b: '#3f86ff' },
+/** Paint Mastery (Milestone 27, DESIGN.md §7): a mage's hat in --purple with a bent tip and a gold band. */
+export const MAGE_HAT_ICON: SpriteSheet<'hat'> = {
+  palette: { P: '#cf9bff', p: '#a663f0', d: '#6a35b0', Y: '#fff0a0', G: '#ffc83d', o: '#c9862a' },
   frames: {
-    palette: ['...AAAAA..', '.AAayyaaa.', 'Aarayyabba', 'Arrraaabba', 'Aaraaaaaad', 'aaaaaa..dd', '.agga.ddd.', '..ggaad...'],
+    hat: [
+      '.....PPp....',
+      '....Ppppp...',
+      '...PppddPd..',
+      '...Pppd..d..',
+      '..PPppdd....',
+      '..Pppppdd...',
+      '..YGGYGoo...',
+      '.PGGYGGoodd.',
+      'PPpdddddpppd',
+      '.PPPppppppd.',
+    ],
   },
 };
 

@@ -383,8 +383,8 @@ function replay(config: RunConfig, seed: number, actions: readonly RunAction[]):
 const sturdy = (config: RunConfig): RunConfig => ({ ...config, battle: { ...config.battle, playerMaxHp: 2000 } });
 
 describe('bot runs with the fight stats', () => {
-  /** Every level comes from a single drop, so all the stats join in early. */
-  const generous = (config: RunConfig): RunConfig => ({ ...config, mastery: { ...runMasteryConfig(), thresholds: { base: 1, secondary: 1, tertiary: 1 } } });
+  /** Every color can be mastered, and every level comes from a single drop, so all the stats join in early. */
+  const generous = (config: RunConfig): RunConfig => ({ ...config, mastery: { ...runMasteryConfig(), draw: { base: 6, secondary: 10, tertiary: 5 }, thresholds: { base: 1, secondary: 1, tertiary: 1 } } });
   const paints = ['red', 'blue', 'green', 'white', 'black', 'gold'] as const;
   const tertiary = ['yellow', 'teal', 'amber', 'violet', 'silver'] as const;
 
@@ -392,10 +392,10 @@ describe('bot runs with the fight stats', () => {
     const real = runConfigFor('apprentice', 1, paints, [], null, tertiary);
     // A die that rolls Luck's and Silver's paint, so those stats level up too.
     const config = generous(sturdy({ ...real, startingDice: [...real.startingDice, { id: 'lucky', faces: ['violet', 'silver', 'grey', 'navy', 'jade', 'blight'] }], startingDiceCap: real.startingDiceCap + 1 }));
-    const { run, actions } = botRun(config, 4);
+    const { run, actions } = botRun(config, 6);
     expect(run.endless).not.toBeNull();
     expect(actions.some((a) => a.type === 'battle' && a.action.type === 'freeReroll')).toBe(true);
-    expect(replay(config, 4, actions)).toEqual(run);
+    expect(replay(config, 6, actions)).toEqual(run);
   });
 
   it('replay exactly on a daily', { timeout: 60_000 }, () => {
@@ -409,7 +409,7 @@ describe('bot runs with the fight stats', () => {
     const levelless: RunConfig = { ...real, mastery: { ...runMasteryConfig(), thresholds: { base: 1e9, secondary: 1e9, tertiary: 1e9 } } };
     const { run, actions } = botRun(levelless, 6);
     expect(Object.keys(run.paintMastery).length).toBeGreaterThan(0);
-    expect({ ...replay({ ...real, mastery: null }, 6, actions), paintMastery: run.paintMastery }).toEqual(run);
+    expect({ ...replay({ ...real, mastery: null }, 6, actions), masteryColors: run.masteryColors, paintMastery: run.paintMastery }).toEqual(run);
   });
 });
 
@@ -419,6 +419,7 @@ describe('the bot', () => {
     ...real,
     map: null,
     battle: { ...real.battle, maxPoolSize: 12, attacks: testConfig().attacks },
+    mastery: { ...runMasteryConfig(), draw: { base: 6, secondary: 10, tertiary: 5 } },
   };
   const at = (patch: Partial<BattleState>, enemyHp = 5): RunState => {
     const run = createRun(mapless, noopRng).state;
@@ -430,6 +431,12 @@ describe('the bot', () => {
     // Blast (Purple) hits harder, but Hit (Red) also wins and keeps the Purple, worth more of a level.
     expect(botAction(at({ pool: ['purple', 'red'] }), mapless)).toEqual({ type: 'battle', action: { type: 'trigger', attackId: 'hit', target: 0 } });
     expect(botAction(at({ pool: ['purple', 'red'] }, 8), mapless)).toEqual({ type: 'battle', action: { type: 'trigger', attackId: 'blast', target: 0 } });
+  });
+
+  it('gives no worth to leftover paint the run can’t master', () => {
+    // Without Purple among the run's colors, the drop left is only gold either way: the first winning cast does.
+    const run = { ...at({ pool: ['purple', 'red'] }), masteryColors: ['red'] as const };
+    expect(botAction(run, mapless)).toMatchObject({ action: { type: 'trigger', attackId: 'blast' } });
   });
 
   it('uses a free reroll once nothing is worth casting, and not to throw a full hand away', () => {

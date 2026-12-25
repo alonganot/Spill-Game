@@ -945,6 +945,14 @@ export interface RunMasteryConfig {
   /** Drops of a color per level, by its tier. */
   thresholds: Readonly<Record<MasteryTier, number>>;
   limit: Readonly<MasteryDropLimit>;
+  /** How many Mastery colors a run draws from each tier. */
+  draw: Readonly<Record<MasteryTier, number>>;
+}
+
+/** The rules with the run's own Mastery colors (`masteryRules`): only their paint counts. */
+export interface MasteryRules extends RunMasteryConfig {
+  /** In the config's order. */
+  colors: readonly CleanColor[];
 }
 
 /** Counted drops by color. */
@@ -1129,6 +1137,8 @@ export interface RunState {
   brushes: BrushId[];
   /** This shop visit's Brush for sale; null outside a shop, or when the run has every Brush. */
   shopBrush: ShopBrush | null;
+  /** The colors this run can master, drawn from its seed (`drawMasteryColors`), in the config's order; none without Mastery. */
+  masteryColors: readonly CleanColor[];
   /** Drops counted toward Paint Mastery so far, by color (RULES.md §4); the levels are worked out from them (`masteryLevel`). */
   paintMastery: MasteryDrops;
 }

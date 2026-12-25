@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { MASTERY_STATS, runMasteryConfig } from '../data/mastery';
 import { defaultRunConfig } from '../data/run';
-import { createRun, createSeededRng, masteryAmountAt, masteryLevels, type CleanColor, type Color, type MasteryDrops, type RunState } from '../engine';
-import { lostPlaces, masteryCounterTip, masteryBlocks, masteryGainRows, masteryStandings, masteryTip, masteryView, standingTip, startedStandings } from './MasteryPanel';
+import { createRun, createSeededRng, masteryAmountAt, type CleanColor, type Color, type MasteryDrops, type RunState } from '../engine';
+import { lostPlaces, masteryCounterTip, masteryNextFall, masteryBlocks, masteryGainRows, masteryStandings, masteryTip, masteryView, paintMasteryTip, standingTip } from './MasteryPanel';
 import { masteryEffect, masteryTitle, roman } from './names';
 
 const config = defaultRunConfig();
-const rules = runMasteryConfig();
+const COLORS = Object.keys(MASTERY_STATS) as CleanColor[];
+/** Every color can be mastered, so each test picks its own; `few` is a real run's five. */
+const rules = { ...runMasteryConfig(), colors: COLORS };
+const few = { ...rules, colors: ['red', 'blue', 'pink', 'grey', 'yellow'] as const };
 
 /** A run whose first fight is just won on `turn` with `pool` left. */
-function won(pool: readonly Color[], turn = 1, paintMastery: MasteryDrops = {}): RunState {
+function won(pool: readonly Color[], turn = 1, paintMastery: MasteryDrops = {}, masteryColors: readonly CleanColor[] = COLORS): RunState {
   let { state } = createRun(config, createSeededRng(3), 3);
   if (!state.battle) state = { ...state, battle: { pool: [], turn: 1 } as unknown as RunState['battle'] };
-  return { ...state, paintMastery, battle: { ...state.battle!, phase: 'victory', pool: [...pool], turn } };
+  return { ...state, masteryColors, paintMastery, battle: { ...state.battle!, phase: 'victory', pool: [...pool], turn } };
 }
 
 describe('the pool’s Mastery', () => {
@@ -40,11 +43,27 @@ describe('the pool’s Mastery', () => {
     expect(lostPlaces([], 9, 10, null).size).toBe(0);
   });
 
-  it('says the limit, and what it does next', () => {
-    expect(masteryCounterTip(1, rules)).toEqual(['Win now: up to 10 drops count for Mastery.', 'Fewer from turn 4.']);
-    expect(masteryCounterTip(3, rules).at(-1)).toBe('Next turn: 9.');
-    expect(masteryCounterTip(5, rules)).toEqual(['Win now: up to 8 drops count for Mastery.', 'Next turn: 7.', "Red circles won't count."]);
-    expect(masteryCounterTip(11, rules)).toEqual(['Win now: up to 2 drops count for Mastery.', "Red circles won't count."]);
+  it('leaves the colors the run can’t master alone: they never count', () => {
+    const pool: Color[] = ['green', 'red', 'green', 'red', 'red'];
+    const view = masteryView(won(pool, 11, {}, ['red', 'pink']), config);
+    expect(view!.gain!.counted).toEqual([1, 3]);
+    expect([...lostPlaces(pool, 11, 5, view)]).toEqual([4]);
+    // They take none of the limit either.
+    expect([...lostPlaces(pool, 4, 14, view)]).toEqual([11, 12, 13]);
+  });
+
+  it('shows the next turn the limit falls on', () => {
+    expect(masteryNextFall(1, few)).toEqual({ turn: 4, from: 10, to: 9 });
+    expect(masteryNextFall(3, few)).toEqual({ turn: 4, from: 10, to: 9 });
+    expect(masteryNextFall(5, few)).toEqual({ turn: 6, from: 8, to: 7 });
+    expect(masteryNextFall(11, few)).toBeNull();
+  });
+
+  it('says the limit and what it does next', () => {
+    expect(masteryCounterTip(1, few)).toEqual(['Win now: up to 10 Mastery drops.', 'Fewer from turn 4.']);
+    expect(masteryCounterTip(3, few)[1]).toBe('Next turn: 9.');
+    expect(masteryCounterTip(5, few)).toEqual(['Win now: up to 8 Mastery drops.', 'Next turn: 7.']);
+    expect(masteryCounterTip(11, few)).toEqual(['Win now: up to 2 Mastery drops.']);
   });
 });
 
@@ -84,16 +103,21 @@ describe('the stats’ text', () => {
     for (const color of Object.keys(MASTERY_STATS) as CleanColor[]) expect(at(color, 3).replace('{coin}', ''), color).not.toMatch(/[{}]|NaN|undefined/);
   });
 
-  it('lists each leveled stat in the summary, spoken with its level as a number', () => {
-    const run = won([], 1, { pink: 8, red: 5, blue: 4 });
-    expect(masteryTip(masteryLevels(run, config))).toEqual(['Paint Mastery', 'Power, level 1: Each spell hit deals +1 damage', 'Health, level 2: +6 max HP']);
+  it('lists each of the run’s stats in the summary, spoken with its level as a number', () => {
+    const drops = { pink: 8, red: 5, blue: 4 };
+    expect(masteryTip(masteryStandings({ rules: { ...few, colors: ['red', 'blue', 'pink'] }, drops }))).toEqual([
+      'Paint Mastery',
+      'Power, level 1: Each spell hit deals +1 damage',
+      'Armor 0',
+      'Health, level 2: +6 max HP',
+    ]);
   });
 });
 
 describe('every color’s standing', () => {
   const drops: MasteryDrops = { pink: 9, red: 3 };
 
-  it('gives all 21 colors in the config’s order, with the level and the drops toward the next', () => {
+  it('gives the run’s colors in the config’s order, with the level and the drops toward the next', () => {
     const standings = masteryStandings({ rules, drops });
     expect(standings.map((s) => s.color)).toEqual(Object.keys(MASTERY_STATS));
     expect(standings.find((s) => s.color === 'pink')).toEqual({ color: 'pink', stat: 'health', level: 2, amount: 6, have: 1, need: 4 });
@@ -101,10 +125,8 @@ describe('every color’s standing', () => {
     expect(standings.find((s) => s.color === 'yellow')).toMatchObject({ level: 0, have: 0, need: 3 });
   });
 
-  it('leaves colors without a counted drop out of the top bar’s list', () => {
-    // Yellow is right at level I, with no drops toward the next.
-    expect(startedStandings({ rules, drops: { ...drops, yellow: 3, blue: 0 } }).map((s) => s.color).sort()).toEqual(['pink', 'red', 'yellow']);
-    expect(startedStandings({ rules, drops: {} })).toEqual([]);
+  it('gives only the colors the run can master', () => {
+    expect(masteryStandings({ rules: few, drops }).map((s) => s.color)).toEqual(few.colors);
   });
 
   it('says what each does in its tooltip, at level I before it has one', () => {
@@ -113,9 +135,15 @@ describe('every color’s standing', () => {
     expect(tip('pink')).toMatchObject([{ text: 'Health II', spoken: 'Health' }, { text: '+6 max HP', spoken: 'Health, level 2: +6 max HP' }]);
   });
 
+  it('says in the Journal what level I does and the drops a level takes, by tier', () => {
+    expect(paintMasteryTip('red', rules)).toEqual(['Power', 'At level I: Each spell hit deals +1 damage', 'In runs with this Mastery, every 5 drops left after wins: +1 level']);
+    expect(paintMasteryTip('pink', rules).at(-1)).toBe('In runs with this Mastery, every 4 drops left after wins: +1 level');
+    expect(paintMasteryTip('violet', rules).at(-1)).toBe('In runs with this Mastery, every 3 drops left after wins: +1 level');
+  });
+
   it('fills the Spellbook’s Mastery pages, on a page of their own', () => {
-    const [heading, stats] = masteryBlocks({ rules, drops });
+    const [heading, stats] = masteryBlocks({ rules: few, drops });
     expect(heading).toMatchObject({ kind: 'item', startPage: true, keepWithNext: true });
-    expect(stats!.kind === 'grid' && stats!.items).toHaveLength(21);
+    expect(stats!.kind === 'grid' && stats!.items).toHaveLength(5);
   });
 });

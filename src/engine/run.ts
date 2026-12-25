@@ -2,7 +2,7 @@ import { applyAction, applyStain, withFace, cleanableFaces, createBattle } from 
 import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
 import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
-import { addMasteryGain, masteryAmount, masteryAmounts, masteryGain, masteryStatusConfig } from './mastery';
+import { addMasteryGain, drawMasteryColors, masteryAmount, masteryAmounts, masteryGain, masteryStatusConfig } from './mastery';
 import { drawPaints, paintTier, repaintDice } from './paint';
 import { petNumbers, petPoolSize } from './pets';
 import { emptyRunStats, foldStats, tallyStep } from './stats';
@@ -100,7 +100,7 @@ function startPet(config: RunConfig, rng: Rng): RunPet | null {
 
 /**
  * Starts a new run. A map run (RULES.md §4, Map) draws its pet's favorite color and opens Act 1's map, drawn from
- * `seed` (`mapRng`), to choose a row 1 node. A run without a map (the tutorial) draws its fights and its pet's
+ * `seed` (`mapRng`), to choose a row 1 node. Its Mastery colors come from `seed` too. A run without a map (the tutorial) draws its fights and its pet's
  * favorite color, then starts the first fight.
  */
 export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
@@ -139,6 +139,7 @@ export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
     stains: [],
     brushes: [],
     shopBrush: null,
+    masteryColors: drawMasteryColors(config, seed),
     paintMastery: {},
   };
   if (route) return { state: initial, events: [] };

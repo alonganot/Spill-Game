@@ -102,7 +102,7 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
 
 describe('replayRun', () => {
   it('accepts a free reroll (Luck), read back from storage and replayed', () => {
-    const lucky: typeof config = { ...config, mastery: { ...config.mastery!, thresholds: { base: 1, secondary: 1, tertiary: 1 } }, startingDice: [{ id: 'violet', faces: ['violet'] }, ...config.startingDice] };
+    const lucky: typeof config = { ...config, mastery: { ...config.mastery!, draw: { base: 6, secondary: 10, tertiary: 5 }, thresholds: { base: 1, secondary: 1, tertiary: 1 } }, startingDice: [{ id: 'violet', faces: ['violet'] }, ...config.startingDice] };
     const rng = createSeededRng(3);
     let run = createRun(lucky, rng, 3).state;
     const actions: RunAction[] = [];

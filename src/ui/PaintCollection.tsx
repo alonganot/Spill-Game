@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { BASE_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
 import { paintUnlockFloor, type CollectablePaint } from '../data/floors';
+import { runMasteryConfig } from '../data/mastery';
 import { t, tId } from '../i18n';
 import type { BookBlock } from './bookPages';
+import { paintMasteryTip } from './MasteryPanel';
 import { colorName } from './names';
 import { PaintDrop } from './PaintDrop';
+import { Tip } from './Tooltip';
 
 const GROUPS: readonly { id: 'base' | 'secondary' | 'tertiary'; colors: readonly CollectablePaint[] }[] = [
   { id: 'base', colors: BASE_COLORS },
@@ -12,12 +15,14 @@ const GROUPS: readonly { id: 'base' | 'secondary' | 'tertiary'; colors: readonly
   { id: 'tertiary', colors: TERTIARY_COLORS },
 ];
 
+const MASTERY = runMasteryConfig();
+
 const ALL: readonly CollectablePaint[] = GROUPS.flatMap((g) => g.colors);
 
 /**
  * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Journal): an
  * unlocked one in full color with the Floor that opened it, a locked one dimmed with a lock and the
- * Floor to clear. Screen readers get one sentence per paint. Book blocks: the heading and count, then
+ * Floor to clear. Its tooltip says what its Mastery stat does, locked or not. Screen readers get one sentence per paint, then the tooltip. Book blocks: the heading and count, then
  * each group (its label and its row of drops) kept whole.
  */
 export function paintCollectionBlocks(highestFloorCleared: number): BookBlock<ReactNode>[] {
@@ -70,17 +75,19 @@ function PaintItem({ color, highestFloorCleared }: { color: CollectablePaint; hi
       : t('achievements.paintUnlockedFloor', { color: name, floor });
   return (
     <li className={`paint-item ${unlocked ? 'unlocked' : 'locked'}`}>
-      <span className="sr-only">{label}</span>
-      <span className="paint-item-drop" aria-hidden="true">
-        <PaintDrop color={color} size={36} />
-      </span>
-      <span className="paint-item-name" aria-hidden="true">
-        {name}
-      </span>
-      <span className="paint-item-when" aria-hidden="true">
-        {!unlocked && '🔒 '}
-        {floor === 0 ? t('achievements.paintStart') : t('achievements.paintFloor', { floor })}
-      </span>
+      <Tip text={paintMasteryTip(color, MASTERY)} className="paint-item-tip" focusable>
+        <span className="sr-only">{label}</span>
+        <span className="paint-item-drop" aria-hidden="true">
+          <PaintDrop color={color} size={36} />
+        </span>
+        <span className="paint-item-name" aria-hidden="true">
+          {name}
+        </span>
+        <span className="paint-item-when" aria-hidden="true">
+          {!unlocked && '🔒 '}
+          {floor === 0 ? t('achievements.paintStart') : t('achievements.paintFloor', { floor })}
+        </span>
+      </Tip>
     </li>
   );
 }

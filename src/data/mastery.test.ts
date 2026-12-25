@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CleanColor } from '../engine/types';
 import { STATUS_CONFIG } from './balance';
 import { BASE_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
-import { MASTERY_DROP_LIMIT, MASTERY_STATS, MASTERY_THRESHOLDS } from './mastery';
+import { MASTERY_DRAW, MASTERY_DROP_LIMIT, MASTERY_STATS, MASTERY_THRESHOLDS } from './mastery';
 
 const CLEAN_COLORS: readonly CleanColor[] = [...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS];
 
@@ -26,6 +26,10 @@ describe('Paint Mastery (RULES.md §4, Paint Mastery)', () => {
 
   it('counts 10 drops through turn 3, then 1 fewer a turn, never below 2', () => {
     expect(MASTERY_DROP_LIMIT).toEqual({ max: 10, fullThroughTurn: 3, lessPerTurn: 1, min: 2 });
+  });
+
+  it('gives a run 5 colors: 2 base, 2 Secondary, 1 Tertiary', () => {
+    expect(MASTERY_DRAW).toEqual({ base: 2, secondary: 2, tertiary: 1 });
   });
 
   it('matches the rules table: stats and amounts per level', () => {

@@ -5,7 +5,7 @@ import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
-import { countedDrops, masterySpellEffects } from './mastery';
+import { countedDrops, masteryRules, masterySpellEffects } from './mastery';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
@@ -22,7 +22,7 @@ import type {
   Effect,
   RunAction,
   RunConfig,
-  RunMasteryConfig,
+  MasteryRules,
   RepaintTarget,
   RunState,
   StatusConfig,
@@ -426,7 +426,7 @@ const MIX_WORTH = 1.5;
  * The cast that wins the fight now and leaves the best Mastery drops (RULES.md §4, Paint Mastery), or null when none
  * wins it. Drops are worth the share of a level each makes; ties go to the most clean paint left (each drop pays gold).
  */
-function winningCast(state: BattleState, config: BattleConfig, rules: RunMasteryConfig): RunAction | null {
+function winningCast(state: BattleState, config: BattleConfig, rules: MasteryRules): RunAction | null {
   let best: { action: RunAction; levels: number; left: number } | null = null;
   for (const attack of config.attacks) {
     if (!canAfford(state.pool, attack.cost) || !attack.effects.some((e) => e.type === 'damage' || e.type === 'echo')) continue;
@@ -449,7 +449,7 @@ function winningCast(state: BattleState, config: BattleConfig, rules: RunMastery
   return best?.action ?? null;
 }
 
-function battleAction(state: BattleState, config: BattleConfig, mastery: RunMasteryConfig | null): RunAction {
+function battleAction(state: BattleState, config: BattleConfig, mastery: MasteryRules | null): RunAction {
   const win = mastery && winningCast(state, config, mastery);
   if (win) return win;
 
@@ -927,7 +927,7 @@ export function botAction(run: RunState, cfg: RunConfig, { repaint: repaints = t
     const battle = run.battle!;
     if (endless && cfg.endless && battle.phase === 'victory' && onFinalFight(run)) return { type: 'enterEndless' };
     if (battle.phase !== 'player') return { type: 'continue' };
-    return battleAction(battle, battleConfigFor(run, cfg), cfg.mastery);
+    return battleAction(battle, battleConfigFor(run, cfg), masteryRules(run, cfg));
   }
   if (run.phase === 'map') return { type: 'chooseNode', nodeId: chooseNode(run).id };
   if (run.phase === 'event') return eventAction(run, cfg, repaints);

@@ -286,14 +286,18 @@
 
 .paint-item {
   width: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   text-align: center;
   font-family: var(--font-body);
   font-size: 13px;
   line-height: 1.2;
+}
+
+/* The whole column is the anchor of the paint's Mastery tooltip. */
+.paint-item-tip {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .paint-item-drop {

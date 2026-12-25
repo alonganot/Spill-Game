@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { battleConfigFor, currentStage, mapNode, masteryLevels, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, mapNode, masteryLevels, masteryRules, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
@@ -142,8 +142,8 @@ export function RunScreen({
   // Kept stable, like the skins: Run End's card is drawn from them.
   const levels = useMemo(() => masteryLevels({ paintMastery: run.paintMastery }, config), [run.paintMastery, config]);
 
-  // The top bar's list shows from the first counted drop.
-  const mastering = Object.values(run.paintMastery).some((drops) => drops > 0);
+  // The run's Mastery colors show from its start, so they can be planned for.
+  const mastery = masteryRules(run, config);
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -173,10 +173,10 @@ export function RunScreen({
         </span>
         <span className="topbar-right">
           {/* A finished run lists its Brushes and Mastery on the run end screen instead. */}
-          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && (run.brushes.length > 0 || mastering) && (
+          {outsideBattle && run.phase !== 'victory' && run.phase !== 'defeat' && (run.brushes.length > 0 || mastery) && (
             <span className="run-kit">
               <BrushRow brushes={run.brushes} />
-              {mastering && config.mastery && <MasteryProgress rules={config.mastery} drops={run.paintMastery} />}
+              {mastery && <MasteryProgress rules={mastery} drops={run.paintMastery} />}
             </span>
           )}
           <span className="stats">

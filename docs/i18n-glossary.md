@@ -60,7 +60,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Ignored (Purity, Milestone 27, draft) | Ignorado | Ignorado | Не действует | 无视 |
 | tick (of Poison or Burn) | tic | tique | тик | 跳 |
 | Paint Mastery (Milestone 27, draft) | Maestría de pintura | Maestria de tinta | Мастерство красок | 颜料精通 |
-| Mastery (short form: the counter, the popup) | Maestría | Maestria | Мастерство | 精通 |
+| Mastery (short form: the counter, the popup, the run's 5 Mastery colors) | Maestría | Maestria | Мастерство | 精通 |
 | Reroll (Luck's button, like the spell) | Relanzar | Rerrolar | Переброс | 重掷 |
 | Power (Mastery stat, draft) | Poder | Poder | Сила | 力量 |
 | Venom (Mastery stat, draft) | Ponzoña | Peçonha | Отрава | 毒液 |

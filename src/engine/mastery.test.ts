@@ -3,7 +3,7 @@ import { MASTERY_DROP_LIMIT, MASTERY_STATS, MASTERY_THRESHOLDS, runMasteryConfig
 import { runConfigFor } from '../data/run';
 import { tutorialRunConfig } from '../data/tutorial';
 import { applyAction, attackHitDamage, createBattle, enemyTickStatus } from './battle';
-import { addMasteryGain, countedDrops, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel, masteryStatusConfig } from './mastery';
+import { addMasteryGain, countedDrops, drawMasteryColors, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel, masteryStatusConfig } from './mastery';
 import { createSeededRng } from './rng';
 import { applyRunAction, battleConfigFor, createRun, runPoolSize, victoryGold } from './run';
 import { emptyRunStats } from './stats';
@@ -19,11 +19,11 @@ import type {
   EnemyDefinition,
   MasteryAmounts,
   MasteryDrops,
+  MasteryRules,
   MasteryStat,
   Rng,
   RunAction,
   RunConfig,
-  RunMasteryConfig,
   RunState,
 } from './types';
 
@@ -31,15 +31,17 @@ import type {
 // the tiers are the real ones, and src/data/mastery.test.ts holds the real numbers.
 
 const AMOUNTS: Partial<Record<CleanColor, number>> = { gold: 2, pink: 3, cyan: 7, crimson: 3, frost: 0.05 };
-const RULES: RunMasteryConfig = {
+const COLORS = Object.keys(MASTERY_STATS) as CleanColor[];
+/** Every color can be mastered, so each test picks its own; `drawMasteryColors` has its own tests. */
+const RULES: MasteryRules = {
+  colors: COLORS,
+  draw: { base: 21, secondary: 21, tertiary: 21 },
   stats: Object.fromEntries(
     Object.entries(MASTERY_STATS).map(([color, stat]) => [color, { ...stat, amountPerLevel: AMOUNTS[color as CleanColor] ?? 1 }]),
   ) as Record<CleanColor, MasteryStat>,
   thresholds: { base: 5, secondary: 4, tertiary: 3 },
   limit: { max: 10, fullThroughTurn: 3, lessPerTurn: 1, min: 2 },
 };
-const COLORS = Object.keys(MASTERY_STATS) as CleanColor[];
-
 const many = (color: Color, n: number): Color[] => Array<Color>(n).fill(color);
 
 const calm: EnemyDefinition = { id: 'calm', maxHp: 40, intents: [{ type: 'block', amount: 0 }] };
@@ -86,6 +88,57 @@ describe('the drop limit', () => {
   it('is 10 through turn 3, then 1 fewer each turn, never below 2 (the table in RULES.md §4)', () => {
     const turns = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 40];
     expect(turns.map((t) => masteryDropLimit(t, MASTERY_DROP_LIMIT))).toEqual([10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 2, 2]);
+  });
+});
+
+describe('drawMasteryColors', () => {
+  const full = runConfigFor('apprentice');
+  const tiers = (colors: readonly CleanColor[]) => (['base', 'secondary', 'tertiary'] as const).map((t) => colors.filter((c) => MASTERY_STATS[c].tier === t).length);
+  const seeds = Array.from({ length: 300 }, (_, i) => i);
+
+  it('draws 2 base, 2 Secondary, and 1 Tertiary color, in the config’s order, and every color comes up', () => {
+    const seen = new Set<CleanColor>();
+    for (const seed of seeds) {
+      const colors = drawMasteryColors(full, seed);
+      expect(tiers(colors)).toEqual([2, 2, 1]);
+      expect(colors).toEqual(COLORS.filter((c) => colors.includes(c)));
+      colors.forEach((c) => seen.add(c));
+    }
+    expect(seen.size).toBe(COLORS.length);
+  });
+
+  it('draws only colors the run can make, a new player’s third Secondary in place of the Tertiary', () => {
+    const fresh = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], null, []);
+    for (const seed of seeds) {
+      const colors = drawMasteryColors(fresh, seed);
+      expect(tiers(colors)).toEqual([2, 3, 0]);
+      expect(colors.slice(2)).toEqual(['purple', 'cyan', 'orange']);
+    }
+  });
+
+  it('gives a share no tier can fill to Secondary, and never more colors than there are', () => {
+    const draw = { base: 5, secondary: 1, tertiary: 0 };
+    const few = runConfigFor('apprentice', 1, ['red', 'blue', 'green'], [], null, []);
+    expect(tiers(drawMasteryColors({ ...few, mastery: { ...few.mastery!, draw } }, 1))).toEqual([3, 3, 0]);
+    expect(drawMasteryColors({ ...few, mastery: { ...few.mastery!, draw: { ...draw, base: 50 } } }, 1)).toHaveLength(6);
+  });
+
+  it('comes from the seed alone: the same for every run on it, and it leaves the run’s own draws as they were', () => {
+    const run = createRun(full, createSeededRng(12), 12).state;
+    expect(run.masteryColors).toEqual(drawMasteryColors(full, 12));
+    const [rng, bare] = [createSeededRng(12), createSeededRng(12)];
+    const without = createRun({ ...full, mastery: null }, bare, 12).state;
+    expect({ ...createRun(full, rng, 12).state, masteryColors: [] }).toEqual(without);
+    expect(rng()).toBe(bare());
+    expect(tutorialRunConfig().mastery).toBeNull();
+    expect(without.masteryColors).toEqual([]);
+  });
+
+  it('only those colors count when a fight is won', () => {
+    const rules = { ...RULES, colors: ['red', 'pink'] as const };
+    expect(countedDrops(['blue', 'red', 'yellow', 'pink', 'red'], 1, rules)).toEqual([1, 3, 4]);
+    // The others take none of the limit.
+    expect(countedDrops(['yellow', 'yellow', 'red', 'red', 'red'], 11, rules)).toEqual([2, 3]);
   });
 });
 

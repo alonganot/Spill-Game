@@ -2,7 +2,8 @@ import type { CleanColor, MasteryDropLimit, MasteryStat, MasteryTier, RunMastery
 
 /**
  * Paint Mastery (Milestone 27, RULES.md §4 Paint Mastery): the clean paint left in the pool after a won fight levels up
- * its color's stat for the rest of the run. Ids and numbers only. These are starting numbers, tuned in Stage 7.
+ * its color's stat for the rest of the run. Each run can master
+ * only a few colors. Ids and numbers only. These are starting numbers, tuned in Stage 7.
  */
 
 /** Leftover drops of a color per level, by its tier. */
@@ -10,6 +11,9 @@ export const MASTERY_THRESHOLDS: Readonly<Record<MasteryTier, number>> = { base:
 
 /** 10 drops count through turn 3, then 1 fewer each turn, never below 2: stalling to fill the pool doesn't pay. */
 export const MASTERY_DROP_LIMIT: Readonly<MasteryDropLimit> = { max: 10, fullThroughTurn: 3, lessPerTurn: 1, min: 2 };
+
+/** How many Mastery colors a run draws from each tier: 5 in all. A tier short of unlocked colors leaves its share to another. */
+export const MASTERY_DRAW: Readonly<Record<MasteryTier, number>> = { base: 2, secondary: 2, tertiary: 1 };
 
 /** Each clean color's stat. */
 export const MASTERY_STATS: Readonly<Record<CleanColor, MasteryStat>> = {
@@ -42,5 +46,5 @@ export const MASTERY_STATS: Readonly<Record<CleanColor, MasteryStat>> = {
 
 /** The run config's Paint Mastery rules. */
 export function runMasteryConfig(): RunMasteryConfig {
-  return { stats: MASTERY_STATS, thresholds: MASTERY_THRESHOLDS, limit: MASTERY_DROP_LIMIT };
+  return { stats: MASTERY_STATS, thresholds: MASTERY_THRESHOLDS, limit: MASTERY_DROP_LIMIT, draw: MASTERY_DRAW };
 }
