@@ -1,13 +1,13 @@
 import { formatNumber, t, tId } from '../i18n';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
-import { floorUnlocking, MEDAL_FLOORS } from '../data/floors';
+import { FLAME_FLOORS, floorUnlocking, MEDAL_FLOORS } from '../data/floors';
 import type { AchievementId, AttackDefinition, Color, DieDefinition, EnemyDefinition, MapNodeKind, MasteryStatId } from '../engine';
 import type { CharacterId } from '../data/characters';
 import type { FloorId } from '../data/floors';
 import { PLAYER_MAX_HP, STATUS_CONFIG } from '../data/balance';
 import { DAILY_NUMBERS, type DailyModifierId } from '../data/daily';
 import { CHARACTERS } from '../data/characters';
-import { PET_NUMBERS, type PetId, type PetKind } from '../data/pets';
+import { PET_NUMBERS, PET_ORDER, type PetId, type PetKind } from '../data/pets';
 import { BRUSH_NUMBERS, type BrushId } from '../data/brushes';
 import type { FinishId, SkinId } from '../data/cosmetics';
 
@@ -126,6 +126,38 @@ function achievementParams(id: AchievementId): Record<string, string | number> {
       return { count: GOALS.bounty };
     case 'penny_pincher':
       return { amount: GOALS.goldAtVictory };
+    case 'arena_two_conqueror':
+      return { floor: GOALS.arenaTwoFloor };
+    case 'chroma_leviathan_slayer':
+      return { floor: FLAME_FLOORS[FLAME_FLOORS.length - 1]!, boss: enemyName({ id: 'chromaLeviathan' }) };
+    case 'flame_forged_champion':
+      return { from: FLAME_FLOORS[0]!, to: FLAME_FLOORS[FLAME_FLOORS.length - 1]! };
+    case 'beyond_the_end':
+      return { step: GOALS.endlessStep };
+    case 'daily_streak':
+      return { count: GOALS.dailyWinsTotal };
+    case 'best_friends':
+      return { count: PET_ORDER.length };
+    case 'event_horizon':
+      return { count: GOALS.events };
+    case 'brush_collector':
+      return { count: GOALS.brushes };
+    case 'full_brush_case':
+      return { count: GOALS.allBrushes };
+    case 'spectrum_brewer':
+      return { count: GOALS.tertiaryColors.length };
+    case 'jade_purifier':
+      return { count: GOALS.facesCleaned };
+    case 'mastery_initiate':
+      return { level: roman(GOALS.baseMasteryLevel) };
+    case 'mastery_polymath':
+      return { count: GOALS.masteryColors, level: roman(GOALS.masteryLevel) };
+    case 'pyro_chain':
+      return { count: GOALS.igniteKills };
+    case 'inferno_engine':
+      return { count: GOALS.burnTicks };
+    case 'hemorrhage':
+      return { count: GOALS.bleed };
     case 'essence_millionaire':
       return { amount: formatNumber(GOALS.lifetimeEssence) };
     default:

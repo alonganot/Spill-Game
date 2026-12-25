@@ -579,6 +579,11 @@ describe('achievement reachability (greedy bot, report only)', () => {
       'workshop_completionist',
       'chroma_champion',
       'essence_millionaire',
+      'chroma_leviathan_slayer',
+      'flame_forged_champion',
+      'daily_devotee',
+      'daily_streak',
+      'best_friends',
     ]);
     const inRun = ACHIEVEMENT_ORDER.filter((a) => !progress.has(a));
     const never = inRun.filter((a) => !runs.has(a));

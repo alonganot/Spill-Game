@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BIG_HIT } from '../audio/sfxPresets';
 import { FLOOR_ENCOUNTERS } from '../data/encounters';
-import type { BattleEvent } from '../engine';
+import { bossIndex, type BattleEvent } from '../engine';
 import { beatDuration } from './anim';
-import { bossIndex, HIT_STOP_MS, hitStopMs, isHeavyHit, shakesArena } from './hitStop';
+import { HIT_STOP_MS, hitStopMs, isHeavyHit, shakesArena } from './hitStop';
 
 type Source = 'attack' | 'poison' | 'burn' | 'pet';
 const onEnemy = (amount: number, enemy = 0, source: Source = 'attack', blocked = 0): BattleEvent => ({ type: 'damaged', target: 'enemy', enemy, amount, blocked, source });

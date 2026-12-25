@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS as GOALS } from '../data/achievements';
-import { paintTiersFor } from '../data/colors';
+import { STARTING_ATTACKS } from '../data/attacks';
+import { MIX_RECIPES, paintTiersFor, TERTIARY_COLORS } from '../data/colors';
+import { runMasteryConfig } from '../data/mastery';
+import { BRUSH_ORDER } from '../data/brushes';
 import { metaAchievements, runAchievements, type MetaProgress } from './achievements';
 import { applyRunAction, createRun } from './run';
 import { fixedDie, noopRng, testConfig, testPet } from './testUtils';
@@ -361,6 +364,11 @@ describe('metaAchievements', () => {
     floorClears: {},
     progressPercent: 0,
     lifetimeEssence: 0,
+    flameFloors: [4, 5],
+    endlessStep: 0,
+    dailiesWon: 0,
+    pets: ['p', 'q'],
+    unlockedPets: ['p'],
   };
 
   it('a new player has none', () => {
@@ -392,6 +400,9 @@ describe('metaAchievements', () => {
       'chroma_champion',
       'essence_millionaire',
     ]);
+    expect(metaAchievements({ ...none, floorsCleared: 5, floorClears: { a: [4, 5] }, endlessStep: 37, dailiesWon: 3, unlockedPets: ['q', 'p'] }, GOALS)).toEqual(
+      expect.arrayContaining(['arena_two_conqueror', 'chroma_leviathan_slayer', 'flame_forged_champion', 'beyond_the_end', 'daily_devotee', 'daily_streak', 'best_friends']),
+    );
     expect(metaAchievements({ ...none, floorClears: { a: [1, 3], b: [2] } }, GOALS)).not.toContain('chroma_champion');
   });
 });
@@ -411,5 +422,214 @@ describe('Endless Mode (Milestone 20)', () => {
     const lost = step({ ...fight, battle: { ...fight.battle!, phase: 'defeat' } }, { type: 'continue' });
     expect(lost.run.phase).toBe('defeat');
     expect(lost.earned).toEqual([]);
+  });
+});
+
+describe('Milestone 29 feats', () => {
+  const endTurn: RunAction = { type: 'battle', action: { type: 'endTurn' } };
+  const real: RunConfig = { ...config, battle: { ...config.battle, attacks: [...config.battle.attacks, ...STARTING_ATTACKS] } };
+  const arena2: RunConfig = { ...real, floor: GOALS.arenaTwoFloor };
+  /** A fight with these patches on its enemies, in order (an enemy without one is already down), and this pool. */
+  const fight = (patches: readonly Partial<EnemyState>[], pool: BattleState['pool'] = [], cfg = real): RunState =>
+    withBattle(createRun(cfg, noopRng).state, (b) => ({
+      ...b,
+      pool,
+      enemies: b.enemies.map((e, i) => (patches[i] ? { ...e, ...patches[i] } : { ...e, hp: 0, defeat: { by: 'attack' as const, poison: 0, bounty: 0 } })),
+    }));
+  const burning = (burn: number, ignite: number, hp = 1): Partial<EnemyState> => ({ hp, ignite, statuses: { poison: 0, burn } });
+  /** The same run in its boss (or elite) fight. */
+  const bossFight = (run: RunState): RunState => ({ ...run, stageIndex: 1 });
+
+  it('its goals name real content', () => {
+    expect(STARTING_ATTACKS.find((a) => a.id === GOALS.cleaningSpell)?.upgrade).toBeDefined();
+    expect(GOALS).toMatchObject({ arenaTwoFloor: 6, endlessStep: 36, allBrushes: 12 });
+  });
+
+  it('Arena 2 Challenger: a fight won on Floor 6 only', () => {
+    const run = fight([{}], ['blue']);
+    expect(step(run, cast('smite', 0), arena2).earned).toContain('arena_two_conqueror');
+    expect(step(run, cast('smite', 0), { ...real, floor: 5 }).earned).not.toContain('arena_two_conqueror');
+    expect(step(fight([{}, {}], ['blue']), cast('smite', 0), arena2).earned).not.toContain('arena_two_conqueror');
+  });
+
+  it('Tier 3 Alchemist and Full Spectrum Brewer', () => {
+    let run = fight([{}]);
+    const earned: AchievementId[][] = [];
+    for (const color of TERTIARY_COLORS) {
+      const { inputs } = MIX_RECIPES.find((r) => r.output === color)!;
+      const next = step(withBattle(run, (b) => ({ ...b, pool: [...inputs] })), { type: 'battle', action: { type: 'mix', colors: inputs } }, real);
+      run = next.run;
+      earned.push(next.earned);
+    }
+    expect(earned[0]).toEqual(['tertiary_master']);
+    expect(earned[3]).toEqual(['tertiary_master']);
+    expect(earned[4]).toEqual(['tertiary_master', 'spectrum_brewer']);
+    const purple = step(fight([{}], ['red', 'blue']), { type: 'battle', action: { type: 'mix', colors: ['red', 'blue'] } }, real);
+    expect(purple.earned).toEqual([]);
+  });
+
+  describe('Jade Cleanser', () => {
+    const dirty = (upgraded: string[]): RunState => ({
+      ...fight([{}], ['jade', 'jade', 'violet', 'white', 'silver', 'pink']),
+      dice: [{ id: 'd', faces: ['dirty', 'dirty', 'dirty', 'dirty', 'dirty', 'red'] }],
+      stains: [0, 1, 2, 3, 4].map((faceIndex) => ({ dieIndex: 0, faceIndex, from: 'red' as const })),
+      upgradedSpells: upgraded,
+    });
+    const twice = (run: RunState, second: string) => {
+      const first = step(run, cast('cleanseDie', 0), real);
+      expect(first.earned).not.toContain('jade_purifier');
+      return step(first.run, cast(second, 0), real).earned;
+    };
+    it("counts Cleanse Die+, and Echo Cast's copy of it", () => {
+      expect(twice(dirty(['cleanseDie']), 'cleanseDie')).toContain('jade_purifier');
+      expect(twice(dirty(['cleanseDie']), 'echoCast')).toContain('jade_purifier');
+    });
+    it("doesn't count the plain spell, or Sanctuary", () => {
+      const plain = twice(dirty([]), 'cleanseDie');
+      expect(plain).not.toContain('jade_purifier');
+      const run = dirty([]);
+      const more = step({ ...run, stats: { ...run.stats, battle: { ...run.stats.battle, facesCleaned: { cleanseDie: 1 } } } }, cast('cleanseDie', 0), real);
+      expect(more.run.stats.battle.facesCleaned).toEqual({ cleanseDie: 1 });
+      expect(twice(dirty(['cleanseDie', 'sanctuary']), 'sanctuary')).not.toContain('jade_purifier');
+    });
+  });
+
+  it('Quadruple Cast: Amped and a charged Hum on one spell, not either alone', () => {
+    const cfg = { ...real, pet: testPet('hum', { meterSize: 1, spellMultiplier: 2, stingHp: 1 }) };
+    const play = (amped: boolean, petMeter: number) => {
+      const run = withBattle(fight([{}, {}], ['blue'], cfg), (b) => ({ ...b, amped, petMeter }));
+      return step(run, cast('guard'), cfg).earned;
+    };
+    expect(play(true, 1)).toContain('amp_overload');
+    expect(play(true, 0)).not.toContain('amp_overload');
+    expect(play(false, 1)).not.toContain('amp_overload');
+  });
+
+  it('Outsmarted: a Confused enemy defeats itself or an ally, in Arena 2', () => {
+    const ally = fight([{ confused: true }, { hp: 3 }]);
+    expect(step(ally, endTurn, arena2).earned).toContain('no_hands');
+    expect(step(ally, endTurn, real).earned).not.toContain('no_hands');
+    expect(step(fight([{ confused: true, hp: 3 }]), endTurn, arena2).earned).toContain('no_hands');
+    expect(step(fight([{ confused: true }, { hp: 4 }]), endTurn, arena2).earned).not.toContain('no_hands');
+    // A tick on a Confused enemy isn't its own action.
+    expect(step(fight([{ confused: true, ...burning(1, 0) }, {}]), endTurn, arena2).earned).not.toContain('no_hands');
+    // Nor is a Scapegoat hit by someone else.
+    expect(step(fight([{}, { hp: 3, scapegoat: true }]), endTurn, arena2).earned).not.toContain('no_hands');
+  });
+
+  it('Peek-a-Boo: a tick defeats a Scared enemy, not a Hidden one', () => {
+    expect(step(fight([{ scared: 1, ...burning(1, 0) }, {}]), endTurn, real).earned).toContain('scared_stiff');
+    expect(step(fight([{ scared: 1, hp: 1, statuses: { poison: 1, burn: 0 } }, {}]), endTurn, real).earned).toContain('scared_stiff');
+    expect(step(fight([{ hidden: true, ...burning(1, 0) }, {}]), endTurn, real).earned).not.toContain('scared_stiff');
+    // Snare's hit on the skipped action is no tick.
+    const snare = { ...real, pet: testPet('snare', { damagePerSkip: 6, startingSelfPoison: 0 }) };
+    const bitten = step(fight([{ scared: 1, hp: 6 }, {}], [], snare), endTurn, snare);
+    expect(bitten.run.battle!.enemies[0]!.defeat?.by).toBe('pet');
+    expect(bitten.earned).not.toContain('scared_stiff');
+  });
+
+  it("Double Vision: Echo Cast's copy of a + spell defeats an enemy", () => {
+    const play = (upgradedSpells: string[], hp: number) => {
+      const run: RunState = { ...fight([{ hp, maxHp: 50 }, {}], ['purple', 'purple', 'violet', 'white']), upgradedSpells };
+      return step(step(run, cast('rend', 0), real).run, cast('echoCast', 0), real).earned;
+    };
+    expect(play(['rend'], 20)).toContain('echo_master');
+    // Echo Cast+ casts the copy in its + form.
+    expect(play(['echoCast'], 18)).toContain('echo_master');
+    expect(play([], 15)).not.toContain('echo_master');
+    expect(play(['rend'], 40)).not.toContain('echo_master');
+  });
+
+  it('Taste of Their Own Medicine: Spikes defeat an enemy your spells left alone this turn', () => {
+    const spiked = (run: RunState) => withBattle(run, (b) => ({ ...b, spikes: true }));
+    expect(step(spiked(fight([{ hp: 3 }, {}])), endTurn, real).earned).toContain('unstoppable_spikes');
+    expect(step(fight([{ hp: 3 }, {}]), endTurn, real).earned).not.toContain('unstoppable_spikes');
+    // A hit its Block soaked still counts as a hit; one on another enemy doesn't.
+    const hit = (target: number) => step(step(spiked(fight([{ hp: 3, block: 20 }, { hp: 50 }], ['red'])), cast('hit', target), real).run, endTurn, real).earned;
+    expect(hit(0)).not.toContain('unstoppable_spikes');
+    expect(hit(1)).toContain('unstoppable_spikes');
+    // Last turn's spells don't count.
+    const last = step(step(fight([{ hp: 8 }, {}], ['red']), cast('hit', 0), real).run, endTurn, real).run;
+    expect(step(spiked(last), endTurn, real).earned).toContain('unstoppable_spikes');
+  });
+
+  it('Chain Reaction: Burn defeats 3 Ignited enemies in one status step, on any tick', () => {
+    // The first falls to the first tick, the others to the one Ignite adds.
+    const three = [burning(1, 1, 4), burning(1, 1, 8), burning(1, 1, 5)];
+    expect(step(fight(three), endTurn, real).earned).toContain('pyro_chain');
+    expect(step(fight(three.slice(0, 2)), endTurn, real).earned).not.toContain('pyro_chain');
+    expect(step(fight([...three.slice(0, 2), burning(1, 0, 4)]), endTurn, real).earned).not.toContain('pyro_chain');
+    expect(step(fight([...three.slice(0, 2), burning(1, 1, 9)]), endTurn, real).earned).not.toContain('pyro_chain');
+    expect(step(fight([...three.slice(0, 2), { ...burning(1, 1, 2), statuses: { poison: 2, burn: 1 } }]), endTurn, real).earned).not.toContain('pyro_chain');
+  });
+
+  it('Wildfire Engine: 5 Burn ticks on one enemy', () => {
+    expect(step(fight([burning(1, GOALS.burnTicks - 1, 99)]), endTurn, real).earned).toContain('inferno_engine');
+    expect(step(fight([burning(1, GOALS.burnTicks - 2, 99), burning(1, 1, 99)]), endTurn, real).earned).not.toContain('inferno_engine');
+    // It fell before the fifth tick.
+    expect(step(fight([burning(1, GOALS.burnTicks - 1, 16)]), endTurn, real).earned).not.toContain('inferno_engine');
+  });
+
+  it('Bloodletter: 4 Bleed on one enemy', () => {
+    const play = (bleed: number) => step(fight([{ hp: 50, bleed }, { hp: 50, bleed: 3 }], ['purple', 'purple']), cast('rend', 0), real).earned;
+    expect(play(GOALS.bleed - 1)).toContain('hemorrhage');
+    expect(play(GOALS.bleed - 2)).not.toContain('hemorrhage');
+  });
+
+  describe('Death by a Thousand Drops', () => {
+    const boss = { hp: 6, maxHp: 60, bleed: 2 };
+    it("needs Bleed's bonus to make the kill, on the Boss itself", () => {
+      // Hit deals 5: 7 with 2 Bleed.
+      expect(step(bossFight(fight([boss, {}], ['red'])), cast('hit', 0), real).earned).toContain('bleed_out');
+      expect(step(bossFight(fight([{ ...boss, hp: 5 }, {}], ['red'])), cast('hit', 0), real).earned).not.toContain('bleed_out');
+      expect(step(bossFight(fight([{ ...boss, bleed: 0, cursed: true }, {}], ['red'])), cast('hit', 0), real).earned).not.toContain('bleed_out');
+      // An escort, or a normal fight.
+      expect(step(bossFight(fight([boss, { hp: 6, bleed: 2 }], ['red'])), cast('hit', 1), real).earned).not.toContain('bleed_out');
+      expect(step(fight([boss, {}], ['red']), cast('hit', 0), real).earned).not.toContain('bleed_out');
+    });
+    it("counts the enemy's Block and Curse, and an Elite", () => {
+      const run = bossFight(fight([{ ...boss, hp: 6, block: 3, cursed: true }, {}], ['red']));
+      // 5 + 3 Curse + 2 Bleed is 10, against 9.
+      const elite = { ...run, stages: run.stages.map((s) => ({ ...s, kind: 'elite' as const })) };
+      expect(step(elite, cast('hit', 0), real).earned).toContain('bleed_out');
+    });
+  });
+
+  it('Brushes, a Dirty die, and Mastery', () => {
+    const cfg = { ...real, mastery: runMasteryConfig() };
+    const feats = (patch: Partial<RunState>) => step({ ...fight([{}], ['blue']), ...patch }, cast('guard'), cfg).earned;
+    expect(feats({ brushes: BRUSH_ORDER.slice(0, 4) })).not.toContain('brush_collector');
+    expect(feats({ brushes: BRUSH_ORDER.slice(0, 5) })).toContain('brush_collector');
+    expect(feats({ brushes: BRUSH_ORDER.slice(1) })).not.toContain('full_brush_case');
+    expect(feats({ brushes: [...BRUSH_ORDER] })).toContain('full_brush_case');
+    expect(feats({ dice: [{ id: 'd', faces: Array(6).fill('dirty') }] })).toContain('dirty_die');
+    expect(feats({ dice: [{ id: 'd', faces: ['red', ...Array(5).fill('dirty')] }] })).not.toContain('dirty_die');
+    // 5 drops a level for base colors, 4 for Secondary, 3 for Tertiary.
+    expect(feats({ paintMastery: { red: 15 } })).toContain('mastery_initiate');
+    expect(feats({ paintMastery: { red: 14, purple: 12, teal: 9 } })).not.toContain('mastery_initiate');
+    expect(feats({ paintMastery: { red: 10, purple: 8, teal: 6 } })).toContain('mastery_polymath');
+    expect(feats({ paintMastery: { red: 9, purple: 8, teal: 6 } })).not.toContain('mastery_polymath');
+  });
+
+  it('Event Horizon and Beyond the Horizon', () => {
+    const route = (events: number, steps = 0): RunState['route'] => ({
+      seed: 1, acts: 3, map: { act: 1, rows: [] }, node: null, steps, restPaint: null, event: null, seenEvents: Array(events).fill('e'),
+    });
+    const check = (before: Partial<RunState>, after: Partial<RunState>) => {
+      const run = { ...start(), battle: null };
+      return runAchievements({ before: { ...run, ...before }, after: { ...run, ...after }, action: { type: 'continue' }, events: [] }, real, GOALS);
+    };
+    const met = { route: route(GOALS.events) };
+    expect(check({ ...met, phase: 'battle' }, { ...met, phase: 'defeat' })).toContain('event_horizon');
+    expect(check({ ...met, phase: 'battle' }, { ...met, phase: 'victory' })).toContain('event_horizon');
+    expect(check({ ...met, phase: 'battle' }, { ...met, phase: 'reward', endless: { won: 0 } })).toContain('event_horizon');
+    expect(check({ ...met, phase: 'battle' }, { ...met, phase: 'reward' })).not.toContain('event_horizon');
+    expect(check({ phase: 'battle' }, { route: route(GOALS.events - 1), phase: 'defeat' })).not.toContain('event_horizon');
+    const on = { endless: { won: 9 }, phase: 'reward' as const };
+    // Endless left partway: the run was won before.
+    expect(check({ ...met, ...on }, { ...met, ...on, phase: 'victory' })).not.toContain('event_horizon');
+    expect(check({ ...met, ...on }, { ...met, ...on, phase: 'defeat' })).toContain('event_horizon');
+    expect(check(on, { ...on, route: route(0, GOALS.endlessStep) })).toContain('beyond_the_end');
+    expect(check(on, { ...on, route: route(0, GOALS.endlessStep - 1) })).not.toContain('beyond_the_end');
   });
 });

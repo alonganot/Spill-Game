@@ -130,6 +130,9 @@ export const FLOORS_PER_ARENA = 5;
 /** The medal slots, I to V (Floors 1–5; Floors 6–10 Flame-forge them). */
 export const MEDAL_FLOORS: readonly MedalFloor[] = [1, 2, 3, 4, 5];
 
+/** Arena 2's Floors (6–10), whose wins Flame-forge the medals. */
+export const FLAME_FLOORS: readonly FloorId[] = FLOOR_ORDER.filter((floor) => floor > FLOORS_PER_ARENA);
+
 export const DEFAULT_FLOOR: FloorId = 1;
 
 /** The paints every run has, before any Floor is cleared. */

@@ -355,6 +355,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 - Every pet has an **effect** and a **cost** (its drawback), so playing without a pet stays a real choice.
 - **Unlocking:** a pet's **achievement** (Milestone 16) makes it available in the **Vault**, where it's bought with Essence, like a character. A pet whose effect needs a paint also needs that paint unlocked (Cinder: Gold; Snare: Yellow, a Tertiary color, so Floor 5 cleared). Unlocks are permanent. The New run screen offers **No pet** and every unlocked pet, and remembers the last pick (`selectedPet` in `spill.meta.v1`; saves from before pets have none picked).
 - Every pet works in one of four ways: **Passive** (an always-on rule change), **Every turn** (acts by itself at a set moment), **Fed** (spending its favorite color fills a meter; it acts when full), or **Tap** (you use it, a limited number of times).
+- Cinder, Prism Beetle, and Suds moved to harder achievements in Milestone 29 (from Trial by Fire, Double Trouble, and Clean Slate, which now unlock no pet). A pet already bought is kept; one not bought yet waits for its new achievement.
 - Pet effects count toward achievements like your own spells do (e.g. Smear's Poison toward Toxic Overload, Cinder's Bounty toward Wanted Dead).
 - Values live in `src/data/pets.ts`; the numbers below are the ones tuned in Milestone 17's balance stage.
 
@@ -364,10 +365,10 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 | Quill | Passive | A free spell upgrade after every 2nd fight won | Rewards never offer a Free Spell Upgrade | Tower Climber | 500 |
 | Hum | Fed | Charged, it doubles your next spell | Stings you for 1 HP when it fires | Palette Overflow | 750 |
 | Smear | Every turn | 2 Poison on a random enemy each turn | You start each fight with 1 Poison | Toxic Overload | 750 |
-| Cinder | Passive | Burn that ignites an enemy (one not Burning) also puts 1 Bounty on it | Burn ticks deal 2 less per stack | Trial by Fire (and Gold unlocked) | 1,000 |
+| Cinder | Passive | Burn that ignites an enemy (one not Burning) also puts 1 Bounty on it | Burn ticks deal 2 less per stack | Chain Reaction (and Gold unlocked) | 1,000 |
 | Gilt | Passive | +1 gold for each enemy defeated; Bounty pays +1 gold per stack | No leftover paint bonus | Penny Pincher | 750 |
-| Prism Beetle | Passive | Your first mix each fight makes 2 drops | Max pool size −2 | Double Trouble | 1,000 |
-| Suds | Passive | After each won fight, cleans 1 random Dirty face of your dice | Pays 2 gold per face cleaned; with less gold it doesn't clean | Clean Slate | 750 |
+| Prism Beetle | Passive | Your first mix each fight makes 2 drops | Max pool size −2 | Tier 3 Alchemist | 1,000 |
+| Suds | Passive | After each won fight, cleans 1 random Dirty face of your dice | Pays 2 gold per face cleaned; with less gold it doesn't clean | Jade Cleanser | 750 |
 | Tock | Every turn | On turns 3, 6, 9… Slows a random enemy | Max pool size −2 | Fortress | 1,000 |
 | Snare | Passive | An enemy that skips an action takes 6 damage | You start each fight with 1 Poison | Master of the Spectrum (and Yellow unlocked) | 1,000 |
 
@@ -491,21 +492,22 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
 - **Random stats** (Arcana, Contagion, Evasion, Control, Cleansing) draw from the fight RNG, and only at level 1 or more, so a run without levels draws exactly as it did before Mastery.
 
 ### Progression (Issue #26)
-- **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 10), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today), each **Flame-forged medal earned** (5 per character: 45 today; Milestone 18), each **achievement earned** (every one but Workshop Completionist, which is earned by reaching 100% and so can't count toward it: 28 today; Milestone 16), and each **pet unlocked** (10 today; Milestone 17, three more in Milestone 21). That's 152 items today (99 before Milestone 18), and the total grows on its own when characters, dice, pets, or Floors are added.
-  - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals, every achievement, and every pet included. Example: 3 Floors, 2 characters, 1 die, 8 medals, 4 achievements, and 1 pet = 19/149 = **12%**.
-  - Its tooltip breaks it down, one line each: Floors cleared X/10, Characters unlocked Y/8, Dice unlocked Z/6, Medals earned W/45, Flame-forged T/45, Achievements earned V/28, Pets unlocked U/7.
+- **Completion** (main menu) counts every item there is to finish, all weighted the same: each **Floor cleared** (out of 10), each **character unlocked** with Essence (out of every character except the free starter, 8 today), each **vault die unlocked** (out of 6 today), each **Floor medal earned** (5 per character, the starter included: 9 × 5 = 45 today), each **Flame-forged medal earned** (5 per character: 45 today; Milestone 18), each **achievement earned** (every one but Workshop Completionist, which is earned by reaching 100% and so can't count toward it: 53 today; Milestone 16, 25 more in Milestone 29), and each **pet unlocked** (10 today; Milestone 17, three more in Milestone 21). That's 177 items today (99 before Milestone 18, 152 before Milestone 29), and the total grows on its own when characters, dice, pets, or Floors are added.
+  - Completion % = items done ÷ items total × 100, **rounded down**, so it reads 100% only once everything is done, every character's five medals, every achievement, and every pet included. Example: 3 Floors, 2 characters, 1 die, 8 medals, 4 achievements, and 1 pet = 19/177 = **10%**.
+  - Its tooltip breaks it down, one line each: Floors cleared X/10, Characters unlocked Y/8, Dice unlocked Z/6, Medals earned W/45, Flame-forged T/45, Achievements earned V/53, Pets unlocked U/10.
 - **Floor medals:** every character has five medals, one per Floor (I Bronze, II Silver, III Gold, IV Cosmic Emerald, V Prismatic). Winning a run on Floor N as a character earns that character's Floor N medal for good; winning there again changes nothing. Like Floor clears, only random (not seeded) runs count, and a run whose final fight is won counts even if it's left before Finish run is pressed. Medals show on the New run carousel and the Vault's character cards; Floors not yet won with that character are empty rings.
 - **Flame-forged medals** (Milestone 18): winning a run on **Floor N + 5** (Floors 6–10) as a character turns that character's Floor N medal **Flame-forged**: the same medal with a pixel fire aura, and its tooltip says so. It's earned on its own, even if the Floor N medal wasn't (that medal then shows Flame-forged too). A character still has five medal slots. The Victory popup on Floors 6–10 shows the Flame-forged medal the win earns. The final fight's Victory popup shows the medal the win earns (marked **New** the first time, "already earned" after that); seeded runs show none.
 - Medals are kept in `spill.meta.v1` (`characterFloorClears`). Saves from before medals keep everything else and start with **no medals**: the game can't tell which character cleared those Floors.
 
 ### Achievements (Milestone 16)
-- **29 achievements in 7 categories** (`src/data/achievements.ts`), all shown from the start, name and goal included: none are hidden. Each one, once earned, is kept for good in `spill.meta.v1` (`achievements`: id → when it was earned), and an unlock shows a short toast. The Journal's **Achievements** tab is the Trophy Room (earned X / 29, a filter per category, the date each was earned).
+- **54 achievements in 7 categories** (`src/data/achievements.ts`), all shown from the start, name and goal included: none are hidden. Each one, once earned, is kept for good in `spill.meta.v1` (`achievements`: id → when it was earned), and an unlock shows a short toast. The Journal's **Achievements** tab is the Trophy Room (earned X / 54, a filter per category, the date each was earned).
 - **Seeded runs unlock nothing,** like Essence, Floor clears, and medals. A random run's replayed or restarted seed still counts. The tutorial counts for nothing either.
 - The goals (the numbers below) live in `ACHIEVEMENT_GOALS`. The ids are also the Steam API names, so they never change. In the Steam version each unlock is mirrored to Steam (`docs/steam/achievements.md`).
 - **Progress** (checked after every change to the meta save, and once on launch, so progress from before achievements counts):
   - **Tower Climber:** clear Floor 1. **Pure Light / Dark Abyss / Golden Touch:** unlock White / Black / Gold paint (clearing Floors 2 / 3 / 4). **Master of the Spectrum:** clear Floor 5.
   - **Full Roster:** every character unlocked (all 9). **Workshop Completionist:** Completion at 100% (since Milestone 18 that includes Floor 10 and every Flame-forged medal; a player who already earned it keeps it), which takes every other achievement too (they count toward Completion); it comes in the same change as the last of them. **Chroma Champion:** all five Floor medals on one character.
   - **Essence Millionaire** (Extreme): 25,000 **lifetime Essence**, every Essence a run has paid, before any is spent. Saves from before achievements start it at their Essence plus the cost of the characters and vault dice they've bought.
+  - Milestone 29: **Leviathan Slayer:** clear Floor 10. **Flame-Forged Champion:** all five Flame-forged medals (Floors 6–10) on one character. **Daily Ritual / Dedicated Alchemist:** 1 / 3 dailies won, in all, not in a row (like the dailies cleared count). **Menagerie:** all 10 pets unlocked. **Arena 2 Challenger** and **Beyond the Horizon** (below) are also earned by a Floor 6 already cleared, and by an Endless best past step 36.
 - **In a fight** (checked after every action of a random run):
   - **Palette Overflow:** a turn starts (the roll) with the Color Pool at its maximum size, Dirty drops not counted (they fill slots by themselves).
   - **Trial by Fire:** 5 or more Burn stacks put on one enemy in one turn (counted from your casts since the last roll).
@@ -521,7 +523,21 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
   - **Minimalist:** no die and no dice slot bought. **Penny Pincher:** holding 200 gold or more.
   - **Crimson / Sapphire / Emerald Abstinence:** not one Red / Blue / Green paint spent on a spell or put into a mix all run. **Primary Purist:** no mix all run.
   - Extreme: **Glass Cannon** (no Block gained all run, from any source) and **Broke Champion** (no gold spent in shops; free rewards are fine).
-- **Run stats** (`src/engine/stats.ts`) are kept in the run state and built from each action, so a reloaded run rebuilds them exactly from its seed and actions (the run save format is unchanged). Per run: paint spent by color (spells and mix inputs), mixes, Block gained, shop gold spent, dice and dice slots bought, and the tally the Journal adds up (below). Per fight (reset when a fight starts): HP lost, mixes, `+` casts, and Burn put on each enemy this turn.
+- **Milestone 29's feats** (random runs only, dailies included, like the rest):
+  - **Arena 2 Challenger:** win a fight on Floor 6. **Outsmarted:** on Floors 6–10, a Confused enemy's own action defeats itself or another enemy.
+  - **Tier 3 Alchemist:** mix a Tertiary color. **Full Spectrum Brewer:** mix all 5 in one fight.
+  - **Jade Cleanser:** Cleanse Die+ cleans 3 Dirty faces in one fight. An Echo Cast copy in its `+` form counts; Sanctuary, Suds, Cleansing, and the plain Cleanse Die don't.
+  - **Quadruple Cast:** one spell uses up both Amped and a charged Hum.
+  - **Peek-a-Boo:** a Poison or Burn tick defeats a Scared enemy (a Hidden one doesn't count).
+  - **Double Vision:** Echo Cast's copy, in its `+` form, defeats an enemy.
+  - **Taste of Their Own Medicine:** Spikes defeat an enemy that no damage effect of your spells hit that turn, even one its Block soaked. The Thorns stat isn't Spikes.
+  - **Chain Reaction:** Burn defeats 3 or more Ignited enemies in one status step, on any of its ticks. **Wildfire Engine:** Burn ticks 5 or more times on one enemy in one status step.
+  - **Bloodletter:** 4 or more Bleed on one enemy. **Death by a Thousand Drops:** a spell's hit defeats a Boss or Elite (the toughest enemy of its fight, not its escort) that would have survived it without Bleed's bonus.
+  - **Color Adept:** a base color at Mastery III. **Chromatic Scholar:** 3 colors at Mastery II or higher.
+  - **Master Brushwork:** own 5 Brushes. **Full Brush Case** (Extreme): own all 12. **Deep Clean Needed:** a die with every face Dirty.
+  - **Event Horizon:** finish a run, won or lost, after 6 or more Mystery Events. Going on to Endless finishes the run as a win; leaving it on the way doesn't count.
+  - **Beyond the Horizon:** clear step 36, the Boss of Endless's first map.
+- **Run stats** (`src/engine/stats.ts`) are kept in the run state and built from each action, so a reloaded run rebuilds them exactly from its seed and actions (the run save format is unchanged). Per run: paint spent by color (spells and mix inputs), mixes, Block gained, shop gold spent, dice and dice slots bought, and the tally the Journal adds up (below). Per fight (reset when a fight starts): HP lost, mixes, `+` casts, the colors mixed, the faces each `+` spell cleaned, and, this turn, the Burn put on each enemy and which enemies your spells' damage hit.
 - Earning an achievement again changes nothing. An achievement can be earned in a fight that's later lost: it was still done.
 
 ### Journal (Milestone 21)

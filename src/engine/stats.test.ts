@@ -195,6 +195,15 @@ describe('the Journal tally (Milestone 21)', () => {
     expect(tally.poison).toBeGreaterThan(0);
   });
 
+  it('keeps the colors mixed for the fight, and the enemies your spells hit for the turn (Milestone 29)', () => {
+    const tough = (b: BattleState) => ({ pool: ['red', 'blue', 'red', 'blue', 'red'] as BattleState['pool'], enemies: b.enemies.map((e) => ({ ...e, hp: 500, maxHp: 500 })) });
+    const mix: BattleAction = { type: 'mix', colors: ['red', 'blue'] };
+    const turn = fight(tough, [mix, mix, cast('ember')]).stats.battle;
+    expect(turn).toMatchObject({ colorsMixed: ['purple'], spellHitThisTurn: [0] });
+    const next = fight(tough, [mix, mix, cast('ember'), { type: 'endTurn' }]).stats.battle;
+    expect(next).toMatchObject({ colorsMixed: ['purple'], spellHitThisTurn: [] });
+  });
+
   it('counts a mix by the color it makes', () => {
     const { tally } = fight(() => ({ pool: ['red', 'blue'] }), [{ type: 'mix', colors: ['red', 'blue'] }]).stats;
     expect(tally.mixes).toEqual({ purple: 1 });

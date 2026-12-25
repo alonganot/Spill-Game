@@ -200,7 +200,7 @@ export function isSelfEffect(effect: Effect): effect is SelfEffect {
  * Settles enemy `index` if it was alive before and is defeated after: records how it
  * went down (`defeat`), then pays its Bounty (a `goldGained` event) and clears the
  * stacks so it can never pay twice. With Gilt (RULES.md §4, Pets), the kill also pays
- * the pet's gold, per kill and per Bounty stack, right after.
+ * the pet's gold, per kill and per Bounty stack, right after. `byBleed`: Bleed's bonus made the difference.
  */
 export function settleDefeat(
   before: EnemyState,
@@ -210,9 +210,10 @@ export function settleDefeat(
   events: BattleEvent[],
   by: EnemyDefeat['by'],
   pet: RunPetConfig | null = null,
+  byBleed = false,
 ): EnemyState {
   if (isDefeated(before) || !isDefeated(after)) return after;
-  const defeated = { ...after, defeat: { by, poison: before.statuses.poison, bounty: after.bounty } };
+  const defeated = { ...after, defeat: { by, poison: before.statuses.poison, bounty: after.bounty, ...(byBleed && { byBleed: true as const }) } };
   const bountyGold = after.bounty * status.bountyGold;
   if (bountyGold > 0) events.push({ type: 'goldGained', amount: bountyGold, source: 'bounty', enemy: index });
   const gilt = petNumbers(pet, 'gilt');
@@ -325,7 +326,8 @@ function applyToEnemy(
       const amount = effect.amount + spellHitBonus(enemy, status);
       const { combatant, blocked, dealt } = takeDamage(enemy, amount);
       events.push({ type: 'damaged', target: 'enemy', enemy: index, amount: dealt, blocked, source: 'attack' });
-      return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack', pet);
+      const byBleed = enemy.bleed > 0 && !isDefeated(takeDamage(enemy, amount - enemy.bleed * status.bleedBonus).combatant);
+      return settleDefeat(enemy, { ...enemy, ...combatant }, index, status, events, 'attack', pet, byBleed);
     }
     case 'bounty':
       applied('bounty', effect.stacks);

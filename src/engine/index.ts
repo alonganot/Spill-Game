@@ -21,7 +21,7 @@ export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
 export { applyAction, armPetError, attackHitDamage, castError, createBattle, echoCopy, enemyTickStatus, firstLivingEnemy, firstTargetableEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
 export { previewPlayerDamage, previewSpellDamage, previewTicks, type DamagePreview, type PlayerDamagePreview } from './preview';
-export { isDefeated } from './combat';
+export { bossIndex, isDefeated } from './combat';
 export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, spellHitBonus, type SilenceResistance } from './attacks';
 export { isUntouchable } from './statuses';
 export { calculateProgressionSummary, petAvailable, recordCharacterFloorClear, runEndlessEssence, runEssence, type FloorClears, type PetGate, type ProgressionCatalogs, type ProgressionInput } from './meta';

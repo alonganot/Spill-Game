@@ -366,12 +366,12 @@ describe('pets in the meta save (Milestone 17)', () => {
     expect(canBuyPet(rich, 'quill')).toBe(false);
     expect(canBuyPet(earned('tower_climber'), 'quill')).toBe(true);
     expect(canBuyPet(earned('tower_climber'), 'hum')).toBe(false);
-    expect(canBuyPet(earned('trial_by_fire'), 'cinder')).toBe(false);
-    expect(canBuyPet({ ...earned('trial_by_fire'), highestFloorCleared: 4 }, 'cinder')).toBe(true);
+    expect(canBuyPet(earned('pyro_chain'), 'cinder')).toBe(false);
+    expect(canBuyPet({ ...earned('pyro_chain'), highestFloorCleared: 4 }, 'cinder')).toBe(true);
     // Snare needs Yellow, a Tertiary color: Floor 5 cleared.
     expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 4 }, 'snare')).toBe(false);
     expect(canBuyPet({ ...earned('master_of_the_spectrum'), highestFloorCleared: 5 }, 'snare')).toBe(true);
-    expect(canBuyPet(earned('clean_slate'), 'suds')).toBe(true);
+    expect(canBuyPet(earned('jade_purifier'), 'suds')).toBe(true);
     expect(canBuyPet(earned('fortress'), 'tock')).toBe(true);
     expect(unlockPet(rich, 'quill')).toBeNull();
   });
@@ -450,8 +450,8 @@ describe('Floor medals and progression (Issue #26)', () => {
 
   it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
     // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
-    // + 28 achievements (not Workshop Completionist) + 10 pets = 152.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 152, percentage: 0 });
+    // + 53 achievements (not Workshop Completionist) + 10 pets = 177.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 177, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
@@ -460,15 +460,15 @@ describe('Floor medals and progression (Issue #26)', () => {
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 10 of 152 is 6.6%; Workshop Completionist itself isn't counted.
-    expect(some).toMatchObject({ completedCount: 10, percentage: 6 });
+    // 10 of 177 is 5.6%; Workshop Completionist itself isn't counted.
+    expect(some).toMatchObject({ completedCount: 10, percentage: 5 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 10 },
       characters: { done: 1, total: 8 },
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
       flameForged: { done: 1, total: 45 },
-      achievements: { done: 2, total: 28 },
+      achievements: { done: 2, total: 53 },
       pets: { done: 1, total: 10 },
     });
   });
@@ -612,6 +612,35 @@ describe('achievements in the meta save (Milestone 16)', () => {
     expect(earnedAchievements(grantProgressAchievements(everything, 2))).not.toContain('workshop_completionist');
     const allPets = grantProgressAchievements({ ...everything, unlockedPets: [...PET_ORDER] }, 2);
     expect(allPets.achievements.workshop_completionist).toBe(2);
+  });
+
+  it("grants Milestone 29's progress achievements a save already qualifies for", () => {
+    const has = (patch: Partial<MetaSave>) => earnedAchievements(grantProgressAchievements({ ...DEFAULT_META, ...patch }, 1));
+    expect(has({ highestFloorCleared: 5 })).not.toContain('arena_two_conqueror');
+    expect(has({ highestFloorCleared: 6 })).toContain('arena_two_conqueror');
+    expect(has({ highestFloorCleared: 9 })).not.toContain('chroma_leviathan_slayer');
+    expect(has({ highestFloorCleared: 10 })).toContain('chroma_leviathan_slayer');
+    expect(has({ characterFloorClears: { tank: [6, 7, 8, 9], warrior: [10] } })).not.toContain('flame_forged_champion');
+    expect(has({ characterFloorClears: { tank: [6, 7, 8, 9, 10] } })).toContain('flame_forged_champion');
+    // Reaching step 36 isn't clearing it.
+    expect(has({ bestEndless: { tank: { step: 36, floor: 1 } } })).not.toContain('beyond_the_end');
+    expect(has({ bestEndless: { tank: { step: 37, floor: 1 } } })).toContain('beyond_the_end');
+    const daily = (daysWon: number) => has({ daily: { ...DEFAULT_META.daily, daysWon } });
+    expect(daily(0)).not.toContain('daily_devotee');
+    expect(daily(2)).toContain('daily_devotee');
+    expect(daily(2)).not.toContain('daily_streak');
+    expect(daily(3)).toContain('daily_streak');
+    expect(has({ unlockedPets: PET_ORDER.slice(1) })).not.toContain('best_friends');
+    expect(has({ unlockedPets: [...PET_ORDER] })).toContain('best_friends');
+  });
+
+  it('keeps a pet bought under its old achievement, and asks for the new one otherwise (Milestone 29)', () => {
+    const old = { version: 1, essence: 5000, highestFloorCleared: 4, unlockedPets: ['cinder'], selectedPet: 'cinder', achievements: { trial_by_fire: 1, double_trouble: 1, clean_slate: 1 } };
+    const meta = parseMeta(JSON.stringify(old));
+    expect(meta).toMatchObject({ unlockedPets: ['cinder'], selectedPet: 'cinder' });
+    expect(canBuyPet(meta, 'prism_beetle')).toBe(false);
+    expect(canBuyPet(meta, 'suds')).toBe(false);
+    expect(canBuyPet({ ...meta, achievements: { tertiary_master: 1, jade_purifier: 1 } }, 'prism_beetle')).toBe(true);
   });
 
   it('hasMoreProgress counts achievements before Essence', () => {

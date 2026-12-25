@@ -43,11 +43,6 @@ export function hitStopMs(events: readonly BattleEvent[], index: number, enemyHp
   );
 }
 
-/** The Boss of a Boss fight, by index: its toughest enemy (the others are its escort). */
-export function bossIndex(enemies: readonly { maxHp: number }[]): number {
-  return enemies.reduce((best, e, i) => (e.maxHp > enemies[best]!.maxHp ? i : best), 0);
-}
-
 /** Whether a beat shakes the arena: a heavy hit on you, or the Boss's defeat (`boss` is its index; null outside a Boss fight). */
 export function shakesArena(event: BattleEvent | null, enemyHp: readonly number[], boss: number | null): boolean {
   if (event?.type !== 'damaged') return false;

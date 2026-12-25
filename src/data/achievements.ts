@@ -1,5 +1,9 @@
 import type { AchievementGoals, AchievementId, Color } from '../engine/types';
+import { BRUSH_ORDER } from './brushes';
 import type { CharacterId } from './characters';
+import { TERTIARY_COLORS } from './colors';
+import { FLAME_FLOORS } from './floors';
+import { RUN_MAP } from './map';
 import type { OverlayParticle } from './sprites';
 
 // Achievements (RULES.md §4, Achievements). Each id is also its Steam API name, so never rename one.
@@ -25,7 +29,19 @@ export const ACHIEVEMENT_CATEGORY: Readonly<Record<AchievementId, AchievementCat
   full_roster: 'progression',
   workshop_completionist: 'progression',
   chroma_champion: 'progression',
+  arena_two_conqueror: 'progression',
+  chroma_leviathan_slayer: 'progression',
+  flame_forged_champion: 'progression',
+  beyond_the_end: 'progression',
+  daily_devotee: 'progression',
+  daily_streak: 'progression',
+  best_friends: 'progression',
+  event_horizon: 'progression',
   palette_overflow: 'alchemy',
+  tertiary_master: 'alchemy',
+  spectrum_brewer: 'alchemy',
+  mastery_initiate: 'alchemy',
+  mastery_polymath: 'alchemy',
   trial_by_fire: 'combat',
   toxic_overload: 'combat',
   double_trouble: 'combat',
@@ -33,10 +49,22 @@ export const ACHIEVEMENT_CATEGORY: Readonly<Record<AchievementId, AchievementCat
   untouchable: 'combat',
   by_a_thread: 'combat',
   fortress: 'combat',
+  amp_overload: 'combat',
+  no_hands: 'combat',
+  scared_stiff: 'combat',
+  echo_master: 'combat',
+  unstoppable_spikes: 'combat',
+  pyro_chain: 'combat',
+  inferno_engine: 'combat',
+  hemorrhage: 'combat',
+  bleed_out: 'combat',
   wanted_dead: 'economy',
   minimalist: 'economy',
   penny_pincher: 'economy',
+  brush_collector: 'economy',
   monochrome_obsession: 'dice',
+  jade_purifier: 'dice',
+  dirty_die: 'dice',
   crimson_abstinence: 'purism',
   sapphire_abstinence: 'purism',
   emerald_abstinence: 'purism',
@@ -46,6 +74,7 @@ export const ACHIEVEMENT_CATEGORY: Readonly<Record<AchievementId, AchievementCat
   glass_cannon: 'extreme',
   broke_champion: 'extreme',
   essence_millionaire: 'extreme',
+  full_brush_case: 'extreme',
 };
 
 /** Every achievement, in the order the Trophy Room lists them. */
@@ -69,6 +98,22 @@ export const ACHIEVEMENT_GOALS: AchievementGoals = {
   goldAtVictory: 200,
   hpAtVictory: 1,
   lifetimeEssence: 25000,
+  arenaTwoFloor: FLAME_FLOORS[0]!,
+  endlessStep: (RUN_MAP.acts + 1) * RUN_MAP.rules.rows,
+  dailyWins: 1,
+  dailyWinsTotal: 3,
+  events: 6,
+  brushes: 5,
+  allBrushes: BRUSH_ORDER.length,
+  tertiaryColors: TERTIARY_COLORS,
+  cleaningSpell: 'cleanseDie',
+  facesCleaned: 3,
+  baseMasteryLevel: 3,
+  masteryColors: 3,
+  masteryLevel: 2,
+  igniteKills: 3,
+  burnTicks: 5,
+  bleed: 4,
 };
 
 export function isAchievementId(value: unknown): value is AchievementId {
@@ -129,4 +174,29 @@ export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>>
   glass_cannon: { art: { kind: 'particle', particle: 'shield' }, corner: forbid },
   broke_champion: { art: { kind: 'coin' }, corner: forbid },
   essence_millionaire: { art: { kind: 'particle', particle: 'rune' }, corner: { kind: 'particle', particle: 'sparkle' } },
+  arena_two_conqueror: { art: { kind: 'enemy', enemy: 'dustScarab' }, corner: { kind: 'particle', particle: 'hotFlame' } },
+  chroma_leviathan_slayer: { art: { kind: 'enemy', enemy: 'chromaLeviathan' } },
+  flame_forged_champion: { art: { kind: 'medal', tier: 5 }, corner: { kind: 'particle', particle: 'hotFlame' } },
+  beyond_the_end: { art: { kind: 'particle', particle: 'star' }, corner: { kind: 'medal', tier: 3 } },
+  daily_devotee: { art: { kind: 'particle', particle: 'hourglass' } },
+  daily_streak: { art: { kind: 'particle', particle: 'hourglass' }, corner: { kind: 'medal', tier: 3 } },
+  best_friends: { art: { kind: 'hero', character: 'apprentice', frame: 'cast' }, corner: { kind: 'particle', particle: 'sparkle' } },
+  event_horizon: { art: { kind: 'particle', particle: 'rune' }, corner: { kind: 'particle', particle: 'star' } },
+  tertiary_master: { art: { kind: 'cauldron' }, corner: { kind: 'drop', color: 'yellow' } },
+  spectrum_brewer: { art: { kind: 'cauldron' }, corner: { kind: 'drop', color: 'violet' } },
+  mastery_initiate: { art: { kind: 'drop', color: 'red' }, corner: { kind: 'particle', particle: 'star' } },
+  mastery_polymath: { art: { kind: 'drop', color: 'teal' }, corner: { kind: 'medal', tier: 3 } },
+  amp_overload: { art: { kind: 'particle', particle: 'spark' }, corner: { kind: 'particle', particle: 'star' } },
+  no_hands: { art: { kind: 'enemy', enemy: 'sandWisp' }, corner: { kind: 'particle', particle: 'star' } },
+  scared_stiff: { art: { kind: 'enemy', enemy: 'hourglassMite' }, corner: { kind: 'particle', particle: 'sweat' } },
+  echo_master: { art: { kind: 'drop', color: 'violet' }, corner: { kind: 'drop', color: 'violet' } },
+  unstoppable_spikes: { art: { kind: 'particle', particle: 'spike' }, corner: { kind: 'particle', particle: 'shield' } },
+  pyro_chain: { art: { kind: 'particle', particle: 'hotFlame' }, corner: { kind: 'enemy', enemy: 'drip' } },
+  inferno_engine: { art: { kind: 'particle', particle: 'coals' }, corner: { kind: 'particle', particle: 'hotFlame' } },
+  hemorrhage: { art: { kind: 'particle', particle: 'slash' } },
+  bleed_out: { art: { kind: 'enemy', enemy: 'rustGolem' }, corner: { kind: 'particle', particle: 'slash' } },
+  brush_collector: { art: { kind: 'coin' }, corner: { kind: 'particle', particle: 'sparkle' } },
+  jade_purifier: { art: { kind: 'die', color: 'jade' }, corner: { kind: 'particle', particle: 'sparkle' } },
+  dirty_die: { art: { kind: 'die', color: 'dirty' } },
+  full_brush_case: { art: { kind: 'coin' }, corner: { kind: 'medal', tier: 5 } },
 };
