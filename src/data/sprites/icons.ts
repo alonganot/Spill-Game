@@ -38,6 +38,14 @@ export const STATUS_ICONS: SpriteSheet<StatusIconId> = {
   },
 };
 
+/** The mark on an enemy's HP bar when the damage to come defeats it (DESIGN.md §5): a 9×9 skull in --text, shaded --muted, outlined in --bg-deep. */
+export const SKULL_ICON: SpriteSheet<'skull'> = {
+  palette: { k: '#05060c', w: '#eaf4ff', s: '#8fa3bd' },
+  frames: {
+    skull: ['.kkkkkkk.', 'kwwwwwwsk', 'kwwwwwwsk', 'kwkkwkksk', 'kwkkwkksk', 'kwwwkwssk', '.kwwwwsk.', '.kwkwksk.', '.kkkkkkk.'],
+  },
+};
+
 /** Paint Mastery (Milestone 27, DESIGN.md §7): a mage's hat in --purple with a bent tip and a gold band. */
 export const MAGE_HAT_ICON: SpriteSheet<'hat'> = {
   palette: { P: '#cf9bff', p: '#a663f0', d: '#6a35b0', Y: '#fff0a0', G: '#ffc83d', o: '#c9862a' },

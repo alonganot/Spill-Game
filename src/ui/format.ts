@@ -12,6 +12,8 @@ import {
   type BattleConfig,
   type BattleEvent,
   type Color,
+  type DamagePreview,
+  type PlayerDamagePreview,
   type DayKey,
   type Effect,
   type EnemyIntent,
@@ -498,6 +500,41 @@ export function burnTip(stacks: number, owner: Owner, status: StatusConfig, { ig
 
 export function curseTip(name: string, status: StatusConfig): string {
   return t('tip.curse', { name, bonus: status.curseBonus });
+}
+
+/** Where the HP in a damage preview goes, in the order it's lost. */
+export type PreviewSource = 'spell' | 'poison' | 'burn' | 'curse' | 'attack';
+
+/** A damage preview's sources that take any HP, in the order the bar shows them from its current HP leftward (DESIGN.md §5). */
+export function previewParts(preview: DamagePreview | PlayerDamagePreview): { source: PreviewSource; damage: number }[] {
+  const parts: { source: PreviewSource; damage: number }[] = [
+    { source: 'spell', damage: preview.directDamage },
+    { source: 'poison', damage: preview.poisonDamage },
+    { source: 'burn', damage: preview.burnDamage },
+    { source: 'curse', damage: preview.curseBonusDamage },
+    { source: 'attack', damage: 'attackDamage' in preview ? preview.attackDamage : 0 },
+  ];
+  return parts.filter((part) => part.damage > 0);
+}
+
+const PREVIEW_LINE: Record<PreviewSource, MessageKey> = {
+  spell: 'tip.previewSpell',
+  poison: 'tip.previewPoison',
+  burn: 'tip.previewBurn',
+  curse: 'tip.previewCurse',
+  attack: 'tip.previewAttack',
+};
+
+/** An HP bar's tooltip: a line for each source of the damage to come, your healing on the way, then how it ends (no source). */
+export function previewLines(preview: DamagePreview | PlayerDamagePreview): { source: PreviewSource | null; text: string }[] {
+  const yours = 'attackDamage' in preview;
+  const defeated = yours ? 'tip.previewYouDefeated' : preview.defeatedBySpell ? 'tip.previewDefeatedSpell' : 'tip.previewDefeatedTurn';
+  const end = preview.isLethal ? t(defeated) : t('tip.previewLeft', { hp: preview.remainingHp });
+  return [
+    ...previewParts(preview).map(({ source, damage }) => ({ source, text: t(PREVIEW_LINE[source], { damage }) })),
+    ...(yours && preview.healing > 0 ? [{ source: null, text: t('tip.previewHeal', { amount: preview.healing }) }] : []),
+    { source: null, text: end },
+  ];
 }
 
 export function silenceTip(name: string): string {

@@ -19,8 +19,8 @@ const lineText = (line: TipLine) => (typeof line === 'string' ? line : line.text
 const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.spoken ?? line.text));
 
 interface TipProps {
-  /** One message, or several shown as a list (one line each). */
-  text: string | readonly TipLine[];
+  /** One message, or several shown as a list (one line each); null for none now, and the anchor is then plain content. */
+  text: string | readonly TipLine[] | null;
   /**
    * The anchor's content. A function gets the description's id: for one button inside (Scrape) that
    * takes `aria-describedby` itself; the bubble then also opens when that button gets focus.
@@ -46,8 +46,9 @@ export function Tip({ text, children, className, picture, focusable = false }: T
   const [open, setOpen] = useState(false);
   const inner = typeof children === 'function' ? children : null;
   const lines = typeof text === 'string' ? null : text;
+  const empty = text === null;
   // A stable key for the placement effect: a list is a new array on every render.
-  const content = lines ? lines.map(lineText).join('\n') : (text as string);
+  const content = lines ? lines.map(lineText).join('\n') : ((text ?? '') as string);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -88,8 +89,8 @@ export function Tip({ text, children, className, picture, focusable = false }: T
     <span
       ref={anchorRef}
       className={`tip-anchor${className ? ` ${className}` : ''}`}
-      tabIndex={focusable ? 0 : undefined}
-      aria-describedby={inner ? undefined : id}
+      tabIndex={focusable && !empty ? 0 : undefined}
+      aria-describedby={inner || empty ? undefined : id}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
       onPointerUp={(e) => {
@@ -110,6 +111,7 @@ export function Tip({ text, children, className, picture, focusable = false }: T
           : coinText(content)}
       </span>
       {open &&
+        !empty &&
         createPortal(
           <span ref={bubbleRef} className="tip" aria-hidden="true">
             {picture ?? (lines ? (

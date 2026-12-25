@@ -42,6 +42,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | intent | intención | intenção | намерение | 意图 |
 | target | objetivo | alvo | цель | 目标 |
 | HP | PV | PV | ОЗ | 生命 |
+| HP left (an enemy's, after the damage to come; Milestone 28, draft) | PV restantes | PV restantes | Останется ОЗ | 剩余生命 |
+| defeated (an enemy) | derrotado | derrotado | повержен | 被击败 |
 | damage | daño | dano | урон | 伤害 |
 | Block | Bloqueo | Bloqueio | Защита | 格挡 |
 | Poison | Veneno | Veneno | Яд | 中毒 |

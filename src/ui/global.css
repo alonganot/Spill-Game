@@ -55,6 +55,13 @@
   --hp: #5ccf7e;
   --hp-low: #e8484a;
   --hp-trail: #f3d9c8;
+  /* The damage preview (DESIGN.md §5): the crimson of a hit, and the hue each source's shadow leans to. */
+  --loss-hit: #e0245e;
+  --loss-hit-sink: #2a0632;
+  --loss-poison-sink: #04283a;
+  --loss-burn-sink: #4a0a14;
+  --loss-curse: #9b6af4;
+  --loss-curse-sink: #1c1058;
   --red: #ef4b4b;
   --blue: #3f86ff;
   --green: #45c95a;

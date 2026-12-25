@@ -411,8 +411,81 @@
   transition: transform 0.4s ease-in 0.4s;
 }
 
+/* What's about to be lost, over the end of the fill, with a color per source (DESIGN.md §5). It moves with the fill. */
+.hp-preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hp-preview-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  /* The first source sits at the current HP, the rest to its left. */
+  flex-direction: row-reverse;
+  /* As wide as its segments' least widths, on a bar too long for the damage to show. */
+  min-width: min-content;
+  transition: right 0.15s ease 0.05s, width 0.15s ease 0.05s;
+}
+
+.hp-segment {
+  flex: 0 0 0;
+  min-width: 2px;
+  transition: flex-grow 0.15s ease 0.05s;
+}
+
+/*
+ * Each source is sunk into the bar while the fill stands out of it: in shadow at the top, lit along the bottom, in hard
+ * pixel bands. Its shadow leans to a cooler or hotter hue (`--sink`) rather than to black, so the color stays rich.
+ */
+.hp-segment,
+.hp-swatch {
+  --mid: color-mix(in srgb, var(--source) 62%, var(--sink));
+  background: linear-gradient(
+    color-mix(in srgb, var(--source) 14%, var(--sink)) 0 3px,
+    color-mix(in srgb, var(--source) 36%, var(--sink)) 3px 7px,
+    var(--mid) 7px calc(100% - 3px),
+    color-mix(in srgb, var(--source) 88%, #fff) calc(100% - 3px) calc(100% - 1px),
+    var(--mid) calc(100% - 1px)
+  );
+}
+
+/* A dark seam on each segment's left; the last one meets the HP that stays at a bright edge. */
+.hp-segment { box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.55); }
+.hp-segment:last-child { box-shadow: inset 1px 0 0 var(--frame-light), inset 3px 0 0 rgb(0 0 0 / 0.4); }
+
+.hp-segment-spell,
+.hp-segment-attack { --source: var(--loss-hit); --sink: var(--loss-hit-sink); }
+
+.hp-segment-poison { --source: var(--poison); --sink: var(--loss-poison-sink); }
+
+.hp-segment-burn { --source: var(--burn); --sink: var(--loss-burn-sink); }
+
+.hp-segment-curse { --source: var(--loss-curse); --sink: var(--loss-curse-sink); }
+
+/* The segment's color beside its tooltip line. */
+.hp-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--frame);
+}
+
+/* The damage to come defeats its owner: a still skull on the bar's left end. */
+.hp-skull {
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  line-height: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hp-fill { transition: none; }
+  .hp-fill,
+  .hp-preview-strip,
+  .hp-segment { transition: none; }
   .hp-trail { display: none; }
 }
 
@@ -1730,6 +1803,11 @@ button.attack-mix-tag {
   color: #1a1600;
 }
 
+/* A press on a Cast that can't be used is a press on its card: a tap there previews the spell (DESIGN.md §6.3). */
+.attack[data-preview] .attack-cast:disabled {
+  pointer-events: none;
+}
+
 .btn.attack-cast:disabled {
   background: var(--surface-2);
   color: var(--muted);
@@ -2102,6 +2180,13 @@ button.attack-mix-tag {
   outline-offset: 2px;
 }
 
+/* Around an enemy's HP bar, as wide as the bar. */
+.tip-anchor.hp-tip {
+  display: block;
+  align-self: stretch;
+  border-radius: 0;
+}
+
 /* A dotted underline hints that a spell's name explains it. */
 .attack-name-tip .attack-name {
   text-decoration: underline dotted color-mix(in srgb, var(--muted) 70%, transparent);
@@ -2159,6 +2244,11 @@ button.attack-mix-tag {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: 4px;
+}
+
+/* What such lines add up to (an HP bar's damage preview). */
+.tip-list .tip-icon-line + li:not([class]) {
   margin-top: 4px;
 }
 

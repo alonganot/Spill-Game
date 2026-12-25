@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Color, ColorCost, Combatant, StatusConfig } from '../engine';
+import type { Color, ColorCost, Combatant, DamagePreview, PlayerDamagePreview, StatusConfig } from '../engine';
 import {
   ampedTip,
   armorTip,
@@ -14,6 +14,8 @@ import {
   hiddenTip,
   igniteTip,
   poisonTip,
+  previewLines,
+  previewParts,
   scapegoatTip,
   scareTip,
   silenceImmuneTip,
@@ -24,7 +26,7 @@ import {
   thornsTip,
   type Owner,
 } from './format';
-import { TITLE_SPRITE } from '../data/sprites';
+import { SKULL_ICON, TITLE_SPRITE } from '../data/sprites';
 import { t } from '../i18n';
 import { colorName } from './names';
 import { PixelSprite } from './PixelSprite';
@@ -64,20 +66,54 @@ export function FrameGems() {
 
 /**
  * HP out of max HP. HP lost while the beats play (`playing`) stays pale for a moment, then drains; a heal, or a skip to
- * the end, has no trail (DESIGN.md §5). `low` turns your bar red.
+ * the end, has no trail (DESIGN.md §5). `low` turns your bar red. In a fight a bar takes a `preview` (null when there's
+ * nothing to show now): the end of its fill is marked with what it's about to lose, and the bar explains it.
  */
-export function HpBar({ combatant, playing, low = false }: { combatant: Combatant; playing: boolean; low?: boolean }) {
+export function HpBar({
+  combatant,
+  playing,
+  low = false,
+  preview,
+}: {
+  combatant: Combatant;
+  playing: boolean;
+  low?: boolean;
+  preview?: DamagePreview | PlayerDamagePreview | null;
+}) {
   const pct = combatant.maxHp > 0 ? (combatant.hp / combatant.maxHp) * 100 : 0;
   const [trail, setTrail] = useState({ pct, lost: false });
   if (trail.pct !== pct) setTrail({ pct, lost: playing && pct < trail.pct });
-  return (
-    <div className="hp" role="meter" aria-label={t('ui.hp')} aria-valuenow={combatant.hp} aria-valuemin={0} aria-valuemax={combatant.maxHp}>
+  const shown = preview && preview.totalPreviewDamage > 0 ? preview : null;
+  const bar = (
+    <div className={`hp${shown ? ' hp-previewed' : ''}${shown?.isLethal ? ' hp-lethal' : ''}`} role="meter" aria-label={t('ui.hp')} aria-valuenow={combatant.hp} aria-valuemin={0} aria-valuemax={combatant.maxHp}>
       <div className={`hp-trail${trail.lost ? ' hp-trail-lost' : ''}`} style={{ transform: `scaleX(${pct / 100})` }} />
       <div className={`hp-fill${low ? ' hp-fill-low' : ''}`} style={{ width: `${pct}%` }} />
+      {shown && (
+        <div className="hp-preview" aria-hidden="true">
+          <div className="hp-preview-strip" style={{ right: `${100 - pct}%`, width: `${(shown.totalPreviewDamage / combatant.maxHp) * 100}%` }}>
+            {previewParts(shown).map(({ source, damage }) => (
+              <span key={source} className={`hp-segment hp-segment-${source}`} style={{ flexGrow: damage }} />
+            ))}
+          </div>
+        </div>
+      )}
       <span className="hp-text">
         {combatant.hp} / {combatant.maxHp}
       </span>
+      {shown?.isLethal && (
+        <span className="hp-skull" aria-hidden="true">
+          <PixelSprite sprite={SKULL_ICON} frame="skull" size={18} label="" />
+        </span>
+      )}
     </div>
+  );
+  if (preview === undefined) return bar;
+  // The Tip stays around the bar without a preview too, so the bar keeps its trail and its transitions.
+  const lines = shown && previewLines(shown).map(({ source, text }) => (source ? { text, icon: <span className={`hp-swatch hp-segment-${source}`} /> } : text));
+  return (
+    <Tip text={lines} className="hp-tip" focusable>
+      {bar}
+    </Tip>
   );
 }
 

@@ -206,8 +206,13 @@ h3,
   box-shadow: 0 0 0 1px var(--frame-dark), inset 0 2px 0 #000;
 }
 
+/* The HP you have stands out of the track: lit from above, in hard pixel bands. */
 .hp-fill {
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    inset 0 6px 0 rgb(255 255 255 / 0.16),
+    inset 0 -2px 0 rgb(20 0 40 / 0.42),
+    inset 0 -5px 0 rgb(20 0 40 / 0.2);
 }
 
 .hp::before,
@@ -233,6 +238,16 @@ h3,
 
 .hp-text {
   text-shadow: 1px 1px 0 #000, 0 0 4px rgb(0 0 0 / 0.7);
+}
+
+/* Over the damage preview's segments the number needs an outline all around. */
+.hp-previewed .hp-text {
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 3px #000;
+}
+
+/* The damage to come defeats its owner. */
+.hp-lethal {
+  box-shadow: 0 0 0 1px var(--frame-dark), 0 0 10px 2px var(--danger), inset 0 2px 0 #000;
 }
 
 /* ---------- Badges and intents ---------- */
