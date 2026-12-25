@@ -656,6 +656,7 @@ Branch `milestone-28` off `main` ([issue 80](https://github.com/alonganot/Spill-
   - **Done when:** at 1280×768 and 375×812, with one and three enemies, in both Arenas and the pseudo-locale, the HP text stays readable and nothing overflows; hover, arrow keys, focus, and tap each preview single-target, area, needs-a-mix, and Echo Cast spells; the HP after a cast and the ticks is the HP the preview gave; both kinds of kill are marked; and the tutorial and reduced motion still work.
   - **Code review:** yes (whole branch). **Balance check:** none.
   - **How it was built (2026-12-25):** `spellPreview.ts` listens on the page for the mouse, taps, and focus on cards with `data-preview`; `previewedSpell` picks the first that applies. An arrow key drops a tapped or focused card, so the cursor's preview shows. While an enemy's own ticks play, `stillToTick` leaves out the ones that landed, so no HP is counted twice.
+  - **Changed after a look (2026-12-25):** the patterns are gone; each source is a rich color sunk into the bar, shaded in pixel bands, and the fill stands out of it. Your own bar has a preview too (`previewPlayerDamage`, a real end of turn on a copy): your Poison and Burn, then the enemies' intents, after the spell you're looking at. That includes the damage Thorns deal back.
 
 ## Carried Over From Phase 2
 Still open and waiting on you. Details are in [`docs/history/PLAN-phase2.md`](docs/history/PLAN-phase2.md).

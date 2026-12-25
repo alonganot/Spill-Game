@@ -4,7 +4,7 @@ import { STATUS_CONFIG } from '../data/balance';
 import { BRUSH_NUMBERS } from '../data/brushes';
 import { PET_NUMBERS } from '../data/pets';
 import { applyAction, createBattle } from './battle';
-import { previewSpellDamage, previewTicks, type DamagePreview } from './preview';
+import { previewPlayerDamage, previewSpellDamage, previewTicks, type DamagePreview } from './preview';
 import { noopRng, patchEnemy, testConfig, testPet, withState } from './testUtils';
 import type { AttackDefinition, BattleConfig, BattleState, Color, EnemyDefinition, EnemyState } from './types';
 import { upgradeAttack } from './upgrades';
@@ -184,6 +184,71 @@ describe('previewSpellDamage', () => {
     const state = patchEnemy(start(config, { pool: ['red'], amped: true }), { cursed: true, statuses: { poison: 2, burn: 1 } });
     const copy = structuredClone(state);
     previewSpellDamage(state, config, 'hit', 0);
+    expect(state).toEqual(copy);
+  });
+});
+
+describe('previewPlayerDamage', () => {
+  const hitter = (id: string, amount: number, hits = 1): EnemyDefinition => ({ id, maxHp: 30, intents: [{ type: 'attack', amount, hits }] });
+  const spells: AttackDefinition[] = [
+    ...testConfig().attacks,
+    { id: 'wall', cost: { blue: 1 }, effects: [{ type: 'block', amount: 5 }] },
+    { id: 'nuke', cost: { red: 1 }, effects: [{ type: 'damage', amount: 99 }] },
+    { id: 'hushed', cost: { red: 1 }, effects: [{ type: 'silence' }] },
+    { id: 'mend', cost: { green: 1 }, effects: [{ type: 'heal', amount: 4 }] },
+  ];
+  const config = testConfig({ enemies: [hitter('a', 6), hitter('b', 2, 3)], attacks: spells, playerMaxHp: 50 });
+  const you = (state: BattleState, patch: Partial<BattleState['player']>) => ({ ...state, player: { ...state.player, ...patch } });
+
+  it('adds up your ticks and every enemy\'s Attack, after Block, and matches a real end of turn', () => {
+    const state = you(start(config), { block: 4, statuses: { poison: 3, burn: 1 } });
+    const preview = previewPlayerDamage(state, config);
+    expect(preview).toMatchObject({ poisonDamage: 3, attackDamage: 8, directDamage: 0, isLethal: false });
+    expect(preview.burnDamage).toBeGreaterThan(0);
+    const ended = applyAction(state, { type: 'endTurn' }, config, noopRng);
+    expect(ended.state.player.hp).toBe(preview.remainingHp);
+  });
+
+  it('counts the spell first: Block, a kill, a Silence, and healing', () => {
+    const state = you(start(config), { hp: 40 });
+    const lost = (id: string) => previewPlayerDamage(state, config, { id, target: 0 });
+    expect(previewPlayerDamage(state, config).totalPreviewDamage).toBe(12);
+    expect(lost('wall').totalPreviewDamage).toBe(7);
+    expect(lost('nuke').totalPreviewDamage).toBe(6);
+    expect(lost('hushed').totalPreviewDamage).toBe(6);
+    expect(lost('mend')).toMatchObject({ attackDamage: 12, healing: 4, totalPreviewDamage: 8, remainingHp: 32 });
+    expect(lost('missing').totalPreviewDamage).toBe(12);
+  });
+
+  it('counts what a spell costs you through Thorns', () => {
+    const state = patchEnemy(start(config), { thorns: true });
+    const preview = previewPlayerDamage(state, config, { id: 'hit', target: 0 });
+    const cast = applyAction({ ...state, pool: ['red', 'red', 'red'] }, { type: 'trigger', attackId: 'hit', target: 0 }, config, noopRng);
+    expect(cast.ok).toBe(true);
+    expect(preview.directDamage).toBe(50 - cast.state.player.hp);
+    expect(preview.directDamage).toBeGreaterThan(0);
+  });
+
+  it('never counts on a dodge', () => {
+    expect(previewPlayerDamage(start(config), { ...config, mastery: { evasion: 1 } }).attackDamage).toBe(12);
+  });
+
+  it('takes the worst of a Confused enemy\'s picks', () => {
+    // a hits b or c: only killing c, the harder hitter, would spare you more.
+    const three = testConfig({ enemies: [hitter('a', 6), hitter('b', 2), hitter('c', 9)], playerMaxHp: 50 });
+    const weak = patchEnemy(patchEnemy(patchEnemy(start(three), { confused: true }), { hp: 5 }, 1), { hp: 5 }, 2);
+    expect(previewPlayerDamage(weak, three).attackDamage).toBe(9);
+  });
+
+  it('marks your defeat, and is nothing once the fight ends', () => {
+    expect(previewPlayerDamage(you(start(config), { hp: 7 }), config)).toMatchObject({ remainingHp: 0, isLethal: true, totalPreviewDamage: 7 });
+    expect(previewPlayerDamage(start(config, { phase: 'victory' }), config).totalPreviewDamage).toBe(0);
+  });
+
+  it('changes nothing', () => {
+    const state = start(config);
+    const copy = structuredClone(state);
+    previewPlayerDamage(state, config, { id: 'hit', target: 0 });
     expect(state).toEqual(copy);
   });
 });

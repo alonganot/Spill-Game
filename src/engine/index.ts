@@ -20,7 +20,7 @@ export { countedDrops, drawMasteryColors, masteryAmount, masteryAmountAt, master
 export { addToPool, canAfford, countColor, spendColors } from './pool';
 export { findMixPlan, findRecipe, mixColors, mixCost } from './mixing';
 export { applyAction, armPetError, attackHitDamage, castError, createBattle, echoCopy, enemyTickStatus, firstLivingEnemy, firstTargetableEnemy, getEnemyIntent, healTargets, nextIntents } from './battle';
-export { previewSpellDamage, previewTicks, type DamagePreview } from './preview';
+export { previewPlayerDamage, previewSpellDamage, previewTicks, type DamagePreview, type PlayerDamagePreview } from './preview';
 export { isDefeated } from './combat';
 export { aimsAtTarget, isAreaEffect, isAreaSpell, isTouchable, resistsSilence, resistsSkip, silenceResistance, silenceResisted, silenceWasted, skipRefusal, skipResistance, spellHitBonus, type SilenceResistance } from './attacks';
 export { isUntouchable } from './statuses';

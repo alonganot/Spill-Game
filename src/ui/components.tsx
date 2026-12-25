@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Color, ColorCost, Combatant, DamagePreview, StatusConfig } from '../engine';
+import type { Color, ColorCost, Combatant, DamagePreview, PlayerDamagePreview, StatusConfig } from '../engine';
 import {
   ampedTip,
   armorTip,
@@ -66,7 +66,7 @@ export function FrameGems() {
 
 /**
  * HP out of max HP. HP lost while the beats play (`playing`) stays pale for a moment, then drains; a heal, or a skip to
- * the end, has no trail (DESIGN.md §5). `low` turns your bar red. An enemy's bar takes a `preview` (null when there's
+ * the end, has no trail (DESIGN.md §5). `low` turns your bar red. In a fight a bar takes a `preview` (null when there's
  * nothing to show now): the end of its fill is marked with what it's about to lose, and the bar explains it.
  */
 export function HpBar({
@@ -78,7 +78,7 @@ export function HpBar({
   combatant: Combatant;
   playing: boolean;
   low?: boolean;
-  preview?: DamagePreview | null;
+  preview?: DamagePreview | PlayerDamagePreview | null;
 }) {
   const pct = combatant.maxHp > 0 ? (combatant.hp / combatant.maxHp) * 100 : 0;
   const [trail, setTrail] = useState({ pct, lost: false });

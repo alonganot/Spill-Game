@@ -10,6 +10,7 @@ import {
   spendColors,
   getEnemyIntent,
   nextIntents,
+  previewPlayerDamage,
   previewSpellDamage,
   previewTicks,
   attackHitDamage,
@@ -398,6 +399,14 @@ export function BattleScreen({
     const { enemy, burned } = stillToTick(enemies[i]!, i, events, index);
     return previewTicks(enemy, config, burned);
   };
+  // Yours is what's left by your next turn, by the enemies' intents. It waits out an end of turn, whose hits are landing,
+  // and holds still through any other action's beats, so it never gives away a hit before it lands.
+  const ending = playing && events.some((e) => e.type === 'rolled');
+  const settled = playing ? before : state;
+  const playerPreview = useMemo(
+    () => (isOver || ending ? null : previewPlayerDamage(settled, config, previewedId === null ? null : { id: previewedId, target })),
+    [isOver, ending, settled, config, previewedId, target],
+  );
   const setStaging = (next: Staging, selected: number | null = null) =>
     setStage({ key: actionCount, pool, staging: next, selected });
   /** Stages `next` for the action about to happen, which leaves the pool as `after`. */
@@ -984,7 +993,7 @@ export function BattleScreen({
               <BrushRow brushes={brushes} pulse={brushPulse} />
             </span>
           </div>
-          <HpBar combatant={player} playing={playing} low={lowHp} />
+          <HpBar combatant={player} playing={playing} low={lowHp} preview={playerPreview} />
         </div>
       </section>
       </div>

@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { Combatant, DamagePreview } from '../engine';
+import type { Combatant, DamagePreview, PlayerDamagePreview } from '../engine';
 import { HpBar } from './components';
 
 const foe: Combatant = { hp: 20, maxHp: 40, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } };
@@ -20,7 +20,7 @@ function preview(direct: number, poison = 0, burn = 0, curse = 0): DamagePreview
   };
 }
 
-const draw = (p?: DamagePreview | null) => renderToStaticMarkup(createElement(HpBar, { combatant: foe, playing: false, preview: p }));
+const draw = (p?: DamagePreview | PlayerDamagePreview | null) => renderToStaticMarkup(createElement(HpBar, { combatant: foe, playing: false, preview: p }));
 const segments = (html: string) => [...html.matchAll(/hp-segment-(\w+)" style="flex-grow:(\d+)"/g)].map(([, source, size]) => `${source} ${size}`);
 
 describe("HpBar's damage preview", () => {
@@ -54,7 +54,17 @@ describe("HpBar's damage preview", () => {
     }
   });
 
-  it('never wraps your own bar', () => {
+  it('marks the enemies\' attacks on yours, with your healing and what happens to you', () => {
+    const yours = { ...preview(0, 3), attackDamage: 6, healing: 2, totalPreviewDamage: 7, remainingHp: 13 };
+    const html = draw(yours);
+    expect(segments(html)).toEqual(['poison 3', 'attack 6']);
+    for (const line of ['Enemy attacks: 6 damage', 'Healing: 2 HP', 'HP left: 13']) expect(html).toContain(line);
+    const dead = draw({ ...yours, attackDamage: 30, isLethal: true, remainingHp: 0, totalPreviewDamage: 20 });
+    expect(dead).toContain('hp-lethal');
+    expect(dead).toContain('You will be defeated');
+  });
+
+  it('never wraps a bar outside a fight', () => {
     expect(draw()).not.toContain('tip-anchor');
   });
 });

@@ -411,7 +411,7 @@
   transition: transform 0.4s ease-in 0.4s;
 }
 
-/* What an enemy is about to lose, over the end of its fill, with a pattern per source (DESIGN.md §5). It moves with the fill. */
+/* What's about to be lost, over the end of the fill, with a color per source (DESIGN.md §5). It moves with the fill. */
 .hp-preview {
   position: absolute;
   inset: 0;
@@ -436,31 +436,43 @@
   transition: flex-grow 0.15s ease 0.05s;
 }
 
-/* A pale and red hatch: enemies' bars are red already. */
-.hp-segment-spell {
-  background: repeating-linear-gradient(135deg, var(--hp-trail) 0 3px, var(--danger) 3px 6px);
+/*
+ * Each source is sunk into the bar while the fill stands out of it: in shadow at the top, lit along the bottom, in hard
+ * pixel bands. Its shadow leans to a cooler or hotter hue (`--sink`) rather than to black, so the color stays rich.
+ */
+.hp-segment,
+.hp-swatch {
+  --mid: color-mix(in srgb, var(--source) 62%, var(--sink));
+  background: linear-gradient(
+    color-mix(in srgb, var(--source) 14%, var(--sink)) 0 3px,
+    color-mix(in srgb, var(--source) 36%, var(--sink)) 3px 7px,
+    var(--mid) 7px calc(100% - 3px),
+    color-mix(in srgb, var(--source) 88%, #fff) calc(100% - 3px) calc(100% - 1px),
+    var(--mid) calc(100% - 1px)
+  );
 }
 
-.hp-segment-poison {
-  background: radial-gradient(circle, var(--recess) 0 1px, transparent 1.5px) 0 0 / 5px 5px, var(--poison);
-}
+/* A dark seam on each segment's left; the last one meets the HP that stays at a bright edge. */
+.hp-segment { box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.55); }
+.hp-segment:last-child { box-shadow: inset 1px 0 0 var(--frame-light), inset 3px 0 0 rgb(0 0 0 / 0.4); }
 
-.hp-segment-burn {
-  background: repeating-linear-gradient(45deg, var(--burn) 0 4px, color-mix(in srgb, var(--burn) 55%, var(--recess)) 4px 6px);
-}
+.hp-segment-spell,
+.hp-segment-attack { --source: var(--loss-hit); --sink: var(--loss-hit-sink); }
 
-.hp-segment-curse {
-  background: repeating-linear-gradient(90deg, var(--curse) 0 3px, color-mix(in srgb, var(--curse) 50%, var(--recess)) 3px 5px);
-}
+.hp-segment-poison { --source: var(--poison); --sink: var(--loss-poison-sink); }
 
-/* The segment's pattern beside its tooltip line. */
+.hp-segment-burn { --source: var(--burn); --sink: var(--loss-burn-sink); }
+
+.hp-segment-curse { --source: var(--loss-curse); --sink: var(--loss-curse-sink); }
+
+/* The segment's color beside its tooltip line. */
 .hp-swatch {
   width: 12px;
   height: 12px;
   border: 1px solid var(--frame);
 }
 
-/* The damage to come defeats it: a still skull on the bar's left end. */
+/* The damage to come defeats its owner: a still skull on the bar's left end. */
 .hp-skull {
   position: absolute;
   left: -10px;
