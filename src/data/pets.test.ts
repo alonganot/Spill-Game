@@ -25,10 +25,10 @@ describe('pets (RULES.md §4, Pets)', () => {
       ['quill', 'passive', 'tower_climber', 500, undefined],
       ['hum', 'fed', 'palette_overflow', 750, undefined],
       ['smear', 'everyTurn', 'toxic_overload', 750, undefined],
-      ['cinder', 'passive', 'trial_by_fire', 1000, 'gold'],
+      ['cinder', 'passive', 'pyro_chain', 1000, 'gold'],
       ['gilt', 'passive', 'penny_pincher', 750, undefined],
-      ['prism_beetle', 'passive', 'double_trouble', 1000, undefined],
-      ['suds', 'passive', 'clean_slate', 750, undefined],
+      ['prism_beetle', 'passive', 'tertiary_master', 1000, undefined],
+      ['suds', 'passive', 'jade_purifier', 750, undefined],
       ['tock', 'everyTurn', 'fortress', 1000, undefined],
       ['snare', 'passive', 'master_of_the_spectrum', 1000, 'yellow'],
     ]);

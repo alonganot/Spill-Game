@@ -279,6 +279,8 @@ export interface EnemyDefeat {
   poison: number;
   /** Its Bounty stacks when it went down (before they were paid out). */
   bounty: number;
+  /** A spell's hit defeated it only thanks to Bleed: without Bleed's bonus it would still stand. */
+  byBleed?: true;
 }
 
 /** Statuses that only enemies carry (from White/Black spells, and the Milestone 18 spells). */
@@ -1154,6 +1156,12 @@ export interface BattleStats {
   upgradedCasts: number;
   /** Burn stacks put on each enemy (by index) this player turn; reset when the next turn's dice roll. */
   burnThisTurn: number[];
+  /** The enemies (by index) a damage effect of your spells hit this turn, blocked or not; reset like `burnThisTurn`. */
+  spellHitThisTurn: number[];
+  /** Every color mixed this fight, once each. */
+  colorsMixed: Color[];
+  /** Dirty faces cleaned by each spell cast in its `+` form, by spell id (an Echo Cast copy counts as the spell it copies). */
+  facesCleaned: Partial<Record<string, number>>;
 }
 
 /** Counters over a whole run. */
@@ -1221,7 +1229,32 @@ export type AchievementId =
   | 'the_hard_way'
   | 'glass_cannon'
   | 'broke_champion'
-  | 'essence_millionaire';
+  | 'essence_millionaire'
+  | 'arena_two_conqueror'
+  | 'chroma_leviathan_slayer'
+  | 'flame_forged_champion'
+  | 'beyond_the_end'
+  | 'daily_devotee'
+  | 'daily_streak'
+  | 'best_friends'
+  | 'event_horizon'
+  | 'tertiary_master'
+  | 'spectrum_brewer'
+  | 'mastery_initiate'
+  | 'mastery_polymath'
+  | 'amp_overload'
+  | 'no_hands'
+  | 'scared_stiff'
+  | 'echo_master'
+  | 'unstoppable_spikes'
+  | 'pyro_chain'
+  | 'inferno_engine'
+  | 'hemorrhage'
+  | 'bleed_out'
+  | 'brush_collector'
+  | 'jade_purifier'
+  | 'dirty_die'
+  | 'full_brush_case';
 
 /** The numbers achievements are checked against (`src/data/achievements.ts`). */
 export interface AchievementGoals {
@@ -1243,6 +1276,34 @@ export interface AchievementGoals {
   hpAtVictory: number;
   /** Essence earned over every run (Essence Millionaire). */
   lifetimeEssence: number;
+  /** The first Floor of Arena 2 (Arena 2 Challenger, Outsmarted). */
+  arenaTwoFloor: number;
+  /** The Endless step to clear: the end of the first Endless map (Beyond the Horizon). */
+  endlessStep: number;
+  /** Dailies won (Daily Ritual), and won in all (Dedicated Alchemist). */
+  dailyWins: number;
+  dailyWinsTotal: number;
+  /** Mystery Events met in one finished run (Event Horizon). */
+  events: number;
+  /** Brushes owned at once (Master Brushwork), and every Brush there is (Full Brush Case). */
+  brushes: number;
+  allBrushes: number;
+  /** The Tertiary colors: any one mixed (Tier 3 Alchemist), or all in one fight (Full Spectrum Brewer). */
+  tertiaryColors: readonly TertiaryColor[];
+  /** The spell whose `+` form must clean `facesCleaned` faces in one fight (Jade Cleanser). */
+  cleaningSpell: string;
+  facesCleaned: number;
+  /** A base color's Mastery level (Color Adept). */
+  baseMasteryLevel: number;
+  /** How many colors must reach which Mastery level (Chromatic Scholar). */
+  masteryColors: number;
+  masteryLevel: number;
+  /** Ignited enemies Burn defeats in one status step (Chain Reaction). */
+  igniteKills: number;
+  /** Burn ticks on one enemy in one status step (Wildfire Engine). */
+  burnTicks: number;
+  /** Bleed stacks on one enemy (Bloodletter). */
+  bleed: number;
 }
 
 /** One face of one of the run's dice. */

@@ -33,6 +33,7 @@ import {
   type MixRecipe,
   type RunPetConfig,
   type VictoryGold,
+  bossIndex,
 } from '../engine';
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
@@ -47,7 +48,7 @@ import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { touchedOverlays } from './overlayLayers';
 import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
-import { bossIndex, defeats, hitStopMs, shakesArena } from './hitStop';
+import { defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';

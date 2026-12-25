@@ -4,7 +4,7 @@ import type { BattleEvent, BattleStats, Color, RunAction, RunState, RunStats, Ru
 export const EMPTY_TALLY: RunTally = { met: {}, defeated: {}, casts: {}, mixes: {}, gold: 0, damage: 0, poison: 0 };
 
 export function emptyBattleStats(): BattleStats {
-  return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [] };
+  return { hpLost: 0, mixes: 0, upgradedCasts: 0, burnThisTurn: [], spellHitThisTurn: [], colorsMixed: [], facesCleaned: {} };
 }
 
 /**
@@ -116,18 +116,27 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
     const paid = poolAfterCost(before.battle.pool, after.battle.pool, events);
     colorsSpent = addColors(colorsSpent, removedColors(before.battle.pool, paid));
   }
+  const casting = action.type === 'battle' && action.action.type === 'trigger';
+  /** The spell resolving, while it's in its `+` form (Echo Cast's copy takes over from Echo Cast). */
+  let upgradedCast: string | null = null;
   for (const event of events) {
     switch (event.type) {
       case 'mixed':
         colorsSpent = addColors(colorsSpent, event.inputs);
         mixes += 1;
-        battle = { ...battle, mixes: battle.mixes + 1 };
+        battle = {
+          ...battle,
+          mixes: battle.mixes + 1,
+          colorsMixed: battle.colorsMixed.includes(event.output) ? battle.colorsMixed : [...battle.colorsMixed, event.output],
+        };
         break;
       case 'triggered':
-        if (before.upgradedSpells.includes(event.attackId)) battle = { ...battle, upgradedCasts: battle.upgradedCasts + 1 };
+        upgradedCast = before.upgradedSpells.includes(event.attackId) ? event.attackId : null;
+        if (upgradedCast !== null) battle = { ...battle, upgradedCasts: battle.upgradedCasts + 1 };
         break;
       case 'echoed':
         // Echo Cast's copy is a cast of its own: a `+` one when it's in its `+` form (RULES.md §2).
+        upgradedCast = event.upgraded ? event.attackId : null;
         if (event.upgraded) battle = { ...battle, upgradedCasts: battle.upgradedCasts + 1 };
         break;
       case 'blockGained':
@@ -135,6 +144,14 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
         break;
       case 'damaged':
         if (event.target === 'player') battle = { ...battle, hpLost: battle.hpLost + event.amount };
+        else if (casting && event.enemy !== undefined && !battle.spellHitThisTurn.includes(event.enemy)) {
+          battle = { ...battle, spellHitThisTurn: [...battle.spellHitThisTurn, event.enemy] };
+        }
+        break;
+      case 'cleaned':
+        if (casting && upgradedCast !== null) {
+          battle = { ...battle, facesCleaned: { ...battle.facesCleaned, [upgradedCast]: (battle.facesCleaned[upgradedCast] ?? 0) + 1 } };
+        }
         break;
       case 'statusApplied':
         if (event.status === 'burn' && event.target === 'enemy' && event.enemy !== undefined) {
@@ -145,7 +162,7 @@ export function foldStats(before: RunState, after: RunState, action: RunAction, 
         break;
       case 'rolled':
         turns += 1;
-        battle = { ...battle, burnThisTurn: [] };
+        battle = { ...battle, burnThisTurn: [], spellHitThisTurn: [] };
         break;
       default:
         break;

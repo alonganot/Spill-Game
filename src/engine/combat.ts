@@ -34,3 +34,8 @@ export function isDefeated(c: Combatant): boolean {
 export function createCombatant(maxHp: number, hp: number = maxHp): Combatant {
   return { hp: Math.max(1, Math.min(hp, maxHp)), maxHp, block: 0, armor: 0, statuses: { poison: 0, burn: 0 } };
 }
+
+/** The Boss of a Boss fight (or the Elite of an Elite one), by index: its toughest enemy (the others are its escort). */
+export function bossIndex(enemies: readonly { maxHp: number }[]): number {
+  return enemies.reduce((best, e, i) => (e.maxHp > enemies[best]!.maxHp ? i : best), 0);
+}

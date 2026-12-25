@@ -25,10 +25,10 @@ export const PETS: Readonly<Record<PetId, PetDef>> = {
   quill: { id: 'quill', kind: 'passive', unlockAchievement: 'tower_climber', unlockCost: 500 },
   hum: { id: 'hum', kind: 'fed', unlockAchievement: 'palette_overflow', unlockCost: 750 },
   smear: { id: 'smear', kind: 'everyTurn', unlockAchievement: 'toxic_overload', unlockCost: 750 },
-  cinder: { id: 'cinder', kind: 'passive', unlockAchievement: 'trial_by_fire', unlockCost: 1000, requiredColor: 'gold' },
+  cinder: { id: 'cinder', kind: 'passive', unlockAchievement: 'pyro_chain', unlockCost: 1000, requiredColor: 'gold' },
   gilt: { id: 'gilt', kind: 'passive', unlockAchievement: 'penny_pincher', unlockCost: 750 },
-  prism_beetle: { id: 'prism_beetle', kind: 'passive', unlockAchievement: 'double_trouble', unlockCost: 1000 },
-  suds: { id: 'suds', kind: 'passive', unlockAchievement: 'clean_slate', unlockCost: 750 },
+  prism_beetle: { id: 'prism_beetle', kind: 'passive', unlockAchievement: 'tertiary_master', unlockCost: 1000 },
+  suds: { id: 'suds', kind: 'passive', unlockAchievement: 'jade_purifier', unlockCost: 750 },
   tock: { id: 'tock', kind: 'everyTurn', unlockAchievement: 'fortress', unlockCost: 1000 },
   snare: { id: 'snare', kind: 'passive', unlockAchievement: 'master_of_the_spectrum', unlockCost: 1000, requiredColor: 'yellow' },
 };
