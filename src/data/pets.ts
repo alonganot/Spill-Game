@@ -54,7 +54,7 @@ export const PET_NUMBERS: Readonly<PetNumbers> = {
   /** Gold per enemy defeated and per Bounty stack; no leftover paint bonus. */
   gilt: { goldPerKill: 1, goldPerBounty: 1 },
   /** The first mix each fight makes extra drops; the pool holds fewer. */
-  prism_beetle: { firstMixDrops: 2, poolSizeChange: -4 },
+  prism_beetle: { firstMixDrops: 2, poolSizeChange: -2 },
   /** After each won fight, cleans Dirty faces for a fee each (Milestone 21). */
   suds: { facesPerWin: 1, goldPerFace: 2 },
   /** Slows a random enemy every few turns; the pool holds fewer. */

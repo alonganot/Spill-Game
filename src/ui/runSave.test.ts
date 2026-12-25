@@ -634,8 +634,7 @@ describe('save storage', () => {
   });
 });
 
-// Skipped until Milestone 27 Stage 7 retakes the saves for v16 (as in Milestone 23).
-describe.skip('the Steam saves (docs/steam/saves/)', () => {
+describe('the Steam saves (docs/steam/saves/)', () => {
   // Each replays to the moment its store screenshot shows.
   it.each([
     ['mixing', 'battle'],

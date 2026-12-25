@@ -281,7 +281,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 
 ### Daily Challenge (Milestone 20)
 - **One run per day,** the same for everyone and worked out offline from the PC's **local date**: the date as `YYYYMMDD` is the run's seed, and picks its **character**, **modifier**, and **pet** (drawn apart from the run's own draws). The weekday sets the **Floor**: Monday Floor 1, climbing to Sunday Floor 7. Pick it from **New run** (main menu or Run End); it starts right away, since everything is fixed. A seed typed in Settings is always a Campaign run.
-- **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character and pet needn't be unlocked either). No vault dice in the shop. Every daily has a pet, at even odds among those that fit: Cinder only comes from Floor 5 up (it needs Gold), and Prism Beetle never comes with Small Palette (the pool would hold 3).
+- **Fixed setup:** the paints and Tertiary colors are the ones reaching that Floor opens, whatever the player has unlocked (the character and pet needn't be unlocked either). No vault dice in the shop. Every daily has a pet, at even odds among those that fit: Cinder only comes from Floor 5 up (it needs Gold), and Prism Beetle never comes with Small Palette (the pool would hold 5).
 - **Modifiers** change only the run's starting numbers (`DAILY_NUMBERS` in `src/data/daily.ts`). Results are rounded to the nearest whole number, except Thin Canvas's HP, which rounds up:
 
 | Modifier | Change |
@@ -366,7 +366,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 | Smear | Every turn | 2 Poison on a random enemy each turn | You start each fight with 1 Poison | Toxic Overload | 750 |
 | Cinder | Passive | Burn that ignites an enemy (one not Burning) also puts 1 Bounty on it | Burn ticks deal 2 less per stack | Trial by Fire (and Gold unlocked) | 1,000 |
 | Gilt | Passive | +1 gold for each enemy defeated; Bounty pays +1 gold per stack | No leftover paint bonus | Penny Pincher | 750 |
-| Prism Beetle | Passive | Your first mix each fight makes 2 drops | Max pool size −4 | Double Trouble | 1,000 |
+| Prism Beetle | Passive | Your first mix each fight makes 2 drops | Max pool size −2 | Double Trouble | 1,000 |
 | Suds | Passive | After each won fight, cleans 1 random Dirty face of your dice | Pays 2 gold per face cleaned; with less gold it doesn't clean | Clean Slate | 750 |
 | Tock | Every turn | On turns 3, 6, 9… Slows a random enemy | Max pool size −2 | Fortress | 1,000 |
 | Snare | Passive | An enemy that skips an action takes 6 damage | You start each fight with 1 Poison | Master of the Spectrum (and Yellow unlocked) | 1,000 |
@@ -377,7 +377,7 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 - **Smear:** at the start of each of your turns, right after the roll, it puts **2 Poison** (1 until Milestone 22.4) on a random living enemy (drawn from the fight's RNG). You start each fight with **1 Poison** on you (it ticks in the status step and can be Cleansed).
 - **Cinder:** Burn you put on an enemy that isn't Burning yet (it ignites it) also puts **1 Bounty** stack on it; more Burn on an already Burning enemy adds none (an area Burn checks each enemy, and a doubled Burn from Hum ignites once). Burn ticks on enemies deal **2 less per stack** (Burn on you is unchanged).
 - **Gilt:** each enemy you defeat pays **+1 gold** right then (like a Bounty, whatever the killing blow), and each Bounty stack pays **+1 gold**. Won fights pay **no leftover paint bonus**.
-- **Prism Beetle:** the first mix of each fight adds **two** drops of the result to the pool (the second is lost if the pool is full). The pool holds **four fewer** drops (`MAX_POOL_SIZE` − 4).
+- **Prism Beetle:** the first mix of each fight adds **two** drops of the result to the pool (the second is lost if the pool is full). The pool holds **two fewer** drops (`MAX_POOL_SIZE` − 2; four fewer until Milestone 27).
 - **Suds** (Milestone 21): after each won fight, once the win's gold is paid and before the Reward is drawn (in Endless too, after the next fight is drawn), it cleans **1 random Dirty face** of your dice back to its color before the Stain (like Sanctuary: drawn from the run RNG among the Dirty faces whose old color the run knows). Each face cleaned costs **2 gold**, paid as it cleans: with less gold than that, it cleans nothing (and draws nothing), and with no Dirty face it does nothing and costs nothing. It does nothing after the run's last fight (one that finishes the run without Endless). Its fee isn't shop spending, so it doesn't cost Broke Champion, and the Journal counts the win's gold before the fee. The Reward screen shows each face it cleaned, with its fee (still shown after a reload).
 - **Tock** (Milestone 21): at the start of your turns **3, 6, 9…** of each fight, right after the roll, it **Slows** one random enemy (drawn from the fight's RNG) among those it can: living, not Scared or Hidden, not already Slowed, not immune to Slow, and not about to Stain. With none it does nothing and draws nothing, until the next third turn. The pool holds **two fewer** drops (`MAX_POOL_SIZE` − 2).
 - **Snare** (Milestone 21): each time an enemy skips an action (Silenced, Scared, or Slowed: each skipped action counts, so a Scare for 2 actions hits twice), it takes **6 damage** right after the skip. The hit lands even on a Scared enemy (an exception to untouchable), ignores Block (an enemy's own Block has just reset as its turn came), adds no Curse (Curse has already cleared), and isn't dealt back by Thorns. A kill pays its Bounty (and Gilt's gold, were it the pet) and can win the fight then and there. You start each fight with **1 Poison** on you, like Smear.
@@ -432,8 +432,10 @@ An Event node holds one of **13 events** (`EVENTS` in `src/data/events.ts`; rule
 - **Fresh Bristles:** you're Amped as each fight starts, before the first roll, so your first spell's numbers are doubled (and Amp up cast first uses it up as usual, RULES.md §2).
 
 ### Paint Mastery (Milestone 27)
-Paint left over after a won fight makes you stronger for the rest of the run. Every clean color has one **stat** (21 in all), and leftover drops of that color level it up. The numbers live in `src/data/mastery.ts`.
-- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its clean leftover drops, up to the drop limit, are added to the run's count for their color. It comes before Quill, Suds, and the Reward. Dirty drops never count.
+Paint left over after a won fight makes you stronger for the rest of the run. Every clean color has one **stat** (21 in all). Each run draws **5 Mastery colors**, and leftover drops of those colors level up their stats. The numbers live in `src/data/mastery.ts`.
+- **The run's colors:** **2** base, **2** Secondary, and **1** Tertiary, at even odds among the colors the run can make (its unlocked base paints and the mixes they open). A tier with too few gives its place to the one under it, so a new player without Tertiary colors gets 3 Secondary. They come from the run's seed, apart from its other draws, so a seed or a day's Daily always has the same ones. They're shown from the start of the run and never change.
+- **Other colors do nothing:** a drop of a color outside the 5 never counts, and doesn't use up the drop limit.
+- **Counting:** when a won fight is confirmed (the final Boss's and Endless's included), its leftover drops of the run's Mastery colors, up to the drop limit, are added to the run's count for their color. It comes before Quill, Suds, and the Reward. Dirty drops never count.
 - **Levels:** a color gains a level every **5** drops (base), **4** (Secondary), or **3** (Tertiary). Drops short of a level are kept for the next fight. Levels have no cap, though two stats stop growing (Evasion and Winter), and last the rest of the run. They're shown as Roman numerals (`Health II`).
 - **Drop limit:** the longer the fight, the fewer drops count, so stalling to fill the pool doesn't pay. It goes by the turn the fight is won on: **10** drops through turn 3, then 1 fewer each turn, never below **2**.
 
@@ -441,7 +443,7 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
 |---|---|---|---|---|---|---|---|---|---|
 | Drops that count | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 |
 
-- **Counting order:** with more clean drops than the limit, Tertiary drops count first, then Secondary, then base; within a tier, the oldest in the pool first. The Color Pool shows the limit and which drops would count now.
+- **Counting order:** with more Mastery drops than the limit, Tertiary drops count first, then Secondary, then base; within a tier, the oldest in the pool first. The Color Pool shows the limit and which drops would count now.
 - **Gold is separate:** leftover paint still pays 1 gold a drop, with no limit, whether or not it counts for Mastery. With Gilt it pays no gold but still counts.
 - **Where:** every run has Mastery, seeded runs, Endless, and the Daily Challenge included. The tutorial doesn't.
 - **The stats** (each amount is per level):
@@ -452,21 +454,21 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
 | Blue | Armor | Start each fight with 2 Armor (§2) |
 | Green | Venom | +1 stack on each Poison effect of your spells |
 | White | Purity | The first 2 Poison or Burn stacks that would land on you each fight are ignored |
-| Black | Malice | +1 to Curse's bonus damage (`curseBonus`) |
+| Black | Malice | +2 to Curse's bonus damage (`curseBonus`) |
 | Gold | Fortune | +2 gold per won fight |
 | Purple | Arcana | 1 Bleed on one random enemy at fight start |
 | Cyan | Ward | 7 Block on turn 1 of each fight |
 | Orange | Inferno | Each Burn tick on an enemy deals +1 per Burn stack |
 | Pink | Health | +3 max HP, and 3 HP, at once |
 | Grey | Evasion | +4% chance to dodge each enemy Attack hit, at most 30% |
-| Crimson | Vampirism | Heal 3 HP per enemy defeated |
+| Crimson | Vampirism | Heal 1 HP per enemy defeated |
 | Blight | Contagion | 3 Poison on one random enemy at fight start |
-| Frost | Winter | Chilled Attacks deal 5 points less (50% of their damage becomes 45%), at most 40 points less |
-| Navy | Control | +5% chance that a skipped Silence gives no Silence Immunity |
-| Jade | Cleansing | +5% chance at fight start to clean 1 Dirty face of your dice |
+| Frost | Winter | Chilled Attacks deal 10 points less (50% of their damage becomes 40%), at most 40 points less |
+| Navy | Control | +15% chance that a skipped Silence gives no Silence Immunity |
+| Jade | Cleansing | +15% chance at fight start to clean 1 Dirty face of your dice |
 | Yellow | Amp Power | +1 to Amped's multiplier (×2 becomes ×3) |
-| Teal | Overflow | +1 pool size |
-| Amber | Backdraft | Each extra Burn tick from Ignite deals +1 per Burn stack |
+| Teal | Overflow | +2 pool size |
+| Amber | Backdraft | Each extra Burn tick from Ignite deals +2 per Burn stack |
 | Violet | Luck | 1 free reroll per fight |
 | Silver | Thorns | 2 damage back to the attacker for each Attack hit on you |
 
@@ -479,7 +481,7 @@ Paint left over after a won fight makes you stronger for the rest of the run. Ev
 - **Ward** is real Block: it counts toward Fortress and costs Glass Cannon.
 - **Evasion** is rolled hit by hit. A dodged hit touches nothing (Block, Armor, or HP) and isn't dealt back. Scrape absorbs first, and a hit it absorbs isn't rolled. Poison, Burn, and other actions can't be dodged.
 - **Vampirism** heals when and how Siphon Brush does (above).
-- **Winter** reaches its most at level 8: a Chilled Attack then deals 10% of its damage.
+- **Winter** reaches its most at level 4: a Chilled Attack then deals 10% of its damage.
 - **Control** is rolled as the Silenced enemy skips its action. Hush+ never gives immunity, so it isn't rolled.
 - **Cleansing** cleans as Sanctuary does (§2), for the rest of the run. It's one roll and at most one face a fight, and with no Dirty face it does nothing.
 - **Amp Power** counts for every Amped, Fresh Bristles' included. A charged Hum still doubles.

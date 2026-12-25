@@ -152,8 +152,8 @@ describe('levels', () => {
   it('add up without floating-point dust, and stop at the cap', () => {
     const amounts = (frost: number) => masteryAmounts({ paintMastery: { frost } }, { mastery: runMasteryConfig() });
     expect(amounts(3)).toEqual({});
-    expect(amounts(12)).toEqual({ winter: 0.15 });
-    expect(amounts(32)).toEqual({ winter: 0.4 });
+    expect(amounts(12)).toEqual({ winter: 0.3 });
+    expect(amounts(16)).toEqual({ winter: 0.4 });
     expect(amounts(400)).toEqual({ winter: 0.4 });
     expect(masteryAmounts({ paintMastery: { frost: 12 } }, { mastery: null })).toBeNull();
   });

@@ -46,12 +46,12 @@
    each other, turning. Drawn twice, its far half behind the drop and its near half in front. No blur filters: many can show. */
 .mastery-ring {
   position: absolute;
-  left: 50%;
+  /* Not `translate`: the build's CSS minifier drops it beside a `transform`. */
+  left: calc(50% - 25px);
   bottom: -17px;
   z-index: -1;
   width: 50px;
   height: 50px;
-  translate: -50% 0;
   transform: scaleY(0.42);
   clip-path: inset(-12px -12px 50%);
   pointer-events: none;

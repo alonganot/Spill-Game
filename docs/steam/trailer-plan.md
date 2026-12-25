@@ -22,10 +22,10 @@ The saves in `docs/steam/saves/` reproduce the screenshot moments exactly. A run
 
 | Save | Character | Moment |
 |---|---|---|
-| `mixing.json` | Apprentice, Floor 1 | Step 10 (Act 2's first fight), the start of turn 2, against Mold Puff and Gnat Swarm, with Red and Green in the pool |
-| `statuses.json` | Venom, Floor 1 | Step 14, mid-turn 2, with Poison on three enemies |
+| `mixing.json` | Apprentice, Floor 1 | Step 10 (Act 2's first fight), the start of turn 2, against Mold Puff and Gnat Swarm, with Red ×2 and Green in the pool and Wildfire+ learned |
+| `statuses.json` | Venom, Floor 1 | Step 13, mid-turn 2, with Poison on three enemies and Armor I |
 | `boss.json` | Pyro, Floor 2 | Step 27, the Varnish Colossus (the Floor 2 boss), the start of turn 2, with 7 Brushes |
-| `shop.json` | Warrior, Floor 3 | Step 18, arriving at the shop after Act 2's boss, with Haggler's Brush and a Brush for sale |
+| `shop.json` | Warrior, Floor 3 | Step 18, arriving at the shop after Act 2's boss, with 6 Brushes (Haggler's Brush among them), a Brush for sale, and gold for it and a Draft Repaint |
 | `map.json` | Tank, Floor 2 | Step 14, on Act 2's map, choosing the next node, with 3 Brushes |
 | `event.json` | Apprentice, Floor 2 | Step 15, the Lost Brush Mystery Event, before the choice |
 | `meta.json` | — | A profile with seven characters, Floors 1–3 cleared, and some medals |

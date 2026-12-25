@@ -96,7 +96,7 @@ describe('the stats’ text', () => {
     expect(at('pink', 2)).toBe('+6 max HP');
     expect(at('grey', 2)).toBe('8% chance to dodge each attack hit');
     expect(at('grey', 20)).toContain('30%');
-    expect(at('frost', 1)).toContain('45%');
+    expect(at('frost', 1)).toContain('40%');
     expect(at('frost', 20)).toContain('10%');
     expect(at('yellow', 1)).toBe('Amped multiplies by ×3');
     expect(at('navy', 30)).toContain('100%');
