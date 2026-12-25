@@ -91,6 +91,8 @@ export function listenForPreview(target: EventTarget, lifted: () => boolean, upd
     if ((e as FocusEvent).relatedTarget === null) update((s) => ({ ...s, focused: null }));
   };
   // Capture, since a card's buttons stop their clicks from going further.
+  // Spelled out: Node 24's `removeEventListener`, which the release's tests run on, ignores a plain `true`.
+  const capture = { capture: true };
   const listeners = [
     ['pointerdown', onDown],
     ['pointerover', onOver],
@@ -99,9 +101,9 @@ export function listenForPreview(target: EventTarget, lifted: () => boolean, upd
     ['focusin', onFocus],
     ['focusout', onBlur],
   ] as const;
-  for (const [type, listener] of listeners) target.addEventListener(type, listener, true);
+  for (const [type, listener] of listeners) target.addEventListener(type, listener, capture);
   return () => {
-    for (const [type, listener] of listeners) target.removeEventListener(type, listener, true);
+    for (const [type, listener] of listeners) target.removeEventListener(type, listener, capture);
   };
 }
 
