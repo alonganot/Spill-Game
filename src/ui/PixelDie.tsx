@@ -1,13 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Color, DieDefinition } from '../engine';
 import { OVERLAY_SPRITES, STAIN_SPRITE, type SpriteSheet } from '../data/sprites';
 import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollReturnMs } from './anim';
 import { ColorDot } from './components';
-import { t } from '../i18n';
+import { joinList, t } from '../i18n';
 import { colorName, dieName } from './names';
 import { DIRTY_DROP_ROWS, DROP_ROWS, livePalette, paintClass, RAINBOW_DROP_ROWS } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 import { rollSlots } from './rollSlots';
+import { Tip } from './Tooltip';
 import { useFinishStyle, useFinishStyles } from './dieFinish';
 
 // A 16×16 die: the paint drop (DROP_ROWS, 12×12) on a dark face with a light
@@ -208,29 +209,36 @@ export function TrayDie({ die, result, discarded, dragged = false, away, size = 
     : result
       ? t(discarded ? 'die.resultLost' : 'die.result', { name: dieName(die), color: colorName(result) })
       : dieName(die);
-  const tipId = useId();
   // The die's finish (Milestone 24) goes on the die itself, not on the button and its tip.
   const finish = useFinishStyle(die.id);
   return (
-    // Hover, or tap on touch screens (which focuses it), to see every face of the die.
-    <button type="button" className="tray-die-btn" aria-label={label} aria-describedby={tipId}>
-      <span
-        className={`tray-die${discarded ? ' tray-die-overflow' : ''}${dragged ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
-        style={finish}
-        aria-hidden="true"
-      >
-        {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
-        {mark !== null && <FaceMarkFx key={mark.key} mark={mark} size={30} />}
-      </span>
-      <span className="tray-tip" id={tipId} role="tooltip">
-        <span className="tray-tip-name">{t('die.title', { name: dieName(die) })}</span>
-        <span className="tray-tip-faces">
-          {die.faces.map((face, i) => (
-            <ColorDot key={i} color={face} small />
-          ))}
+    // Hover, focus, or tap to see every face of the die.
+    <Tip
+      text={[t('die.title', { name: dieName(die) }), joinList(die.faces.map(colorName))]}
+      picture={
+        <span className="tray-tip">
+          <span className="tray-tip-name">{t('die.title', { name: dieName(die) })}</span>
+          <span className="tray-tip-faces">
+            {die.faces.map((face, i) => (
+              <ColorDot key={i} color={face} small />
+            ))}
+          </span>
         </span>
-      </span>
-    </button>
+      }
+    >
+      {(tipId) => (
+        <button type="button" className="tray-die-btn" aria-label={label} aria-describedby={tipId}>
+          <span
+            className={`tray-die${discarded ? ' tray-die-overflow' : ''}${dragged ? ' tray-die-dragged' : ''}${away ? ' tray-die-away' : ''}`}
+            style={finish}
+            aria-hidden="true"
+          >
+            {result ? <PixelDie color={result} size={size} /> : <span className="tray-die-blank" />}
+            {mark !== null && <FaceMarkFx key={mark.key} mark={mark} size={30} />}
+          </span>
+        </button>
+      )}
+    </Tip>
   );
 }
 

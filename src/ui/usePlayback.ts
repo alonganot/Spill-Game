@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { beatDuration } from './anim';
+import { noteActivity } from './idle';
 import type { Step } from './timeline';
 
 export interface Playback {
@@ -24,6 +25,7 @@ export function usePlayback(steps: readonly Step[], playKey: number): Playback {
 
   useEffect(() => {
     if (current === undefined) return;
+    noteActivity();
     const timer = setTimeout(() => setProgress({ key: playKey, index: index + 1 }), beatDuration(current.event, current.burnTick));
     return () => clearTimeout(timer);
   }, [current, index, playKey]);

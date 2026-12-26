@@ -218,7 +218,7 @@ button.mastery-chip {
 }
 
 /* Phones: the chip is on a centered line of its own, so the list spans the window under it. */
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .mastery-progress {
     position: static;
   }
@@ -268,7 +268,7 @@ button.mastery-chip {
 
 /* The popup never outgrows the window: its Mastery block scrolls instead, so the buttons stay in reach. */
 .result {
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - max(16px, var(--safe-top)) - max(16px, var(--safe-bottom)));
 }
 
 .mastery-gain {

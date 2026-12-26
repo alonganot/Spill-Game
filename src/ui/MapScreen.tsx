@@ -84,12 +84,14 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
 
   // On a map taller than its frame (only the map scrolls), open it where you stand: low in the frame, so the stops
   // you can go to and more of the way ahead show over you. Set before the first paint, and again as the frame
-  // changes size (a resize, the fonts loading), until you scroll the map yourself.
+  // changes size (a resize, the fonts loading), until you scroll the map yourself. A new width (a tablet turned)
+  // lays the map out anew, so your own scroll no longer counts.
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;
     let byHand = false;
     let ours = false;
+    let width = box.clientWidth;
     const place = () => {
       const max = box.scrollHeight - box.clientHeight;
       if (byHand || max <= 0) return;
@@ -105,7 +107,11 @@ export function MapScreen({ run, config, characterId, visited, paused, onChoose 
     };
     place();
     box.addEventListener('scroll', onScroll, { passive: true });
-    const observer = new ResizeObserver(place);
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth !== width) byHand = false;
+      width = box.clientWidth;
+      place();
+    });
     observer.observe(box);
     return () => {
       box.removeEventListener('scroll', onScroll);

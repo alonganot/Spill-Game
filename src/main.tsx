@@ -12,11 +12,14 @@ import { SAVE_KEY } from './ui/runSave';
 import { getSettings, SETTINGS_KEY } from './ui/settings';
 import { resolveLocale } from './ui/useLocale';
 import { changeMeta, syncAchievements } from './ui/useMeta';
+import { installIdleRest } from './ui/idle';
 // The pixel font ships with the game (OFL), so it works offline and asks no outside server.
 import '@fontsource-variable/pixelify-sans';
 import './ui/global.css';
 // The Arcane crystal skin (DESIGN.md), loaded last so it sits over the screens' own styles.
 import './ui/theme.css';
+// Touch screens: bigger places to press, no text selection (DESIGN.md §4.3). After the skin, so it wins.
+import './ui/touch.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
@@ -44,6 +47,7 @@ async function start(root: HTMLElement): Promise<void> {
   // (Settings says so). `<html lang>` is set before the first frame too, so its font rules apply at once.
   await setLocale(resolveLocale(getSettings().language)).catch(() => undefined);
   document.documentElement.lang = langTag();
+  installIdleRest();
   createRoot(root).render(
     <StrictMode>
       <App />

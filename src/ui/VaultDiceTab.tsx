@@ -12,6 +12,7 @@ import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDie
 import type { DieDefinition } from '../engine';
 import { t, tId } from '../i18n';
 import { useReducedMotion } from './anim';
+import { useIdle } from './idle';
 import { ChromaAmount, formatChroma } from './ChromaIcon';
 import { coinText } from './CoinIcon';
 import { DieFaces } from './DieFaces';
@@ -58,12 +59,13 @@ const SHOWCASE_ROLL_MS = 3200;
 /** The picked die rolling in a finish, its six faces beside it (DESIGN.md §7, Vault: Dice). */
 function FinishShowcase({ die, finish, size }: { die: DieDefinition; finish: FinishId; size: number }) {
   const reducedMotion = useReducedMotion();
+  const idle = useIdle();
   const [roll, setRoll] = useState(0);
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || idle) return;
     const timer = setInterval(() => setRoll((n) => n + 1), SHOWCASE_ROLL_MS);
     return () => clearInterval(timer);
-  }, [reducedMotion]);
+  }, [reducedMotion, idle]);
   const faceSize = size >= 176 ? 32 : 24;
   return (
     <span className="vault-finish-show" style={finishStyle(finish)}>

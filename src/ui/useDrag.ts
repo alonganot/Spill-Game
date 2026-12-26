@@ -91,7 +91,15 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
         setDrag(null);
         onDropRef.current(chip, ev.type === 'pointercancel' ? null : dropTargetAt(ev.clientX, ev.clientY));
       };
+      // The window turned or resized: the chip moved from under the finger (its element may be gone), so the drag is off.
+      const cancel = () => {
+        stop();
+        if (!dragging) return;
+        clickGate.dragEnded();
+        setDrag(null);
+      };
       const stop = () => {
+        window.removeEventListener('resize', cancel);
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', end);
         window.removeEventListener('pointercancel', end);
@@ -100,6 +108,7 @@ export function useChipDrag(onDrop: (chip: number, target: string | null) => voi
       window.addEventListener('pointermove', move, { passive: false });
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
+      window.addEventListener('resize', cancel);
       cleanup.current = stop;
     },
     [enabled, clickGate],

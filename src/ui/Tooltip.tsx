@@ -63,14 +63,16 @@ export function Tip({ text, children, className, picture, focusable = false }: T
       Math.max(GAP_PX, anchor.left + anchor.width / 2 - width / 2),
       window.innerWidth - width - GAP_PX,
     );
+    // The bubble stays out from under a phone's notch.
+    const highest = Math.max(GAP_PX, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0);
     const above = anchor.top - height - GAP_PX;
-    const top = above >= GAP_PX ? above : Math.max(GAP_PX, Math.min(anchor.bottom + GAP_PX, window.innerHeight - height - GAP_PX));
+    const top = above >= highest ? above : Math.max(GAP_PX, Math.min(anchor.bottom + GAP_PX, window.innerHeight - height - GAP_PX));
     bubble.style.left = `${left}px`;
     bubble.style.top = `${top}px`;
-    bubble.dataset.side = above >= GAP_PX ? 'above' : 'below';
+    bubble.dataset.side = above >= highest ? 'above' : 'below';
   }, [open, content]);
 
-  // A tap opened it: close on the next tap anywhere else, or on scroll.
+  // A tap opened it: close on the next tap anywhere else, on scroll, or when the window turns or resizes under it.
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => {
@@ -79,9 +81,11 @@ export function Tip({ text, children, className, picture, focusable = false }: T
     };
     document.addEventListener('pointerdown', close);
     window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('pointerdown', close);
       window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
     };
   }, [open]);
 

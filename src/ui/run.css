@@ -37,7 +37,7 @@
 /* Overlays the content so it never shifts the layout. */
 .error-toast {
   position: fixed;
-  top: max(52px, calc(env(safe-area-inset-top) + 42px));
+  top: max(52px, calc(var(--safe-top) + 42px));
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);
@@ -539,11 +539,18 @@ button.face.face-drop.selected {
   display: contents;
 }
 
+/* Phones: a screen with no footer (rewards, Rest, an event, Run End) ends clear of the home bar. */
+@media (max-width: 899px) {
+  .run-screen:not(.in-battle, .on-map):not(:has(> .footer)) {
+    padding-bottom: max(16px, var(--safe-bottom));
+  }
+}
+
 /* ---------- Desktop: run screens use the whole window ---------- */
 @media (min-width: 900px) {
   .run-screen {
     max-width: 2400px;
-    padding: 14px 24px 0;
+    padding: max(14px, var(--safe-top)) max(24px, var(--safe-right)) 0 max(24px, var(--safe-left));
   }
 
   /* Content sits in a centered column wide enough for two-up layouts. */
@@ -827,7 +834,7 @@ button.face.face-drop.selected {
 }
 
 /* Phones: no room beside the stats, so the Brushes and Mastery take their own centered line under the top bar's first. */
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .topbar-right {
     display: contents;
   }

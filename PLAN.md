@@ -220,6 +220,20 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Files:** `src/ui/`, `src/i18n/`, `DESIGN.md`.
   - **Done when:** every screen passes at 375×812, 440×956, 744×1133, 1133×744, and 1376×1032 in all 5 languages and the pseudo-locale, 1280×768 on PC is unchanged, and you've played it on your iPhone.
   - **Code review:** yes. **Balance check:** none.
+  - **Progress:**
+    - [x] The code, checked in a desktop browser at all five sizes, in every language and the pseudo-locale (2026-12-26). PC at 1280×768 is unchanged.
+    - [ ] On a real iPhone, once Stage 1b puts a build on it:
+      - [ ] Play a run: nothing sits under the notch or home bar, and every button is easy to press.
+      - [ ] Tap a tray die, a Dirty drop, and a Spellbook mix: each opens its tip.
+      - [ ] A long press selects nothing and opens no menu.
+      - [ ] Left alone for 30s the game holds still, and a touch wakes it.
+    - [ ] On a real iPad, if you have one: turn it mid-fight and mid-drag.
+  - **How it was built:**
+    - The rules are in `DESIGN.md` §4.3 (touch), §9 (idle rest), and §10 (safe areas, tablets, turning).
+    - There were 10 native `title` tooltips, not about 40. The Dirty drop's and the Spellbook mixes' moved to `Tip`. The other eight only repeat what's shown or explained elsewhere: Rainbow's drop, a color dot's name, the main menu's Vault balances, an empty slot's hint, the Vault's Essence and Chroma, Convert's "none", and the bowl's result.
+    - The tray dice's faces also moved to `Tip`: they opened on focus, which iOS doesn't give a tapped button.
+    - The Enter tag needed no change: it only shows with a mouse.
+    - No new text, so no translations.
 - [ ] **Stage 4 — Reviving and ads.**
   - **Goal:** a player can watch an ad to revive or to earn Chroma.
   - **What:** a revive rule in the engine, with its HP and limits in `src/data/`, that knows nothing of ads or Gems; the offer on death, before the run's loss is paid and recorded; the Chroma offer in the Vault; an ad adapter in `src/mobile/`; the ad consent screens (EU consent, Apple's tracking prompt). With no connection or no ad to show, the offer says so and the game plays on offline.

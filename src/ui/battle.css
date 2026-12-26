@@ -5,7 +5,14 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: max(10px, env(safe-area-inset-top)) 16px 0;
+  padding: max(10px, var(--safe-top)) max(16px, var(--safe-right)) 0 max(16px, var(--safe-left));
+}
+
+/* Tablets held upright: the phone layout, in a wider column. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .screen {
+    max-width: 640px;
+  }
 }
 
 .card-title {
@@ -166,27 +173,10 @@
 
 /* Every face of a die, shown above it on hover or tap. */
 .tray-tip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  z-index: 5;
-  display: none;
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  width: max-content;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
-  pointer-events: none;
-}
-
-.tray-die-btn:hover .tray-tip,
-.tray-die-btn:focus-visible .tray-tip,
-.tray-die-btn:focus .tray-tip {
-  display: flex;
 }
 
 .tray-tip-name {
@@ -1099,7 +1089,7 @@
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding: 10px 0 max(12px, env(safe-area-inset-bottom));
+  padding: 10px 0 max(12px, var(--safe-bottom));
   background: linear-gradient(transparent, var(--bg) 30%);
 }
 
@@ -1112,7 +1102,7 @@
   background: rgb(10 8 14 / 0.75);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
   animation: fadein 0.3s ease both;
 }
 
@@ -1222,8 +1212,8 @@
 .spellbook {
   position: fixed;
   z-index: 12;
-  top: max(14px, env(safe-area-inset-top));
-  bottom: max(24px, env(safe-area-inset-bottom));
+  top: max(14px, var(--safe-top));
+  bottom: max(24px, var(--safe-bottom));
   left: 50%;
   width: min(1240px, calc(100% - 48px));
   transform: translateX(-50%);
@@ -1244,8 +1234,8 @@
 /* Phones: a narrower margin, room for the corner plates and the ribbon. */
 @media (max-width: 899px) {
   .spellbook {
-    top: max(14px, env(safe-area-inset-top));
-    bottom: max(24px, env(safe-area-inset-bottom));
+    top: max(14px, var(--safe-top));
+    bottom: max(24px, var(--safe-bottom));
     width: calc(100% - 28px);
   }
 }
@@ -1460,7 +1450,7 @@
   .run-screen.in-battle {
     max-width: 2400px;
     height: 100dvh;
-    padding: 14px 24px 0;
+    padding: max(14px, var(--safe-top)) max(24px, var(--safe-right)) 0 max(24px, var(--safe-left));
     gap: 14px;
   }
 
@@ -2011,7 +2001,7 @@ button.attack-mix-tag {
   }
 
   .run-screen.in-battle {
-    padding-bottom: 18px;
+    padding-bottom: max(18px, var(--safe-bottom));
   }
 
   .side-panel .attacks {
@@ -2079,6 +2069,12 @@ button.attack-mix-tag {
 }
 .chip.chip-drop.chip-dirty-stuck .paint-drop {
   filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.35));
+}
+/* Its tip opens from anywhere on the slot, not just the drop. */
+.chip-dirty-stuck > .tip-anchor {
+  display: grid;
+  place-items: center;
+  place-self: stretch;
 }
 .chip.chip-drop.chip-dirty-stuck:active {
   transform: none;
@@ -2185,6 +2181,11 @@ button.attack-mix-tag {
   display: block;
   align-self: stretch;
   border-radius: 0;
+}
+
+/* A Spellbook mix, as wide as its place on the page. */
+.tip-anchor.recipe {
+  display: flex;
 }
 
 /* A dotted underline hints that a spell's name explains it. */

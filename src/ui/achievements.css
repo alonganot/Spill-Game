@@ -203,7 +203,7 @@
 /* The unlock toast: top centre, over every screen, never in the way of a click. */
 .achievement-toast-region {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(12px, var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;

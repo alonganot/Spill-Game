@@ -1,0 +1,131 @@
+/*
+ * Touch screens (DESIGN.md §4.3), loaded after every other stylesheet: nothing here applies with a mouse.
+ * Small controls keep their look and get a bigger place to press, an invisible ::after around them.
+ */
+@media (pointer: coarse) {
+  :root {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* The page never bounces past its ends, so a drag near an edge stays a drag. */
+    overscroll-behavior: none;
+  }
+
+  /* A long press on the game never selects text or opens the system's menu. A seed can still be selected. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  .seed-value {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .seed-value {
+    -webkit-user-select: all;
+    user-select: all;
+  }
+
+  /* Two quick taps are two taps, not a zoom. */
+  button,
+  input,
+  select,
+  [tabindex] {
+    touch-action: manipulation;
+  }
+
+  .chip.chip-draggable,
+  .chip.slot-chip,
+  .chip.bowl-option,
+  .chip.bowl-result {
+    touch-action: none;
+  }
+
+  /* iOS zooms the page into a field whose text is under 16px. */
+  .language-select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .log-toggle,
+  .book-btn,
+  .toggle,
+  .seed-copy,
+  .free-reroll,
+  .career-name-btn,
+  button.mastery-chip,
+  button.attack-mix-tag,
+  .btn.attack-cast,
+  .slot.slot-empty,
+  .attack .chip.slot-chip,
+  .pet-arm {
+    position: relative;
+  }
+
+  .log-toggle::after,
+  .book-btn::after,
+  .toggle::after,
+  .seed-copy::after,
+  .free-reroll::after,
+  .career-name-btn::after,
+  button.mastery-chip::after,
+  button.attack-mix-tag::after,
+  .btn.attack-cast::after,
+  .slot.slot-empty::after,
+  .attack .chip.slot-chip::after,
+  .pet-arm::after {
+    content: '';
+    position: absolute;
+    /* 44px, centered on the control, however small it's drawn. */
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+
+  /* A card's slots stand side by side, so each only grows up and down. */
+  .slot.slot-empty::after,
+  .attack .chip.slot-chip::after {
+    width: calc(100% + 4px);
+  }
+
+  /* The hero covers the pet's near side: its place to press reaches out the other way. */
+  .pet-arm::after {
+    left: auto;
+    right: 0;
+    width: calc(100% + 18px);
+    translate: 0 -50%;
+  }
+
+  /* A long title beside it never squeezes a Back or Close button. */
+  .icon-btn {
+    flex: none;
+  }
+
+  /* The Spellbook's cards are tall enough for a finger on Cast. */
+  .attack-compact {
+    min-height: 48px;
+  }
+
+  /* Up to four dice get a full target; more share the row with End turn. */
+  .dice-tray:not(:has(> :nth-child(5))) .tray-die-btn {
+    width: 44px;
+  }
+}
+
+/* Left alone or out of sight (idle.ts): every animation holds its frame until the next touch. */
+[data-resting] *,
+[data-resting] *::before,
+[data-resting] *::after {
+  animation-play-state: paused !important;
+}
+
+/* The iPad's window handle sits in the bottom-right corner: the credit stays clear of it. */
+@media (pointer: coarse) and (min-width: 600px) {
+  .app-credit {
+    right: max(44px, var(--safe-right));
+  }
+}

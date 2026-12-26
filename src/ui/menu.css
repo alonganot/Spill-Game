@@ -4,7 +4,7 @@
   justify-content: center;
   align-items: center;
   gap: 18px;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: max(24px, var(--safe-bottom));
   text-align: center;
 }
 
@@ -69,7 +69,7 @@
     justify-items: center;
     column-gap: 48px;
     row-gap: 18px;
-    padding-inline: 24px;
+    padding-inline: max(24px, var(--safe-left)) max(24px, var(--safe-right));
     /* The fighters' floor patches fade out past the sides: never a sideways scrollbar. Down,
        the logo shrinks until everything fits (useLogoShrink); scrolling is only the last
        resort if even the smallest logo leaves no room, so no button is ever cut off. */
@@ -117,18 +117,18 @@
 .app-version,
 .app-credit {
   position: fixed;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  bottom: max(8px, var(--safe-bottom));
   margin: 0;
   font-size: 0.8rem;
   pointer-events: none;
 }
 
 .app-version {
-  left: max(12px, env(safe-area-inset-left));
+  left: max(12px, var(--safe-left));
 }
 
 .app-credit {
-  right: max(12px, env(safe-area-inset-right));
+  right: max(12px, var(--safe-right));
 }
 
 /* The Windows app's "update available" notice, above the menu buttons. */
@@ -210,12 +210,12 @@
 .settings-overlay {
   z-index: 20;
   align-items: start;
-  padding-top: max(16px, env(safe-area-inset-top));
+  padding-top: max(16px, var(--safe-top));
 }
 
 .settings {
   width: min(100%, 420px);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - max(16px, var(--safe-top)) - max(16px, var(--safe-bottom)));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -614,7 +614,7 @@
 /* Desktop: a roomier Settings panel, a little lower on the screen. */
 @media (min-width: 900px) {
   .settings-overlay {
-    padding-top: 5vh;
+    padding-top: max(5vh, var(--safe-top));
   }
 
   /* The groups sit side by side in a symmetrical grid: three to a row (two when there are four),
@@ -675,7 +675,7 @@
 /* Character Select (Milestone 10): tier groups of character cards, then Start run. */
 .character-select {
   gap: 14px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: max(16px, var(--safe-bottom));
 }
 
 .character-head {
@@ -759,7 +759,7 @@
 .character-footer {
   position: sticky;
   bottom: 0;
-  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  padding: 8px 0 max(8px, var(--safe-bottom));
   background: linear-gradient(transparent, var(--bg) 30%);
 }
 
@@ -1231,8 +1231,8 @@
 @media (min-width: 600px), (min-height: 700px) {
   .menu-progress {
     position: absolute;
-    top: max(16px, env(safe-area-inset-top));
-    right: max(20px, env(safe-area-inset-right));
+    top: max(16px, var(--safe-top));
+    right: max(20px, var(--safe-right));
   }
 }
 

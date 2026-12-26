@@ -770,9 +770,11 @@ export function BattleScreen({
                   }}
                   aria-disabled="true"
                   aria-label={t('battle.chipDirty')}
-                  title={t('battle.chipDirty')}
                 >
-                  <PaintDrop color={color} />
+                  {/* Why it won't move: on hover, or a tap. */}
+                  <Tip text={t('battle.chipDirty')}>
+                    <PaintDrop color={color} />
+                  </Tip>
                 </button>
               );
             const classes = ['chip', 'chip-drop', 'chip-draggable'];

@@ -1,6 +1,7 @@
 import { forwardRef, Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { HERO_SPRITE, SLEEP_Z_SPRITE, type EnemySheet, type HeroFrame, type PetFrame, type SpriteSheet } from '../data/sprites';
 import { useReducedMotion } from './anim';
+import { useIdle } from './idle';
 import { ARMOR_BITS, breakBits, Particles, SHARD_BITS, SPLASH_BITS } from './Particles';
 import { enemyFrame, enemyLook } from './enemyLook';
 import { coinCount, isHurt, type FloatText, type StageFx } from './fx';
@@ -21,8 +22,10 @@ const BLINK_FOR_MS = 140;
 export function useBlink(): boolean {
   const [blinking, setBlinking] = useState(false);
   const reduced = useReducedMotion();
+  const idle = useIdle();
+  const still = reduced || idle;
   useEffect(() => {
-    if (reduced) {
+    if (still) {
       setBlinking(false);
       return;
     }
@@ -36,7 +39,7 @@ export function useBlink(): boolean {
       clearInterval(openTimer);
       clearTimeout(closeTimer);
     };
-  }, [reduced]);
+  }, [still]);
   return blinking;
 }
 

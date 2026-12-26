@@ -137,7 +137,6 @@ h3,
 .side-panel > section,
 .log-panel,
 .tip,
-.tray-tip,
 .rack-die {
   border-radius: 0;
 }
@@ -1061,7 +1060,7 @@ button.attack-mix-tag:focus-visible {
 }
 
 /* Phones: the logo and stats keep their size, and a long fight label wraps between them instead of sliding under the logo. */
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .topbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }

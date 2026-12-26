@@ -303,17 +303,16 @@ export function Spellbook({
         return {
           key: `${a}+${b}`,
           // The two paints as drops, then what they make by name; the whole recipe in words for screen
-          // readers and on hover. Short, so four fit a page row.
+          // readers, on hover, and on a tap. Short, so four fit a page row.
           node: (
-            <span className="recipe" title={text}>
+            <Tip text={text} className="recipe">
               <span className="recipe-drops" aria-hidden="true">
                 <PaintDrop color={a} size={16} /> + <PaintDrop color={b} size={16} /> → <PaintDrop color={output} size={16} />
               </span>
               <span className="recipe-text" aria-hidden="true">
                 {colorName(output)}
               </span>
-              <span className="sr-only">{text}</span>
-            </span>
+            </Tip>
           ),
         };
       }),
