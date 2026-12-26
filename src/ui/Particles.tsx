@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { TRANSPARENT, type SpriteSheet } from '../data/sprites';
+import type { Color } from '../engine';
 import { useReducedMotion } from './anim';
+import { RAINBOW_BANDS } from './fx';
 
 /*
  * Square pixels that burst out on a beat (Milestone 26, DESIGN.md §9). Every bit has a fixed place and path, so
@@ -47,6 +49,11 @@ export const SPLASH_BITS: readonly Bit[] = [
   bit(48, 56, -3, 4, 3, 2),
   bit(52, 56, 3, 5, 3, 1),
 ];
+
+/** A burst of a paint: its bits as they are (they take the burst's color), or, for Rainbow, each in one of its bands. */
+export function paintBits(bits: readonly Bit[], color: Color): readonly Bit[] {
+  return color === 'rainbow' ? bits.map((b, i) => ({ ...b, color: RAINBOW_BANDS[i % RAINBOW_BANDS.length] })) : bits;
+}
 
 /** A fighter's Block shell breaking off from around it. */
 export const SHARD_BITS: readonly Bit[] = [

@@ -5,8 +5,8 @@ import {
   isTouchable,
   isAreaSpell,
   mixColors,
-  mixCost,
   findMixPlan,
+  payment,
   spendColors,
   getEnemyIntent,
   nextIntents,
@@ -67,7 +67,7 @@ import { useChipDrag } from './useDrag';
 import { resolveCursor, stepCursor, stepTarget, type Shortcut, type ShortcutMove, type SpellCursor } from './shortcuts';
 import { useShortcuts } from './useShortcuts';
 import { previewedSpell, stillToTick, usePreviewSources } from './spellPreview';
-import { BOWL_RESULT, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
+import { bowlResultAt, MixingBowl, WorkbenchProvider, type CastCheck, type Workbench } from './workbench';
 import { PaintDrop } from './PaintDrop';
 import { MedalAward, type MedalAwardProps } from './FloorMedals';
 import type { ArenaId } from '../data/floors';
@@ -80,6 +80,7 @@ import {
   keepSpells,
   place,
   remove,
+  samePlaces,
   slotSource,
   spellReady,
   stagedIndices,
@@ -378,7 +379,7 @@ export function BattleScreen({
     staging: EMPTY_STAGING,
     selected: null,
   });
-  const fresh = stage.key === actionCount && samePool(stage.pool, pool);
+  const fresh = stage.key === actionCount && samePlaces(stage.pool, pool);
   // A spell that drops out of reach (e.g. a mix took a color it needed) gives its staged colors back to the pool.
   const reachable = useMemo(() => new Set(spells.filter((s) => s.status !== 'locked').map((s) => s.attack.id)), [spells]);
   const staging = keepSpells(fresh ? stage.staging : EMPTY_STAGING, reachable);
@@ -448,44 +449,46 @@ export function BattleScreen({
   // What the bowl makes, and the pool right after that mix (the engine's own
   // mixColors, so the new color's index matches: it's appended last).
   const bowl = bowlResult(staging, pool, config.recipes);
-  const mixed = bowl.kind === 'mix' ? mixColors(pool, config.recipes, bowl.inputs[0], bowl.inputs[1]) : null;
-  const mixedPool = mixed?.ok ? mixed.pool : null;
-  /** What stays staged once the bowl is mixed. */
-  const afterMix =
-    bowl.kind === 'mix' && mixedPool
-      ? carryStaging(staging, pool, mixCost(bowl.inputs[0], bowl.inputs[1]), mixedPool, { kind: 'bowl' })
-      : null;
+  /** The pool and what stays staged once the bowl is mixed into `output`, one of the colors it can make. */
+  function mixedAs(output: Color): { pool: Color[]; staging: Staging } | null {
+    if (bowl.kind !== 'mix') return null;
+    const mixed = mixColors(pool, config.recipes, bowl.inputs[0], bowl.inputs[1], output);
+    return mixed.ok ? { pool: mixed.pool, staging: carryStaging(staging, pool, bowl.inputs, mixed.pool, { kind: 'bowl' }) } : null;
+  }
 
   /** Where the bowl's new color could go on a spell, after the mix. */
-  function placeMixed(target: StageTarget) {
-    if (!mixedPool || !afterMix || target.kind !== 'spell') return null;
-    const result = place(afterMix, mixedPool.length - 1, target, mixedPool, costs);
+  function placeMixed(target: StageTarget, output: Color) {
+    const after = mixedAs(output);
+    if (!after || target.kind !== 'spell') return null;
+    const result = place(after.staging, after.pool.length - 1, target, after.pool, costs);
     return result.ok ? result.staging : null;
   }
 
-  /** Mixes the bowl. The new color joins the pool, or goes straight onto a spell's slot. */
-  function mixInto(target: StageTarget | 'pool') {
-    if (bowl.kind !== 'mix' || !mixedPool) return;
-    const mixAction: BattleAction = { type: 'mix', colors: bowl.inputs };
+  /** Mixes the bowl into `output`. The new color joins the pool, or goes straight onto a spell's slot. */
+  function mixInto(target: StageTarget | 'pool', output: Color) {
+    const after = mixedAs(output);
+    if (bowl.kind !== 'mix' || !after) return;
+    const mixAction: BattleAction = { type: 'mix', colors: bowl.inputs, output };
     if (target === 'pool' || target.kind === 'bowl') {
       act(mixAction);
-      if (afterMix) carryOver(afterMix, mixedPool);
+      carryOver(after.staging, after.pool);
       return;
     }
-    const onSpell = placeMixed(target);
+    const onSpell = placeMixed(target, output);
     if (!onSpell) {
       setReject((r) => ({ target: keyOf(target), n: (r?.n ?? 0) + 1 }));
       return;
     }
     act(mixAction);
     // The new color goes straight onto the spell; the rest of the staging stays.
-    carryOver(onSpell, mixedPool);
+    carryOver(onSpell, after.pool);
   }
 
   const { drag, start: chipPointerDown, click: chipClick } = useChipDrag((chip, key) => {
     const target = parseTarget(key);
-    if (chip === BOWL_RESULT) {
-      if (target) mixInto(target);
+    const output = bowlResultAt(chip, bowl);
+    if (output) {
+      if (target) mixInto(target, output);
       return;
     }
     if (target === 'pool') setStaging(remove(staging, chip));
@@ -496,15 +499,20 @@ export function BattleScreen({
     if (reject?.target === target) return ` drop-reject drop-reject-${reject.n % 2}`;
     if (!drag || drag.over !== target) return '';
     const parsed = parseTarget(target);
-    if (drag.chip === BOWL_RESULT) {
+    const output = bowlResultAt(drag.chip, bowl);
+    if (output) {
       if (parsed === 'pool') return ' drop-ok';
       if (!parsed || parsed.kind === 'bowl') return '';
-      return placeMixed(parsed) ? ' drop-ok' : ' drop-bad';
+      return placeMixed(parsed, output) ? ' drop-ok' : ' drop-bad';
     }
     if (parsed === 'pool') return staged.has(drag.chip) ? ' drop-ok' : '';
     if (!parsed) return '';
     return place(staging, drag.chip, parsed, pool, costs).ok ? ' drop-ok' : ' drop-bad';
   }
+
+  /** Whether the bowl holds the drops of a plan's mix, and can make its color. */
+  const bowlHolds = (mix: MixRecipe) =>
+    bowl.kind === 'mix' && bowl.outputs.includes(mix.output) && sameColors(bowl.inputs, mix.inputs);
 
   /**
    * Puts the chips a craftable spell's next mix needs into the bowl. When the bowl already holds that
@@ -513,9 +521,9 @@ export function BattleScreen({
    */
   function prepareMix(plan: MixRecipe[], attackId: string) {
     const next = plan[0];
-    if (next && bowl.kind === 'mix' && bowl.recipe.output === next.output && sameColors(bowl.inputs, next.inputs)) {
+    if (next && bowlHolds(next)) {
       const target: StageTarget = { kind: 'spell', attackId };
-      mixInto(plan.length === 1 && placeMixed(target) ? target : 'pool');
+      mixInto(plan.length === 1 && placeMixed(target, next.output) ? target : 'pool', next.output);
       closeBook();
       return;
     }
@@ -557,8 +565,9 @@ export function BattleScreen({
   /** Casts a spell the pool can pay for, at the target; the rest of the workbench stays as it was. */
   function castSpell(attackId: string) {
     const attack = config.attacks.find((a) => a.id === attackId);
+    const paid = attack && payment(pool, attack.cost);
     const after = attack && spendColors(pool, attack.cost);
-    if (!after) return;
+    if (!paid || !after) return;
     // A spell the engine would refuse (Hush on an immune target, anything aimed at a Scared one); the card says why.
     if (castCheck(attack)?.kind === 'blocked') {
       setReject((r) => ({ target: `spell:${attackId}`, n: (r?.n ?? 0) + 1 }));
@@ -566,7 +575,7 @@ export function BattleScreen({
     }
     closeBook();
     act({ type: 'trigger', attackId, target });
-    carryOver(carryStaging(staging, pool, attack.cost, after, { kind: 'spell', attackId }), after);
+    carryOver(carryStaging(staging, pool, paid, after, { kind: 'spell', attackId }), after);
   }
 
   const workbench: Workbench = {
@@ -590,14 +599,15 @@ export function BattleScreen({
       // The bowl first (a drop in it, or its mix), then the pool; a ready mix keeps its drop if the pool has a spare.
       const source = slotSource(staging, pool, color, config.recipes);
       if (source?.kind === 'chip') return stageTo(source.chip, target);
-      if (source?.kind === 'mixed') return mixInto(target);
+      if (source?.kind === 'mixed') return mixInto(target, color);
       // The color isn't in the pool: offer the mix that makes it.
       const plan = spells.find((s) => s.attack.id === attackId)?.plan;
       if (plan) prepareMix(plan, attackId);
       else setReject((r) => ({ target: keyOf(target), n: (r?.n ?? 0) + 1 }));
     },
     returnChip: (chip) => setStaging(remove(staging, chip)),
-    mix: () => mixInto('pool'),
+    mix: (output) => mixInto('pool', output),
+    plannedOutput: hintedPlan?.[0] && bowlHolds(hintedPlan[0]) ? hintedPlan[0].output : null,
     cast: (attackId) => {
       const cost = costs[attackId];
       if (cost && spellReady(staging, attackId, cost, pool)) castSpell(attackId);
@@ -672,7 +682,7 @@ export function BattleScreen({
     const mix = spell?.plan?.[0];
     const action: BattleAction | null = spell
       ? mix
-        ? { type: 'mix', colors: mix.inputs }
+        ? { type: 'mix', colors: mix.inputs, output: mix.output }
         : { type: 'trigger', attackId: spell.attack.id, target }
       : shortcut === 'endTurn'
         ? { type: 'endTurn' }
@@ -703,7 +713,7 @@ export function BattleScreen({
   }, [resultOpen, paused]);
 
   const draggedColor =
-    drag === null ? undefined : drag.chip === BOWL_RESULT ? (bowl.kind === 'mix' ? bowl.recipe.output : undefined) : pool[drag.chip];
+    drag === null ? undefined : (bowlResultAt(drag.chip, bowl) ?? pool[drag.chip]);
 
   // The color pool: on phones it sits above the spells, so it never scrolls
   // out of reach; on PC it's the bottom of the workbench.
@@ -765,6 +775,7 @@ export function BattleScreen({
             const classes = ['chip', 'chip-drop', 'chip-draggable'];
             if (selectedChip === i) classes.push('selected');
             if (landing) classes.push('chip-landing');
+            if (color === 'rainbow') classes.push('chip-rainbow');
             if (hintedChips.includes(i)) classes.push('chip-hint');
             if (splash) classes.push('chip-splash');
             if (drag?.chip === i) classes.push('chip-dragging');
@@ -782,13 +793,14 @@ export function BattleScreen({
                 key={i}
                 type="button"
                 className={`${classes.join(' ')}${masteryClass(i)}`}
+                title={color === 'rainbow' ? t('achievements.rainbowUse') : undefined}
                 data-tutorial={`chip:${i}`}
                 style={style}
                 onPointerDown={(e) => chipPointerDown(e, i)}
                 onClick={chipClick(() => setStaging(staging, selectedChip === i ? null : i))}
                 disabled={locked}
                 aria-pressed={selectedChip === i}
-                aria-label={t(counted.has(i) ? 'battle.chipCounted' : lost.has(i) ? 'battle.chipLost' : 'battle.chip', { color: colorName(color) })}
+                aria-label={t(color === 'rainbow' ? 'battle.chipRainbow' : counted.has(i) ? 'battle.chipCounted' : lost.has(i) ? 'battle.chipLost' : 'battle.chip', { color: colorName(color) })}
               >
                 <PaintDrop color={color} />
                 {counted.has(i) && <MasteryRing />}
@@ -1253,10 +1265,6 @@ export function fighterPixel(windowWidth: number, windowHeight: number, diceCoun
   const dice = DICE_FIRST_ROW + (diceRows - 1) * DICE_EXTRA_ROW;
   const byHeight = Math.floor((windowHeight - ARENA_CHROME_HEIGHT - dice) / 22);
   return Math.max(4, Math.min(14, byWidth, byHeight));
-}
-
-function samePool(a: readonly Color[], b: readonly Color[]): boolean {
-  return a.length === b.length && a.every((c, i) => c === b[i]);
 }
 
 const PLAYER_EFFECTS = new Set<Effect['type']>(['block', 'heal', 'cleanse', 'gold']);

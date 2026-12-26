@@ -39,11 +39,11 @@ const GOLD_UNIT: Record<Locale, RegExp> = {
   'zh-Hans': /(\d|\})金(?!币)/,
 };
 
-/** The keys of `catalog` with a gold unit after an amount, in any plural form. */
+/** The keys of `catalog` with a gold unit after an amount, in any plural form. A joined list's "or" (`{list} o {last}`) isn't one. */
 function keysWithGoldUnit(locale: Locale, catalog: Readonly<Record<string, Message>>): string[] {
   const texts = (m: Message): string[] => (isPlural(m) ? PLURAL_CATEGORIES.flatMap((c) => m[c] ?? []) : [m]);
   return Object.entries(catalog)
-    .filter(([, m]) => texts(m).some((text) => GOLD_UNIT[locale].test(text)))
+    .filter(([key, m]) => key !== 'list.or' && texts(m).some((text) => GOLD_UNIT[locale].test(text)))
     .map(([key]) => key);
 }
 

@@ -99,6 +99,7 @@ describe('spell tooltips', () => {
     );
     expect(spellTip(steam, 'craftable', status, [MIX_RECIPES[0]!])).toContain('Mix first: Red + Blue → Purple.');
     expect(spellTip(steam, 'locked', status)).toContain("You don't have these colors yet.");
+    expect(spellTip(steam, 'ready', status, undefined, ['red', 'blue'])).toContain('with Rainbow standing in for Red and Blue');
   });
 
   it('repeats a color once per unit of cost', () => {

@@ -3,11 +3,11 @@ import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine
 import type { CastCheck } from './format';
 import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
-import { PaintDrop, dropPalette } from './PaintDrop';
-import { FLASK_BITS, Particles, SPIT_BITS } from './Particles';
+import { bandRow, dropPalette, livePalette, PaintDrop, paintClass } from './PaintDrop';
+import { FLASK_BITS, paintBits, Particles, SPIT_BITS } from './Particles';
 import { PixelSprite } from './PixelSprite';
 import { glowHex } from './fx';
-import { t } from '../i18n';
+import { joinOr, t } from '../i18n';
 import { colorName } from './names';
 import { BOWL_SIZE, bowlResult, type StageTarget, type Staging } from './staging';
 
@@ -38,8 +38,10 @@ export interface Workbench {
   fillSlot: (attackId: string, color: Color) => void;
   /** Sends a staged chip back to the pool. */
   returnChip: (chip: number) => void;
-  /** Mixes what is in the bowl; the new color goes into the pool. */
-  mix: () => void;
+  /** Mixes what is in the bowl into `output`, one of the colors it can make; the new color goes into the pool. */
+  mix: (output: Color) => void;
+  /** The color the hinted spell (or the keyboard's) would mix the bowl into, when the bowl holds its next mix. */
+  plannedOutput: Color | null;
   cast: (attackId: string) => void;
   /**
    * Whether a spell can be cast at the current target (colors aside): 'blocked' with the
@@ -70,11 +72,14 @@ export function useWorkbench(): Workbench {
 const cauldrons = new Map<Color | null, SpriteSheet<CauldronFrame>>();
 const flasks = new Map<Color | null, SpriteSheet<FlaskFrame>>();
 
-/** The cauldron with its pool in a paint's color (or empty). */
+/** The cauldron with its pool in a paint's color (or empty); Rainbow's pool is in its bands. */
 function cauldronSheet(color: Color | null): SpriteSheet<CauldronFrame> {
   let sheet = cauldrons.get(color);
   if (!sheet) {
-    sheet = color ? { ...CAULDRON_SPRITE, palette: { ...CAULDRON_SPRITE.palette, L: dropPalette(color).c } } : CAULDRON_SPRITE;
+    if (color === 'rainbow') {
+      const { pot, front } = CAULDRON_SPRITE.frames;
+      sheet = { palette: { ...livePalette(color), ...CAULDRON_SPRITE.palette }, frames: { pot: pot.map((row, y) => bandRow(row, y, 'L')), front } };
+    } else sheet = color ? { ...CAULDRON_SPRITE, palette: { ...CAULDRON_SPRITE.palette, L: dropPalette(color).c } } : CAULDRON_SPRITE;
     cauldrons.set(color, sheet);
   }
   return sheet;
@@ -91,11 +96,16 @@ function flaskSheet(color: Color | null): SpriteSheet<FlaskFrame> {
   return sheet;
 }
 
-/** Drag id for the bowl's result, which isn't in the pool yet. */
-export const BOWL_RESULT = -1;
+/** Drag id for the bowl's result at `index` (it can offer several), which isn't in the pool yet: below every pool index. */
+const bowlResultId = (index: number) => -1 - index;
 
-/** A staged chip sitting in a slot: drag it elsewhere, or tap to send it back. */
-export function SlotChip({ chip, where, size = 26 }: { chip: number; where: string; size?: number }) {
+/** The color a drag id stands for in the bowl's results; undefined for a pool chip. */
+export function bowlResultAt(id: number, bowl: ReturnType<typeof bowlResult>): Color | undefined {
+  return id < 0 && bowl.kind === 'mix' ? bowl.outputs[-1 - id] : undefined;
+}
+
+/** A staged chip sitting in a slot of the spell named `where` (none: the bowl): drag it elsewhere, or tap to send it back. */
+export function SlotChip({ chip, where = null, size = 26 }: { chip: number; where?: string | null; size?: number }) {
   const wb = useWorkbench();
   const color = wb.pool[chip];
   if (color === undefined) return null;
@@ -106,7 +116,7 @@ export function SlotChip({ chip, where, size = 26 }: { chip: number; where: stri
       disabled={wb.locked}
       onPointerDown={(e) => wb.chipPointerDown(e, chip)}
       onClick={wb.chipClick(() => wb.returnChip(chip))}
-      aria-label={t('bowl.chipIn', { color: colorName(color), where })}
+      aria-label={where === null ? t('bowl.chipInBowl', { color: colorName(color) }) : t('bowl.chipIn', { color: colorName(color), where })}
     >
       <PaintDrop color={color} size={size} />
     </button>
@@ -128,19 +138,22 @@ export const MIX_BURST_MS = 280;
 /**
  * Two slots and what they make. Drag (or tap) two colors in; then drag the
  * new color to your pool or straight onto a spell (or tap it to keep it).
+ * A mix with Rainbow that fits several colors offers a drop of each instead
+ * of the flask.
  */
 export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
   const wb = useWorkbench();
   const result = bowlResult(wb.staging, wb.pool, wb.recipes);
   const chips = wb.staging.bowl;
   const canPlace = wb.selectedChip !== null && !wb.locked;
+  const outputs = result.kind === 'mix' ? result.outputs : [];
 
   return (
     <section className="bowl-section" aria-label={t('bowl.title')} data-tutorial="bowl">
       <FrameGems />
       <div className="section-head">
         <h3>{t('bowl.title')}</h3>
-        <span className="muted">{result.kind === 'mix' ? t('bowl.dragOut') : t('bowl.dragIn')}</span>
+        <span className="muted">{outputs.length > 1 ? t('bowl.pickOne') : result.kind === 'mix' ? t('bowl.dragOut') : t('bowl.dragIn')}</span>
       </div>
       <div className={`bowl${wb.dropClass('bowl')}`} data-drop="bowl">
         {Array.from({ length: BOWL_SIZE }, (_, i) => {
@@ -157,11 +170,11 @@ export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
                   and the pot's front lip is drawn again over the drop's lower part. */}
               <span className="cauldron">
                 <span className="cauldron-pot" aria-hidden="true">
-                  <PixelSprite sprite={cauldronSheet(color)} frame="pot" size={72} label="" />
+                  <PixelSprite sprite={cauldronSheet(color)} frame="pot" size={72} label="" className={color ? paintClass(color) : undefined} />
                 </span>
                 {chip !== undefined ? (
                   <>
-                    <SlotChip chip={chip} where="the bowl" size={39} />
+                    <SlotChip chip={chip} size={39} />
                     <span className="cauldron-pot cauldron-front" aria-hidden="true">
                       <PixelSprite sprite={cauldronSheet(color)} frame="front" size={72} label="" />
                     </span>
@@ -177,7 +190,7 @@ export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
                   />
                 )}
                 {mixed && mixed.inputs[i] && (
-                  <Particles key={mixed.key} bits={SPIT_BITS} color={glowHex(mixed.inputs[i])} px={BURST_PX} ms={MIX_BURST_MS} />
+                  <Particles key={mixed.key} bits={paintBits(SPIT_BITS, mixed.inputs[i])} color={glowHex(mixed.inputs[i])} px={BURST_PX} ms={MIX_BURST_MS} />
                 )}
               </span>
             </span>
@@ -188,17 +201,38 @@ export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
         </span>
         {/* The flask: empty while waiting, filled with the new color, or cracked when the two don't mix. */}
         <span className="bowl-out">
-          {result.kind === 'mix' ? (
+          {outputs.length > 1 ? (
+            <span
+              className={`bowl-options${outputs.length === 2 ? ' bowl-options-two' : ''}`}
+              role="group"
+              aria-label={t('bowl.pickOne')}
+            >
+              {outputs.map((output, i) => (
+                <button
+                  key={output}
+                  type="button"
+                  className={`chip chip-drop bowl-option${wb.plannedOutput === output ? ' bowl-option-planned' : ''}`}
+                  disabled={wb.locked}
+                  onPointerDown={(e) => wb.chipPointerDown(e, bowlResultId(i))}
+                  onClick={wb.chipClick(() => wb.mix(output))}
+                  aria-label={t('bowl.result', { color: colorName(output) })}
+                  title={colorName(output)}
+                >
+                  <PaintDrop color={output} size={26} />
+                </button>
+              ))}
+            </span>
+          ) : outputs[0] ? (
             <button
               type="button"
               className="chip chip-drop bowl-result bowl-result-ready"
               data-tutorial="bowl-result"
               disabled={wb.locked}
-              onPointerDown={(e) => wb.chipPointerDown(e, BOWL_RESULT)}
-              onClick={wb.chipClick(wb.mix)}
-              aria-label={t('bowl.result', { color: colorName(result.recipe.output) })}
+              onPointerDown={(e) => wb.chipPointerDown(e, bowlResultId(0))}
+              onClick={wb.chipClick(() => outputs[0] && wb.mix(outputs[0]))}
+              aria-label={t('bowl.result', { color: colorName(outputs[0]) })}
             >
-              <PixelSprite sprite={flaskSheet(result.recipe.output)} frame="filled" size={52} label="" className="flask" />
+              <PixelSprite sprite={flaskSheet(outputs[0])} frame="filled" size={52} label="" className="flask" />
             </button>
           ) : (
             <span className={`bowl-result bowl-result-${result.kind}`} aria-hidden="true">
@@ -211,9 +245,12 @@ export function MixingBowl({ mixed = null }: { mixed?: MixBurst | null }) {
       <p className="bowl-note muted" aria-live="polite">
         {result.kind === 'no-mix'
           ? t('bowl.noMix')
-          : result.kind === 'mix'
-            ? t('bowl.makes', { a: colorName(result.inputs[0]), b: colorName(result.inputs[1]), output: colorName(result.recipe.output) })
-            : t('bowl.idle')}
+          : result.kind === 'waiting'
+            ? t('bowl.idle')
+            : result.outputs.length > 1
+              ? // The grid's colors by name; their inputs are beside it, so it stays one line.
+                joinOr(result.outputs.map(colorName))
+              : t('bowl.makes', { a: colorName(result.inputs[0]), b: colorName(result.inputs[1]), output: colorName(result.outputs[0]!) })}
       </p>
     </section>
   );

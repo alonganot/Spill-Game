@@ -25,7 +25,7 @@ import {
   type StatusConfig,
 } from '../engine';
 import type { UpdateStatus } from '../desktop/updates';
-import { formatNumber, joinList, langTag, t, type MessageKey } from '../i18n';
+import { formatNumber, joinAnd, joinList, langTag, t, type MessageKey } from '../i18n';
 import { brushName, colorName, dieName, enemyName, petName, spellName } from './names';
 
 /**
@@ -848,13 +848,17 @@ export function spellTip(
   readiness: 'ready' | 'craftable' | 'locked',
   status: StatusConfig,
   plan?: readonly MixRecipe[],
+  /** The base colors a Rainbow would pay for (`rainbowCovers`), when it's ready. */
+  rainbowFor: readonly Color[] = [],
 ): string {
   const effects = groupEffects(attack.effects)
     .map((g) => effectSentence(g.effect, status, g.stacks))
     .join(t('list.sentences'));
   const how =
     readiness === 'ready'
-      ? t('tip.spellReady')
+      ? rainbowFor.length > 0
+        ? t('tip.spellReadyRainbow', { colors: joinAnd(rainbowFor.map(colorName)) })
+        : t('tip.spellReady')
       : readiness === 'craftable' && plan
         ? t('tip.spellMixFirst', { mixes: joinList(plan.map(recipeText)) })
         : t('tip.spellLocked');

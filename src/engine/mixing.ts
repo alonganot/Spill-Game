@@ -28,11 +28,6 @@ export type MixResult =
   | { ok: true; pool: Color[]; output: Color }
   | { ok: false; error: 'no_recipe' | 'missing_colors' | 'choose_output' };
 
-/** The colors a mix of `a` and `b` takes from the pool (two of one color when they're the same). */
-export function mixCost(a: Color, b: Color): ColorCost {
-  return a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 };
-}
-
 /**
  * Consumes both inputs from the pool and adds the mixed color: `output`, which only a mix that could make several colors
  * needs. It takes exactly the drops named, so a Rainbow in the pool never fills in for a missing one.

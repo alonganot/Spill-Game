@@ -650,6 +650,43 @@ h3,
   opacity: 0.85;
 }
 
+/* A Rainbow mix that fits several colors (Milestone 30): a drop of each in the flask's place, two by two. A 44px
+   target each, taller than the cauldrons, so the extra height hangs over the bowl's edges and nothing moves. */
+.bowl-options {
+  display: grid;
+  grid-template-columns: repeat(2, 44px);
+  margin-block: -9px;
+}
+
+.bowl-options-two {
+  grid-template-columns: 44px;
+  justify-content: center;
+  min-width: 60px;
+}
+
+.bowl-options .chip.chip-drop.bowl-option {
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  border-radius: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  animation: chip-pop 0.25s ease-out both;
+}
+
+.bowl-options .bowl-option:hover:not(:disabled) .paint-drop,
+.bowl-options .bowl-option:focus-visible .paint-drop {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 8px var(--accent));
+}
+
+/* The one the ⚗ tag (or Enter) would take next. */
+.bowl-options .chip.chip-drop.bowl-option-planned {
+  box-shadow: inset 0 0 0 2px var(--charged);
+}
+
 @keyframes flask-glow {
   0%, 100% { filter: drop-shadow(0 0 2px var(--accent)); }
   50% { filter: drop-shadow(0 0 9px var(--accent)); }
@@ -842,6 +879,14 @@ button.attack-mix-tag:focus-visible {
     box-shadow: 0 2px 0 color-mix(in srgb, var(--chip, var(--frame)) 45%, #000);
   }
 
+  /* Rainbow's puddle (Milestone 30) runs through its hues, still, so the drop is what moves. */
+  .side-panel .pool .chip-rainbow::before {
+    background:
+      radial-gradient(ellipse 30% 35% at 32% 35%, rgb(255 255 255 / 0.45), transparent 70%),
+      linear-gradient(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.15)),
+      linear-gradient(90deg, var(--red), var(--orange), var(--yellow), var(--green), var(--blue), var(--purple));
+  }
+
   .side-panel .pool .chip-drop .paint-drop {
     margin-bottom: 7px;
     filter: drop-shadow(0 0 4px var(--chip, transparent)) drop-shadow(0 2px 0 rgb(0 0 0 / 0.5));
@@ -979,7 +1024,8 @@ button.attack-mix-tag:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sparkle,
   .ember,
-  .bowl-result.bowl-result-ready {
+  .bowl-result.bowl-result-ready,
+  .bowl-options .chip.chip-drop.bowl-option {
     animation: none;
   }
 }

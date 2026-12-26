@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 13 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, 54 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v16` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 to 2 are done; Stage 3 is next.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 to 3 are done; Stage 4 is next.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -84,7 +84,7 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
   - **Balance (2026-12-26):**
     - **Rainbow locked, as it ships until Floor 10 is cleared:** unchanged. 216 bot runs (9 characters, Floors 1, 4, and 10, 8 seeds each, no vault dice or pet) ended in exactly the state they reach on the code from before Rainbow, so Milestone 27's numbers still stand and no 200-seed rerun was needed. The sim now plays every Floor with Rainbow locked, as a player reaching it would.
     - **Rainbow unlocked from the start** (50 seeds, stopped partway when the unlock moved to Floor 10): two bands broke. Fresh Bristles gave +43.7 points (cap 37), and the Apprentice with vault dice got 0.78 steps further on Floor 10 than on Floor 9 (cap 0.7). Floor 1, Arena 2, pets, and Daily modifiers passed. The Mastery stats were 11 of 21 in with no break, and Endless hadn't reported. Nothing was tuned: only players who have cleared the whole tower get these runs.
-- [ ] **Stage 3 — Rainbow in a fight (UI).**
+- [x] **Stage 3 — Rainbow in a fight (UI).** Done 2026-12-26.
   - **Goal:** Rainbow reads at a glance and is easy to use.
   - **What:**
     - **Look:** the drop and die face are done (Stage 2). Left: the chips' splashes and other effects that still use the flat `--rainbow`, a finish contrast test that reads the bands, and a look at it beside the Chroma glow on `+` spells.
@@ -94,6 +94,14 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
   - **Files:** `src/ui/workbench.tsx`, `staging.ts`, `BattleScreen.tsx`, `Spellbook.tsx`, `PaintDrop.tsx`, `PixelDie.tsx`, `fx.ts`, `RarityBadge.tsx`, `PaintCollection.tsx`, `global.css`, `battle.css`; `src/i18n/`; `DESIGN.md`; tests.
   - **Done when:** every way to mix and cast works by mouse, touch, and keyboard, with Auto-cast on and off, at both sizes and in the pseudo-locale.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - `bowlResult` returns `outputs`, from the engine's `mixOptions`: one shows the flask, several the grid (`.bowl-options`). Every mix now sends its `output`, and the grid's drag ids are negative, one per result (`bowlResultAt`).
+    - `staging.ts`: exact drops take their slots first, then Rainbow any base slot left. `fillSlots` shows it in a slot the pool can't fill otherwise. `slotSource` falls back to Rainbow for a tapped base slot.
+    - `carryStaging` takes the drops really spent (a cast's `payment`, or the bowl's two), which replaced `mixCost`. If a cast spends an exact drop staged on another spell, a free Rainbow takes its slot.
+    - ⚗ and the keyboard's card ring the result they would take in the grid.
+    - The splatter, puddle, cauldron pool, and Mythic badge show the bands. The flat `--rainbow` is left for soft glows only.
+    - **Rainbow is explained** on its drop's and slot's `title`, in a ready spell's tooltip, in the repaint dialog, and in the Spellbook's legend while the pool holds one.
+    - To test it by hand, `http://[::1]:5174` (the dev server) is a separate origin, so its saves don't touch yours on `localhost`.
 - [ ] **Stage 4 — Spillmaster, text, and wrap-up.**
   - **Goal:** the encounter looks finished, and the milestone ships.
   - **What:**
@@ -110,7 +118,7 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
 - [ ] **Steam achievements** (Milestone 16): create the 54 in Steamworks (55 once Milestone 30 ships), then check a real unlock in the Steam build.
-- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, 27, 28, and 29, and issues 18, 36, and 47.
+- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, and 27–30, and issues 18, 36, and 47.
 
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).
 

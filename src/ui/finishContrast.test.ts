@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FINISH_ORDER, FINISHES } from '../data/cosmetics';
 import type { Color } from '../engine';
 import { finishStyle } from './dieFinish';
-import { COLOR_HEX } from './fx';
+import { COLOR_HEX, RAINBOW_BANDS } from './fx';
 import { dropPalette } from './PaintDrop';
 import { DIE_ROWS } from './PixelDie';
 
@@ -21,8 +21,9 @@ function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-/** How well a paint's drop stands out on a die face: its paint, or its rim for the dark paints (Black, Navy, Dirty). */
+/** How well a paint's drop stands out on a die face: its paint, or its rim for the dark paints (Black, Navy, Dirty). Rainbow's is its faintest band. */
 function readability(color: Color, face: string): number {
+  if (color === 'rainbow') return Math.min(...RAINBOW_BANDS.map((band) => contrast(band, face)));
   const { c, k } = dropPalette(color);
   return Math.max(contrast(c, face), contrast(k, face));
 }

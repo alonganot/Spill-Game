@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import type { AttackDefinition, Color, MixRecipe } from '../engine';
+import { isBaseColor, type AttackDefinition, type Color, type MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
 import { t } from '../i18n';
 import { castNote, groupRecipes, recipeText, spellTip } from './format';
@@ -11,7 +11,7 @@ import { Book } from './Book';
 import type { BookBlock } from './bookPages';
 import { masteryBlocks, type MasteryView } from './MasteryPanel';
 import { Tip } from './Tooltip';
-import { costSlots } from './staging';
+import { fillSlots, rainbowCovers } from './staging';
 import { SlotChip, useWorkbench } from './workbench';
 
 /** Whether a spell can be cast now, after some mixes, or not with this pool. */
@@ -56,7 +56,9 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
   const name = spellName(attack);
   const target = `spell:${attack.id}`;
   const staged = wb.staging.spells[attack.id] ?? [];
-  const slots = fillSlots(costSlots(attack.cost), staged, wb.pool);
+  const slots = fillSlots(wb.staging, attack.id, attack.cost, wb.pool);
+  /** An empty slot the pool has nothing exact for, which a Rainbow drop could fill. */
+  const takesRainbow = (color: Color) => isBaseColor(color) && !wb.pool.includes(color) && wb.pool.includes('rainbow');
   const ready = staged.length > 0 && slots.every((slot) => slot.chip !== undefined);
   const locked = status === 'locked';
   const hint = () => status === 'craftable' && wb.hint(attack.id);
@@ -64,7 +66,7 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
   const check = locked ? null : wb.castCheck(attack);
 
   const nameTip = (
-    <Tip text={spellTip(attack, status, wb.status, plan)} className="attack-name-tip" focusable>
+    <Tip text={spellTip(attack, status, wb.status, plan, status === 'ready' ? rainbowCovers(wb.pool, attack.cost) : [])} className="attack-name-tip" focusable>
       <SpellName attack={attack} />
     </Tip>
   );
@@ -111,9 +113,11 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
             aria-label={
               wb.pool.includes(slot.color)
                 ? t('spell.emptySlot', { color: colorName(slot.color) })
-                : t('spell.emptySlotMix', { color: colorName(slot.color) })
+                : takesRainbow(slot.color)
+                  ? t('spell.emptySlotRainbow', { color: colorName(slot.color) })
+                  : t('spell.emptySlotMix', { color: colorName(slot.color) })
             }
-            title={wb.pool.includes(slot.color) ? undefined : t('spell.mixColorFirst', { color: colorName(slot.color) })}
+            title={wb.pool.includes(slot.color) ? undefined : t(takesRainbow(slot.color) ? 'spell.rainbowFits' : 'spell.mixColorFirst', { color: colorName(slot.color) })}
           >
             {/* A faded drop of the color this slot wants. */}
             <span className="slot-ghost" aria-hidden="true">
@@ -190,17 +194,6 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
   );
 }
 
-/** Matches staged chips to a spell's slots by color, in slot order. */
-function fillSlots(colors: readonly Color[], staged: readonly number[], pool: readonly Color[]) {
-  const slots: { color: Color; chip?: number }[] = colors.map((color) => ({ color }));
-  for (const chip of staged) {
-    const slot = slots.find((s) => s.chip === undefined && s.color === pool[chip]);
-    if (slot) slot.chip = chip;
-  }
-  return slots;
-}
-
-
 interface SpellbookProps {
   spells: readonly Spell[];
   /** Every mix recipe, listed after the spells. */
@@ -237,7 +230,7 @@ export function Spellbook({
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
   const shown = unavailableOnly ? spells.filter((s) => s.status !== 'ready') : spells;
-  const { autoCast } = useWorkbench();
+  const { autoCast, pool } = useWorkbench();
 
   // Move focus into the book, keep Shift+Tab inside it, and hand focus back on close.
   // Tab closes the book, as it opens it in a fight (DESIGN.md §6.7); the book turns its own pages.
@@ -333,6 +326,7 @@ export function Spellbook({
       <p className="spellbook-legend muted">
         {autoCast ? t('book.legendAuto') : t('book.legendManual')}{' '}
         {tRich('book.legendMix', { tag: <span className="legend-craftable">⚗ {t('book.mixFirstTag')}</span> })}
+        {pool.includes('rainbow') && ` ${t('book.legendRainbow')}`}
       </p>
     ),
   });

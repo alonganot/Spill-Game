@@ -111,6 +111,7 @@ export function RepaintDialog({
             ))}
           </div>
         )}
+        {color === 'rainbow' && <p className="muted small">{t('achievements.rainbowUse')}</p>}
         <p className="muted hint" aria-live="polite">
           {hint}
         </p>

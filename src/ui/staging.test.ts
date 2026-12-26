@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { MIX_RECIPES } from '../data/colors';
-import { canAfford, mixColors, spendColors, type Color, type ColorCost } from '../engine';
+import { canAfford, mixColors, payment, spendColors, type Color, type ColorCost } from '../engine';
 import {
   bowlResult,
   carryStaging,
   costSlots,
+  fillSlots,
   EMPTY_STAGING,
   keepSpells,
   missingColors,
   place,
   prune,
+  rainbowCovers,
   remove,
+  samePlaces,
   slotSource,
   spellReady,
   stagedIndices,
@@ -44,7 +47,7 @@ describe('the mixing bowl', () => {
     for (const s of [ab, ba]) {
       const result = bowlResult(s, pool, MIX_RECIPES);
       expect(result.kind).toBe('mix');
-      if (result.kind === 'mix') expect(result.recipe.output).toBe('purple');
+      if (result.kind === 'mix') expect(result.outputs).toEqual(['purple']);
     }
   });
 
@@ -165,7 +168,7 @@ describe('spells that drop out of reach', () => {
     const staged: Staging = { bowl: [1, 2], spells: { inferno: [0] } };
     const mixed = mixColors(before, MIX_RECIPES, 'red', 'blue');
     if (!mixed.ok) throw new Error('mix failed');
-    const carried = carryStaging(staged, before, { red: 1, blue: 1 }, mixed.pool, { kind: 'bowl' });
+    const carried = carryStaging(staged, before, ['red', 'blue'], mixed.pool, { kind: 'bowl' });
     const withSteam: Staging = { ...carried, spells: { ...carried.spells, steam: [mixed.pool.length - 1] } };
     expect(withSteam.spells.inferno).toHaveLength(1);
     // Inferno can't be paid any more, so it's out of reach and its red comes back.
@@ -178,7 +181,7 @@ describe('spells that drop out of reach', () => {
 
 describe('carrying staging over a Cast or Mix', () => {
   const cast = (staging: Staging, before: Color[], attackId: string, cost: ColorCost) =>
-    carryStaging(staging, before, cost, spendColors(before, cost)!, { kind: 'spell', attackId });
+    carryStaging(staging, before, payment(before, cost)!, spendColors(before, cost)!, { kind: 'spell', attackId });
 
   it('keeps other spells and the bowl, following their chips to new indices', () => {
     const before: Color[] = ['red', 'blue', 'green', 'red', 'purple'];
@@ -210,10 +213,17 @@ describe('carrying staging over a Cast or Mix', () => {
     if (!mixed.ok) throw new Error('mix failed');
     expect(mixed.pool).toEqual(['green', 'red', 'purple']);
     // The engine spends the first red (index 1, the bowl's own) so Ember's red keeps going.
-    expect(carryStaging(staged, before, { red: 1, blue: 1 }, mixed.pool, { kind: 'bowl' })).toEqual({
+    expect(carryStaging(staged, before, ['red', 'blue'], mixed.pool, { kind: 'bowl' })).toEqual({
       bowl: [],
       spells: { ember: [1] },
     });
+  });
+
+  it('stays good when drops join the end of the pool (Prism Beetle), not when any place changes', () => {
+    expect(samePlaces(['red', 'purple'], ['red', 'purple'])).toBe(true);
+    expect(samePlaces(['red', 'purple'], ['red', 'purple', 'purple'])).toBe(true);
+    expect(samePlaces(['red', 'purple'], ['red'])).toBe(false);
+    expect(samePlaces(['red', 'purple'], ['blue', 'purple', 'red'])).toBe(false);
   });
 
   it('never stages two places on one chip', () => {
@@ -222,5 +232,77 @@ describe('carrying staging over a Cast or Mix', () => {
     const after = cast(staged, before, 'inferno', { red: 2 });
     expect(after).toEqual({ bowl: [0], spells: {} });
     expect(stagedIndices(after).size).toBe(1);
+  });
+});
+
+describe('Rainbow paint (Milestone 30)', () => {
+  const slots = (staging: Staging, id: string, cost: ColorCost, from: Color[]) =>
+    fillSlots(staging, id, cost, from).map((s) => (s.chip === undefined ? `${s.color}?` : from[s.chip]));
+
+  it('offers every color a mix with it fits, four at most, and one color without a choice', () => {
+    const makes = (a: Color, b: Color) => {
+      const result = bowlResult({ bowl: [0, 1], spells: {} }, [a, b], MIX_RECIPES);
+      return result.kind === 'mix' ? result.outputs : result.kind;
+    };
+    expect(makes('rainbow', 'red')).toEqual(['purple', 'orange', 'pink', 'crimson']);
+    expect(makes('orange', 'rainbow')).toEqual(['yellow']);
+    expect(makes('rainbow', 'rainbow')).toBe('no-mix');
+    const paints = [...new Set(MIX_RECIPES.flatMap((r) => r.inputs))];
+    // The bowl's grid is two by two.
+    for (const paint of paints) {
+      const made = makes('rainbow', paint);
+      if (Array.isArray(made)) expect(made.length, paint).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('takes a base slot, never a mixed color, and no more slots than are left', () => {
+    const from: Color[] = ['rainbow', 'rainbow', 'blue'];
+    const steam = { kind: 'spell', attackId: 'steam' } as const; // Purple + Blue
+    const one = place(EMPTY_STAGING, 0, steam, from, costs);
+    expect(one.ok).toBe(true);
+    if (!one.ok) return;
+    expect(place(one.staging, 1, steam, from, costs)).toEqual({ ok: false, reason: 'not-needed' });
+    // Its base slot is the Rainbow's now.
+    expect(place(one.staging, 2, steam, from, costs)).toEqual({ ok: false, reason: 'not-needed' });
+    expect(slots(one.staging, 'steam', costs.steam!, from)).toEqual(['purple?', 'rainbow']);
+    expect(spellReady({ bowl: [], spells: { ember: [0] } }, 'ember', costs.ember!, from)).toBe(true);
+  });
+
+  it('sits in the slot the pool has no drop for, and makes room for an exact one', () => {
+    const cost: ColorCost = { red: 1, blue: 1 };
+    const from: Color[] = ['red', 'rainbow', 'blue'];
+    const on: Staging = { bowl: [], spells: { duo: [1] } };
+    expect(slots(on, 'duo', cost, ['red', 'rainbow'])).toEqual(['red?', 'rainbow']);
+    // Both are free: the first slot. A Blue on another spell is no longer free.
+    expect(slots(on, 'duo', cost, from)).toEqual(['rainbow', 'blue?']);
+    expect(slots({ bowl: [], spells: { duo: [1], other: [2] } }, 'duo', cost, from)).toEqual(['red?', 'rainbow']);
+    const both = place(on, 0, { kind: 'spell', attackId: 'duo' }, from, { duo: cost });
+    expect(both.ok && slots(both.staging, 'duo', cost, from)).toEqual(['red', 'rainbow']);
+  });
+
+  it('fills a tapped slot only when nothing else does', () => {
+    const from: Color[] = ['rainbow', 'red', 'blue'];
+    expect(slotSource(EMPTY_STAGING, from, 'red', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 1 });
+    expect(slotSource(EMPTY_STAGING, from, 'green', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 0 });
+    expect(slotSource({ bowl: [], spells: { ember: [1] } }, from, 'red', MIX_RECIPES)).toEqual({ kind: 'chip', chip: 0 });
+    expect(slotSource(EMPTY_STAGING, from, 'purple', MIX_RECIPES)).toBeNull();
+    // Rainbow + Blue in the bowl: a tapped slot picks its color from the four.
+    expect(slotSource({ bowl: [0, 2], spells: {} }, from, 'navy', MIX_RECIPES)).toEqual({ kind: 'mixed' });
+  });
+
+  it('says which base colors it pays for', () => {
+    expect(rainbowCovers(['red', 'rainbow'], { red: 2 })).toEqual(['red']);
+    expect(rainbowCovers(['red', 'red', 'rainbow'], { red: 2 })).toEqual([]);
+    expect(rainbowCovers(['rainbow'], { red: 2 })).toEqual([]);
+  });
+
+  it('follows the drops a Cast really spends', () => {
+    const cast = (staging: Staging, before: Color[], attackId: string) =>
+      carryStaging(staging, before, payment(before, costs[attackId]!)!, spendColors(before, costs[attackId]!)!, { kind: 'spell', attackId });
+    // Ember is paid with Rainbow: Blue, staged elsewhere, stays put.
+    expect(cast({ bowl: [1], spells: { ember: [0] } }, ['rainbow', 'blue'], 'ember')).toEqual({ bowl: [0], spells: {} });
+    // Rainbow on Ember, but the exact Red pays: Rainbow takes that Red's slot on Inferno, never its place in the bowl.
+    expect(cast({ bowl: [], spells: { ember: [1], inferno: [0] } }, ['red', 'rainbow'], 'ember')).toEqual({ bowl: [], spells: { inferno: [0] } });
+    expect(cast({ bowl: [0], spells: { ember: [1] } }, ['red', 'rainbow'], 'ember')).toEqual({ bowl: [], spells: {} });
   });
 });
