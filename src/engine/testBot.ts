@@ -5,7 +5,7 @@ import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
-import { countedDrops, masteryRules, masterySpellEffects } from './mastery';
+import { canMaster, countedDrops, masteryRules, masterySpellEffects } from './mastery';
 import { multiplySpellEffects, petNumbers } from './pets';
 import { canAfford, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
@@ -438,7 +438,7 @@ function winningCast(state: BattleState, config: BattleConfig, rules: MasteryRul
       const { pool, turn } = result.state;
       const levels = countedDrops(pool, turn, rules).reduce((sum, i) => {
         const color = pool[i]!;
-        return color === 'dirty' ? sum : sum + 1 / rules.thresholds[rules.stats[color].tier];
+        return canMaster(color) ? sum + 1 / rules.thresholds[rules.stats[color].tier] : sum;
       }, 0);
       const left = pool.filter((c) => c !== 'dirty').length;
       if (!best || levels > best.levels || (levels === best.levels && left > best.left)) {

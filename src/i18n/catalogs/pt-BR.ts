@@ -35,6 +35,7 @@ export const ptBR: Catalog = {
   'color.violet': 'Violeta',
   'color.silver': 'Prateado',
   'color.dirty': 'Sujo',
+  'color.rainbow': 'Arco-íris',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -363,7 +364,7 @@ export const ptBR: Catalog = {
   'log.silenceResisted': '{name} resiste ao Silêncio',
   'log.enemySkipped': '{name} está silenciado e pula {intent}',
   'log.stained': '{name} mancha de Sujo uma face da cor {color}',
-  'log.stainFizzled': '{name} não encontra nenhuma face limpa para manchar',
+  'log.stainFizzled': '{name} não encontra nenhuma face para manchar',
   'log.enemySlowed': '{name} está lento',
   'log.enemyScared': plural({
     one: '{name} está assustado por {count} ação',
@@ -561,8 +562,8 @@ export const ptBR: Catalog = {
   'tip.intentBurn': 'Quando você encerrar o turno, {name} põe fogo em você (+1 de Queimadura): {damage} de dano por acúmulo no fim do seu próximo turno. Ignora Bloqueio.',
   'tip.intentStain': plural({
     one: 'Quando você encerrar o turno, {name} mancha de Sujo uma face aleatória dos seus dados pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte a face para limpá-la. A Mancha não pode ser Silenciada.',
-    many: 'Quando você encerrar o turno, {name} mancha de Sujo {count} faces aleatórias diferentes dos seus dados (ou todas as faces limpas que restarem, se forem menos) pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte uma face para limpá-la. A Mancha não pode ser Silenciada.',
-    other: 'Quando você encerrar o turno, {name} mancha de Sujo {count} faces aleatórias diferentes dos seus dados (ou todas as faces limpas que restarem, se forem menos) pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte uma face para limpá-la. A Mancha não pode ser Silenciada.',
+    many: 'Quando você encerrar o turno, {name} mancha de Sujo {count} faces aleatórias diferentes dos seus dados (ou todas as que puder, se forem menos) pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte uma face para limpá-la. A Mancha não pode ser Silenciada.',
+    other: 'Quando você encerrar o turno, {name} mancha de Sujo {count} faces aleatórias diferentes dos seus dados (ou todas as que puder, se forem menos) pelo resto da partida. A tinta Suja ocupa um espaço da reserva, mas não pode ser misturada nem gasta. Repinte uma face para limpá-la. A Mancha não pode ser Silenciada.',
   }),
   'tip.intentHealSelf': 'Quando você encerrar o turno, {name} cura a si mesmo em {amount}, até os PV máximos.',
   'tip.intentHealAll': 'Quando você encerrar o turno, {name} cura cada inimigo ferido (inclusive a si mesmo) em {amount}, até os PV máximos deles.',

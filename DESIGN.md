@@ -56,6 +56,7 @@ All colors are CSS custom properties on `:root` in `src/ui/global.css`. Componen
 | `--amber` | (Milestone 18) | `#e86a12` | Amber paint (Molten fire), Tertiary. Its drop is **molten** (a bright `--yellow` core and a few glowing specks), so it reads apart from Orange by its look, not only its hue. |
 | `--violet` | (Milestone 18) | `#d96bff` | Violet paint (Chance and echoes), Tertiary. Brighter and pinker than Purple, apart from `--curse`. |
 | `--silver` / `--silver-shine` / `--silver-shade` | (Milestone 18) | `#c9d3e3` / `#ffffff` / `#7d889c` | Silver paint (Armor), Tertiary. **Metallic** like Gold (a shine highlight and a static diagonal gradient on chips), so it reads apart from Grey and White. |
+| `--rainbow` | (Milestone 30) | `#e8b8ff` | Rainbow paint, which stands in for any base color. A draft: a plain pale lilac until Stage 3 gives it its banded look. |
 | `--dirty` | (Issue #36) | `#5e573a` | Dirty paint, the grime an enemy's Stain puts on a die face: a murky tar olive, darker and browner than Blight. Never glows, since it can't be used. |
 | `--dirty-rim` | (Issue #36) | `#a89c6a` | Dirty paint's light mud rim, so the murky paint reads on the dark UI (like `--black-rim`): its drop outline, chip and slot ring, its `glowHex`, the Stain intent's text, and the dashed tile of a Dirty face. |
 | `--dirty-speck` | (Issue #36) | `#26220f` | The tar specks flecked over Dirty paint (drop, die face, chip, splat). |

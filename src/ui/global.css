@@ -96,6 +96,7 @@
   --spikes: var(--silver);
   --scapegoat: var(--red);
   /* Dirty paint (Issue #36): murky tar olive, with a light mud rim so it reads on the dark UI, and tar specks. */
+  --rainbow: #e8b8ff;
   --dirty: #5e573a;
   --dirty-rim: #a89c6a;
   --dirty-speck: #26220f;

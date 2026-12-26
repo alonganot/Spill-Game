@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 13 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, 54 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v16` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stage 0 is done; Stage 1 is next.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 and 1 are done; Stage 2 is next.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -44,7 +44,7 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
 - **Balance to compare with** (Milestone 27, Floor 1, 200 seeds, plain / vault dice): Apprentice 36 / 44%, Warrior 34.5 / 37.5%, Tank 36 / 34%, Venom 34 / 38.5%, Pyro 40 / 43%, Demon 21.5 / 17%, Healer 52 / 47.5% (cap 55%); Support 92 / 90.5% and Plaguemancer 65.5 / 68% (no cap). The bands are in `src/engine/CLAUDE.md`.
 
 - [x] **Stage 0 — Archive the old plan.** Phase 3's plan moved to `docs/history/PLAN-phase3.md`, and this file started. Docs only. Done 2026-12-26.
-- [ ] **Stage 1 — Rules and combat (headless).**
+- [x] **Stage 1 — Rules and combat (headless).** Done 2026-12-26.
   - **Goal:** Rainbow works in a fight; nothing gives it to players yet.
   - **What:**
     - **Types:** `WildColor = 'rainbow'` in `Color` but not in `CleanColor`, so the compiler finds each place to handle.
@@ -57,6 +57,12 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
   - **Files:** `RULES.md` §1–4 first; `src/engine/types.ts`, `pool.ts`, `mixing.ts`, `battle.ts`, `events.ts`, `mastery.ts`; `src/data/colors.ts`; `src/ui/fx.ts`, `PaintDrop.tsx`, `PixelDie.tsx`; `src/audio/sfxFor.ts`; `src/i18n/`; new `src/engine/rainbow.test.ts`.
   - **Done when:** tests cover each rule above, both traps, and two-step plans, and results without Rainbow are unchanged.
   - **Code review:** yes. **Balance check:** none (Stage 2 covers it).
+  - **How it was built:**
+    - `pool.ts` has `payment` (the drops really spent) and `takeDrops` (exactly the drops named); a mix goes through `takeDrops`, never `payment`. `mixOptions` (`mixing.ts`) lists the colors two drops can make: Stage 3's flask reads it.
+    - `findMixPlan` counts the Rainbows its final payment uses too, and searches only the mixes the cost needs. That gives the same plans as before without Rainbow (checked against the old code on random pools), and keeps the search about as fast as it was.
+    - `isStainable` (`battle.ts`) is the one test for a Stain and an event's Dirty faces; `canMaster` (`mastery.ts`) the one for Mastery.
+    - **Left for Stage 2:** the bot's mixes don't send `output` yet, and its `humFeedWorth` reads the spell's cost, not `payment`.
+    - **Left for Stage 3:** the bowl (`bowlResult`), `carryStaging`, and the Enter shortcut don't know Rainbow yet, and its drop is a plain lilac (`--rainbow`, a draft).
 - [ ] **Stage 2 — Getting Rainbow, achievement, save, and bot (headless).**
   - **Goal:** whole runs can find and use Rainbow.
   - **What:**

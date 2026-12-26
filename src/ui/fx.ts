@@ -35,6 +35,8 @@ export const COLOR_HEX: Record<Color, string> = {
   violet: '#d96bff',
   silver: '#c9d3e3',
   dirty: '#5e573a',
+  // A plain stand-in: Milestone 30's Stage 3 draws Rainbow's own banded drop.
+  rainbow: '#e8b8ff',
 };
 
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */

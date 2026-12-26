@@ -5,7 +5,7 @@ import { mixColors } from './mixing';
 import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, startingSelfPoison } from './pets';
 import { brushNumbers, brushSpellEffects, brushStatusConfig, siphonHeal } from './brushes';
 import { infernoStatusConfig, masteryAmount, masterySpellEffects, vampirismHeal } from './mastery';
-import { addToPool, spendColors } from './pool';
+import { addToPool, countColor, payment, takeDrops } from './pool';
 import { resolveStatuses } from './statuses';
 import { upgradeAttack } from './upgrades';
 import type {
@@ -248,7 +248,7 @@ export function applyAction(
   switch (action.type) {
     case 'mix': {
       const [a, b] = action.colors;
-      const result = mixColors(state.pool, config.recipes, a, b);
+      const result = mixColors(state.pool, config.recipes, a, b, action.output);
       if (!result.ok) return { ok: false, state, error: result.error };
       const events: BattleEvent[] = [{ type: 'mixed', inputs: action.colors, output: result.output }];
       let pool = result.pool;
@@ -310,7 +310,8 @@ function triggerAttack(
   const intents = nextIntents(state, config);
   const error = castError(state, config, attack, target, intents);
   if (error) return { ok: false, state, error };
-  const pool = spendColors(state.pool, attack.cost);
+  const paid = payment(state.pool, attack.cost);
+  const pool = paid && takeDrops(state.pool, paid);
   if (!pool) return { ok: false, state, error: 'missing_colors' };
 
   const events: BattleEvent[] = [{ type: 'triggered', attackId, target }];
@@ -361,8 +362,9 @@ function triggerAttack(
     if (dealt > 0) events.push({ type: 'damaged', target: 'player', amount: dealt, blocked: 0, source: 'pet' });
     petMeter = 0;
   } else if (hum && config.petColor) {
-    // Its favorite color spent on this spell fills the meter, up to full (an Echo Cast's copy spends nothing).
-    const fed = Math.min(hum.meterSize, petMeter + (attack.cost[config.petColor] ?? 0)) - petMeter;
+    // Its favorite color spent on this spell fills the meter, up to full (an Echo Cast's copy spends nothing, and a Rainbow
+    // standing in for the color isn't it).
+    const fed = Math.min(hum.meterSize, petMeter + countColor(paid, config.petColor)) - petMeter;
     if (fed > 0) {
       petMeter += fed;
       events.push({ type: 'petFed', amount: fed, meter: petMeter });
@@ -760,10 +762,15 @@ export function scramblePool(
   return next;
 }
 
+/** Whether a face can turn Dirty (RULES.md §3): not one that already is, nor a Rainbow one. */
+export function isStainable(face: Color): boolean {
+  return face !== 'dirty' && face !== 'rainbow';
+}
+
 /**
- * Enemy `enemy`'s Stain (RULES.md §3): `faces` times, one random face that isn't Dirty yet,
- * among all the dice (one RNG draw each), turns Dirty, so the faces are all different. It stops
- * early once no clean face is left; with none at the start it fizzles and draws nothing.
+ * Enemy `enemy`'s Stain (RULES.md §3): `faces` times, one random face that can turn Dirty (`isStainable`),
+ * among all the dice (one RNG draw each), does, so the faces are all different. It stops
+ * early once no such face is left; with none at the start it fizzles and draws nothing.
  */
 export function stainDice(
   dice: readonly DieDefinition[],
@@ -774,7 +781,7 @@ export function stainDice(
 ): readonly DieDefinition[] {
   let stained = dice;
   for (let n = 0; n < faces; n++) {
-    const clean = stained.flatMap((d, die) => d.faces.flatMap((color, face) => (color === 'dirty' ? [] : [{ die, face, color }])));
+    const clean = stained.flatMap((d, die) => d.faces.flatMap((color, face) => (isStainable(color) ? [{ die, face, color }] : [])));
     if (clean.length === 0) {
       if (n === 0) events.push({ type: 'stainFizzled', enemy });
       break;

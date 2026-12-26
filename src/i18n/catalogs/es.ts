@@ -35,6 +35,7 @@ export const es: Catalog = {
   'color.violet': 'Violeta',
   'color.silver': 'Plateado',
   'color.dirty': 'Sucio',
+  'color.rainbow': 'Arcoíris',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -363,7 +364,7 @@ export const es: Catalog = {
   'log.silenceResisted': '{name} resiste el Silencio',
   'log.enemySkipped': '{name} está silenciado y se salta {intent}',
   'log.stained': '{name} mancha de Sucio una cara de color {color}',
-  'log.stainFizzled': '{name} no encuentra ninguna cara limpia que manchar',
+  'log.stainFizzled': '{name} no encuentra ninguna cara que manchar',
   'log.enemySlowed': '{name} está ralentizado',
   'log.enemyScared': plural({
     one: '{name} está asustado durante {count} acción',
@@ -561,8 +562,8 @@ export const es: Catalog = {
   'tip.intentBurn': 'Cuando terminas tu turno, {name} te prende fuego (+1 de Quemadura): {damage} de daño por carga al final de tu siguiente turno. Ignora el Bloqueo.',
   'tip.intentStain': plural({
     one: 'Cuando terminas tu turno, {name} mancha de Sucio una cara al azar de tus dados durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta la cara para limpiarla. La Mancha no se puede Silenciar.',
-    many: 'Cuando terminas tu turno, {name} mancha de Sucio {count} caras distintas al azar de tus dados (o todas las caras limpias que queden, si son menos) durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta una cara para limpiarla. La Mancha no se puede Silenciar.',
-    other: 'Cuando terminas tu turno, {name} mancha de Sucio {count} caras distintas al azar de tus dados (o todas las caras limpias que queden, si son menos) durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta una cara para limpiarla. La Mancha no se puede Silenciar.',
+    many: 'Cuando terminas tu turno, {name} mancha de Sucio {count} caras distintas al azar de tus dados (o todas las que pueda, si son menos) durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta una cara para limpiarla. La Mancha no se puede Silenciar.',
+    other: 'Cuando terminas tu turno, {name} mancha de Sucio {count} caras distintas al azar de tus dados (o todas las que pueda, si son menos) durante el resto de la partida. La pintura Sucia ocupa un hueco de la reserva, pero no se puede mezclar ni gastar. Repinta una cara para limpiarla. La Mancha no se puede Silenciar.',
   }),
   'tip.intentHealSelf': 'Cuando terminas tu turno, {name} se cura {amount}, hasta sus PV máximos.',
   'tip.intentHealAll': 'Cuando terminas tu turno, {name} cura {amount} a cada enemigo herido (incluido él mismo), hasta sus PV máximos.',

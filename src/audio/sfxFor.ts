@@ -28,6 +28,8 @@ export const SPELL_SFX: Record<Color, SfxId> = {
   silver: 'spellLight',
   // No spell costs Dirty paint (Issue #36); listed only so every color has a sound.
   dirty: 'spellArcane',
+  // Nor does any name Rainbow (Milestone 30), which only stands in for a base color.
+  rainbow: 'spellArcane',
 };
 
 /** Statuses with a sound of their own (Milestone 18); the rest play `status`. */

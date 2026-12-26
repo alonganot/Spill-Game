@@ -1,4 +1,4 @@
-import { applyStain, cleanableFaces } from './battle';
+import { applyStain, cleanableFaces, isStainable } from './battle';
 import { brushesLeft, drawBrush, gainBrush } from './brushes';
 import { drawPaints, repaintDice } from './paint';
 import { canUpgrade, drawDistinct, upgradableSpells } from './upgrades';
@@ -154,7 +154,7 @@ export function takeEventChoice(
         const clean = dice.flatMap((die, dieIndex) =>
           die.faces.flatMap((color, faceIndex) => {
             const justPainted = result.painted?.dieIndex === dieIndex && result.painted.faceIndex === faceIndex;
-            return color === 'dirty' || justPainted ? [] : [{ dieIndex, faceIndex, from: color }];
+            return isStainable(color) && !justPainted ? [{ dieIndex, faceIndex, from: color }] : [];
           }),
         );
         for (const face of drawDistinct(clean, effect.faces, rng)) {

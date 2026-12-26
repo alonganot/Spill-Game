@@ -39,6 +39,7 @@ export const zhHans: Catalog = {
   'color.violet': '堇',
   'color.silver': '银',
   'color.dirty': '污',
+  'color.rainbow': '彩虹',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -355,7 +356,7 @@ export const zhHans: Catalog = {
   'log.silenceResisted': '{name}抵抗了沉默',
   'log.enemySkipped': '{name}被沉默，跳过了{intent}',
   'log.stained': '{name}把一面{color}色骰面染成了污色',
-  'log.stainFizzled': '{name}找不到干净的骰面可以污染',
+  'log.stainFizzled': '{name}找不到可以污染的骰面',
   'log.enemySlowed': '{name}被迟缓了',
   'log.enemyScared': plural({
     other: '{name}受惊{count}次行动',
@@ -524,7 +525,7 @@ export const zhHans: Catalog = {
   'tip.intentPoison': '你结束回合时，{name}会对你施加{stacks}层中毒：每回合结束时造成等同层数的伤害，每次减少{decay}层。无视格挡。',
   'tip.intentBurn': '你结束回合时，{name}会点燃你（+1层灼烧）：你的下个回合结束时每层造成{damage}点伤害。无视格挡。',
   'tip.intentStain': plural({
-    other: '你结束回合时，{name}会把你骰子上随机{count}个骰面染成污色（干净的骰面不够时，就染污剩下的全部），直到本次冒险结束。污色颜料会占用颜料池的一格，但不能调配也不能消耗。重涂该面即可清除。污染无法被沉默。',
+    other: '你结束回合时，{name}会把你骰子上随机{count}个骰面染成污色（可以染污的骰面不够时，就染污剩下的全部），直到本次冒险结束。污色颜料会占用颜料池的一格，但不能调配也不能消耗。重涂该面即可清除。污染无法被沉默。',
   }),
   'tip.intentHealSelf': '你结束回合时，{name}会为自己恢复{amount}点生命，不超过生命上限。',
   'tip.intentHealAll': '你结束回合时，{name}会为每个受伤的敌人（包括自己）恢复{amount}点生命，不超过各自的生命上限。',

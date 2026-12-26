@@ -92,6 +92,7 @@ const DIE_SHEETS: Record<Color, SpriteSheet<'face'>> = {
   violet: dieSheet('violet'),
   silver: dieSheet('silver'),
   dirty: dieSheet('dirty'),
+  rainbow: dieSheet('rainbow'),
 };
 
 /** 16px art at 2×. Six dice and End turn still share one row at 375px. */

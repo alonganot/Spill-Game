@@ -1,4 +1,4 @@
-import type { BaseColor, Color, HazardColor, MixRecipe, PaintTierPool, SecondaryColor, TertiaryColor } from '../engine/types';
+import type { BaseColor, Color, HazardColor, MixRecipe, PaintTierPool, SecondaryColor, TertiaryColor, WildColor } from '../engine/types';
 
 export const BASE_COLORS: readonly BaseColor[] = ['red', 'blue', 'green', 'white', 'black', 'gold'];
 export const SECONDARY_COLORS: readonly SecondaryColor[] = [
@@ -23,6 +23,9 @@ export function isTertiaryColor(color: Color): color is TertiaryColor {
 
 /** Paint only enemies put on faces (Issue #36): never mixed, spent, drawn for Repaint, or unlocked. */
 export const HAZARD_COLORS: readonly HazardColor[] = ['dirty'];
+
+/** Paint that stands in for one base color (Milestone 30): in no recipe or cost, and only ever on a face or in the pool. */
+export const WILD_COLORS: readonly WildColor[] = ['rainbow'];
 
 export const MIX_RECIPES: readonly MixRecipe[] = [
   { inputs: ['red', 'blue'], output: 'purple' },

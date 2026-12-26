@@ -40,6 +40,7 @@ export const en = {
   'color.violet': 'Violet',
   'color.silver': 'Silver',
   'color.dirty': 'Dirty',
+  'color.rainbow': 'Rainbow',
 
   // ---------- Names ----------
   'spell.upgraded': '{name}+',
@@ -362,7 +363,7 @@ export const en = {
   'log.silenceResisted': '{name} resists Silence',
   'log.enemySkipped': '{name} is silenced and skips {intent}',
   'log.stained': '{name} stains a {color} face Dirty',
-  'log.stainFizzled': '{name} finds no clean face to stain',
+  'log.stainFizzled': '{name} finds no face to stain',
   'log.enemySlowed': '{name} is slowed',
   'log.enemyScared': plural({
     one: '{name} is scared for {count} action',
@@ -543,7 +544,7 @@ export const en = {
   'tip.intentBurn': 'When you end your turn, {name} sets you on fire (+1 Burn): {damage} damage per stack at the end of your next turn. Ignores Block.',
   'tip.intentStain': plural({
     one: "When you end your turn, {name} stains one random face of your dice Dirty for the rest of the run. Dirty paint fills a pool slot but can't be mixed or spent. Repaint the face to clean it. Stain can't be Silenced.",
-    other: "When you end your turn, {name} stains {count} different random faces of your dice Dirty (or every clean face left, if fewer) for the rest of the run. Dirty paint fills a pool slot but can't be mixed or spent. Repaint a face to clean it. Stain can't be Silenced.",
+    other: "When you end your turn, {name} stains {count} different random faces of your dice Dirty (or every face it can, if fewer) for the rest of the run. Dirty paint fills a pool slot but can't be mixed or spent. Repaint a face to clean it. Stain can't be Silenced.",
   }),
   'tip.intentHealSelf': 'When you end your turn, {name} heals itself for {amount}, up to its max HP.',
   'tip.intentHealAll': 'When you end your turn, {name} heals every hurt enemy (itself included) for {amount}, up to their max HP.',
