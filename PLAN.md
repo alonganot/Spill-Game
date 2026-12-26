@@ -158,12 +158,17 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - **Keeping Gems safe:** Apple doesn't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between iCloud, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
 
 **Stages:**
-- [ ] **Stage 1a — The iOS project and an unsigned build.** Needs no Apple account.
+- [x] **Stage 1a — The iOS project and an unsigned build.** Done 2026-12-26.
   - **Goal:** GitHub builds the app and shows it running in an iPhone and an iPad simulator.
   - **What:** Capacitor and the iOS project (18.4, orientations, name, dark launch screen), the 1024px icon, and `ios.yml` with a simulator job that uploads two screenshots.
   - **Files:** `package.json`, `capacitor.config.json`, `ios/`, `scripts/make-icon.mjs`, `.github/workflows/ios.yml`, `.github/CLAUDE.md`, `CLAUDE.md`.
   - **Done when:** both screenshots show the main menu, and `npm run dist:win` has no Capacitor files in the installer.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - The first run passed on Xcode 27, and both simulators open to the main menu. A run takes about 17 minutes, most of it starting the simulators.
+    - iOS 18 needs Swift tools 6.0, and Capacitor writes 5.9 unless `capacitor.config.json` says otherwise.
+    - **Left for Stage 1b:** the `testflight` choice in `ios.yml`.
+    - **Left for Stage 3:** on iPad, the system's window-resize handle touches the main menu's credit in the bottom-right corner.
 - [ ] **Stage 1b — Signing and TestFlight.**
   - **Goal:** one click on GitHub puts the game on your iPhone, with no Mac.
   - **What:**
