@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (App Store and Google Play) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (the iPhone app) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -119,10 +119,10 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - **Prismatic Touch** is now a Rainbow drop with a Rainbow die in the corner. The bands hold still on a locked icon and on the store-art page, where the capture used to catch them mid-flow.
     - The Steam saves were only relabeled (`version: 17`, `rainbowUnlocked: false`): with Rainbow locked they replay to the same moments.
 
-### Milestone 31: App Store and Google Play
-Branch `milestone-31` off `main`. The game also ships on the **Apple App Store** (iPhone) and **Google Play** (Android), from the same web build wrapped with Capacitor. The mobile game is **free** and earns from optional ads and purchases. The Windows and Steam builds stay as they are: no ads, Gems, or revives. Enemies, spells, and balance numbers are the same everywhere.
+### Milestone 31: iPhone App (App Store)
+Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**, from the same web build wrapped with Capacitor. There is **no Mac**: GitHub Actions builds, signs, and uploads the app on its macOS runners, and TestFlight installs it on the iPhone. Android comes later ([parked plan](docs/history/PLAN-android.md)), so keep `src/mobile/` free of iPhone-only assumptions where that costs nothing. The mobile game is **free** and earns from optional ads and purchases. The Windows and Steam builds stay as they are: no ads, Gems, or revives. Enemies, spells, and balance numbers are the same everywhere.
 
-**Decided (2026-12-26), mobile only:**
+**Decided (2026-12-26), iPhone only for now:**
 - **Ads are always the player's choice** and always pay a reward. Two places offer one:
   - **On death:** watch an ad to revive with **5 HP**.
   - **For Chroma:** watch an ad for **100 Chroma**.
@@ -130,11 +130,11 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - **Bundles** sell a mix of currencies for one price. Example: 1,000 Essence, 2,000 Chroma, and 50 Gems for US$5.
 
 **To decide before Stage 1:**
-- **Orientation and tablets:** portrait only or both, and whether iPad and Android tablets are supported at launch.
+- **Orientation and iPad:** portrait only or both, and whether iPad is supported at launch.
 - **App ID:** the store ID can't change after the first upload. The desktop app uses `com.spill.game`.
-- **iOS builds:** Xcode only runs on macOS, so this needs a Mac or a macOS CI runner.
-- **Saves:** on the device only, or also in the platform's backup. Moving a save between PC and phone would need its own decision.
-- **Achievements:** in the game only, or also Game Center and Play Games.
+- **Oldest iOS supported:** the music is `.ogg`, which older versions can't play. Either convert it for iPhone or require a version that plays it.
+- **Saves:** on the device only, or also in iCloud backup. Moving a save between PC and phone would need its own decision.
+- **Achievements:** in the game only, or also Game Center.
 
 **To decide before Stage 4 (ads and reviving):**
 - **Revive limits:** how many a run or a fight, and whether an ad and a Gem revive can both be used. Suggested: one of each a run.
@@ -147,54 +147,59 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - **Conversion rates:** Essence already converts to Chroma at 1 → 10, so a Gem should give at least 10 times as much Chroma as Essence, or going through Essence is always better.
 - **Bought progress:** Essence unlocks characters, vault dice, and pets, so Gems sell progress, not only looks. At the example bundle's rate, the Spillmaster's 20,000 Essence is about US$100: accept that, or keep him to earned Essence only.
 - **Lifetime Essence:** suggested that bought Essence doesn't count toward it, so Essence Millionaire is still earned.
-- **Keeping Gems safe:** the stores don't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between the platform's backup, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
+- **Keeping Gems safe:** Apple doesn't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between iCloud, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
 
 **Stages:**
-- [ ] **Stage 1 — Android app.**
-  - **Goal:** the whole game runs as an installed Android app.
-  - **What:** add Capacitor and the Android project; adapters in `src/mobile/` for the back button, pausing sound in the background, haptics, and saves that the system won't clear; no Electron or Steam code paths on mobile.
-  - **Files:** `package.json`, the Capacitor config, `android/`, `src/mobile/`, `src/main.tsx`, `src/ui/`; tests; a `src/mobile/CLAUDE.md`.
-  - **Done when:** a full run plays offline on a real phone, and a run and the meta save survive closing the app and updating it.
+- [ ] **Stage 1 — iPhone build on GitHub Actions.**
+  - **Goal:** one click on GitHub puts the game on your iPhone, with no Mac.
+  - **What:**
+    - Capacitor and the iOS project, with the app icon and launch screen.
+    - A new `ios.yml` workflow on a macOS runner, started by hand: fetch the music (as `release.yml` does), test, build the web game, sync Capacitor, build and sign with Xcode, and upload to TestFlight. The version comes from the last `v*` tag, and each upload gets a higher build number.
+    - First an unsigned simulator build, which needs no Apple account, then signing and the upload.
+    - The signing certificate, made on Windows with OpenSSL, and an App Store Connect API key. The repo is public, so both live only in GitHub secrets, and the workflow never runs for pull requests from forks.
+  - **Files:** `package.json`, the Capacitor config, `ios/`, `.github/workflows/ios.yml`, `.github/CLAUDE.md`, a setup guide in `docs/mobile/`.
+  - **Needs first:** the Apple Developer account, and the app created in App Store Connect.
+  - **Done when:** a build made only by GitHub Actions installs from TestFlight and opens to the main menu, and the Windows release workflow still works as before.
   - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 2 — Phone polish.**
+- [ ] **Stage 2 — The game works on iPhone.**
+  - **Goal:** the whole game plays as a real iPhone app.
+  - **What:** adapters in `src/mobile/` for pausing sound in the background, haptics, and saves that iOS won't clear; Safari's web view differences (sound start, music format); no Electron or Steam code paths. Safari's debugger needs a Mac, so test builds get an error log that can be read and copied on the phone.
+  - **Files:** `src/mobile/`, `src/main.tsx`, `src/audio/`, `src/ui/`; tests; a `src/mobile/CLAUDE.md`.
+  - **Done when:** a full run plays offline on a real iPhone, and a run and the meta save survive closing the app and updating it.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 3 — Phone polish.**
   - **Goal:** the game feels made for a phone.
-  - **What:** notches and safe areas, touch target sizes, everything a mouse hover shows reachable by touch, no keyboard hints, text size, and speed and battery on a mid-range phone.
+  - **What:** the notch and safe areas, touch target sizes, everything a mouse hover shows reachable by touch, no keyboard hints, text size, and speed and battery on an older iPhone.
   - **Files:** `src/ui/`, `src/i18n/`, `DESIGN.md`.
-  - **Done when:** every screen is checked on a small and a large phone, in all 5 languages.
-  - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 3 — iPhone app.**
-  - **Goal:** the same app runs on an iPhone.
-  - **What:** the iOS project, Safari's web view differences (sound start, safe areas, saves), icons, and launch screens.
-  - **Files:** `ios/`, `src/mobile/`, the Capacitor config.
-  - **Done when:** Stage 1's checks pass on a real iPhone.
+  - **Done when:** every screen is checked on a small and a large iPhone, in all 5 languages.
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 4 — Reviving and ads.**
   - **Goal:** a player can watch an ad to revive or to earn Chroma.
   - **What:** a revive rule in the engine, with its HP and limits in `src/data/`, that knows nothing of ads or Gems; the offer on death, before the run's loss is paid and recorded; the Chroma offer in the Vault; an ad adapter in `src/mobile/`; the ad consent screens (EU consent, Apple's tracking prompt). With no connection or no ad to show, the offer says so and the game plays on offline.
   - **Files:** `src/engine/run.ts`, `battle.ts`, `types.ts`; `src/data/`; `src/mobile/`; `src/ui/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
-  - **Done when:** tests cover reviving, its limits, and declining; a reward is paid once, and only for an ad watched to the end; closing the app on the offer or during an ad neither loses the run nor gives a free revive; test ads work on both phones; and the PC build shows none of it.
+  - **Done when:** tests cover reviving, its limits, and declining; a reward is paid once, and only for an ad watched to the end; closing the app on the offer or during an ad neither loses the run nor gives a free revive; test ads work on a real iPhone; and the PC build shows none of it.
   - **Code review:** yes. **Balance check:** none (the test bot never revives, and runs without a revive don't change).
   - **Save format:** move `SAVE_KEY` only if the revive count can't be added to old runs safely.
 - [ ] **Stage 5 — Gems and bundles.**
   - **Goal:** a player can buy Gems and bundles, and spend Gems.
-  - **What:** Gems in the meta save; a store screen with prices from Apple and Google in the player's own currency; purchases through their billing only; converting Gems; the Gem revive beside the ad one. Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
+  - **What:** Gems in the meta save; a store screen with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one. Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
   - **Files:** `src/data/economy.ts`, `cosmetics.ts`; `src/ui/metaSave.ts`, the Vault, the death offer; `src/mobile/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
-  - **Needs first:** both store accounts with their paid-app agreements signed, the products created in each, and a first build on Google's test track.
-  - **Done when:** test purchases of each product work on both phones, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.
+  - **Needs first:** Apple's paid-app agreement signed, and the products created in App Store Connect.
+  - **Done when:** a test purchase of each product works on a real iPhone, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.
   - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 6 — Store pages and release builds.**
-  - **Goal:** both stores have a build and a page ready for review.
-  - **What:** signed builds with versions from the `v*` tags, in CI where possible; signing keys only in secrets, never in this public repo; store text, screenshots, a privacy policy, the data-use forms, and age ratings (all three must declare the ads and purchases) in a new `docs/mobile/`; a check that the music license covers a free mobile app with ads.
-  - **Files:** `.github/workflows/`, `scripts/`, `docs/mobile/`, `CREDITS.md`, `CLAUDE.md`.
-  - **Done when:** a build is on TestFlight and on a Google Play test track.
-  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 6 — Store page.**
+  - **Goal:** the App Store page and build are ready for review.
+  - **What:** store text, screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads.
+  - **Files:** `docs/mobile/`, `.github/workflows/`, `scripts/`, `CREDITS.md`, `CLAUDE.md`.
+  - **Done when:** App Store Connect shows nothing missing, with a release build attached.
+  - **Code review:** only if code or workflows change. **Balance check:** none.
 - [ ] **Stage 7 — Launch.**
-  - **Goal:** the game is live on both stores.
-  - **What:** fix what testers find, submit both for review, and write down the update steps.
-  - **Done when:** both store pages are public and install the current version.
+  - **Goal:** the game is live on the App Store.
+  - **What:** fix what TestFlight testers find, submit for review, and write down the update steps.
+  - **Done when:** the store page is public and installs the current version.
   - **Code review:** only if game code changes. **Balance check:** none.
 
-**Needs you:** an Apple Developer account (yearly fee), a Google Play developer account (one-time fee), an account with an ad network, the identity, tax, and bank forms, a real phone of each kind, and testers. Google can require a closed test with a minimum number of testers before a new personal account may publish, so check its current rules early.
+**Needs you:** an Apple Developer account (yearly fee; approval can take days, so start it early), an account with an ad network, the identity, tax, and bank forms, an iPhone to test on, and testers.
 
 ### Milestone 32: The Spillmaster (Playable Character)
 Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-Game/issues/20)); one PR to `main` at the end. The **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**, for **20,000 Essence**. Where this section and the issue differ, this section wins.
@@ -246,7 +251,8 @@ Move an item into a milestone above to bring it into scope.
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: Milestone 19 only prepared keys for Steam Input.
 - Rebindable keys.
-- Ads, in-app purchases, or Gems on PC (Windows and Steam). Mobile gets them in Milestone 31.
+- The Android app (Google Play): parked in [`PLAN-android.md`](docs/history/PLAN-android.md) until the iPhone app is out. Read it only when starting it.
+- Ads, in-app purchases, or Gems on PC (Windows and Steam). The iPhone app gets them in Milestone 31.
 - Ads that play without being asked for, such as banners or ads between fights.
 - Multiplayer or heavy custom shaders.
 - Right-to-left languages (Hebrew, Arabic): they mirror every layout.
