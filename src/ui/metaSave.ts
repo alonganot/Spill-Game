@@ -2,7 +2,7 @@ import { mirrorSave } from '../desktop/saves';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
-  floorBaseUnlocks,
+  floorPaintUnlock,
   floorTertiaryUnlocks,
   floorUnlocking,
   FLOOR_ORDER,
@@ -10,6 +10,7 @@ import {
   FLAME_FLOORS,
   MEDAL_FLOORS,
   unlockedColorsFor,
+  rainbowUnlockedFor,
   unlockedTertiariesFor,
   type FloorId,
   type LockedColor,
@@ -62,6 +63,7 @@ import {
   type ProgressionSummary,
   type RunTally,
   type TertiaryColor,
+  type WildColor,
 } from '../engine';
 
 /**
@@ -455,14 +457,19 @@ export function unlockedTertiaries(meta: Pick<MetaSave, 'highestFloorCleared'>):
   return unlockedTertiariesFor(meta.highestFloorCleared);
 }
 
-/** Whether a paint a Floor unlocks is open yet: a locked base paint or a Tertiary color (Milestone 18). */
+/** Whether Rainbow is unlocked: Floor 10 cleared (Milestone 30). */
+export function rainbowUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>): boolean {
+  return rainbowUnlockedFor(meta.highestFloorCleared);
+}
+
+/** Whether a paint a Floor unlocks is open yet: a locked base paint, a Tertiary color (Milestone 18), or Rainbow. */
 export function isColorUnlocked(meta: Pick<MetaSave, 'highestFloorCleared'>, color: UnlockablePaint): boolean {
   return unlockedPaints(meta).includes(color);
 }
 
-/** Every paint a Floor has unlocked so far: the locked base paints and the Tertiary colors open. */
+/** Every paint a Floor has unlocked so far: the locked base paints, the Tertiary colors, and Rainbow. */
 function unlockedPaints(meta: Pick<MetaSave, 'highestFloorCleared'>): string[] {
-  return [...unlockedColors(meta), ...unlockedTertiaries(meta)];
+  return [...unlockedColors(meta), ...unlockedTertiaries(meta), ...(rainbowUnlocked(meta) ? ['rainbow'] : [])];
 }
 
 /** Whether a character can be bought yet: the Floor its paint (or its own gate) needs is cleared. */
@@ -529,13 +536,13 @@ export function selectFloor(meta: MetaSave, floor: FloorId): MetaSave {
   return isFloorUnlocked(meta, floor) ? { ...meta, selectedFloor: floor } : meta;
 }
 
-/** What winning a Floor for the first time opened: the next Floor (if any) and its paint (Floors 2-9). */
+/** What winning a Floor for the first time opened: the next Floor (if any) and its paint (Floors 2-10). */
 export interface FloorClear {
   floor: FloorId;
   /** The Floor this clear opened; undefined after the top Floor. */
   openedFloor?: FloorId;
-  /** The base paint this clear unlocked (Floors 2-4). */
-  color?: LockedColor;
+  /** The paint this clear unlocked: a base one (Floors 2-4), or Rainbow (Floor 10). */
+  color?: LockedColor | WildColor;
   /** The Tertiary color this clear opened (Floors 5-9). */
   tertiary?: TertiaryColor;
 }
@@ -543,7 +550,7 @@ export interface FloorClear {
 /** What the first clear of `floor` opens. */
 export function floorOpens(floor: FloorId): FloorClear {
   const openedFloor = FLOOR_ORDER.find((f) => f === floor + 1);
-  const [color] = floorBaseUnlocks(floor);
+  const color = floorPaintUnlock(floor);
   const [tertiary] = floorTertiaryUnlocks(floor);
   return { floor, ...(openedFloor !== undefined && { openedFloor }), ...(color && { color }), ...(tertiary && { tertiary }) };
 }

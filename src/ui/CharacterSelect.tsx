@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { CHARACTER_ORDER, CHARACTERS, type CharacterDef, type CharacterId } from '../data/characters';
 import { floorBoss } from '../data/encounters';
 import type { Color } from '../engine';
-import { arenaFor, floorBaseUnlocks, FLOOR_ORDER, FLOORS, floorTertiaryUnlocks, type ArenaId, type FloorId } from '../data/floors';
+import { arenaFor, floorPaintUnlock, FLOOR_ORDER, FLOORS, floorTertiaryUnlocks, type ArenaId, type FloorId } from '../data/floors';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { SkinnedHero, SkinnedPet } from './SkinFx';
 import { DieFaces } from './DieFaces';
@@ -351,7 +351,7 @@ function MorePets({ count, onOpenVault }: { count: number; onOpenVault: () => vo
 function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (floor: FloorId) => void }) {
   const floor = FLOORS[meta.selectedFloor];
   const cleared = floor.id <= meta.highestFloorCleared;
-  // The paint a first clear opens: a base paint (Floors 2-4) or a Tertiary mix (Floors 5-9).
+  // The paint a first clear opens: a base paint (Floors 2-4), a Tertiary mix (Floors 5-9), or Rainbow (Floor 10).
   const paint = floorUnlockColor(floor.id);
   return (
     <section className={`floor-picker${arenaFor(floor.id) === 2 ? ' arena-2' : ''}`} aria-labelledby="floor-picker-title">
@@ -419,9 +419,9 @@ function FloorPicker({ meta, onSelectFloor }: { meta: MetaSave; onSelectFloor: (
 /** The Arenas, in order: the picker groups their Floors under a label each. */
 const ARENAS: readonly ArenaId[] = [1, 2];
 
-/** The color a Floor's first clear opens, if any: a base paint, or a Tertiary color to mix (Milestone 18). */
+/** The color a Floor's first clear opens, if any: a base paint, a Tertiary color to mix (Milestone 18), or Rainbow. */
 function floorUnlockColor(id: FloorId): Color | undefined {
-  return floorBaseUnlocks(id)[0] ?? floorTertiaryUnlocks(id)[0];
+  return floorPaintUnlock(id) ?? floorTertiaryUnlocks(id)[0];
 }
 
 /** What a Floor's first clear opens: the next Floor and maybe a paint or a Tertiary mix, or the top of the tower. */

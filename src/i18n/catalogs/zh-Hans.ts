@@ -708,6 +708,7 @@ export const zhHans: Catalog = {
   'rarity.primary': '原色',
   'rarity.cosmic': '宇宙色',
   'rarity.secondary': '调和色',
+  'rarity.mythic': '神话',
 
   // ---------- Combat floats ----------
   'float.cursed': '被诅咒',
@@ -1019,6 +1020,12 @@ export const zhHans: Catalog = {
   'event.lost_brush.choice.pull': '我来拔出来',
   'event.lost_brush.result.pull': '啵！它归你了！糟糕，我溅到你的骰子了。对不起！',
   'event.lost_brush.bye': '好吧！我帮你把它泡着。',
+  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  'event.spillmaster.title': 'Spillmaster',
+  'event.spillmaster.scene': '那边的！别动，你有颗骰子太暗淡了。来一滴包含所有颜色的颜料？免费！',
+  'event.spillmaster.choice.accept': '让它发光吧',
+  'event.spillmaster.result.accept': '锵锵！你需要什么颜色，它就是什么颜色。小心别洒了。我总是会洒。',
+  'event.spillmaster.bye': '不要？那是你的损失！彩虹不会停下，我也不会。',
   'error.not_enough_gold': '金币不足。',
   'error.dice_cap_reached': '没有空的骰子槽。先购买+1骰子槽。',
   'error.cap_max_reached': '骰子槽已达上限。',
@@ -1562,6 +1569,9 @@ export const zhHans: Catalog = {
   'achievements.paintUnlockedStart': '{color}：初始即可用',
   'achievements.paintUnlockedFloor': '{color}：通关第{floor}层后解锁',
   'achievements.paintLocked': '{color}：通关第{floor}层即可解锁',
+  'achievements.rainbowUse': '调配或施法时，可代替任意基础颜料',
+  'achievements.rainbowSource': '非常稀有：来自重涂或神秘事件',
+  'achievements.rainbowMastery': '不计入颜料精通',
   'achievements.toast': '成就已解锁！',
   'achievementCategory.progression': '进度',
   'achievementCategory.alchemy': '炼金',
@@ -1758,6 +1768,8 @@ export const zhHans: Catalog = {
   }),
   'achievement.dirty_die.name': '急需大扫除',
   'achievement.dirty_die.description': '拥有一颗每一面都是污的骰子。',
+  'achievement.rainbow_touch.name': '棱彩之触',
+  'achievement.rainbow_touch.description': '把骰子的一面涂成彩虹。',
   'achievement.full_brush_case.name': '满满一盒画笔',
   'achievement.full_brush_case.description': plural({
     other: '在一次冒险中集齐全部{count}支画笔。',

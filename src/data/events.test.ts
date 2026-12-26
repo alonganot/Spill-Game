@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { isLeaveChoice } from '../engine/events';
-import { EVENTS } from './events';
+import { EVENTS as POOL, RAINBOW_EVENT_CHANCE, SPILLMASTER } from './events';
 import { RUN_MAP } from './map';
+
+/** Every event a run can meet: the pool, and the Spillmaster beside it. */
+const EVENTS = [...POOL, SPILLMASTER];
 
 describe('the Mystery Events table', () => {
   it('has 10-15 events, each with a unique id, and the run map draws from it', () => {
-    expect(EVENTS.length).toBeGreaterThanOrEqual(10);
-    expect(EVENTS.length).toBeLessThanOrEqual(15);
+    expect(POOL.length).toBeGreaterThanOrEqual(10);
+    expect(POOL.length).toBeLessThanOrEqual(15);
     expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
-    expect(RUN_MAP.events).toBe(EVENTS);
+    expect(RUN_MAP.events).toBe(POOL);
+    expect(RUN_MAP.rareEvent).toEqual({ event: SPILLMASTER, chance: RAINBOW_EVENT_CHANCE });
   });
 
   it.each(EVENTS.map((e) => [e.id, e] as const))('%s: unique choice and outcome ids, positive weights', (_, event) => {

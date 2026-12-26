@@ -51,6 +51,7 @@ import {
   selectCharacter,
   selectFloor,
   unlockCharacter,
+  rainbowUnlocked,
   unlockedColors,
   winRate,
   type MetaSave,
@@ -226,7 +227,9 @@ describe('Floors in the meta save', () => {
     expect(clearFloor({ ...DEFAULT_META, highestFloorCleared: 8 }, 9).cleared).toEqual({ floor: 9, openedFloor: 10, tertiary: 'silver' });
 
     const top = clearFloor({ ...DEFAULT_META, highestFloorCleared: 9, selectedFloor: 10 }, 10);
-    expect(top.cleared).toEqual({ floor: 10 });
+    // Floor 10 opens no Floor, but unlocks Rainbow (Milestone 30).
+    expect(top.cleared).toEqual({ floor: 10, color: 'rainbow' });
+    expect([rainbowUnlocked({ highestFloorCleared: 9 }), rainbowUnlocked(top.meta)]).toEqual([false, true]);
     expect(top.meta).toMatchObject({ highestFloorCleared: 10, selectedFloor: 10 });
   });
 
@@ -450,8 +453,8 @@ describe('Floor medals and progression (Issue #26)', () => {
 
   it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
     // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
-    // + 53 achievements (not Workshop Completionist) + 10 pets = 177.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 177, percentage: 0 });
+    // + 54 achievements (not Workshop Completionist) + 10 pets = 178.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 178, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
@@ -460,7 +463,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 10 of 177 is 5.6%; Workshop Completionist itself isn't counted.
+    // 10 of 178 is 5.6%; Workshop Completionist itself isn't counted.
     expect(some).toMatchObject({ completedCount: 10, percentage: 5 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 10 },
@@ -468,7 +471,7 @@ describe('Floor medals and progression (Issue #26)', () => {
       dice: { done: 0, total: 6 },
       medals: { done: 3, total: 45 },
       flameForged: { done: 1, total: 45 },
-      achievements: { done: 2, total: 53 },
+      achievements: { done: 2, total: 54 },
       pets: { done: 1, total: 10 },
     });
   });

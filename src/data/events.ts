@@ -4,7 +4,7 @@ import type { EventChoice, EventDefinition, EventOutcome } from '../engine/types
 // Ids and numbers only; each event's text is `event.<id>.*` in the catalogs. Every event has a choice that
 // costs nothing and can't be blocked, so no event is a trap, and none can knock you out (an HP cost needs
 // more HP than it takes, and an outcome's HP loss stops at 1 HP).
-// Rainbow paint doesn't exist yet (issue 19): `paint` paints a Secondary color drawn on arrival until it lands.
+// `paint` paints a Secondary color drawn on arrival; only the Spillmaster's names its own (Rainbow, Milestone 30).
 // Brush rewards (22.4): the Lost Brush, and the Abandoned Workshop's rummage. Numbers are first drafts, tuned in 22.4 Stage 3.
 
 /** A choice with one sure outcome. */
@@ -111,3 +111,12 @@ export const EVENTS: readonly EventDefinition[] = [
   // A fine brush stuck in a puddle of ink: pulling it out splashes a face (Milestone 22.4).
   { id: 'lost_brush', choices: [sure('pull', {}, [{ type: 'brush' }, { type: 'dirty', faces: 1 }]), LEAVE] },
 ];
+
+/** The Spillmaster (Milestone 30): a free Rainbow face. Outside `EVENTS`, since he comes by a roll of his own, at most once a run. */
+export const SPILLMASTER: EventDefinition = {
+  id: 'spillmaster',
+  choices: [sure('accept', {}, [{ type: 'paint', color: 'rainbow' }]), LEAVE],
+};
+
+/** The chance that an Event node is the Spillmaster's, until the run has met him (RULES.md §4, Mystery Events). */
+export const RAINBOW_EVENT_CHANCE = 0.05;

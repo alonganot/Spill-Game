@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_CAST, EVENT_FIGURE_ORDER } from './eventFigures';
-import { EVENTS } from './events';
+import { EVENTS as POOL, SPILLMASTER } from './events';
+
+const EVENTS = [...POOL, SPILLMASTER];
 
 describe('the Mystery Event cast', () => {
   it('gives every event a figure, and no other id', () => {

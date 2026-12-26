@@ -577,6 +577,8 @@ export interface RunMapConfig {
   slots: MapSlots;
   /** The Mystery Events an Event node draws from (RULES.md §4, Mystery Events; `src/data/events.ts`). */
   events: readonly EventDefinition[];
+  /** An event outside that pool (the Spillmaster), met at most once a run: each Event node rolls `chance` for it first. Null for none. */
+  rareEvent: { event: EventDefinition; chance: number } | null;
 }
 
 // ---------- Mystery Events (Milestone 22.3) ----------
@@ -584,7 +586,8 @@ export interface RunMapConfig {
 /**
  * What an event outcome does (RULES.md §4, Mystery Events). `hp` below 0 never takes you under 1 HP; `healShare`
  * heals that share of max HP, rounded up; `maxHp` raises max HP and HP together. `upgrade` upgrades a spell to its
- * `+` form, the one you pick or a random one; `paint` paints the face you pick to the event's paint (drawn on arrival);
+ * `+` form, the one you pick or a random one; `paint` paints the face you pick to the event's paint: its own `color`, or
+ * a Secondary one drawn on arrival;
  * `dirty` turns random clean faces Dirty; `cleanAll` cleans every Dirty face back to its color before the Stain.
  */
 export type EventEffect =
@@ -593,7 +596,7 @@ export type EventEffect =
   | { type: 'healShare'; share: number }
   | { type: 'maxHp'; amount: number }
   | { type: 'upgrade'; pick: 'choose' | 'random' }
-  | { type: 'paint' }
+  | { type: 'paint'; color?: WildColor }
   | { type: 'dirty'; faces: number }
   | { type: 'cleanAll' }
   /** A random Brush the run doesn't have (Milestone 22.4). */
@@ -658,7 +661,7 @@ export interface EventResult {
 /** The Mystery Event a run is at (RULES.md §4, Mystery Events). */
 export interface RunEvent {
   id: string;
-  /** The paint a `paint` effect uses: a Secondary color drawn on arrival (null when the event paints nothing or none fits). */
+  /** The paint a `paint` effect uses: its own, or a Secondary color drawn on arrival (null when the event paints nothing or none fits). */
   paint: Color | null;
   /** Set once a choice is taken; the event is left with `leaveEvent`. */
   result: EventResult | null;
@@ -833,6 +836,8 @@ export interface RunConfig {
   repaintColors: readonly BaseColor[];
   /** The colors a repaint (reward or shop) may paint, by rarity tier, with each tier's draw weight. */
   paintTiers: readonly PaintTierPool[];
+  /** The chance that a repaint draw is Rainbow, rolled before its tier (RULES.md §4, Paint rarity); 0 rolls nothing (the tutorial). */
+  rainbowRepaintChance: number;
   /** The run's pet (RULES.md §4, Pets); null for a run without one. */
   pet: RunPetConfig | null;
   /** The secondary colors (never base ones): a fed pet's favorite color is drawn among those the run can mix. */
@@ -1035,8 +1040,8 @@ export interface RunPet {
   favoriteColor: BaseColor | SecondaryColor | null;
 }
 
-/** Repaint's rarity tiers (RULES.md §4). */
-export type PaintTier = 'primary' | 'cosmic' | 'secondary';
+/** Repaint's rarity tiers (RULES.md §4). Mythic is Rainbow's: it has a roll of its own, not a weight. */
+export type PaintTier = 'primary' | 'cosmic' | 'secondary' | 'mythic';
 
 export interface PaintTierPool {
   tier: PaintTier;
@@ -1262,7 +1267,8 @@ export type AchievementId =
   | 'brush_collector'
   | 'jade_purifier'
   | 'dirty_die'
-  | 'full_brush_case';
+  | 'full_brush_case'
+  | 'rainbow_touch';
 
 /** The numbers achievements are checked against (`src/data/achievements.ts`). */
 export interface AchievementGoals {

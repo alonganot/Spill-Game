@@ -6,7 +6,7 @@ import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS, WILD_COL
 import { DAILY_MODIFIERS } from '../data/daily';
 import { DICE } from '../data/dice';
 import { EVENT_FIGURE_ORDER } from '../data/eventFigures';
-import { EVENTS } from '../data/events';
+import { EVENTS, SPILLMASTER } from '../data/events';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
 import { MASTERY_STATS } from '../data/mastery';
@@ -71,7 +71,7 @@ describe('the English catalog', () => {
       // So does every refusal of the Milestone 18 spells.
       ...['slow_immune', 'slow_stain', 'scare_immune', 'scare_stain', 'untouchable', 'scapegoat_alone', 'echo_nothing'].map((e) => `error.${e}`),
       // Every Mystery Event: its title and scene, each choice but Leave (which gets a goodbye), and each way a choice can turn out.
-      ...EVENTS.flatMap((e) => [
+      ...[...EVENTS, SPILLMASTER].flatMap((e) => [
         `event.${e.id}.title`,
         `event.${e.id}.scene`,
         ...e.choices.filter((c) => c.id !== 'leave').flatMap((c) => [`event.${e.id}.choice.${c.id}`, ...c.outcomes.map((o) => `event.${e.id}.result.${o.id}`)]),

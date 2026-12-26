@@ -90,6 +90,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     essenceMultiplier: 1,
     repaintColors: ['red', 'blue', 'green', 'white', 'black', 'gold'],
     paintTiers: paintTiersFor(overrides.repaintColors ?? ['red', 'blue', 'green', 'white', 'black', 'gold']),
+    rainbowRepaintChance: 0,
     pet: null,
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,
@@ -566,7 +567,7 @@ describe('paint draws', () => {
 
   it('lands near its weights over many seeded draws', () => {
     const rng = createSeededRng(11);
-    const counts = { primary: 0, cosmic: 0, secondary: 0 };
+    const counts = { primary: 0, cosmic: 0, secondary: 0, mythic: 0 };
     for (let i = 0; i < 4000; i++) counts[paintTier(drawPaints(dice, config, 1, rng)[0]!, config)!]++;
     expect(counts.primary / 4000).toBeCloseTo(60 / 95, 1);
     expect(counts.cosmic / 4000).toBeCloseTo(30 / 95, 1);

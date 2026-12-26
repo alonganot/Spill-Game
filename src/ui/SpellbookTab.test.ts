@@ -14,7 +14,7 @@ describe('spellbookBlocks', () => {
   const render = (highestFloorCleared = 0, casts = {}, mixes = {}) =>
     renderToStaticMarkup(createElement(BookFlat, { blocks: blocks(highestFloorCleared, casts, mixes) }));
   const card = (html: string, text: string) => html.match(/<li>.*?<\/li>/gs)!.find((li) => li.includes(text))!;
-  const paints = [...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS];
+  const paints = [...BASE_COLORS, 'rainbow' as const, ...SECONDARY_COLORS, ...TERTIARY_COLORS];
 
   it('shows the paints, then the mixes, then the spells', () => {
     const keys = blocks().map((b) => b.key);

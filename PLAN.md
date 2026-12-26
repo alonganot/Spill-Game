@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 13 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, 54 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v16` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 and 1 are done; Stage 2 is next.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 to 2 are done; Stage 3 is next.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -20,11 +20,12 @@ What ships today: a 27-step run on a branching map (3 Acts of 9, with 13 Mystery
 ## Milestones
 
 ### Milestone 30: Rainbow Paint
-Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)); one PR to `main` at the end, a **major** release (`[major]`). **Rainbow** (`rainbow`) is a rare paint that stands in for any base color when you mix or pay for a spell. It comes from a 5% roll on every repaint, or from a rare Mystery Event with the **Spillmaster**, who becomes a playable character later (issue 20, not part of this milestone). The new rolls change a run's draws, so `SAVE_KEY` moves to `spill.run.v17` once, in Stage 2, and v16 runs are dropped; the meta save isn't touched. Where this section and the issue differ, this section wins.
+Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-Game/issues/19)); one PR to `main` at the end, a **major** release (`[major]`). **Rainbow** (`rainbow`) is a rare paint that stands in for any base color when you mix or pay for a spell. Once Floor 10 is cleared, it comes from a 5% roll on every repaint, or from a rare Mystery Event with the **Spillmaster**, who becomes a playable character later (issue 20, not part of this milestone). The new rolls change a run's draws, so `SAVE_KEY` moves to `spill.run.v17` once, in Stage 2, and v16 runs are dropped; the meta save isn't touched. Where this section and the issue differ, this section wins.
 
 **Decided (2026-12-26):**
 - **Mastery:** an unmixed Rainbow drop counts for nothing. A drop mixed from it is ordinary paint, so a leftover Purple counts as usual.
 - **Repaints:** the 5% roll applies to the Reward's paint tube, the Spotlight, each of a Draft's 3 paints (at most one Rainbow among them), and a Rest's Polish.
+- **Rainbow unlocks with the first clear of Floor 10** (decided during Stage 2). Runs started after that, on any Floor, can find it; until then nothing rolls for it. Dailies and typed seeds never have it.
 - **The Spillmaster** comes at most once a run. Until then, each Event node rolls 5% for him.
 - **The three events that paint a Secondary color keep doing so.** 22.3 called that a stand-in until Rainbow landed; the issue now limits Rainbow to repaints and the new event.
 - **Mixes:** Rainbow stands in for the base paint of a Tertiary mix too (Orange + Rainbow is Yellow). Two Rainbows never mix, and Rainbow + Gold makes nothing, since Gold has no mix with a base color. When several colors fit, the player picks one.
@@ -63,7 +64,7 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - `isStainable` (`battle.ts`) is the one test for a Stain and an event's Dirty faces; `canMaster` (`mastery.ts`) the one for Mastery.
     - **Left for Stage 2:** the bot's mixes don't send `output` yet, and its `humFeedWorth` reads the spell's cost, not `payment`.
     - **Left for Stage 3:** the bowl (`bowlResult`), `carryStaging`, and the Enter shortcut don't know Rainbow yet, and its drop is a plain lilac (`--rainbow`, a draft).
-- [ ] **Stage 2 — Getting Rainbow, achievement, save, and bot (headless).**
+- [x] **Stage 2 — Getting Rainbow, achievement, save, and bot (headless).** Done 2026-12-26.
   - **Goal:** whole runs can find and use Rainbow.
   - **What:**
     - **Repaint:** `drawPaints` first rolls `RAINBOW_REPAINT_CHANCE` (0.05, through `RunConfig`), then falls back to `PAINT_TIERS`. A chance of 0 draws nothing (the tutorial, and the events' Secondary paint). A new `mythic` tier with weight 0 lets `repaintDice` and the rarity badge accept Rainbow.
@@ -74,13 +75,22 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
   - **Files:** `src/engine/paint.ts`, `events.ts`, `run.ts`, `achievements.ts`, `testBot.ts`; `src/data/colors.ts`, `events.ts`, `map.ts`, `run.ts`, `tutorial.ts`, `achievements.ts`; `src/ui/runSave.ts`, `src/desktop/saves.ts`, `scripts/store-screenshots.mjs`, and the docs that name the key; tests.
   - **Done when:** tests cover the odds, the once-a-run rule, each way to earn the achievement, and exact replays; and bot runs finish on Floors 1, 5, and 10, in Endless, and in a daily.
   - **Code review:** yes. **Balance check:** quick (50 seeds, agreed). A band that breaks goes to the user before any tuning.
+  - **How it was built:**
+    - `drawPaints` rolls Rainbow before the tier; the `mythic` tier has weight 0, so it only names Rainbow for `paintTier` and `repaintDice`. The Spillmaster is `config.map.rareEvent`, outside `events`: look an event up with `eventDefinition`.
+    - **The unlock:** `FLOORS[10].unlocks` is `['rainbow']`, so the Floor picker, the first-clear banner, and the Journal follow from it. `RunSetup.rainbowUnlocked` is saved with the run; while it's false, `runConfigFor` sets the repaint chance to 0 and `rareEvent` to null.
+    - **Bot:** `diceWorth` counts each Rainbow face as the base color its spells need most; `humFeedWorth` counts only real drops.
+    - **Pulled forward from Stage 3, at the user's request:** Rainbow in the Journal (7th base paint, opened by Floor 10, with a tooltip of its own) and its look: six flowing bands on the drop and die face (`.rainbow-paint`, `RAINBOW_BANDS`), still on the run card and under reduced motion.
+    - **Stand-ins for Stage 4:** the Spillmaster borrows the Old Master's figure, his texts are drafts, and the achievement icon was drawn before the bands. The Steam saves need `version: 17` and `rainbowUnlocked`.
+  - **Balance (2026-12-26):**
+    - **Rainbow locked, as it ships until Floor 10 is cleared:** unchanged. 216 bot runs (9 characters, Floors 1, 4, and 10, 8 seeds each, no vault dice or pet) ended in exactly the state they reach on the code from before Rainbow, so Milestone 27's numbers still stand and no 200-seed rerun was needed. The sim now plays every Floor with Rainbow locked, as a player reaching it would.
+    - **Rainbow unlocked from the start** (50 seeds, stopped partway when the unlock moved to Floor 10): two bands broke. Fresh Bristles gave +43.7 points (cap 37), and the Apprentice with vault dice got 0.78 steps further on Floor 10 than on Floor 9 (cap 0.7). Floor 1, Arena 2, pets, and Daily modifiers passed. The Mastery stats were 11 of 21 in with no break, and Endless hadn't reported. Nothing was tuned: only players who have cleared the whole tower get these runs.
 - [ ] **Stage 3 — Rainbow in a fight (UI).**
   - **Goal:** Rainbow reads at a glance and is easy to use.
   - **What:**
-    - **Look:** a drop and die face banded in the six base paints' hues, distinct from the Chroma glow on `+` spells. It passes the dice finish contrast test and draws on the run card.
+    - **Look:** the drop and die face are done (Stage 2). Left: the chips' splashes and other effects that still use the flat `--rainbow`, a finish contrast test that reads the bands, and a look at it beside the Chroma glow on `+` spells.
     - **Choosing a mix:** when several colors fit, the flask becomes a 2×2 grid of result drops. Tap one to keep it, or drag it onto a spell; tapping an empty slot picks the matching color. ⚗ and Enter already know theirs.
     - **Spell slots:** a base slot takes a Rainbow drop, and tapping an empty one uses Rainbow only when nothing else fits. `carryStaging` follows `payment`, so other staged drops stay put.
-    - Tooltips, the Mythic badge, and the Journal's paint collection.
+    - Tooltips and the Mythic badge (the Journal's paint collection is done).
   - **Files:** `src/ui/workbench.tsx`, `staging.ts`, `BattleScreen.tsx`, `Spellbook.tsx`, `PaintDrop.tsx`, `PixelDie.tsx`, `fx.ts`, `RarityBadge.tsx`, `PaintCollection.tsx`, `global.css`, `battle.css`; `src/i18n/`; `DESIGN.md`; tests.
   - **Done when:** every way to mix and cast works by mouse, touch, and keyboard, with Auto-cast on and off, at both sizes and in the pseudo-locale.
   - **Code review:** yes. **Balance check:** none.

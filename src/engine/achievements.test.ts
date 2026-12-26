@@ -65,6 +65,7 @@ const config: RunConfig = {
   essenceMultiplier: 1,
   repaintColors: ['red', 'blue', 'green'],
   paintTiers: paintTiersFor(['red', 'blue', 'green']),
+  rainbowRepaintChance: 0,
   pet: null,
   secondaryColors: [],
   brushes: null,

@@ -730,6 +730,7 @@ export const en = {
   'rarity.primary': 'Primary',
   'rarity.cosmic': 'Cosmic',
   'rarity.secondary': 'Secondary',
+  'rarity.mythic': 'Mythic',
 
   // ---------- Combat floats ----------
   'float.cursed': 'Cursed',
@@ -1042,6 +1043,12 @@ export const en = {
   'event.lost_brush.choice.pull': 'I\'ll pull it out',
   'event.lost_brush.result.pull': 'Pop! It\'s yours! Oh no, I splashed your die. Sorry!',
   'event.lost_brush.bye': 'Okay! I\'ll keep it wet for you.',
+  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  'event.spillmaster.title': 'The Spillmaster',
+  'event.spillmaster.scene': 'You there! Hold still, one of your dice is far too dull. A drop of every color at once? No charge!',
+  'event.spillmaster.choice.accept': 'Make it shine',
+  'event.spillmaster.result.accept': 'Ta-da! It\'s whatever color you need it to be. Try not to spill it. I always do.',
+  'event.spillmaster.bye': 'No? Your loss! The rainbow keeps moving, and so do I.',
   'error.not_enough_gold': 'Not enough gold.',
   'error.dice_cap_reached': 'No free dice slot. Buy +1 dice slot first.',
   'error.cap_max_reached': 'Dice slots are already at the max.',
@@ -1598,6 +1605,9 @@ export const en = {
   'achievements.paintUnlockedStart': '{color}: unlocked from the start',
   'achievements.paintUnlockedFloor': '{color}: unlocked by clearing Floor {floor}',
   'achievements.paintLocked': '{color}: clear Floor {floor} to unlock',
+  'achievements.rainbowUse': 'Stands in for any base paint, in a mix or a spell',
+  'achievements.rainbowSource': 'Very rare: from a repaint or a Mystery Event',
+  'achievements.rainbowMastery': 'Earns no Paint Mastery',
   'achievements.toast': 'Achievement unlocked!',
   'achievementCategory.progression': 'Progression',
   'achievementCategory.alchemy': 'Alchemy',
@@ -1804,6 +1814,8 @@ export const en = {
   }),
   'achievement.dirty_die.name': 'Deep Clean Needed',
   'achievement.dirty_die.description': 'Have a die with every face Dirty.',
+  'achievement.rainbow_touch.name': 'Prismatic Touch',
+  'achievement.rainbow_touch.description': 'Paint a die face Rainbow.',
   'achievement.full_brush_case.name': 'Full Brush Case',
   'achievement.full_brush_case.description': plural({
     one: 'Own {count} Brush in one run.',

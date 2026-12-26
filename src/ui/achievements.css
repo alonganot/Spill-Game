@@ -320,6 +320,10 @@
   filter: grayscale(1) brightness(0.55);
 }
 
+.paint-item.locked .rainbow-paint {
+  animation: none;
+}
+
 .paint-item.locked .paint-item-name,
 .paint-item.locked .paint-item-when {
   color: var(--muted);

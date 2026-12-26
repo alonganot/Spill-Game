@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { DAILY_MODIFIERS, dailyConfig, type DailyModifierId } from '../data/daily';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
-import { arenaFor, FLOOR_ORDER, floorUnlocking, paintUnlockFloor, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
+import { arenaFor, FLOOR_ORDER, floorUnlocking, paintUnlockFloor, rainbowUnlockedFor, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { BRUSH_ORDER, type BrushId } from '../data/brushes';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
@@ -69,7 +69,7 @@ function playRun(seed: number, cfg: RunConfig, onStep?: (step: RunStep) => void,
 function realConfig(id: CharacterId, floor: FloorId, vault = false): RunConfig {
   const cleared = Math.max(floor - 1, characterFloor(CHARACTERS[id]));
   const dice = vault ? VAULT_DIE_ORDER.filter((d) => vaultDieFloor(d) <= Math.max(cleared, 1)) : [];
-  return runConfigFor(id, floor, unlockedColorsFor(cleared), dice, null, unlockedTertiariesFor(cleared));
+  return runConfigFor(id, floor, unlockedColorsFor(cleared), dice, null, unlockedTertiariesFor(cleared), rainbowUnlockedFor(cleared));
 }
 
 function winRate(cfg: RunConfig): number {
@@ -234,7 +234,7 @@ describe('Arena 2 (greedy bot, every character, vault dice)', () => {
 function petConfig(id: CharacterId, pet: PetId | null, gateOf: PetId | null = pet): RunConfig {
   const gate = gateOf === null ? undefined : PETS[gateOf].requiredColor;
   const cleared = Math.max(characterFloor(CHARACTERS[id]), gate ? floorUnlocking(gate) : 0);
-  return runConfigFor(id, 1, unlockedColorsFor(cleared), [], pet, unlockedTertiariesFor(cleared));
+  return runConfigFor(id, 1, unlockedColorsFor(cleared), [], pet, unlockedTertiariesFor(cleared), rainbowUnlockedFor(cleared));
 }
 
 /**
@@ -354,7 +354,7 @@ describe('Mastery stats (greedy bot, Floor 1, no vault dice)', () => {
     for (const id of CHARACTER_ORDER) {
       if (STRONG_ON_EARLY_FLOORS.has(id)) continue;
       const cleared = Math.max(characterFloor(CHARACTERS[id]), paintUnlockFloor(color));
-      const cfg = runConfigFor(id, 1, unlockedColorsFor(cleared), [], null, unlockedTertiariesFor(cleared));
+      const cfg = runConfigFor(id, 1, unlockedColorsFor(cleared), [], null, unlockedTertiariesFor(cleared), rainbowUnlockedFor(cleared));
       const rules = cfg.mastery!;
       const key = `${id} ${cleared}`;
       const base = baselines.get(key) ?? outcomesOf(cfg);
@@ -461,7 +461,7 @@ describe('Daily Challenge modifiers (greedy bot, Floor 1)', () => {
     const rates = new Map<DailyModifierId | 'none', number[]>();
     const depths = new Map<DailyModifierId | 'none', number[]>();
     for (const id of CHARACTER_ORDER) {
-      const base = runConfigFor(id, 1, unlockedColorsFor(0), [], null, unlockedTertiariesFor(0));
+      const base = runConfigFor(id, 1, unlockedColorsFor(0), [], null, unlockedTertiariesFor(0), rainbowUnlockedFor(0));
       const cells = (['none', ...DAILY_MODIFIERS] as const).map((modifier) => {
         const outcomes = outcomesOf(modifier === 'none' ? base : dailyConfig(base, modifier));
         if (!STRONG_ON_EARLY_FLOORS.has(id)) {

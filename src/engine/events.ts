@@ -20,28 +20,37 @@ import type {
 // Mystery Events (RULES.md §4, Mystery Events): drawing one at an Event node, and taking one of its choices.
 // The events themselves are data (`src/data/events.ts`, reached through `RunConfig.map.events`).
 
-/** The event with this id in the run's pool. */
+/** The event with this id: in the run's pool, or its rare one. */
 export function eventDefinition(config: RunConfig, id: string): EventDefinition {
-  const event = config.map?.events.find((e) => e.id === id);
+  const rare = config.map?.rareEvent?.event;
+  const event = rare?.id === id ? rare : config.map?.events.find((e) => e.id === id);
   if (!event) throw new Error(`Unknown event ${id}`);
   return event;
 }
 
-const paints = (choice: EventChoice) => choice.outcomes.some((o) => o.effects.some((e) => e.type === 'paint'));
+const paintEffects = (event: EventDefinition) =>
+  event.choices.flatMap((c) => c.outcomes.flatMap((o) => o.effects.filter((e) => e.type === 'paint')));
 
 /**
- * The event an Event node holds, drawn from the run RNG: evenly among those the run hasn't met, or, once it has met
- * them all, among all but the last one met. An event that paints draws its paint next: a Secondary color some face
- * lacks (the stand-in for Rainbow paint, issue 19), or null when the run paints no Secondary color.
+ * The event an Event node holds, drawn from the run RNG. Until the run has met its rare event (the Spillmaster), that one
+ * gets a roll of its own first, unless no face could take its paint. Otherwise it's drawn evenly among those the run
+ * hasn't met, or, once it has met them all, among all but the last one met. An event that paints draws its paint next: a
+ * Secondary color some face lacks (never Rainbow), or null when the run paints no Secondary color.
  */
 export function drawEvent(seen: readonly string[], dice: readonly DieDefinition[], config: RunConfig, rng: Rng): RunEvent {
+  const rare = config.map?.rareEvent;
+  if (rare && rare.chance > 0 && !seen.includes(rare.event.id)) {
+    const paint = paintEffects(rare.event).find((e) => e.color)?.color ?? null;
+    const usable = paint === null || dice.some((die) => die.faces.some((f) => f !== paint));
+    if (usable && rng() < rare.chance) return { id: rare.event.id, paint, result: null };
+  }
   const pool = config.map?.events ?? [];
   const unseen = pool.filter((e) => !seen.includes(e.id));
   const open = unseen.length > 0 ? unseen : pool.filter((e) => e.id !== seen[seen.length - 1]);
   const [event] = drawDistinct(open.length > 0 ? open : pool, 1, rng);
   if (!event) throw new Error('A map run needs at least one event');
-  const secondary = { ...config, paintTiers: config.paintTiers.filter((t) => t.tier === 'secondary') };
-  const paint = event.choices.some(paints) ? (drawPaints(dice, secondary, 1, rng)[0] ?? null) : null;
+  const secondary = { ...config, paintTiers: config.paintTiers.filter((t) => t.tier === 'secondary'), rainbowRepaintChance: 0 };
+  const paint = paintEffects(event).length > 0 ? (drawPaints(dice, secondary, 1, rng)[0] ?? null) : null;
   return { id: event.id, paint, result: null };
 }
 

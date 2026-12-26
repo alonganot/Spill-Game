@@ -1,5 +1,5 @@
 import type { MapRules, MapSlots, RunMapConfig } from '../engine/types';
-import { EVENTS } from './events';
+import { EVENTS, RAINBOW_EVENT_CHANCE, SPILLMASTER } from './events';
 
 /**
  * How each Act's map is drawn (RULES.md §4, Map): 9 rows, so a run of 3 Acts is 27 steps. Row 1 is
@@ -33,5 +33,5 @@ export const MAP_SLOTS: MapSlots = {
   boss: 4,
 };
 
-/** A run's maps: 3 Acts, then Endless maps with the same rules, their Event nodes drawing from `EVENTS`. */
-export const RUN_MAP: RunMapConfig = { rules: MAP_RULES, acts: 3, slots: MAP_SLOTS, events: EVENTS };
+/** A run's maps: 3 Acts, then Endless maps with the same rules, their Event nodes drawing from `EVENTS` or, rarely, holding the Spillmaster. */
+export const RUN_MAP: RunMapConfig = { rules: MAP_RULES, acts: 3, slots: MAP_SLOTS, events: EVENTS, rareEvent: { event: SPILLMASTER, chance: RAINBOW_EVENT_CHANCE } };

@@ -109,7 +109,7 @@ describe('Floor clears', () => {
       expect(recordFloorClear({ floor, seeded: false, characterId: 'warrior' })).toMatchObject({ floor, openedFloor: floor + 1 });
       expect(getMeta().selectedFloor).toBe(floor + 1);
     }
-    expect(recordFloorClear({ floor: 10, seeded: false, characterId: 'warrior' })).toEqual({ floor: 10 });
+    expect(recordFloorClear({ floor: 10, seeded: false, characterId: 'warrior' })).toEqual({ floor: 10, color: 'rainbow' });
     expect(getMeta()).toMatchObject({ highestFloorCleared: 10, selectedFloor: 10 });
     expect(getMeta().characterFloorClears).toEqual({ warrior: [6, 7, 8, 9, 10] });
     expect(progressionSummary(getMeta()).breakdown.flameForged).toEqual({ done: 5, total: 45 });
@@ -340,6 +340,7 @@ describe('Endless Mode (Milestone 20)', () => {
       unlockedDice: [],
       pet: null,
       unlockedTertiaries: [],
+      rainbowUnlocked: false,
       config: cfg,
       startedAt: 1,
       rng,
@@ -478,7 +479,7 @@ describe('Endless Mode (Milestone 20)', () => {
 
   it('a reload repays nothing, and the run still pays its Endless fights once', () => {
     // A real run, since a reload rebuilds its config from the setup.
-    const cfg = runConfigFor('support', 1, ['red', 'blue', 'green'], [], null, []);
+    const cfg = runConfigFor('support', 1, ['red', 'blue', 'green'], [], null, [], false);
     let live = firstView(cfg);
     const inEndless = (r: RunState) => (r.endless?.won ?? 0) >= 1 && r.phase === 'map';
     // The bot wins most of these runs, but not every seed.
@@ -671,7 +672,7 @@ describe('Daily Challenge (Milestone 20)', () => {
 });
 
 describe('the Journal (Milestone 21)', () => {
-  const tank: RunSetup = { characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [], pet: null, unlockedTertiaries: [] };
+  const tank: RunSetup = { characterId: 'tank', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [], pet: null, unlockedTertiaries: [], rainbowUnlocked: false };
   const foe = { id: 'puddleSlime', maxHp: 1, intents: [{ type: 'attack' as const, amount: 1 }] };
 
   beforeEach(() => {

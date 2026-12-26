@@ -127,6 +127,8 @@ function runFeats({ before, after }: RunStep, config: RunConfig, goals: Achievem
 }
 
 const REPAINTS: ReadonlySet<RunAction['type']> = new Set(['chooseReward', 'buySpotlightRepaint', 'pickDraftRepaint']);
+/** Every action that can paint a face: the repaints, a Rest's Polish, and a Mystery Event's choice (Prismatic Touch). */
+const PAINTINGS: ReadonlySet<RunAction['type']> = new Set([...REPAINTS, 'restPolish', 'chooseEvent']);
 
 /** Paints whose spending would fail each abstinence achievement. */
 const ABSTINENCE: readonly [AchievementId, BaseColor][] = [
@@ -180,6 +182,13 @@ export function runAchievements(step: RunStep, config: RunConfig, goals: Achieve
       (die, i) => isOneColor(die) && before.dice[i] !== undefined && !isOneColorBesidesDirty(before.dice[i]!),
     );
     if (finished) earned.push('monochrome_obsession');
+  }
+
+  if (
+    PAINTINGS.has(action.type) &&
+    after.dice.some((die, d) => die.faces.some((face, f) => face === 'rainbow' && before.dice[d]?.faces[f] !== 'rainbow'))
+  ) {
+    earned.push('rainbow_touch');
   }
 
   // Once per run: an Endless run was already won before it ends.

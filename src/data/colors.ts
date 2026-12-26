@@ -51,20 +51,25 @@ export const MIX_RECIPES: readonly MixRecipe[] = [
  * Repaint's rarity tiers (RULES.md §4): a paint tube, a Spotlight, or a Draft rolls a tier by
  * weight, then one of its colors evenly. A tier with nothing to draw shares its weight out.
  * Secondary was 10 in Issue #18's plan; 5 keeps the White/Black characters in the balance band
- * (a Secondary face is two paints in one roll).
+ * (a Secondary face is two paints in one roll). Mythic has no weight: Rainbow is rolled for on its own, before the tier.
  */
 export const PAINT_TIERS: readonly PaintTierPool[] = [
   { tier: 'primary', weight: 60, colors: ['red', 'blue', 'green'] },
   { tier: 'cosmic', weight: 30, colors: ['white', 'black', 'gold'] },
   { tier: 'secondary', weight: 5, colors: SECONDARY_COLORS },
+  { tier: 'mythic', weight: 0, colors: WILD_COLORS },
 ];
 
+/** The chance that a repaint draw (a paint tube, a Spotlight, a Draft's paint, or Polish) is Rainbow (RULES.md §4, Paint rarity). */
+export const RAINBOW_REPAINT_CHANCE = 0.05;
+
 /**
- * Whether Repaint may use `color` with these paints unlocked: a base paint, or a mix of two of them.
+ * Whether Repaint may use `color` with these paints unlocked: a base paint, a mix of two of them, or Rainbow (always:
+ * while it's locked, `runConfigFor` turns its rolls off instead).
  * Never a Tertiary color (mix only, RULES.md §2), even though its recipe's inputs are colors.
  */
 function paintUnlocked(color: Color, unlocked: readonly BaseColor[]): boolean {
-  if ((unlocked as readonly Color[]).includes(color)) return true;
+  if ((unlocked as readonly Color[]).includes(color) || (WILD_COLORS as readonly Color[]).includes(color)) return true;
   if (isTertiaryColor(color)) return false;
   const recipe = MIX_RECIPES.find((r) => r.output === color);
   return recipe !== undefined && recipe.inputs.every((c) => (unlocked as readonly Color[]).includes(c));

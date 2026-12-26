@@ -29,4 +29,6 @@ export const EVENT_CAST: Readonly<Record<string, EventCast>> = {
   ink_well: { figure: 'inkling', moods: { drink: 'glad' } },
   mirror_pool: { figure: 'undine', moods: { reach: 'glad' } },
   lost_brush: { figure: 'inkling', moods: { pull: 'glad' } },
+  // The Old Master stands in for him until he has his own figure (Milestone 30, Stage 4).
+  spillmaster: { figure: 'master', moods: { accept: 'glad' } },
 };

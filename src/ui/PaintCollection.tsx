@@ -10,7 +10,7 @@ import { PaintDrop } from './PaintDrop';
 import { Tip } from './Tooltip';
 
 const GROUPS: readonly { id: 'base' | 'secondary' | 'tertiary'; colors: readonly CollectablePaint[] }[] = [
-  { id: 'base', colors: BASE_COLORS },
+  { id: 'base', colors: [...BASE_COLORS, 'rainbow'] },
   { id: 'secondary', colors: SECONDARY_COLORS },
   { id: 'tertiary', colors: TERTIARY_COLORS },
 ];
@@ -19,10 +19,16 @@ const MASTERY = runMasteryConfig();
 
 const ALL: readonly CollectablePaint[] = GROUPS.flatMap((g) => g.colors);
 
+/** What a paint does: its Mastery stat, or, for Rainbow, which has none, how it works and where it comes from. */
+const paintTip = (color: CollectablePaint) =>
+  color === 'rainbow'
+    ? [t('achievements.rainbowUse'), t('achievements.rainbowSource'), t('achievements.rainbowMastery')]
+    : paintMasteryTip(color, MASTERY);
+
 /**
  * Every paint as its drop, grouped Base, Secondary, and Tertiary (DESIGN.md §7, Journal): an
  * unlocked one in full color with the Floor that opened it, a locked one dimmed with a lock and the
- * Floor to clear. Its tooltip says what its Mastery stat does, locked or not. Screen readers get one sentence per paint, then the tooltip. Book blocks: the heading and count, then
+ * Floor to clear. Rainbow sits last among the base paints. A paint's tooltip says what its Mastery stat does, locked or not (Rainbow's, how it works). Screen readers get one sentence per paint, then the tooltip. Book blocks: the heading and count, then
  * each group (its label and its row of drops) kept whole.
  */
 export function paintCollectionBlocks(highestFloorCleared: number): BookBlock<ReactNode>[] {
@@ -75,7 +81,7 @@ function PaintItem({ color, highestFloorCleared }: { color: CollectablePaint; hi
       : t('achievements.paintUnlockedFloor', { color: name, floor });
   return (
     <li className={`paint-item ${unlocked ? 'unlocked' : 'locked'}`}>
-      <Tip text={paintMasteryTip(color, MASTERY)} className="paint-item-tip" focusable>
+      <Tip text={paintTip(color)} className="paint-item-tip" focusable>
         <span className="sr-only">{label}</span>
         <span className="paint-item-drop" aria-hidden="true">
           <PaintDrop color={color} size={36} />

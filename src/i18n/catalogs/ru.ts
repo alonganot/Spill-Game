@@ -800,6 +800,7 @@ export const ru: Catalog = {
   'rarity.primary': 'Основная',
   'rarity.cosmic': 'Космическая',
   'rarity.secondary': 'Смешанная',
+  'rarity.mythic': 'Мифическая',
 
   // ---------- Combat floats ----------
   'float.cursed': 'Проклятие',
@@ -1119,6 +1120,12 @@ export const ru: Catalog = {
   'event.lost_brush.choice.pull': 'Вытащу её',
   'event.lost_brush.result.pull': 'Чпок! Она твоя! Ой, я забрызгал твой кубик. Прости!',
   'event.lost_brush.bye': 'Ладно! Подержу её мокрой для тебя.',
+  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  'event.spillmaster.title': 'Spillmaster',
+  'event.spillmaster.scene': 'Эй, ты! Замри: один из твоих кубиков совсем тусклый. Капля всех цветов сразу? Даром!',
+  'event.spillmaster.choice.accept': 'Пусть засияет',
+  'event.spillmaster.result.accept': 'Та-дам! Он станет любого нужного цвета. Постарайся не разлить. Я вечно разливаю.',
+  'event.spillmaster.bye': 'Нет? Тебе же хуже! Радуга не стоит на месте, и я тоже.',
   'error.not_enough_gold': 'Не хватает золота.',
   'error.dice_cap_reached': 'Нет свободного слота для кубика. Сначала купите +1 слот.',
   'error.cap_max_reached': 'Слотов для кубиков уже максимум.',
@@ -1701,6 +1708,9 @@ export const ru: Catalog = {
   'achievements.paintUnlockedStart': '{color}: открыта с самого начала',
   'achievements.paintUnlockedFloor': '{color}: открыта за прохождение этажа {floor}',
   'achievements.paintLocked': '{color}: пройдите этаж {floor}, чтобы открыть',
+  'achievements.rainbowUse': 'Заменяет любую базовую краску в смеси или заклинании',
+  'achievements.rainbowSource': 'Очень редкая: из перекраски или Тайны',
+  'achievements.rainbowMastery': 'Не даёт Мастерства красок',
   'achievements.toast': 'Достижение получено!',
   'achievementCategory.progression': 'Прогресс',
   'achievementCategory.alchemy': 'Алхимия',
@@ -1930,6 +1940,8 @@ export const ru: Catalog = {
   }),
   'achievement.dirty_die.name': 'Нужна генеральная уборка',
   'achievement.dirty_die.description': 'Получите кубик, у которого все грани Грязные.',
+  'achievement.rainbow_touch.name': 'Призматическое касание',
+  'achievement.rainbow_touch.description': 'Покрасьте грань кубика в Радужный цвет.',
   'achievement.full_brush_case.name': 'Полный пенал',
   'achievement.full_brush_case.description': plural({
     one: 'Соберите {count} Кисть за один забег.',

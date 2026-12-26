@@ -72,6 +72,8 @@ export interface RunView {
   pet: PetId | null;
   /** The Tertiary colors open when the run started; the run keeps them. */
   unlockedTertiaries: readonly TertiaryColor[];
+  /** Whether Rainbow was unlocked when the run started; the run keeps it. */
+  rainbowUnlocked: boolean;
   /** The Daily Challenge this run is; left out for any other run. */
   daily?: DailyStart;
   /** The run's config: shared rules, the character's starting dice and HP, the Floor, the unlocked paints, and a daily's modifier. */
@@ -203,7 +205,7 @@ export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
   else {
     const { seed, seeded, actions, endlessStart } = view;
-    saveRun({ version: 16, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
+    saveRun({ version: 17, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
   }
 }
 

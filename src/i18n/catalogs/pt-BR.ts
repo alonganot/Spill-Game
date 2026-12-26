@@ -760,6 +760,7 @@ export const ptBR: Catalog = {
   'rarity.primary': 'Primária',
   'rarity.cosmic': 'Cósmica',
   'rarity.secondary': 'Secundária',
+  'rarity.mythic': 'Mítica',
 
   // ---------- Combat floats ----------
   'float.cursed': 'Amaldiçoado',
@@ -1073,6 +1074,12 @@ export const ptBR: Catalog = {
   'event.lost_brush.choice.pull': 'Vou puxar',
   'event.lost_brush.result.pull': 'Pop! É seu! Ah, não, respinguei no seu dado. Desculpa!',
   'event.lost_brush.bye': 'Tá bom! Eu guardo ele molhadinho para você.',
+  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  'event.spillmaster.title': 'O Spillmaster',
+  'event.spillmaster.scene': 'Ei, você! Não se mexa, um dos seus dados está muito sem graça. Uma gota de todas as cores de uma vez? É de graça!',
+  'event.spillmaster.choice.accept': 'Faça brilhar',
+  'event.spillmaster.result.accept': 'Tcharam! Vai ser da cor que você precisar. Tente não derramar. Eu sempre derramo.',
+  'event.spillmaster.bye': 'Não? Azar o seu! O arco-íris segue em frente, e eu também.',
   'error.not_enough_gold': 'Ouro insuficiente.',
   'error.dice_cap_reached': 'Nenhum espaço de dado livre. Compre +1 espaço de dado antes.',
   'error.cap_max_reached': 'Os espaços de dado já estão no máximo.',
@@ -1642,6 +1649,9 @@ export const ptBR: Catalog = {
   'achievements.paintUnlockedStart': '{color}: disponível desde o início',
   'achievements.paintUnlockedFloor': '{color}: desbloqueada ao vencer o Andar {floor}',
   'achievements.paintLocked': '{color}: vença o Andar {floor} para desbloquear',
+  'achievements.rainbowUse': 'Substitui qualquer tinta base, numa mistura ou num feitiço',
+  'achievements.rainbowSource': 'Muito rara: vem de uma repintura ou de um Mistério',
+  'achievements.rainbowMastery': 'Não dá Maestria de tinta',
   'achievements.toast': 'Conquista desbloqueada!',
   'achievementCategory.progression': 'Progresso',
   'achievementCategory.alchemy': 'Alquimia',
@@ -1860,6 +1870,8 @@ export const ptBR: Catalog = {
   }),
   'achievement.dirty_die.name': 'Precisa de uma faxina',
   'achievement.dirty_die.description': 'Tenha um dado com todas as faces Sujas.',
+  'achievement.rainbow_touch.name': 'Toque prismático',
+  'achievement.rainbow_touch.description': 'Pinte de Arco-íris uma face de um dado.',
   'achievement.full_brush_case.name': 'Estojo completo',
   'achievement.full_brush_case.description': plural({
     one: 'Tenha {count} Pincel em uma mesma partida.',
