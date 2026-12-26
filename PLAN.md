@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is finished on `milestone-30` and waits for its PR to be merged. Nothing is scheduled after it: pick the next milestone from the Backlog.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (App Store and Google Play) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each one's "To decide" list before its Stage 1.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -119,6 +119,82 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - **Prismatic Touch** is now a Rainbow drop with a Rainbow die in the corner. The bands hold still on a locked icon and on the store-art page, where the capture used to catch them mid-flow.
     - The Steam saves were only relabeled (`version: 17`, `rainbowUnlocked: false`): with Rainbow locked they replay to the same moments.
 
+### Milestone 31: App Store and Google Play
+Branch `milestone-31` off `main`. The game also ships on the **Apple App Store** (iPhone) and **Google Play** (Android), from the same web build wrapped with Capacitor. The Windows and Steam builds stay as they are, and the rules, content, and balance don't change.
+
+**To decide before Stage 1:**
+- **Price:** paid once, or free. In-app purchases and ads stay out of scope.
+- **Orientation and tablets:** portrait only or both, and whether iPad and Android tablets are supported at launch.
+- **App ID:** the store ID can't change after the first upload. The desktop app uses `com.spill.game`.
+- **iOS builds:** Xcode only runs on macOS, so this needs a Mac or a macOS CI runner.
+- **Saves:** on the device only, or also in the platform's backup. Moving a save between PC and phone would need its own decision.
+- **Achievements:** in the game only, or also Game Center and Play Games.
+
+**Stages:**
+- [ ] **Stage 1 — Android app.**
+  - **Goal:** the whole game runs as an installed Android app.
+  - **What:** add Capacitor and the Android project; adapters in `src/mobile/` for the back button, pausing sound in the background, haptics, and saves that the system won't clear; no Electron or Steam code paths on mobile.
+  - **Files:** `package.json`, the Capacitor config, `android/`, `src/mobile/`, `src/main.tsx`, `src/ui/`; tests; a `src/mobile/CLAUDE.md`.
+  - **Done when:** a full run plays offline on a real phone, and a run and the meta save survive closing the app and updating it.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 2 — Phone polish.**
+  - **Goal:** the game feels made for a phone.
+  - **What:** notches and safe areas, touch target sizes, everything a mouse hover shows reachable by touch, no keyboard hints, text size, and speed and battery on a mid-range phone.
+  - **Files:** `src/ui/`, `src/i18n/`, `DESIGN.md`.
+  - **Done when:** every screen is checked on a small and a large phone, in all 5 languages.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 3 — iPhone app.**
+  - **Goal:** the same app runs on an iPhone.
+  - **What:** the iOS project, Safari's web view differences (sound start, safe areas, saves), icons, and launch screens.
+  - **Files:** `ios/`, `src/mobile/`, the Capacitor config.
+  - **Done when:** Stage 1's checks pass on a real iPhone.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 4 — Store pages and release builds.**
+  - **Goal:** both stores have a build and a page ready for review.
+  - **What:** signed builds with versions from the `v*` tags, in CI where possible; signing keys only in secrets, never in this public repo; store text, screenshots, a privacy policy, and age ratings in a new `docs/mobile/`; a check that the music license covers mobile apps.
+  - **Files:** `.github/workflows/`, `scripts/`, `docs/mobile/`, `CREDITS.md`, `CLAUDE.md`.
+  - **Done when:** a build is on TestFlight and on a Google Play test track.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 5 — Launch.**
+  - **Goal:** the game is live on both stores.
+  - **What:** fix what testers find, submit both for review, and write down the update steps.
+  - **Done when:** both store pages are public and install the current version.
+  - **Code review:** only if game code changes. **Balance check:** none.
+
+**Needs you:** an Apple Developer account (yearly fee) and a Google Play developer account (one-time fee), the identity, tax, and bank forms, a real phone of each kind, and testers. Google can require a closed test with a minimum number of testers before a new personal account may publish, so check its current rules early.
+
+### Milestone 32: The Spillmaster (Playable Character)
+Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-Game/issues/20)); one PR to `main` at the end. The **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**, for **20,000 Essence**. Where this section and the issue differ, this section wins.
+
+**From the issue:**
+- **Dice:** a Monochrome die (3 White, 3 Black) and a Gilded Prism die (3 Gold, 3 Rainbow).
+- **Look:** a "Tier III • Mythic" card in its own row of the character select, an animated Rainbow and gold border, a special unlock moment, and an optional soft aura in fights.
+
+**Changed since the issue was written:**
+- His sprite exists: `SPILLMASTER_SPRITE` (`heroes.ts`) only has to be listed in `HERO_SPRITES`. It's Milestone 30's approved rainbow magician, not the issue's starry archmage.
+- The save key is `spill.run.v17`, not v2, and Floors replaced the issue's "Stage 4".
+
+**To decide before Stage 1:**
+- **Unlock gate:** the issue asks for Gold only, but Rainbow opens with the first clear of Floor 10. Suggested: `requiredFloor: 10`, so his dice never show a paint the player hasn't opened.
+- **Max HP:** standard, or 5 to 10 more.
+- **Dailies and typed seeds:** they never have Rainbow, but his dice start with it. Either he's left out of them, or his own faces are allowed.
+- **Skins:** every character has 3, so he needs 3 (designs and Chroma prices).
+- **Achievements and medals:** whether goals that count every character now include him.
+
+**Stages:**
+- [ ] **Stage 1 — Character and rules.**
+  - **Goal:** he can be unlocked and played with a plain card.
+  - **What:** Tier 3, his two dice, cost, gate, and HP; his sprite in the hero list; draft text in all five catalogs; the test bot plays him.
+  - **Files:** `src/data/characters.ts`, `dice.ts`, `sprites/`, `daily.ts`; `src/engine/testBot.ts`; `src/ui/metaSave.ts`; `src/i18n/`; `RULES.md`; tests.
+  - **Done when:** tests cover his 12 starting faces, his gate, and gold, Rainbow, and White and Black mixes from his dice; old meta saves still load; and a run plays to the end.
+  - **Code review:** yes. **Balance check:** suggested one character (`-t`, the Spillmaster); ask first.
+- [ ] **Stage 2 — Mythic look and wrap-up.**
+  - **Goal:** he looks like the game's top reward, and the milestone ships.
+  - **What:** the Mythic row, card, badge, and unlock moment (still under reduced motion), the aura, his skins, final text, and the Steam facts and screenshots that count characters, skins, and medals. **You approve a preview of the card and skins first.** Then the PR, closing issue 20.
+  - **Files:** `src/ui/CharacterSelect.tsx`, `VaultCharactersTab.tsx`, `Fighters.tsx`; `src/data/sprites/`; `src/i18n/`; `DESIGN.md`; `docs/steam/`; tests.
+  - **Done when:** the locked, affordable, and unlocked cards look right at both sizes and in the pseudo-locale, and `npm run build` passes.
+  - **Code review:** yes (whole branch). **Balance check:** none.
+
 ## Still Open From Earlier Phases
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
@@ -128,12 +204,11 @@ Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).
 
 ## Backlog (GitHub Issues)
-Not scheduled. Move one into a milestone to bring it into scope.
-- [Issue 20](https://github.com/alonganot/Spill-Game/issues/20): the Spillmaster character. Needs Rainbow (Milestone 30), whose event introduces him.
+Issues not scheduled yet. Move one into a milestone to bring it into scope.
+Nothing is waiting here right now.
 
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.
-- Mobile app store builds (Capacitor, `src/mobile/`).
 - Online leaderboards, accounts, or any server of our own. Endless bests and the daily count stay on the player's PC (and Steam Cloud).
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: Milestone 19 only prepared keys for Steam Input.
