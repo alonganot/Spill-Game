@@ -208,6 +208,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The error log is a build switch, not a TestFlight check: the web page can't tell the two apart without native code.
     - A save whose copy can't be read (after 3 tries) isn't copied that session, so the next launch can still restore it.
     - The photo permission text is in all 5 languages (`ios/App/App/*.lproj`), which also tells iOS the app speaks them.
+    - The `ios.yml` run on 2026-12-26 passed: the app opens on the iPhone and iPad simulators, a new install restored its settings from the native copy (it opened in Spanish), and the next launch wrote the run's copy. No step checks the language: look at `iphone-restored-in-spanish.png`. The job took 29 of its 45 minutes.
 - [ ] **Stage 3 — Phone and iPad polish.**
   - **Goal:** the game feels made for touch.
   - **What:**
