@@ -1,0 +1,13 @@
+{
+  "appId": "com.spill.game",
+  "appName": "Spill",
+  "webDir": "dist",
+  "backgroundColor": "#0a0c16",
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.0"
+      }
+    }
+  }
+}

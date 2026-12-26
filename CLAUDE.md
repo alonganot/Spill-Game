@@ -1,7 +1,7 @@
 # CLAUDE.md — Spill
 
 ## Overview
-**Spill** is a turn-based roguelite combat game built with TypeScript, React, and Vite. V1 is a PC game (a web build that also ships as a Windows app via Electron) that stays playable on a phone-sized window.
+**Spill** is a turn-based roguelite combat game built with TypeScript, React, and Vite. V1 is a PC game (a web build that also ships as a Windows app via Electron) that stays playable on a phone-sized window. An iPhone and iPad app is being built from the same web build (Milestone 31).
 Players roll colored dice each turn, mix colors to create new colors (Secondary mixes, then two-step Tertiary ones), and combine/spend colors to trigger elemental attacks and effects. A run is 27 steps on a branching map (3 Acts of 9: fights, elites, events, rests, and a Boss, with a shop after every won fight) on one Floor of a 10-Floor tower in two Arenas (Floors 1–5 and 6–10); clearing Floors unlocks paints, mixes, and medals (`RULES.md` §4). A won run can go on in Endless Mode, and a Daily Challenge offers one fixed run a day.
 
 ## Source of Truth Docs
@@ -13,7 +13,7 @@ Players roll colored dice each turn, mix colors to create new colors (Secondary 
 - `docs/steam/` — Steam guide, store page (must stay true), art, achievements, uploads (`docs/steam/CLAUDE.md`).
 
 ## Tech Stack & Directory Map
-TypeScript (`strict: true`); React + Vite (mobile-first, touch-friendly); Electron + electron-builder for Windows; Vitest for unit and simulation tests.
+TypeScript (`strict: true`); React + Vite (mobile-first, touch-friendly); Electron + electron-builder for Windows; Capacitor for iPhone and iPad; Vitest for unit and simulation tests.
 - `src/engine/` — Pure TS combat and run rules; no React/DOM/Capacitor (`src/engine/CLAUDE.md`, incl. the balance sim).
 - `src/data/` — Balance configs and content tables; no gameplay numbers in the engine (`src/data/CLAUDE.md`).
 - `src/ui/` — React views, touch controls, screen flow (`src/ui/CLAUDE.md`).
@@ -21,7 +21,8 @@ TypeScript (`strict: true`); React + Vite (mobile-first, touch-friendly); Electr
 - `src/desktop/` — The game's side of the Electron bridge; no Electron imports (`src/desktop/CLAUDE.md`).
 - `electron/` — Electron main process, Steamworks, desktop builds (`electron/CLAUDE.md`).
 - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor`. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
-- `src/mobile/` — Capacitor adapters (haptics, lifecycle, device capabilities), isolated from game rules. Empty in V1; mobile builds are post-V1.
+- `src/mobile/` — Capacitor adapters (haptics, lifecycle, device capabilities), isolated from game rules. Empty until Milestone 31, Stage 2.
+- `ios/` — The Xcode project of the iPhone and iPad app, made by Capacitor (`capacitor.config.json`) and built only on GitHub Actions: there is no Mac (`.github/CLAUDE.md`).
 - `src/storeArt/` — Dev-only page for Steam art and achievement icons; never part of the build (`docs/steam/CLAUDE.md`).
 
 ## Commands

@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (the iPhone app) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 3 are planned in full, and Stages 4 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -119,22 +119,30 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - **Prismatic Touch** is now a Rainbow drop with a Rainbow die in the corner. The bands hold still on a locked icon and on the store-art page, where the capture used to catch them mid-flow.
     - The Steam saves were only relabeled (`version: 17`, `rainbowUnlocked: false`): with Rainbow locked they replay to the same moments.
 
-### Milestone 31: iPhone App (App Store)
+### Milestone 31: iPhone and iPad App (App Store)
 Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**, from the same web build wrapped with Capacitor. There is **no Mac**: GitHub Actions builds, signs, and uploads the app on its macOS runners, and TestFlight installs it on the iPhone. Android comes later ([parked plan](docs/history/PLAN-android.md)), so keep `src/mobile/` free of iPhone-only assumptions where that costs nothing. The mobile game is **free** and earns from optional ads and purchases. The Windows and Steam builds stay as they are: no ads, Gems, or revives. Enemies, spells, and balance numbers are the same everywhere.
 
-**Decided (2026-12-26), iPhone only for now:**
+**Decided (2026-12-26), for the App Store only (no Android yet):**
 - **Ads are always the player's choice** and always pay a reward. Two places offer one:
   - **On death:** watch an ad to revive with **5 HP**.
   - **For Chroma:** watch an ad for **100 Chroma**.
 - **Gems** are a third currency, bought **only with real money**: never earned in play, from ads, or by converting. They can be converted to Essence or Chroma, or spent on death to revive with **6 HP**.
 - **Bundles** sell a mix of currencies for one price. Example: 1,000 Essence, 2,000 Chroma, and 50 Gems for US$5.
 
-**To decide before Stage 1:**
-- **Orientation and iPad:** portrait only or both, and whether iPad is supported at launch.
-- **App ID:** the store ID can't change after the first upload. The desktop app uses `com.spill.game`.
-- **Oldest iOS supported:** the music is `.ogg`, which older versions can't play. Either convert it for iPhone or require a version that plays it.
-- **Saves:** on the device only, or also in iCloud backup. Moving a save between PC and phone would need its own decision.
-- **Achievements:** in the game only, or also Game Center.
+**Decided for Stages 1–3 (2026-12-26):**
+- **Devices:** iPhone in portrait only, and iPad in every direction (the PC layout from 900px wide, the phone layout below).
+- **Oldest iOS: 18.4** (iPhone XS/XR and newer), the first version listed as playing `.ogg` in an audio element, which is how `music.ts` plays it.
+- **Saves:** on the device, in storage iOS won't clear, and in the normal device backup. No live sync.
+- **Achievements:** in the game only, no Game Center.
+- **Store name:** "Spill: Paint Dice Roguelite" ("Spill" alone is taken). The icon says "Spill".
+- **App ID:** `com.spill.game`, as on desktop. Only registering it proves it's free; if it's refused, ask before picking another.
+- **Test device:** an iPhone 12 or newer. No iPad yet: find a TestFlight tester with one before Stage 7.
+
+**Facts to build on:**
+- Capacitor 9 needs Xcode 27 and Node 24. GitHub's `xcode-27` runner is free for public repos; `-xlarge` ones are billed.
+- GitHub offers "Run workflow" only for a workflow that's already on `main`, so `ios.yml` went there first in its own PR.
+- The repo is public, and so are its build artifacts: an app with the licensed music goes only to Apple, never into an artifact.
+- Merge `main` into `milestone-31` at the start of each stage.
 
 **To decide before Stage 4 (ads and reviving):**
 - **Revive limits:** how many a run or a fight, and whether an ad and a Gem revive can both be used. Suggested: one of each a run.
@@ -150,28 +158,46 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - **Keeping Gems safe:** Apple doesn't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between iCloud, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
 
 **Stages:**
-- [ ] **Stage 1 — iPhone build on GitHub Actions.**
+- [ ] **Stage 1a — The iOS project and an unsigned build.** Needs no Apple account.
+  - **Goal:** GitHub builds the app and shows it running in an iPhone and an iPad simulator.
+  - **What:** Capacitor and the iOS project (18.4, orientations, name, dark launch screen), the 1024px icon, and `ios.yml` with a simulator job that uploads two screenshots.
+  - **Files:** `package.json`, `capacitor.config.json`, `ios/`, `scripts/make-icon.mjs`, `.github/workflows/ios.yml`, `.github/CLAUDE.md`, `CLAUDE.md`.
+  - **Done when:** both screenshots show the main menu, and `npm run dist:win` has no Capacitor files in the installer.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 1b — Signing and TestFlight.**
   - **Goal:** one click on GitHub puts the game on your iPhone, with no Mac.
   - **What:**
-    - Capacitor and the iOS project, with the app icon and launch screen.
-    - A new `ios.yml` workflow on a macOS runner, started by hand: fetch the music (as `release.yml` does), test, build the web game, sync Capacitor, build and sign with Xcode, and upload to TestFlight. The version comes from the last `v*` tag, and each upload gets a higher build number.
-    - First an unsigned simulator build, which needs no Apple account, then signing and the upload.
-    - The signing certificate, made on Windows with OpenSSL, and an App Store Connect API key. The repo is public, so both live only in GitHub secrets, and the workflow never runs for pull requests from forks.
-  - **Files:** `package.json`, the Capacitor config, `ios/`, `.github/workflows/ios.yml`, `.github/CLAUDE.md`, a setup guide in `docs/mobile/`.
-  - **Needs first:** the Apple Developer account, and the app created in App Store Connect.
-  - **Done when:** a build made only by GitHub Actions installs from TestFlight and opens to the main menu, and the Windows release workflow still works as before.
+    - `docs/mobile/setup.md`, a click-by-click guide for Windows: the App ID, the app in App Store Connect, the distribution certificate with OpenSSL (export the `.p12` with `-legacy` so macOS can read it), the App Store provisioning profile, and an API key.
+    - **Manual signing** with an *App Manager* API key. Automatic cloud signing appears to need an *Admin* key, too much power to keep in CI.
+    - The secrets live in a GitHub environment, `app-store`, limited to `main` and `milestone-31` and needing your approval for each run. You enter every secret yourself. The workflow never runs for pull requests.
+    - A `testflight` choice in `ios.yml`: fetch the music as `release.yml` does (fail if a track is missing), sign in a temporary keychain, upload, and delete the keychain and keys even after a failure. The version comes from the last `v*` tag, and the build number is `<run number>.<attempt>`.
+  - **Files:** `.github/workflows/ios.yml`, `.github/CLAUDE.md`, `docs/mobile/setup.md`, `ios/`.
+  - **Needs first:** the Apple Developer account (paid, still processing on 2026-12-26).
+  - **Done when:** a TestFlight build opens to the main menu on your iPhone, no artifact or log holds the app or a secret, and `release.yml` is unchanged.
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 2 — The game works on iPhone.**
-  - **Goal:** the whole game plays as a real iPhone app.
-  - **What:** adapters in `src/mobile/` for pausing sound in the background, haptics, and saves that iOS won't clear; Safari's web view differences (sound start, music format); no Electron or Steam code paths. Safari's debugger needs a Mac, so test builds get an error log that can be read and copied on the phone.
-  - **Files:** `src/mobile/`, `src/main.tsx`, `src/audio/`, `src/ui/`; tests; a `src/mobile/CLAUDE.md`.
-  - **Done when:** a full run plays offline on a real iPhone, and a run and the meta save survive closing the app and updating it.
-  - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 3 — Phone polish.**
-  - **Goal:** the game feels made for a phone.
-  - **What:** the notch and safe areas, touch target sizes, everything a mouse hover shows reachable by touch, no keyboard hints, text size, and speed and battery on an older iPhone.
+  - **Goal:** a whole run plays offline, and nothing is lost.
+  - **What:**
+    - **Bridge:** `src/mobile/platform.ts` says whether this is the app. Everything in `src/mobile/` does nothing in a browser or on Windows, and avoids iPhone-only names.
+    - **Saves:** `src/mobile/saves.ts` copies the meta save, run, and settings to Capacitor Preferences, reusing `MirroredSave` and `parseMirroredSave` (`src/desktop/saves.ts`). `localStorage` stays the working copy, with a marker key that shows whether iOS cleared it. On launch, before anything reads a save: marker missing, restore every slot from the native copy; marker present, `localStorage` wins and the native copy is refreshed. Writes are queued in order, and a failed read never overwrites the native copy.
+    - **Sound:** `installAudioLifecycle` holds audio while `document.hasFocus()` is false, which may be wrong in an iOS web view: use Capacitor's app state events there. Check calls, the mute switch, and that all six tracks play and loop. If `.ogg` fails, convert the tracks to `.m4a` in the workflow.
+    - **Run card:** its Save uses a download link, which an iOS web view doesn't handle. Open the share sheet instead (`navigator.share`), and add the photo permission text that "Save Image" needs.
+    - **Haptics:** light on a cast, stronger on a heavy hit (`isHeavyHit`), with an on/off setting shown only in the app.
+    - **Error log:** the last 50 errors with a Copy button in Settings, in TestFlight builds only (Safari's debugger needs a Mac).
+    - **Privacy manifest** (`PrivacyInfo.xcprivacy`), declaring the saves' use of UserDefaults.
+  - **Files:** `src/mobile/` (with a `CLAUDE.md`), `src/main.tsx`, `src/audio/audioEngine.ts`, `src/ui/runSave.ts`, `metaSave.ts`, `settings.ts`, `shareImage.ts`, `SettingsScreen.tsx`, `src/i18n/`, `ios/`; tests.
+  - **Done when:** tests cover restoring, write order, a failed read, and doing nothing outside the app; and on a real iPhone in airplane mode a full run plays with sound, and a run and the meta save survive a force-quit and a TestFlight update.
+  - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
+- [ ] **Stage 3 — Phone and iPad polish.**
+  - **Goal:** the game feels made for touch.
+  - **What:**
+    - **Safe areas:** every screen against the notch and home bar, and left and right on iPad.
+    - **Hover-only information:** about 40 `title=` tooltips never show on touch. List them, and move those that say something found nowhere else to `Tip`, which opens on a tap.
+    - **Touch:** 44px targets, no text selection or long-press menu on the game's surfaces, no hover looks that stick. Key hints already hide on touch (`useKeyHints`); check the Spellbook card's Enter tag.
+    - **iPad:** the PC layout by touch in landscape, the phone layout at 744–834px in portrait, and turning it mid-fight and mid-drag.
+    - **Speed and battery:** no steady animation work while the game is idle or in the background.
   - **Files:** `src/ui/`, `src/i18n/`, `DESIGN.md`.
-  - **Done when:** every screen is checked on a small and a large iPhone, in all 5 languages.
+  - **Done when:** every screen passes at 375×812, 440×956, 744×1133, 1133×744, and 1376×1032 in all 5 languages and the pseudo-locale, 1280×768 on PC is unchanged, and you've played it on your iPhone.
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 4 — Reviving and ads.**
   - **Goal:** a player can watch an ad to revive or to earn Chroma.
@@ -189,7 +215,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 6 — Store page.**
   - **Goal:** the App Store page and build are ready for review.
-  - **What:** store text, screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads.
+  - **What:** store text, iPhone and iPad screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads.
   - **Files:** `docs/mobile/`, `.github/workflows/`, `scripts/`, `CREDITS.md`, `CLAUDE.md`.
   - **Done when:** App Store Connect shows nothing missing, with a release build attached.
   - **Code review:** only if code or workflows change. **Balance check:** none.

@@ -14,3 +14,10 @@ Every push to `main` (a merged PR) runs `workflows/release.yml`: it picks the ne
 - **Launch-day switch:** the repo variable `GITHUB_RELEASES` = `off` stops publishing GitHub Releases and installers. Versions are still tagged, and Steam uploads still run.
 - If a release job fails after tagging, the next merge releases everything since (or delete the tag on GitHub and re-run the job).
 - Testing an update locally without publishing: see `electron/CLAUDE.md`.
+
+## iPhone and iPad app (`workflows/ios.yml`)
+Started by hand, never by a push: `gh workflow run ios.yml --ref <branch>`. GitHub only offers a workflow that's also on `main`, but runs the branch's own version of it. It builds the app unsigned on the `xcode-27` runner and uploads a screenshot from an iPhone and an iPad simulator. Signing and TestFlight come in Milestone 31, Stage 1b.
+- **Never upload a built app as an artifact:** the repo is public, and a device build contains the licensed music.
+- **Capacitor packages stay in `devDependencies`.** Vite bundles them; under `dependencies`, electron-builder would ship them in the Windows installer.
+- `npx cap sync ios` fails on Windows at its last step (it makes a symlink, which Windows refuses without Developer Mode). That's fine: the runner does the sync. It also rewrites `ios/App/CapApp-SPM/Package.swift`, whose iOS version comes from the Xcode project and needs `swiftToolsVersion` 6.0 (`capacitor.config.json`).
+- `npm run icon` draws the app icon, along with the Windows one.

@@ -1,0 +1,88 @@
+# Builds the iPhone and iPad app (ios/, wrapped with Capacitor) on a macOS runner. Started by hand:
+# Actions → iOS → Run workflow, or `gh workflow run ios.yml --ref <branch>`.
+#
+# The simulator job needs no Apple account: it builds the app unsigned, opens it in an iPhone and
+# an iPad simulator, and uploads a screenshot of each. It has no music.
+#
+# This repo is public, so anyone can download its artifacts. Never upload a built app here: a
+# device build contains the licensed music (src/assets/music/README.md).
+name: iOS
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    # Capacitor 9 needs Xcode 27. The -xlarge runners cost money even for a public repo.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build the web game
+        run: npm run build
+
+      - name: Copy it into the iOS project
+        run: npx cap sync ios
+
+      - name: Build the app, unsigned
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
+      - name: Open it in the simulators
+        shell: bash
+        run: |
+          mkdir -p screenshots
+          app=build/ios/Build/Products/Debug-iphonesimulator/App.app
+          # The newest simulator whose name matches: the names change with every Xcode.
+          pick() {
+            xcrun simctl list devices available -j | jq -r --arg name "$1" \
+              '[.devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key | [scan("[0-9]+") | tonumber]) | .[].value[] | select(.name | test($name))] | last | .udid // empty'
+          }
+          shoot() {
+            local id
+            id=$(pick "$2")
+            test -n "$id" || { echo "::error::No simulator matches $2"; xcrun simctl list devices available; exit 1; }
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" "$app"
+            xcrun simctl launch "$id" com.spill.game
+            sleep 25
+            xcrun simctl io "$id" screenshot "screenshots/$1.png"
+            # Fails if the app has crashed by now: only a running app can be terminated.
+            xcrun simctl terminate "$id" com.spill.game
+            xcrun simctl shutdown "$id"
+          }
+          shoot iphone '^iPhone [0-9]+ Pro$'
+          shoot ipad '^iPad Pro 13'
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulator-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
