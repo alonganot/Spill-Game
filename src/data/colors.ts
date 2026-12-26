@@ -61,7 +61,7 @@ export const PAINT_TIERS: readonly PaintTierPool[] = [
 ];
 
 /** The chance that a repaint draw (a paint tube, a Spotlight, a Draft's paint, or Polish) is Rainbow (RULES.md §4, Paint rarity). */
-export const RAINBOW_REPAINT_CHANCE = 0.05;
+export const RAINBOW_REPAINT_CHANCE = 0.025;
 
 /**
  * Whether Repaint may use `color` with these paints unlocked: a base paint, a mix of two of them, or Rainbow (always:

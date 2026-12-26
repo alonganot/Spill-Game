@@ -47,12 +47,12 @@ describe('the Rainbow roll of a repaint draw', () => {
     expect(rng.draws()).toBe(2); // the tier and the color
   });
 
-  it('comes up about 5% of the time', () => {
+  it('comes up about 2.5% of the time', () => {
     const rng = createSeededRng(3);
     let hits = 0;
     for (let i = 0; i < 20000; i++) if (drawPaints(dice, cfg, 1, rng)[0] === 'rainbow') hits++;
-    expect(hits / 20000).toBeGreaterThan(0.044);
-    expect(hits / 20000).toBeLessThan(0.056);
+    expect(hits / 20000).toBeGreaterThan(0.02);
+    expect(hits / 20000).toBeLessThan(0.03);
   });
 
   it('puts at most one Rainbow in a Draft, in any of its places', () => {
