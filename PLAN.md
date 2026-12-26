@@ -234,6 +234,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The tray dice's faces also moved to `Tip`: they opened on focus, which iOS doesn't give a tapped button.
     - The Enter tag needed no change: it only shows with a mouse.
     - No new text, so no translations.
+    - The `ios.yml` run on 2026-12-26 passed, in 31 of its 45 minutes. On the simulators' main menu, the status bar covers nothing and the iPad's window handle no longer touches the credit.
 - [ ] **Stage 4 — Reviving and ads.**
   - **Goal:** a player can watch an ad to revive or to earn Chroma.
   - **What:** a revive rule in the engine, with its HP and limits in `src/data/`, that knows nothing of ads or Gems; the offer on death, before the run's loss is paid and recorded; the Chroma offer in the Vault; an ad adapter in `src/mobile/`; the ad consent screens (EU consent, Apple's tracking prompt). With no connection or no ad to show, the offer says so and the game plays on offline.
