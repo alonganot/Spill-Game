@@ -686,8 +686,7 @@ describe('save storage', () => {
   });
 });
 
-// Skipped until Milestone 30 Stage 4 makes v17 saves: these are still v16 runs, which v17 can't replay.
-describe.skip('the Steam saves (docs/steam/saves/)', () => {
+describe('the Steam saves (docs/steam/saves/)', () => {
   // Each replays to the moment its store screenshot shows.
   it.each([
     ['mixing', 'battle'],

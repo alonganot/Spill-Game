@@ -1,4 +1,5 @@
 import type { CharacterId } from '../characters';
+import { bandRow } from './helpers';
 import { TRANSPARENT, type HeroFrame, type SpriteSheet } from './types';
 
 // Heroes are 22×22, like the enemies, and face right (DESIGN.md §8). Each frame
@@ -288,6 +289,57 @@ const PLAGUEMANCER_SPRITE = heroSheet(
     '.....kSSssBBBBBk',
   ],
 );
+
+/** Every `z` pixel painted in Rainbow's bands (1 to 6). */
+const banded = (rows: readonly string[]) => rows.map((row, y) => bandRow(row, y, 'z'));
+
+/** The Spillmaster's staff: a brush twice as wide, its bristles z, its top at `top`. */
+const wideBrush = (top: number) => overlay(brush(top), place([[top, 17, 'kkkk'], ...[1, 2, 3].map((dy) => [top + dy, 16, 'kzzzzk'] as const)]));
+
+const SPILLMASTER_HERO = heroSheet(
+  {
+    ...HERO_BASE_PALETTE,
+    '1': '#ef4b4b', '2': '#ff9229', '3': '#ffe94d', '4': '#4fd35f', '5': '#3f86ff', '6': '#a663f0',
+    a: '#e9e6f2', B: '#a9a4c0', G: '#fff3b0', j: '#2a2560', c: '#3a3488', l: '#6f66d0', d: '#231f5a',
+    b: '#c79a2a', r: '#f2c94c', q: '#ffffff', n: '#f2c94c', t: '#e9e6f2', T: '#a9a4c0',
+  },
+  banded([
+    '....kkkk',
+    '..kkzzzzkk',
+    '.kgGkkzzzzkk',
+    '.kgggkzzzzzzk',
+    '..kkkzzzzzzzzk',
+    '..kjjjjjgGjjjjjjk',
+    '....kaassssssssk',
+    '....kaasswwswwsk',
+    '....kaasswpswpsk',
+    '....kaSsssaoaask',
+    '.....kSSsaaaask',
+    '.........aaaa',
+    '..........aa',
+  ]),
+  {
+    idle: banded(wideBrush(2)),
+    cast: banded(wideBrush(-1)),
+    robe: banded(place([[12, 10, 'q'], [14, 6, 'q'], [16, 5, 'q'], [17, 8, 'g'], [18, 3, 'zzzzzzzzzzzzzz']])),
+  },
+);
+
+/**
+ * The Spillmaster (Milestone 30), a rainbow magician: a floppy hat in Rainbow's bands with a gold tip, a white
+ * beard, a starry indigo robe with a banded hem, and a wide rainbow brush. He's met at his Mystery Event
+ * (`EVENT_FIGURE_SPRITES`), so he also blinks and reacts; as a hero (issue 20) he needs only the first three.
+ */
+export const SPILLMASTER_SPRITE: SpriteSheet<HeroFrame | 'blink' | 'glad' | 'sour'> = {
+  palette: SPILLMASTER_HERO.palette,
+  frames: {
+    ...SPILLMASTER_HERO.frames,
+    blink: SPILLMASTER_HERO.frames.hit,
+    // Ta-da: the brush up, and laughing eyes.
+    glad: overlay(SPILLMASTER_HERO.frames.cast, fromRow(7, ['....kaassksssksk', '....kaasksksksks', '....kaSssaaaaask', '.....kSSsaooask'])),
+    sour: overlay(SPILLMASTER_HERO.frames.idle, fromRow(7, ['....kaassBBssBBk', '....kaasswpswpsk', '....kaSsssaooask', '.....kSSssoaaok'])),
+  },
+};
 
 /** Each character's hero sheet; the Apprentice is the original hero. */
 export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>> = {

@@ -6,10 +6,10 @@
 - [`PLAN-phase2.md`](docs/history/PLAN-phase2.md): Phase 2, Milestones 12–18.
 - [`PLAN-phase3.md`](docs/history/PLAN-phase3.md): Phase 3, Milestones 19–29.
 
-What ships today: a 27-step run on a branching map (3 Acts of 9, with 13 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, 54 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v16` and the meta save is `spill.meta.v1`.
+What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is in progress on `milestone-30`. Stages 0 to 3 are done; Stage 4 is next.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is finished on `milestone-30` and waits for its PR to be merged. Nothing is scheduled after it: pick the next milestone from the Backlog.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -102,7 +102,7 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - The splatter, puddle, cauldron pool, and Mythic badge show the bands. The flat `--rainbow` is left for soft glows only.
     - **Rainbow is explained** on its drop's and slot's `title`, in a ready spell's tooltip, in the repaint dialog, and in the Spellbook's legend while the pool holds one.
     - To test it by hand, `http://[::1]:5174` (the dev server) is a separate origin, so its saves don't touch yours on `localhost`.
-- [ ] **Stage 4 — Spillmaster, text, and wrap-up.**
+- [x] **Stage 4 — Spillmaster, text, and wrap-up.** Done 2026-12-26.
   - **Goal:** the encounter looks finished, and the milestone ships.
   - **What:**
     - **Sprite:** a rainbow magician, 22×22, built from the heroes' shared body layers so issue 20 can reuse him: the heroes' `idle`, `cast`, and `hit`, plus the event's `blink`, `glad`, and `sour`. **The user approves a preview sheet first.**
@@ -113,11 +113,16 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
   - **Files:** `src/data/sprites/heroes.ts`, `eventFigures.ts`; `src/data/eventFigures.ts`, `achievements.ts`; `src/ui/EventScreen.tsx`; `src/i18n/`; `docs/steam/`; `DESIGN.md`; tests.
   - **Done when:** the event, the toast, and the Trophy Room look right at both sizes and in the pseudo-locale; the Steam saves replay; `npm run build` passes; and a whole tutorial plays as before.
   - **Code review:** yes (whole branch). **Balance check:** none.
+  - **How it was built:**
+    - `SPILLMASTER_SPRITE` (`heroes.ts`) comes from `heroSheet` like any hero, so issue 20 only has to list it in `HERO_SPRITES`. Its `blink` is the heroes' `hit`, `glad` is his cast pose laughing, and the event reads its four frames from it. The user approved the preview sheet.
+    - `bandRow` moved from `PaintDrop.tsx` to `sprites/helpers.ts`, so the sprites and the UI paint the same bands. His stay still.
+    - **Prismatic Touch** is now a Rainbow drop with a Rainbow die in the corner. The bands hold still on a locked icon and on the store-art page, where the capture used to catch them mid-flow.
+    - The Steam saves were only relabeled (`version: 17`, `rainbowUnlocked: false`): with Rainbow locked they replay to the same moments.
 
 ## Still Open From Earlier Phases
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
-- [ ] **Steam achievements** (Milestone 16): create the 54 in Steamworks (55 once Milestone 30 ships), then check a real unlock in the Steam build.
+- [ ] **Steam achievements** (Milestone 16): create the 55 in Steamworks, then check a real unlock in the Steam build.
 - [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, and 27–30, and issues 18, 36, and 47.
 
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).

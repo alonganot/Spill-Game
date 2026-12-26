@@ -205,7 +205,6 @@ export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>>
   brush_collector: { art: { kind: 'brush', brush: 'loaded_brush' }, corner: { kind: 'particle', particle: 'sparkle' } },
   jade_purifier: { art: { kind: 'die', color: 'jade' }, corner: { kind: 'particle', particle: 'sparkle' } },
   dirty_die: { art: { kind: 'die', color: 'dirty' }, corner: { kind: 'enemy', enemy: 'inkBlob' } },
-  // A draft until Rainbow has its look (Milestone 30, Stage 4).
-  rainbow_touch: { art: { kind: 'die', color: 'rainbow' }, corner: { kind: 'drop', color: 'rainbow' } },
+  rainbow_touch: { art: { kind: 'drop', color: 'rainbow' }, corner: { kind: 'die', color: 'rainbow' } },
   full_brush_case: { art: { kind: 'brush', brush: 'hake_brush' }, corner: { kind: 'brush', brush: 'golden_bristle' } },
 };

@@ -1,9 +1,9 @@
 import { createContext, useContext, type PointerEvent as ReactPointerEvent } from 'react';
 import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine';
 import type { CastCheck } from './format';
-import { CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
+import { bandRow, CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
-import { bandRow, dropPalette, livePalette, PaintDrop, paintClass } from './PaintDrop';
+import { dropPalette, livePalette, PaintDrop, paintClass } from './PaintDrop';
 import { FLASK_BITS, paintBits, Particles, SPIT_BITS } from './Particles';
 import { PixelSprite } from './PixelSprite';
 import { glowHex } from './fx';

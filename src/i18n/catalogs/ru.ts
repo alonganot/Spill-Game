@@ -1051,6 +1051,7 @@ export const ru: Catalog = {
   'eventFigure.imp': 'Бес',
   'eventFigure.peddler': 'Торговец',
   'eventFigure.star': 'Звезда',
+  'eventFigure.spillmaster': 'Spillmaster',
   'event.spilled_vat.title': 'Опрокинутый чан',
   'event.spilled_vat.scene': 'Ой! Редкая краска пролилась. Макай кубик, скорее! Она чуть-чуть брызгается.',
   'event.spilled_vat.choice.dip': 'Окуну кубик',
@@ -1128,11 +1129,11 @@ export const ru: Catalog = {
   'event.lost_brush.choice.pull': 'Вытащу её',
   'event.lost_brush.result.pull': 'Чпок! Она твоя! Ой, я забрызгал твой кубик. Прости!',
   'event.lost_brush.bye': 'Ладно! Подержу её мокрой для тебя.',
-  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  // The Spillmaster (Milestone 30)
   'event.spillmaster.title': 'Spillmaster',
-  'event.spillmaster.scene': 'Эй, ты! Замри: один из твоих кубиков совсем тусклый. Капля всех цветов сразу? Даром!',
+  'event.spillmaster.scene': 'Эй, ты! Замри: один из твоих кубиков совсем тусклый. Брызги всех цветов сразу? Даром!',
   'event.spillmaster.choice.accept': 'Пусть засияет',
-  'event.spillmaster.result.accept': 'Та-дам! Он станет любого нужного цвета. Постарайся не разлить. Я вечно разливаю.',
+  'event.spillmaster.result.accept': 'Та-дам! Красный, синий, золотой: будет тот, что нужен. Постарайся не разлить. Я вечно разливаю.',
   'event.spillmaster.bye': 'Нет? Тебе же хуже! Радуга не стоит на месте, и я тоже.',
   'error.not_enough_gold': 'Не хватает золота.',
   'error.dice_cap_reached': 'Нет свободного слота для кубика. Сначала купите +1 слот.',

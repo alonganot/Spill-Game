@@ -233,3 +233,4 @@ The figures say the events' lines, so write speech, not narration: two short sen
 | Imp | Diablillo | Diabrete | Бес | 小鬼 | A sly gambler |
 | Peddler | Buhonero | Mascate | Торговец | 小贩 | A fast salesman |
 | Star | Estrella | Estrela | Звезда | 星星 | Grand and clumsy |
+| Spillmaster (a name, kept in English) | Spillmaster | Spillmaster | Spillmaster | Spillmaster | A showman who spills everything (he) |

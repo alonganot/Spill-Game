@@ -1005,6 +1005,7 @@ export const es: Catalog = {
   'eventFigure.imp': 'Diablillo',
   'eventFigure.peddler': 'Buhonero',
   'eventFigure.star': 'Estrella',
+  'eventFigure.spillmaster': 'Spillmaster',
   'event.spilled_vat.title': 'La tina volcada',
   'event.spilled_vat.scene': '¡Uy! Volqué la pintura rara. ¡Moja un dado, rápido! Salpica un poquito.',
   'event.spilled_vat.choice.dip': 'Mojaré un dado',
@@ -1082,11 +1083,11 @@ export const es: Catalog = {
   'event.lost_brush.choice.pull': 'Lo sacaré',
   'event.lost_brush.result.pull': '¡Pop! ¡Es tuyo! Ay, no, salpiqué tu dado. ¡Perdón!',
   'event.lost_brush.bye': '¡Vale! Te lo guardo bien mojado.',
-  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  // The Spillmaster (Milestone 30)
   'event.spillmaster.title': 'El Spillmaster',
-  'event.spillmaster.scene': '¡Eh, tú! No te muevas, uno de tus dados está muy apagado. ¿Una gota de todos los colores a la vez? ¡Invito yo!',
+  'event.spillmaster.scene': '¡Eh, tú! No te muevas, uno de tus dados está apagadísimo. ¿Un chorrito de todos los colores a la vez? ¡Invito yo!',
   'event.spillmaster.choice.accept': 'Haz que brille',
-  'event.spillmaster.result.accept': '¡Tachán! Será del color que necesites. Intenta no derramarlo. Yo siempre lo hago.',
+  'event.spillmaster.result.accept': '¡Tachán! Rojo, azul, dorado: será el que necesites. Intenta no derramarlo. Yo siempre lo hago.',
   'event.spillmaster.bye': '¿No? ¡Tú te lo pierdes! El arcoíris sigue su camino, y yo también.',
   'error.not_enough_gold': 'No tienes oro suficiente.',
   'error.dice_cap_reached': 'No hay ranura de dado libre. Compra antes +1 ranura de dado.',

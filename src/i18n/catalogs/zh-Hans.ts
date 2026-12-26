@@ -951,6 +951,7 @@ export const zhHans: Catalog = {
   'eventFigure.imp': '小鬼',
   'eventFigure.peddler': '小贩',
   'eventFigure.star': '星星',
+  'eventFigure.spillmaster': 'Spillmaster',
   'event.spilled_vat.title': '打翻的染缸',
   'event.spilled_vat.scene': '哎呀！我把稀有颜料打翻了。快把骰子浸进来！会溅一点点哦。',
   'event.spilled_vat.choice.dip': '我来浸一颗骰子',
@@ -1028,11 +1029,11 @@ export const zhHans: Catalog = {
   'event.lost_brush.choice.pull': '我来拔出来',
   'event.lost_brush.result.pull': '啵！它归你了！糟糕，我溅到你的骰子了。对不起！',
   'event.lost_brush.bye': '好吧！我帮你把它泡着。',
-  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  // The Spillmaster (Milestone 30)
   'event.spillmaster.title': 'Spillmaster',
-  'event.spillmaster.scene': '那边的！别动，你有颗骰子太暗淡了。来一滴包含所有颜色的颜料？免费！',
+  'event.spillmaster.scene': '那边的！别动，你有颗骰子太暗淡了。来一泼包含所有颜色的颜料？免费！',
   'event.spillmaster.choice.accept': '让它发光吧',
-  'event.spillmaster.result.accept': '锵锵！你需要什么颜色，它就是什么颜色。小心别洒了。我总是会洒。',
+  'event.spillmaster.result.accept': '锵锵！红、蓝、金，你需要哪种，它就是哪种。小心别洒了。我总是会洒。',
   'event.spillmaster.bye': '不要？那是你的损失！彩虹不会停下，我也不会。',
   'error.not_enough_gold': '金币不足。',
   'error.dice_cap_reached': '没有空的骰子槽。先购买+1骰子槽。',

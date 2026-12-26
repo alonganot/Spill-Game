@@ -1,5 +1,5 @@
 import type { Color } from '../engine';
-import type { SpriteSheet } from '../data/sprites';
+import { bandRow, type SpriteSheet } from '../data/sprites';
 import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK, NAVY_RIM, RAINBOW_BANDS, SILVER_SHINE } from './fx';
 import { PixelSprite } from './PixelSprite';
 
@@ -55,11 +55,6 @@ export const AMBER_DROP_ROWS = [
 
 // Rainbow paint (Milestone 30): the same drop, its paint in slanted bands (1 to 6, `RAINBOW_BANDS`) two pixels wide.
 export const RAINBOW_DROP_ROWS = DROP_ROWS.map((row, y) => bandRow(row, y, 'cd'));
-
-/** One row of a sprite with its `paint` pixels in Rainbow's bands. */
-export function bandRow(row: string, y: number, paint: string): string {
-  return [...row].map((px, x) => (paint.includes(px) ? String((Math.floor((x + y) / 2) % RAINBOW_BANDS.length) + 1) : px)).join('');
-}
 
 /** The drop's pixel rows for a color: Dirty gets its specks, Amber its molten core, Rainbow its bands. */
 export function dropRows(color: Color): readonly string[] {

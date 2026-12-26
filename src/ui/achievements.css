@@ -195,6 +195,11 @@
   filter: grayscale(1) brightness(0.65);
 }
 
+/* Greyed, Rainbow's moving bands would only flicker. */
+.ach-icon.locked .rainbow-paint {
+  animation: none;
+}
+
 /* The unlock toast: top centre, over every screen, never in the way of a click. */
 .achievement-toast-region {
   position: fixed;

@@ -1005,6 +1005,7 @@ export const ptBR: Catalog = {
   'eventFigure.imp': 'Diabrete',
   'eventFigure.peddler': 'Mascate',
   'eventFigure.star': 'Estrela',
+  'eventFigure.spillmaster': 'Spillmaster',
   'event.spilled_vat.title': 'O tonel derramado',
   'event.spilled_vat.scene': 'Opa! Derrubei a tinta rara. Mergulhe um dado, rápido! Respinga um pouquinho.',
   'event.spilled_vat.choice.dip': 'Vou mergulhar um dado',
@@ -1082,11 +1083,11 @@ export const ptBR: Catalog = {
   'event.lost_brush.choice.pull': 'Vou puxar',
   'event.lost_brush.result.pull': 'Pop! É seu! Ah, não, respinguei no seu dado. Desculpa!',
   'event.lost_brush.bye': 'Tá bom! Eu guardo ele molhadinho para você.',
-  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  // The Spillmaster (Milestone 30)
   'event.spillmaster.title': 'O Spillmaster',
-  'event.spillmaster.scene': 'Ei, você! Não se mexa, um dos seus dados está muito sem graça. Uma gota de todas as cores de uma vez? É de graça!',
+  'event.spillmaster.scene': 'Ei, você! Não se mexa, um dos seus dados está apagado demais. Um respingo de todas as cores de uma vez? É de graça!',
   'event.spillmaster.choice.accept': 'Faça brilhar',
-  'event.spillmaster.result.accept': 'Tcharam! Vai ser da cor que você precisar. Tente não derramar. Eu sempre derramo.',
+  'event.spillmaster.result.accept': 'Tcharam! Vermelho, azul, dourado: vai ser a cor que você precisar. Tente não derramar. Eu sempre derramo.',
   'event.spillmaster.bye': 'Não? Azar o seu! O arco-íris segue em frente, e eu também.',
   'error.not_enough_gold': 'Ouro insuficiente.',
   'error.dice_cap_reached': 'Nenhum espaço de dado livre. Compre +1 espaço de dado antes.',

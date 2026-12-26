@@ -1,4 +1,5 @@
 import type { EventFigureId, EventMood } from '../eventFigures';
+import { SPILLMASTER_SPRITE } from './heroes';
 import { mirror, withRows } from './helpers';
 import type { SpriteSheet } from './types';
 
@@ -229,7 +230,9 @@ const STAR_FRAMES = figureFrames(STAR, {
   sour: { 8: '.koyyykyyky', 9: '..koyyykkyy', 10: '...koykyyky', 12: '....kyyyykk', 13: '...kyyyykyy' },
 });
 
-/** Each figure's sheet. Every color is a §2 value but the Peddler's skin. */
+const { idle, blink, glad, sour } = SPILLMASTER_SPRITE.frames;
+
+/** Each figure's sheet. Every color is a §2 value but the Peddler's skin and the Spillmaster's own (a hero's). */
 export const EVENT_FIGURE_SPRITES: Readonly<Record<EventFigureId, SpriteSheet<EventFigureFrame>>> = {
   // --crimson beret with a --red shine, --silver skin, a --white beard, a --frame robe.
   master: {
@@ -281,4 +284,6 @@ export const EVENT_FIGURE_SPRITES: Readonly<Record<EventFigureId, SpriteSheet<Ev
     palette: { k: OUTLINE, y: '#f2c94c', Y: '#fff1a8', o: '#ff9229', f: '#ff7eb6', m: '#ff6ad5', v: '#d96bff', r: '#b5173f', w: '#ffffff', p: '#14121a' },
     frames: patchedFrames(STAR_FRAMES, STAR_TAIL),
   },
+  // Built like a hero, since he becomes one (issue 20).
+  spillmaster: { palette: SPILLMASTER_SPRITE.palette, frames: { idle, blink, glad, sour } },
 };

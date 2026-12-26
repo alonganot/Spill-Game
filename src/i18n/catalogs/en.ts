@@ -974,6 +974,7 @@ export const en = {
   'eventFigure.imp': 'Imp',
   'eventFigure.peddler': 'Peddler',
   'eventFigure.star': 'Star',
+  'eventFigure.spillmaster': 'Spillmaster',
   'event.spilled_vat.title': 'The Spilled Vat',
   'event.spilled_vat.scene': 'Oops! I tipped over the rare paint. Dip a die in, quick! It splashes a bit.',
   'event.spilled_vat.choice.dip': 'I\'ll dip a die in',
@@ -1051,11 +1052,11 @@ export const en = {
   'event.lost_brush.choice.pull': 'I\'ll pull it out',
   'event.lost_brush.result.pull': 'Pop! It\'s yours! Oh no, I splashed your die. Sorry!',
   'event.lost_brush.bye': 'Okay! I\'ll keep it wet for you.',
-  // The Spillmaster (Milestone 30): a draft until his figure lands (Stage 4).
+  // The Spillmaster (Milestone 30)
   'event.spillmaster.title': 'The Spillmaster',
-  'event.spillmaster.scene': 'You there! Hold still, one of your dice is far too dull. A drop of every color at once? No charge!',
+  'event.spillmaster.scene': 'You there! Hold still, one of your dice is terribly dull. A splash of every color at once? No charge!',
   'event.spillmaster.choice.accept': 'Make it shine',
-  'event.spillmaster.result.accept': 'Ta-da! It\'s whatever color you need it to be. Try not to spill it. I always do.',
+  'event.spillmaster.result.accept': 'Ta-da! Red, blue, gold: it\'s whichever you need. Try not to spill it. I always do.',
   'event.spillmaster.bye': 'No? Your loss! The rainbow keeps moving, and so do I.',
   'error.not_enough_gold': 'Not enough gold.',
   'error.dice_cap_reached': 'No free dice slot. Buy +1 dice slot first.',
