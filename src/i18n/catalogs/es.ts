@@ -1420,6 +1420,7 @@ export const es: Catalog = {
   'menu.vaultTitle': '{essence} de Esencia, {chroma}',
   'menu.settings': 'Ajustes',
   'menu.quit': 'Salir',
+  'menu.credit': 'Creado por {name}',
   'menu.abandonTitle': '¿Abandonar esta partida?',
   'menu.abandonBody': 'Tu partida en curso termina para siempre en cuanto elijas personaje.',
   'menu.progressFloors': 'Pisos superados {done}/{total}',

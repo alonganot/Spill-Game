@@ -60,6 +60,9 @@ export function titleLogoPixel(height: number): number {
   return Math.max(8, Math.min(20, Math.floor((height * 0.25) / 12)));
 }
 
+/** Who made the game: a name, so it's the same in every language. */
+const AUTHOR = 'Alon Ganot';
+
 /** The flame's height: 2px per sprite pixel. */
 const DAILY_ICON_SIZE = 22;
 
@@ -252,6 +255,7 @@ export function MainMenu({
       </div>
 
       <p className="app-version muted">v{APP_VERSION}</p>
+      <p className="app-credit muted">{t('menu.credit', { name: AUTHOR })}</p>
     </main>
   );
 }

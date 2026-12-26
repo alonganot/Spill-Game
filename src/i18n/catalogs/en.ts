@@ -1379,6 +1379,7 @@ export const en = {
   'menu.vaultTitle': '{essence} Essence, {chroma}',
   'menu.settings': 'Settings',
   'menu.quit': 'Quit',
+  'menu.credit': 'Made by {name}',
   'menu.abandonTitle': 'Abandon this run?',
   'menu.abandonBody': 'Your current run ends for good once you pick a character.',
   'menu.progressFloors': 'Floors cleared {done}/{total}',

@@ -1420,6 +1420,7 @@ export const ptBR: Catalog = {
   'menu.vaultTitle': '{essence} de Essência, {chroma}',
   'menu.settings': 'Configurações',
   'menu.quit': 'Sair',
+  'menu.credit': 'Criado por {name}',
   'menu.abandonTitle': 'Abandonar esta partida?',
   'menu.abandonBody': 'Sua partida atual termina de vez assim que você escolher um personagem.',
   'menu.progressFloors': 'Andares vencidos {done}/{total}',

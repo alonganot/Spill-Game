@@ -1346,6 +1346,7 @@ export const zhHans: Catalog = {
   'menu.vaultTitle': '{essence}精华，{chroma}',
   'menu.settings': '设置',
   'menu.quit': '退出',
+  'menu.credit': '制作：{name}',
   'menu.abandonTitle': '放弃这次冒险？',
   'menu.abandonBody': '选好角色后，进行中的冒险就会永久结束。',
   'menu.progressFloors': '已通关层数 {done}/{total}',

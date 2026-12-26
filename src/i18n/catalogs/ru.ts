@@ -1476,6 +1476,7 @@ export const ru: Catalog = {
   'menu.vaultTitle': 'Эссенция: {essence}, {chroma}',
   'menu.settings': 'Настройки',
   'menu.quit': 'Выход',
+  'menu.credit': 'Автор: {name}',
   'menu.abandonTitle': 'Бросить этот забег?',
   'menu.abandonBody': 'Текущий забег завершится навсегда, как только вы выберете персонажа.',
   'menu.progressFloors': 'Этажей пройдено {done}/{total}',
