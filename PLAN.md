@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (App Store and Google Play) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each one's "To decide" list before its Stage 1.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (App Store and Google Play) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -120,15 +120,34 @@ Branch `milestone-30` off `main` ([issue 19](https://github.com/alonganot/Spill-
     - The Steam saves were only relabeled (`version: 17`, `rainbowUnlocked: false`): with Rainbow locked they replay to the same moments.
 
 ### Milestone 31: App Store and Google Play
-Branch `milestone-31` off `main`. The game also ships on the **Apple App Store** (iPhone) and **Google Play** (Android), from the same web build wrapped with Capacitor. The Windows and Steam builds stay as they are, and the rules, content, and balance don't change.
+Branch `milestone-31` off `main`. The game also ships on the **Apple App Store** (iPhone) and **Google Play** (Android), from the same web build wrapped with Capacitor. The mobile game is **free** and earns from optional ads and purchases. The Windows and Steam builds stay as they are: no ads, Gems, or revives. Enemies, spells, and balance numbers are the same everywhere.
+
+**Decided (2026-12-26), mobile only:**
+- **Ads are always the player's choice** and always pay a reward. Two places offer one:
+  - **On death:** watch an ad to revive with **5 HP**.
+  - **For Chroma:** watch an ad for **100 Chroma**.
+- **Gems** are a third currency, bought **only with real money**: never earned in play, from ads, or by converting. They can be converted to Essence or Chroma, or spent on death to revive with **6 HP**.
+- **Bundles** sell a mix of currencies for one price. Example: 1,000 Essence, 2,000 Chroma, and 50 Gems for US$5.
 
 **To decide before Stage 1:**
-- **Price:** paid once, or free. In-app purchases and ads stay out of scope.
 - **Orientation and tablets:** portrait only or both, and whether iPad and Android tablets are supported at launch.
 - **App ID:** the store ID can't change after the first upload. The desktop app uses `com.spill.game`.
 - **iOS builds:** Xcode only runs on macOS, so this needs a Mac or a macOS CI runner.
 - **Saves:** on the device only, or also in the platform's backup. Moving a save between PC and phone would need its own decision.
 - **Achievements:** in the game only, or also Game Center and Play Games.
+
+**To decide before Stage 4 (ads and reviving):**
+- **Revive limits:** how many a run or a fight, and whether an ad and a Gem revive can both be used. Suggested: one of each a run.
+- **How a revive works:** whether the enemies still to act that turn carry on (5 HP may not last), and whether Poison and Burn are cleared.
+- **Where it's offered:** suggested not in the Daily Challenge, typed seeds, or the tutorial. Also whether a revived run still earns medals, Endless bests, and achievements.
+- **Chroma ads:** a daily limit, and whether 100 is enough. A 123-Essence win pays 1,230 Chroma and the cheapest skin costs 1,500, so that skin is 15 ads.
+
+**To decide before Stage 5 (Gems and bundles):**
+- **Prices:** the Gem packs, the bundles, and the Gem cost of a revive.
+- **Conversion rates:** Essence already converts to Chroma at 1 → 10, so a Gem should give at least 10 times as much Chroma as Essence, or going through Essence is always better.
+- **Bought progress:** Essence unlocks characters, vault dice, and pets, so Gems sell progress, not only looks. At the example bundle's rate, the Spillmaster's 20,000 Essence is about US$100: accept that, or keep him to earned Essence only.
+- **Lifetime Essence:** suggested that bought Essence doesn't count toward it, so Essence Millionaire is still earned.
+- **Keeping Gems safe:** the stores don't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between the platform's backup, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
 
 **Stages:**
 - [ ] **Stage 1 — Android app.**
@@ -149,19 +168,33 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Files:** `ios/`, `src/mobile/`, the Capacitor config.
   - **Done when:** Stage 1's checks pass on a real iPhone.
   - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 4 — Store pages and release builds.**
+- [ ] **Stage 4 — Reviving and ads.**
+  - **Goal:** a player can watch an ad to revive or to earn Chroma.
+  - **What:** a revive rule in the engine, with its HP and limits in `src/data/`, that knows nothing of ads or Gems; the offer on death, before the run's loss is paid and recorded; the Chroma offer in the Vault; an ad adapter in `src/mobile/`; the ad consent screens (EU consent, Apple's tracking prompt). With no connection or no ad to show, the offer says so and the game plays on offline.
+  - **Files:** `src/engine/run.ts`, `battle.ts`, `types.ts`; `src/data/`; `src/mobile/`; `src/ui/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
+  - **Done when:** tests cover reviving, its limits, and declining; a reward is paid once, and only for an ad watched to the end; closing the app on the offer or during an ad neither loses the run nor gives a free revive; test ads work on both phones; and the PC build shows none of it.
+  - **Code review:** yes. **Balance check:** none (the test bot never revives, and runs without a revive don't change).
+  - **Save format:** move `SAVE_KEY` only if the revive count can't be added to old runs safely.
+- [ ] **Stage 5 — Gems and bundles.**
+  - **Goal:** a player can buy Gems and bundles, and spend Gems.
+  - **What:** Gems in the meta save; a store screen with prices from Apple and Google in the player's own currency; purchases through their billing only; converting Gems; the Gem revive beside the ad one. Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
+  - **Files:** `src/data/economy.ts`, `cosmetics.ts`; `src/ui/metaSave.ts`, the Vault, the death offer; `src/mobile/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
+  - **Needs first:** both store accounts with their paid-app agreements signed, the products created in each, and a first build on Google's test track.
+  - **Done when:** test purchases of each product work on both phones, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 6 — Store pages and release builds.**
   - **Goal:** both stores have a build and a page ready for review.
-  - **What:** signed builds with versions from the `v*` tags, in CI where possible; signing keys only in secrets, never in this public repo; store text, screenshots, a privacy policy, and age ratings in a new `docs/mobile/`; a check that the music license covers mobile apps.
+  - **What:** signed builds with versions from the `v*` tags, in CI where possible; signing keys only in secrets, never in this public repo; store text, screenshots, a privacy policy, the data-use forms, and age ratings (all three must declare the ads and purchases) in a new `docs/mobile/`; a check that the music license covers a free mobile app with ads.
   - **Files:** `.github/workflows/`, `scripts/`, `docs/mobile/`, `CREDITS.md`, `CLAUDE.md`.
   - **Done when:** a build is on TestFlight and on a Google Play test track.
   - **Code review:** yes. **Balance check:** none.
-- [ ] **Stage 5 — Launch.**
+- [ ] **Stage 7 — Launch.**
   - **Goal:** the game is live on both stores.
   - **What:** fix what testers find, submit both for review, and write down the update steps.
   - **Done when:** both store pages are public and install the current version.
   - **Code review:** only if game code changes. **Balance check:** none.
 
-**Needs you:** an Apple Developer account (yearly fee) and a Google Play developer account (one-time fee), the identity, tax, and bank forms, a real phone of each kind, and testers. Google can require a closed test with a minimum number of testers before a new personal account may publish, so check its current rules early.
+**Needs you:** an Apple Developer account (yearly fee), a Google Play developer account (one-time fee), an account with an ad network, the identity, tax, and bank forms, a real phone of each kind, and testers. Google can require a closed test with a minimum number of testers before a new personal account may publish, so check its current rules early.
 
 ### Milestone 32: The Spillmaster (Playable Character)
 Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-Game/issues/20)); one PR to `main` at the end. The **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**, for **20,000 Essence**. Where this section and the issue differ, this section wins.
@@ -213,5 +246,7 @@ Move an item into a milestone above to bring it into scope.
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: Milestone 19 only prepared keys for Steam Input.
 - Rebindable keys.
-- Multiplayer, ads, in-app purchases, or heavy custom shaders.
+- Ads, in-app purchases, or Gems on PC (Windows and Steam). Mobile gets them in Milestone 31.
+- Ads that play without being asked for, such as banners or ads between fights.
+- Multiplayer or heavy custom shaders.
 - Right-to-left languages (Hebrew, Arabic): they mirror every layout.
