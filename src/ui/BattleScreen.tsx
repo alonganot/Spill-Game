@@ -37,6 +37,7 @@ import {
 } from '../engine';
 import { playSfx } from '../audio/audioEngine';
 import { sfxFor } from '../audio/sfxFor';
+import { playHaptic } from '../mobile/haptics';
 import { MIX_HINT_MAX_MIXES } from '../data/balance';
 import { enemySprite, petSkinSprite, skinVfx, type HeroFrame, type SpriteSheet } from '../data/sprites';
 import type { SkinId, SkinVfx } from '../data/cosmetics';
@@ -48,6 +49,7 @@ import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { touchedOverlays } from './overlayLayers';
 import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { hapticFor } from './hapticFor';
 import { defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
@@ -61,7 +63,7 @@ import { beforeOpeningRoll, buildTimeline, diceAtBeat, type PetVitals } from './
 import { chipsForPlan } from './mixHint';
 import { usePlayback } from './usePlayback';
 import { useDesktop, useKeyHints, useWindowSize } from './useMediaQuery';
-import { useSettings } from './settings';
+import { getSettings, useSettings } from './settings';
 import { DiceRack } from './DiceRack';
 import { useChipDrag } from './useDrag';
 import { resolveCursor, stepCursor, stepTarget, type Shortcut, type ShortcutMove, type SpellCursor } from './shortcuts';
@@ -254,11 +256,12 @@ export function BattleScreen({
       ? { kind: beatEvent.type === 'stained' ? ('stain' as const) : ('rinse' as const), die: beatEvent.die, face: beatEvent.face, key: beatKey }
       : null;
 
-  // Each beat makes its sound as it starts (DESIGN.md §11); a roll also ticks as each die lands.
+  // Each beat makes its sound (and, in the mobile app, its vibration) as it starts (DESIGN.md §11); a roll also ticks as each die lands.
   // Nothing plays while the fight is behind Settings or the menu.
   useEffect(() => {
     if (paused || beatEvent === null) return;
     playSfx(sfxFor(beatEvent, config.attacks));
+    if (getSettings().haptics) playHaptic(hapticFor(beatEvent));
     if ((beatEvent.type !== 'rolled' && beatEvent.type !== 'rerolled') || reducedMotion) return;
     const timers = beatEvent.colors.map((_, i) => setTimeout(() => playSfx('dieLand'), dieLandMs(i)));
     return () => timers.forEach(clearTimeout);

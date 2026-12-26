@@ -2,9 +2,13 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { playSfx } from '../audio/audioEngine';
 import { MUSIC_CREDITS, creditLines } from '../audio/credits';
 import { LOCALES, isLocale, t, type MessageKey } from '../i18n';
+import { errorLogOn } from '../mobile/errorLog';
+import { playHaptic } from '../mobile/haptics';
+import { isMobileApp } from '../mobile/platform';
 import { ConfirmDialog } from './ConfirmDialog';
 import { applyLocale, systemLocale, useLocaleFailure } from './useLocale';
 import { DevTools } from './DevTools';
+import { ErrorLogGroup } from './ErrorLogGroup';
 import { masteryName, petName } from './names';
 import { SeedLine } from './SeedLine';
 import { parseSeed } from './seed';
@@ -178,6 +182,30 @@ export function SettingsScreen({
             </p>
           </div>
 
+          {isMobileApp() && (
+            <div className="settings-group">
+              <h3 className="subhead">{t('settings.haptics')}</h3>
+              <div className="settings-row" role="group" aria-label={t('settings.haptics')}>
+                {([false, true] as const).map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    className={`btn ${settings.haptics === on ? 'btn-primary' : 'btn-menu'}`}
+                    aria-pressed={settings.haptics === on}
+                    onClick={() => {
+                      updateSettings({ haptics: on });
+                      // Turning it on shows what it feels like.
+                      if (on) playHaptic('light');
+                    }}
+                  >
+                    {on ? t('settings.hapticsOn') : t('settings.hapticsOff')}
+                  </button>
+                ))}
+              </div>
+              <p className="muted settings-hint">{t('settings.hapticsHint')}</p>
+            </div>
+          )}
+
           {display && (
             <div className="settings-group">
               <h3 className="subhead">{t('settings.display')}</h3>
@@ -235,6 +263,8 @@ export function SettingsScreen({
               )}
             </form>
           )}
+
+          {errorLogOn() && <ErrorLogGroup />}
         </div>
 
         {import.meta.env.DEV && <DevTools />}

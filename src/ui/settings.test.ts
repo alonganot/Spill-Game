@@ -23,6 +23,11 @@ describe('parseSettings', () => {
     });
   });
 
+  it('has vibration on until it is turned off', () => {
+    expect(DEFAULT_SETTINGS.haptics).toBe(true);
+    expect(parseSettings('{"haptics":false}').haptics).toBe(false);
+  });
+
   it('keeps the other settings when one field is malformed', () => {
     expect(parseSettings('{"autoCast":true,"musicVolume":"loud"}')).toEqual({ ...DEFAULT_SETTINGS, autoCast: true });
   });

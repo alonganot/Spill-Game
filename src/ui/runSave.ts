@@ -1,5 +1,6 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
 import { mirrorSave } from '../desktop/saves';
+import { copySave } from '../mobile/saves';
 import { BASE_COLORS, MIX_RECIPES, TERTIARY_COLORS } from '../data/colors';
 import { dailyConfig, dailyFor, isDailyModifierId, type DailyModifierId } from '../data/daily';
 import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, rainbowUnlockedFor, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
@@ -384,6 +385,8 @@ export function saveRun(save: RunSave): void {
   }
   // The Windows app's save file, which Steam Cloud syncs (src/desktop/saves.ts).
   mirrorSave('run', SAVE_KEY, json);
+  // The mobile app's copy, which the system never clears (src/mobile/saves.ts).
+  copySave('run', SAVE_KEY, json);
 }
 
 export function loadRun(): RunSave | null {
@@ -403,4 +406,5 @@ export function clearRun(): void {
   }
   // Written as cleared rather than deleted, so another PC drops its copy of this run too.
   mirrorSave('run', SAVE_KEY, null);
+  copySave('run', SAVE_KEY, null);
 }

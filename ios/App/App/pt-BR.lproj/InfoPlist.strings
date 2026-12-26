@@ -1,0 +1,2 @@
+/* Asked the first time a picture is saved to Photos from the share sheet. */
+NSPhotoLibraryAddUsageDescription = "O Spill salva a imagem da sua partida quando você escolhe Salvar Imagem.";

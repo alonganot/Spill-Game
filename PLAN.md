@@ -175,7 +175,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - `docs/mobile/setup.md`, a click-by-click guide for Windows: the App ID, the app in App Store Connect, the distribution certificate with OpenSSL (export the `.p12` with `-legacy` so macOS can read it), the App Store provisioning profile, and an API key.
     - **Manual signing** with an *App Manager* API key. Automatic cloud signing appears to need an *Admin* key, too much power to keep in CI.
     - The secrets live in a GitHub environment, `app-store`, limited to `main` and `milestone-31` and needing your approval for each run. You enter every secret yourself. The workflow never runs for pull requests.
-    - A `testflight` choice in `ios.yml`: fetch the music as `release.yml` does (fail if a track is missing), sign in a temporary keychain, upload, and delete the keychain and keys even after a failure. The version comes from the last `v*` tag, and the build number is `<run number>.<attempt>`.
+    - A `testflight` choice in `ios.yml`: build the web game with `VITE_ERROR_LOG=1` (Stage 2's error log), fetch the music as `release.yml` does (fail if a track is missing), sign in a temporary keychain, upload, and delete the keychain and keys even after a failure. The version comes from the last `v*` tag, and the build number is `<run number>.<attempt>`.
   - **Files:** `.github/workflows/ios.yml`, `.github/CLAUDE.md`, `docs/mobile/setup.md`, `ios/`.
   - **Needs first:** the Apple Developer account (paid, still processing on 2026-12-26).
   - **Done when:** a TestFlight build opens to the main menu on your iPhone, no artifact or log holds the app or a secret, and `release.yml` is unchanged.
@@ -193,6 +193,21 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Files:** `src/mobile/` (with a `CLAUDE.md`), `src/main.tsx`, `src/audio/audioEngine.ts`, `src/ui/runSave.ts`, `metaSave.ts`, `settings.ts`, `shareImage.ts`, `SettingsScreen.tsx`, `src/i18n/`, `ios/`; tests.
   - **Done when:** tests cover restoring, write order, a failed read, and doing nothing outside the app; and on a real iPhone in airplane mode a full run plays with sound, and a run and the meta save survive a force-quit and a TestFlight update.
   - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
+  - **Progress:**
+    - [x] The code and its tests (2026-12-26).
+    - [ ] On a real iPhone, once Stage 1b puts a build on it:
+      - [ ] A full run in airplane mode, with sound.
+      - [ ] A run and the meta save survive a force-quit and a TestFlight update.
+      - [ ] All six music tracks play and loop (`.ogg`). A track that can't play leaves a line in the error log. If they fail, convert them to `.m4a` in the workflow.
+      - [ ] Sound comes back after a call and after leaving the app, and the silent switch mutes it.
+      - [ ] Share image: send it, Save Image (asks for Photos), and close the sheet. Copy image too.
+      - [ ] Vibration on casts and heavy hits, and off in Settings.
+      - [ ] Settings → Error log copies.
+  - **How it was built:**
+    - The game's sound is "ambient", so the silent switch mutes it and it plays along with the player's own music.
+    - The error log is a build switch, not a TestFlight check: the web page can't tell the two apart without native code.
+    - A save whose copy can't be read (after 3 tries) isn't copied that session, so the next launch can still restore it.
+    - The photo permission text is in all 5 languages (`ios/App/App/*.lproj`), which also tells iOS the app speaks them.
 - [ ] **Stage 3 — Phone and iPad polish.**
   - **Goal:** the game feels made for touch.
   - **What:**
@@ -226,7 +241,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Code review:** only if code or workflows change. **Balance check:** none.
 - [ ] **Stage 7 — Launch.**
   - **Goal:** the game is live on the App Store.
-  - **What:** fix what TestFlight testers find, submit for review, and write down the update steps.
+  - **What:** upload the final build without `VITE_ERROR_LOG`, fix what TestFlight testers find, submit for review, and write down the update steps.
   - **Done when:** the store page is public and installs the current version.
   - **Code review:** only if game code changes. **Balance check:** none.
 

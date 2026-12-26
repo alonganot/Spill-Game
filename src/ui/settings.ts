@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { isLocale, type Locale } from '../i18n/locales';
+import { copySave } from '../mobile/saves';
 
 /** Player preferences, kept across runs and reloads (not part of a run's save). */
 export interface Settings {
@@ -11,6 +12,8 @@ export interface Settings {
   sfxVolume: number;
   /** Sound off: silences everything without moving the sliders. */
   muted: boolean;
+  /** Vibration on casts and heavy hits; only the mobile app has it. */
+  haptics: boolean;
   /** The language picked in Settings; null follows the system's language. */
   language: Locale | null;
 }
@@ -22,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.6,
   sfxVolume: 0.8,
   muted: false,
+  haptics: true,
   language: null,
 };
 
@@ -43,6 +47,7 @@ export function parseSettings(text: string | null): Settings {
       musicVolume: volume(d.musicVolume, DEFAULT_SETTINGS.musicVolume),
       sfxVolume: volume(d.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
       muted: bool(d.muted, DEFAULT_SETTINGS.muted),
+      haptics: bool(d.haptics, DEFAULT_SETTINGS.haptics),
       language: isLocale(d.language) ? d.language : DEFAULT_SETTINGS.language,
     };
   } catch {
@@ -81,11 +86,13 @@ export function getSettings(): Settings {
 /** Changes some settings, saves them, and updates every screen using them. */
 export function updateSettings(change: Partial<Settings>): void {
   current = { ...snapshot(), ...change };
+  const json = JSON.stringify(current);
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(current));
+    localStorage.setItem(SETTINGS_KEY, json);
   } catch {
     // Ignore: the change still applies until the page closes.
   }
+  copySave('settings', SETTINGS_KEY, json);
   for (const listener of listeners) listener();
 }
 

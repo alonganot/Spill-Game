@@ -1,0 +1,2 @@
+/* Asked the first time a picture is saved to Photos from the share sheet. */
+NSPhotoLibraryAddUsageDescription = "Spill сохраняет изображение вашего забега, когда вы выбираете «Сохранить изображение».";

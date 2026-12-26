@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cardFileName, copyCardImage, saveCardImage } from './shareImage';
+import { cardFileName, copyCardImage, saveCardImage, shareCardImage } from './shareImage';
 
 /** A canvas whose PNG is `blob`, or that can't encode (null). */
 function fakeCanvas(blob: Blob | null): HTMLCanvasElement {
@@ -63,6 +63,28 @@ describe('copyCardImage', () => {
     });
     expect(await copyCardImage(() => Promise.reject(new Error('No 2D canvas')))).toBe('failed');
     expect(await copyCardImage(async () => fakeCanvas(null))).toBe('failed');
+  });
+});
+
+describe('shareCardImage', () => {
+  const png = async () => fakeCanvas(new Blob(['png'], { type: 'image/png' }));
+
+  it('opens the share sheet with the named PNG', async () => {
+    const share = vi.fn(async (_data: { files: File[] }) => undefined);
+    vi.stubGlobal('navigator', { share });
+    expect(await shareCardImage(png, 'a.png')).toBe('ok');
+    const file = share.mock.calls[0]![0].files[0]!;
+    expect([file.name, file.type]).toEqual(['a.png', 'image/png']);
+  });
+
+  it('tells closing the sheet from a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('navigator', { share: () => Promise.reject(new DOMException('closed', 'AbortError')) });
+    expect(await shareCardImage(png, 'a.png')).toBe('cancelled');
+    vi.stubGlobal('navigator', { share: () => Promise.reject(new DOMException('no', 'NotAllowedError')) });
+    expect(await shareCardImage(png, 'a.png')).toBe('failed');
+    vi.stubGlobal('navigator', {});
+    expect(await shareCardImage(png, 'a.png')).toBe('failed');
   });
 });
 

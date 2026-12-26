@@ -1,22 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
+import { isMobileApp } from '../mobile/platform';
 import { ConfirmDialog } from './ConfirmDialog';
 import type { RunCardData } from './runCard';
 import { renderRunCard } from './runCardCanvas';
-import { cardFileName, copyCardImage, saveCardImage, type ShareResult } from './shareImage';
+import { cardFileName, copyCardImage, saveCardImage, shareCardImage, type ShareResult } from './shareImage';
 
 const DONE_MS = 1500;
 
 type Outcome = { button: 'save' | 'copy'; result: ShareResult } | null;
 
 /**
- * Share run (DESIGN.md §7): the run card drawn as a preview, with Save image and Copy image under it.
+ * Share run (DESIGN.md §7): the run card drawn as a preview, with Save image (in the mobile
+ * app Share image, which opens the device's share sheet) and Copy image under it.
  * The card is drawn once when the dialog opens; both buttons use that same canvas.
  */
 export function ShareDialog({ card, onClose }: { card: RunCardData; onClose: () => void }) {
+  const inApp = isMobileApp();
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [drawFailed, setDrawFailed] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
+  /** A share or copy is under way: a second tap would only fail. */
+  const busy = useRef(false);
 
   useEffect(() => {
     let open = true;
@@ -37,16 +42,19 @@ export function ShareDialog({ card, onClose }: { card: RunCardData; onClose: () 
   }, [outcome]);
 
   async function share(button: 'save' | 'copy') {
-    if (!canvas) return;
+    if (!canvas || busy.current) return;
+    busy.current = true;
     setOutcome(null);
     const draw = () => Promise.resolve(canvas);
     // Started in the click itself, so the browser still counts it as the player's action.
-    const result =
-      button === 'save' ? await saveCardImage(draw, cardFileName(card.floor, card.won, card.seed)) : await copyCardImage(draw);
+    const save = inApp ? shareCardImage : saveCardImage;
+    const result = button === 'save' ? await save(draw, cardFileName(card.floor, card.won, card.seed)) : await copyCardImage(draw);
+    busy.current = false;
     setOutcome({ button, result });
   }
 
-  const saved = outcome?.button === 'save' && outcome.result === 'ok';
+  // The share sheet says for itself what it did.
+  const saved = !inApp && outcome?.button === 'save' && outcome.result === 'ok';
   const copied = outcome?.button === 'copy' && outcome.result === 'ok';
   const failed = outcome?.result === 'failed' ? outcome.button : null;
   // aria-disabled, not disabled: a disabled button can't take the keyboard focus the dialog opens on.
@@ -59,7 +67,7 @@ export function ShareDialog({ card, onClose }: { card: RunCardData; onClose: () 
         <div className="share-actions">
           <div className="settings-row">
             <button type="button" className="btn btn-primary" onClick={() => share('save')} aria-disabled={waiting}>
-              {saved ? t('share.saved') : t('share.save')}
+              {inApp ? t('share.send') : saved ? t('share.saved') : t('share.save')}
             </button>
             <button type="button" className="btn btn-primary" onClick={() => share('copy')} aria-disabled={waiting}>
               {copied ? t('share.copied') : t('share.copy')}
@@ -82,7 +90,9 @@ export function ShareDialog({ card, onClose }: { card: RunCardData; onClose: () 
       </div>
       {failed && (
         <p className="seed-error" role="alert">
-          {failed === 'copy' ? t('share.copyFailed') : t('share.saveFailed')}
+          {inApp
+            ? t(failed === 'copy' ? 'share.copyFailedSend' : 'share.sendFailed')
+            : t(failed === 'copy' ? 'share.copyFailed' : 'share.saveFailed')}
         </p>
       )}
       <span className="sr-only" aria-live="polite">

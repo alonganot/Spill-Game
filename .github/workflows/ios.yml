@@ -2,7 +2,8 @@
 # Actions → iOS → Run workflow, or `gh workflow run ios.yml --ref <branch>`.
 #
 # The simulator job needs no Apple account: it builds the app unsigned, opens it in an iPhone and
-# an iPad simulator, and uploads a screenshot of each. It has no music.
+# an iPad simulator, and uploads a screenshot of each. It also checks the saves' copy: a new install
+# must take its language from a planted copy, and the next launch must write one. It has no music.
 #
 # This repo is public, so anyone can download its artifacts. Never upload a built app here: a
 # device build contains the licensed music (src/assets/music/README.md).
@@ -41,6 +42,9 @@ jobs:
 
       - name: Build the web game
         run: npm run build
+        env:
+          # Settings gets an Error log with a Copy button (src/mobile/errorLog.ts): test builds only.
+          VITE_ERROR_LOG: '1'
 
       - name: Copy it into the iOS project
         run: npx cap sync ios
@@ -77,6 +81,36 @@ jobs:
           }
           shoot iphone '^iPhone [0-9]+ Pro$'
           shoot ipad '^iPad Pro 13'
+
+      - name: Check that saves come back from their copy
+        shell: bash
+        run: |
+          app=build/ios/Build/Products/Debug-iphonesimulator/App.app
+          id=$(xcrun simctl create saves "$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | sort_by(.name | [scan("[0-9]+") | tonumber]) | last | .identifier')")
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$app"
+          prefs="$(xcrun simctl get_app_container "$id" com.spill.game data)/Library/Preferences/com.spill.game.plist"
+          mkdir -p "$(dirname "$prefs")"
+          # A new install has an empty localStorage, like one iOS cleared. The copy says Spanish.
+          python3 - "$prefs" <<'PY'
+          import json, plistlib, sys
+          copy = json.dumps({"key": "spill.settings.v1", "value": json.dumps({"language": "es"})})
+          with open(sys.argv[1], "wb") as f:
+              plistlib.dump({"CapacitorStorage.spill.save.settings": copy}, f)
+          PY
+          xcrun simctl launch "$id" com.spill.game
+          sleep 25
+          xcrun simctl io "$id" screenshot screenshots/iphone-restored-in-spanish.png
+          xcrun simctl terminate "$id" com.spill.game
+          # The second launch finds its marker in localStorage and writes the (empty) run's copy.
+          sleep 5
+          xcrun simctl launch "$id" com.spill.game
+          sleep 25
+          xcrun simctl terminate "$id" com.spill.game
+          sleep 5
+          plutil -p "$prefs"
+          plutil -p "$prefs" | grep -q 'CapacitorStorage.spill.save.run' || { echo "::error::The second launch wrote no copy of the run"; exit 1; }
+          xcrun simctl delete "$id"
 
       - name: Upload the screenshots
         if: always()

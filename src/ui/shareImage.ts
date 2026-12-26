@@ -1,9 +1,10 @@
 import type { FloorId } from '../data/floors';
 
-// Saving and copying the run card (DESIGN.md §7). Both take a function that draws the card and
-// report `ok` or `failed`; neither throws, so the button can always show what happened.
+// Saving, sharing, and copying the run card (DESIGN.md §7). All take a function that draws the card and
+// report how it went; none throws, so the button can always show what happened.
 
-export type ShareResult = 'ok' | 'failed';
+/** `cancelled`: the player closed the share sheet without picking anything. */
+export type ShareResult = 'ok' | 'failed' | 'cancelled';
 
 /** Draws the card; `renderRunCard` in production. */
 export type DrawCard = () => Promise<HTMLCanvasElement>;
@@ -37,6 +38,22 @@ export async function saveCardImage(draw: DrawCard, fileName: string): Promise<S
     setTimeout(() => URL.revokeObjectURL(url), REVOKE_MS);
     return 'ok';
   } catch {
+    return 'failed';
+  }
+}
+
+/**
+ * Opens the device's share sheet with the card as a PNG, to send it or save it to Photos: the
+ * mobile app's web view can't use a download link.
+ */
+export async function shareCardImage(draw: DrawCard, fileName: string): Promise<ShareResult> {
+  try {
+    const files = [new File([await toPng(await draw())], fileName, { type: 'image/png' })];
+    await navigator.share({ files });
+    return 'ok';
+  } catch (error) {
+    if ((error as { name?: unknown } | null)?.name === 'AbortError') return 'cancelled';
+    console.error('Could not share the card', error);
     return 'failed';
   }
 }

@@ -21,7 +21,7 @@ TypeScript (`strict: true`); React + Vite (mobile-first, touch-friendly); Electr
 - `src/desktop/` — The game's side of the Electron bridge; no Electron imports (`src/desktop/CLAUDE.md`).
 - `electron/` — Electron main process, Steamworks, desktop builds (`electron/CLAUDE.md`).
 - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor`. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
-- `src/mobile/` — Capacitor adapters (haptics, lifecycle, device capabilities), isolated from game rules. Empty until Milestone 31, Stage 2.
+- `src/mobile/` — The mobile app's side of the game over Capacitor's plugins (the saves' copy, sound, vibration, error log); does nothing elsewhere (`src/mobile/CLAUDE.md`).
 - `ios/` — The Xcode project of the iPhone and iPad app, made by Capacitor (`capacitor.config.json`) and built only on GitHub Actions: there is no Mac (`.github/CLAUDE.md`).
 - `src/storeArt/` — Dev-only page for Steam art and achievement icons; never part of the build (`docs/steam/CLAUDE.md`).
 

@@ -1,0 +1,2 @@
+/* Asked the first time a picture is saved to Photos from the share sheet. */
+NSPhotoLibraryAddUsageDescription = "Spill guarda la imagen de tu partida cuando eliges Guardar imagen.";

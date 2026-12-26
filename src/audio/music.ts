@@ -46,6 +46,7 @@ function start(url: string): Playing | null {
   if (!g) return null;
   const element = new Audio(url);
   element.loop = true;
+  element.addEventListener('error', () => console.error(`Could not play ${url}`, element.error?.code, element.error?.message));
   const gain = g.ctx.createGain();
   gain.gain.value = 0;
   g.ctx.createMediaElementSource(element).connect(gain);

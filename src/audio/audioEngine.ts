@@ -1,3 +1,5 @@
+import { isMobileApp } from '../mobile/platform';
+import { onAppActive, setAmbientSound } from '../mobile/sound';
 import { MAX_VOICES_PER_SFX, SFX_PRESETS, sfxLength, type SfxId } from './sfxPresets';
 import { playVoice } from './synth';
 
@@ -32,6 +34,8 @@ let unavailable = false;
 let volumes: AudioVolumes = { master: 0.8, music: 0.6, sfx: 0.8, muted: false };
 /** Audio is held while the window is hidden or out of focus. */
 let held = false;
+/** The last hold's suspend, which can finish after audio is released again. */
+let suspending: Promise<void> = Promise.resolve();
 const playing = new Map<SfxId, number>();
 const resumeListeners = new Set<() => void>();
 const holdListeners = new Set<() => void>();
@@ -132,33 +136,53 @@ export function setHeld(next: boolean): void {
   if (!g) return;
   if (held) {
     for (const listener of holdListeners) listener();
-    void g.ctx.suspend().catch(() => undefined);
-  } else resume();
+    suspending = g.ctx.suspend().catch(() => undefined);
+  } else {
+    resume();
+    // After a very short hold the context may still say it's running, then suspend.
+    void suspending.then(() => {
+      if (g.ctx.state !== 'running') resume();
+    });
+  }
 }
 
 export function isHeld(): boolean {
   return held;
 }
 
-/**
- * Starts audio on the first key or pointer press (browsers block it until then) and holds it
- * while the tab is hidden or the window is out of focus. Returns a cleanup.
- */
-export function installAudioLifecycle(): () => void {
-  const onInput = () => resume();
+/** Holds audio while the tab is hidden or the window is out of focus. Returns a cleanup. */
+function followWindow(): () => void {
   const update = () => setHeld(document.visibilityState === 'hidden' || !document.hasFocus());
-  window.addEventListener('pointerdown', onInput, true);
-  window.addEventListener('keydown', onInput, true);
   document.addEventListener('visibilitychange', update);
   window.addEventListener('blur', update);
   window.addEventListener('focus', update);
+  return () => {
+    document.removeEventListener('visibilitychange', update);
+    window.removeEventListener('blur', update);
+    window.removeEventListener('focus', update);
+  };
+}
+
+/** Holds audio while the mobile app isn't in use: its web view may never have the focus. Returns a cleanup. */
+function followApp(): () => void {
+  setAmbientSound();
+  return onAppActive((active) => setHeld(!active));
+}
+
+/**
+ * Starts audio on the first key or pointer press (browsers block it until then) and holds it
+ * while the game is away. Returns a cleanup.
+ */
+export function installAudioLifecycle(): () => void {
+  const onInput = () => resume();
+  window.addEventListener('pointerdown', onInput, true);
+  window.addEventListener('keydown', onInput, true);
+  const stopFollowing = isMobileApp() ? followApp() : followWindow();
   // Electron allows audio without a gesture; elsewhere this just fails quietly until the first input.
   resume();
   return () => {
     window.removeEventListener('pointerdown', onInput, true);
     window.removeEventListener('keydown', onInput, true);
-    document.removeEventListener('visibilitychange', update);
-    window.removeEventListener('blur', update);
-    window.removeEventListener('focus', update);
+    stopFollowing();
   };
 }

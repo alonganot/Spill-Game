@@ -1,4 +1,5 @@
 import { mirrorSave } from '../desktop/saves';
+import { copySave } from '../mobile/saves';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
@@ -884,4 +885,6 @@ export function saveMeta(meta: MetaSave): void {
   }
   // The Windows app's save file, which Steam Cloud syncs (src/desktop/saves.ts).
   mirrorSave('meta', META_KEY, json);
+  // The mobile app's copy, which the system never clears (src/mobile/saves.ts).
+  copySave('meta', META_KEY, json);
 }
