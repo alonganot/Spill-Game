@@ -35,7 +35,19 @@ export const COLOR_HEX: Record<Color, string> = {
   violet: '#d96bff',
   silver: '#c9d3e3',
   dirty: '#5e573a',
+  // One flat color for effects that can't show the bands (`RAINBOW_BANDS`).
+  rainbow: '#e8b8ff',
 };
+
+/** Rainbow paint's bands, in order (`--rainbow-1` to `--rainbow-6` in global.css, which moves them). */
+export const RAINBOW_BANDS = [
+  COLOR_HEX.red,
+  COLOR_HEX.orange,
+  COLOR_HEX.yellow,
+  COLOR_HEX.green,
+  COLOR_HEX.blue,
+  COLOR_HEX.purple,
+] as const;
 
 /** Black paint's light rim (`--black-rim`): its drop outline, and its glow where plain Black would vanish on the dark UI. */
 export const BLACK_RIM = '#8f86a8';

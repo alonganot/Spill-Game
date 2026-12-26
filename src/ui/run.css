@@ -330,6 +330,15 @@ button.face.selected {
   box-shadow: 0 0 6px color-mix(in srgb, var(--rarity-secondary) 45%, transparent);
 }
 
+/* Mythic is Rainbow's (Milestone 30): the frame runs through its bands, which `.rainbow-paint` moves. */
+.rarity-badge.rarity-mythic {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+    linear-gradient(90deg, var(--rainbow-1), var(--rainbow-2), var(--rainbow-3), var(--rainbow-4), var(--rainbow-5), var(--rainbow-6)) border-box;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rainbow) 45%, transparent);
+}
+
 /* A Draft Repaint's rolled paints: one button each (drop, name, rarity), side by side. */
 .paint-picks {
   display: grid;

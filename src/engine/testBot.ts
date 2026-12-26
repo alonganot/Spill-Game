@@ -5,9 +5,9 @@ import { isDefeated } from './combat';
 import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
-import { countedDrops, masteryRules, masterySpellEffects } from './mastery';
+import { canMaster, countedDrops, masteryRules, masterySpellEffects } from './mastery';
 import { multiplySpellEffects, petNumbers } from './pets';
-import { canAfford, spendColors } from './pool';
+import { canAfford, countColor, isBaseColor, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
 import type {
   EventChoice,
@@ -15,6 +15,7 @@ import type {
   MapNode,
   MapNodeKind,
   AttackDefinition,
+  BattleAction,
   BattleConfig,
   BattleState,
   Color,
@@ -23,6 +24,7 @@ import type {
   RunAction,
   RunConfig,
   MasteryRules,
+  MixRecipe,
   RepaintTarget,
   RunState,
   StatusConfig,
@@ -191,7 +193,10 @@ const HUM_FEED_WORTH = 1;
 function humFeedWorth(attack: AttackDefinition, state: BattleState, config: BattleConfig): number {
   const hum = petNumbers(config.pet, 'hum');
   if (!hum || !config.petColor || state.petMeter >= hum.meterSize) return 0;
-  const fed = Math.min(hum.meterSize - state.petMeter, attack.cost[config.petColor] ?? 0);
+  const need = attack.cost[config.petColor] ?? 0;
+  // Only real drops feed Hum: as in `payment`, a Rainbow pays for the ones of a base color the pool lacks.
+  const paid = isBaseColor(config.petColor) && state.pool.includes('rainbow') ? Math.min(need, countColor(state.pool, config.petColor)) : need;
+  const fed = Math.min(hum.meterSize - state.petMeter, paid);
   return fed * HUM_FEED_WORTH;
 }
 
@@ -438,7 +443,7 @@ function winningCast(state: BattleState, config: BattleConfig, rules: MasteryRul
       const { pool, turn } = result.state;
       const levels = countedDrops(pool, turn, rules).reduce((sum, i) => {
         const color = pool[i]!;
-        return color === 'dirty' ? sum : sum + 1 / rules.thresholds[rules.stats[color].tier];
+        return canMaster(color) ? sum + 1 / rules.thresholds[rules.stats[color].tier] : sum;
       }, 0);
       const left = pool.filter((c) => c !== 'dirty').length;
       if (!best || levels > best.levels || (levels === best.levels && left > best.left)) {
@@ -447,6 +452,11 @@ function winningCast(state: BattleState, config: BattleConfig, rules: MasteryRul
     }
   }
   return best?.action ?? null;
+}
+
+/** A plan's step as an action, naming the color to make: a Rainbow could make several. */
+function mixStep({ inputs, output }: MixRecipe): BattleAction {
+  return { type: 'mix', colors: inputs, output };
 }
 
 function battleAction(state: BattleState, config: BattleConfig, mastery: MasteryRules | null): RunAction {
@@ -472,14 +482,14 @@ function battleAction(state: BattleState, config: BattleConfig, mastery: Mastery
 
   // Mix first when a spell one mix away is clearly better than anything ready.
   if (oneMix && (!bestReady || oneMix.value > bestReady.value * MIX_WORTH)) {
-    return { type: 'battle', action: { type: 'mix', colors: oneMix.plan[0]!.inputs } };
+    return { type: 'battle', action: mixStep(oneMix.plan[0]!) };
   }
   if (bestReady) {
     return { type: 'battle', action: { type: 'trigger', attackId: bestReady.a.id, target: bestReady.target } };
   }
   // Nothing worth casting: mix toward the best spell a few mixes away.
   const mix = craftable[0]?.plan[0];
-  if (mix) return { type: 'battle', action: { type: 'mix', colors: mix.inputs } };
+  if (mix) return { type: 'battle', action: mixStep(mix) };
 
   // A pool of one color can't mix, and once the next roll would overflow it, the drops of other colors are thrown away:
   // a pool of a color that only blocks never makes room for one that hits (a stalemate, Milestone 22.4). Then the bot
@@ -610,7 +620,10 @@ function effectsWorth(effects: readonly Effect[], status: StatusConfig): number 
   return value;
 }
 
-/** How likely a roll of these dice pays `attack`: per needed base color, its expected count per roll (capped at 1), multiplied. */
+/**
+ * How likely a roll of these dice pays `attack`: per needed base color, its expected count per roll (capped at 1), multiplied.
+ * Rainbow faces count toward the needed color the dice roll least.
+ */
 function castChance(attack: AttackDefinition, run: RunState, cfg: RunConfig): number {
   const expected = (color: Color) =>
     run.dice.reduce((sum, die) => sum + die.faces.filter((f) => f === color).length / die.faces.length, 0);
@@ -621,7 +634,9 @@ function castChance(attack: AttackDefinition, run: RunState, cfg: RunConfig): nu
   const needed = Object.entries(attack.cost).flatMap(([color, n]) =>
     Array.from({ length: n ?? 0 }, () => baseColors(color as Color)).flat(),
   );
-  return needed.reduce((chance, color) => chance * Math.min(1, expected(color)), 1);
+  const counts = needed.map(expected);
+  if (counts.length > 0) counts[counts.indexOf(Math.min(...counts))]! += expected('rainbow');
+  return counts.reduce((chance, count) => chance * Math.min(1, count), 1);
 }
 
 /** What upgrading `attack` is worth to this run: the extra value per cast, times how often it can be cast. */
@@ -715,9 +730,24 @@ function spellNeeds(run: RunState, cfg: RunConfig): { worth: number; needed: Col
 /**
  * Rough worth of these dice per roll: the roll's expected paint (each face counts, so a die's
  * fourth Red is worth something) spent greedily on the spells that pay the most per drop,
- * fractional casts allowed. Mixed spells need their recipe's base colors.
+ * fractional casts allowed. Mixed spells need their recipe's base colors. A Rainbow
+ * face counts as whichever of those colors makes the dice worth the most (one face at a time).
  */
 function diceWorth(dice: readonly DieDefinition[], spells: ReturnType<typeof spellNeeds>, cfg: RunConfig): number {
+  const dieIndex = dice.findIndex((die) => die.faces.includes('rainbow'));
+  if (dieIndex >= 0) {
+    const faceIndex = dice[dieIndex]!.faces.indexOf('rainbow');
+    const as = (color: Color) =>
+      dice.map((die, d) => (d === dieIndex ? { ...die, faces: die.faces.map((f, i) => (i === faceIndex ? color : f)) } : die));
+    // Picked with the other Rainbow faces counting for nothing yet (Dirty), so many of them stay cheap to value.
+    const settled = (color: Color) => as(color).map((die) => ({ ...die, faces: die.faces.map((f): Color => (f === 'rainbow' ? 'dirty' : f)) }));
+    let best: { color: Color; worth: number } | null = null;
+    for (const color of new Set(spells.flatMap((s) => s.needed))) {
+      const worth = diceWorth(settled(color), spells, cfg);
+      if (!best || worth > best.worth) best = { color, worth };
+    }
+    return diceWorth(as(best?.color ?? 'dirty'), spells, cfg);
+  }
   // A pre-mixed face (a vault die's Pink, Orange, ...) counts as the base paints of its recipe.
   const pool = new Map<Color, number>();
   for (const die of dice) {

@@ -1,8 +1,8 @@
 import { isCharacterId, type CharacterId } from '../data/characters';
 import { mirrorSave } from '../desktop/saves';
-import { BASE_COLORS, TERTIARY_COLORS } from '../data/colors';
+import { BASE_COLORS, MIX_RECIPES, TERTIARY_COLORS } from '../data/colors';
 import { dailyConfig, dailyFor, isDailyModifierId, type DailyModifierId } from '../data/daily';
-import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
+import { BASE_PALETTE, DEFAULT_FLOOR, isFloorId, rainbowUnlockedFor, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { isPetId, type PetId } from '../data/pets';
 import { runConfigFor } from '../data/run';
 import { isVaultDieId, type VaultDieId } from '../data/vault';
@@ -37,6 +37,8 @@ export interface RunSetup {
   pet: PetId | null;
   /** The Tertiary colors open when the run started (Milestone 18): the run may mix them. */
   unlockedTertiaries: readonly TertiaryColor[];
+  /** Whether Rainbow was unlocked when the run started (Milestone 30, Floor 10 cleared): the run may find it. */
+  rainbowUnlocked: boolean;
   /** Set for a Daily Challenge run. Optional, so the run save needs no new `SAVE_KEY`. */
   daily?: DailyStart;
 }
@@ -60,6 +62,7 @@ export function dailySetup(day: DayKey): RunSetup {
     unlockedDice: [],
     pet,
     unlockedTertiaries: unlockedTertiariesFor(floor - 1),
+    rainbowUnlocked: rainbowUnlockedFor(floor - 1),
     daily: { day, modifier },
   };
 }
@@ -75,7 +78,7 @@ export function canRestart({ daily }: Pick<RunSetup, 'daily'>, today: DayKey): b
  * everyone the same run.
  */
 export function seededSetup(characterId: CharacterId, pet: PetId | null): RunSetup {
-  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet, unlockedTertiaries: [] };
+  return { characterId, floor: DEFAULT_FLOOR, unlockedColors: BASE_PALETTE, unlockedDice: [], pet, unlockedTertiaries: [], rainbowUnlocked: false };
 }
 
 /** The config a run plays with: its character, its Floor, its pet, only the paints and vault dice it had unlocked, and a daily's modifier. */
@@ -87,6 +90,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
     setup.unlockedDice,
     setup.pet,
     setup.unlockedTertiaries,
+    setup.rainbowUnlocked,
   );
   return setup.daily ? dailyConfig(config, setup.daily.modifier) : config;
 }
@@ -97,7 +101,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 16;
+  version: 17;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -117,8 +121,8 @@ export interface EndlessStart {
 }
 
 /** Only the setup of a run, on screen or saved: what it replays or restarts with. */
-export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, daily }: RunSetup): RunSetup {
-  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, ...(daily && { daily }) };
+export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, rainbowUnlocked, daily }: RunSetup): RunSetup {
+  return { characterId, floor, unlockedColors, unlockedDice, pet, unlockedTertiaries, rainbowUnlocked, ...(daily && { daily }) };
 }
 
 // v5 (Milestone 10): Miasma gained Block and Hush can't target an immune enemy,
@@ -146,7 +150,9 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // favorite color draw from a longer list and a v14 run can't replay.
 // v16 (Milestone 27): Rend, Bloodletting, and Stoke join the upgrade draws, and Pyroclasm Ignites, so a v15 run
 // can't replay. Paint Mastery (the same milestone) stays on v16: nothing ships between 27's stages.
-export const SAVE_KEY = 'spill.run.v16';
+// v17 (Milestone 30): once it's unlocked, every repaint draw rolls for Rainbow first, and every Event node for the Spillmaster, so a v16 run
+// can't replay; `rainbowUnlocked` says whether it does (Floor 10 cleared). A mix may name its `output`, checked on load. Nothing ships between 30's stages, so the key moves once, here.
+export const SAVE_KEY = 'spill.run.v17';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -164,6 +170,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v13',
   'spill.run.v14',
   'spill.run.v15',
+  'spill.run.v16',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -217,11 +224,16 @@ const ACTION_TYPES = new Set<RunAction['type']>([
 ]);
 
 function isAction(value: unknown): value is RunAction {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    ACTION_TYPES.has((value as { type?: unknown }).type as RunAction['type'])
-  );
+  if (typeof value !== 'object' || value === null) return false;
+  const { type, action } = value as { type?: unknown; action?: unknown };
+  return ACTION_TYPES.has(type as RunAction['type']) && (type !== 'battle' || hasValidOutput(action));
+}
+
+/** Whether a saved fight action names no color to make, or, for a mix, one that mixes make (Rainbow's choice, RULES.md §2). */
+function hasValidOutput(action: unknown): boolean {
+  if (typeof action !== 'object' || action === null) return false;
+  const { type, output } = action as { type?: unknown; output?: unknown };
+  return output === undefined || (type === 'mix' && MIX_RECIPES.some((r) => r.output === output));
 }
 
 /** A saved Endless start, or undefined if there is none or it's malformed: the run itself still replays. */
@@ -249,16 +261,17 @@ export function parseSave(text: string | null): RunSave | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { version, seed, seeded, characterId, floor, unlockedColors, pet, actions } = data as Record<string, unknown>;
+  const { version, seed, seeded, characterId, floor, unlockedColors, pet, rainbowUnlocked, actions } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
-  if (version !== 16) return null;
+  if (version !== 17) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
   if (!isCharacterId(characterId) || !isFloorId(floor) || !isColorList(unlockedColors)) return null;
   if (!isDieList(unlockedDice) || !isTertiaryList(unlockedTertiaries)) return null;
+  if (typeof rainbowUnlocked !== 'boolean') return null;
   // No pet is saved as null; a pet this version doesn't know would replay without its effect.
   if (pet !== null && !isPetId(pet)) return null;
   if (!Array.isArray(actions) || !actions.every(isAction)) return null;
@@ -276,6 +289,7 @@ export function parseSave(text: string | null): RunSave | null {
     unlockedDice,
     pet,
     unlockedTertiaries,
+    rainbowUnlocked,
     actions,
     ...(daily && { daily }),
     ...(endless && { endless }),

@@ -6,13 +6,21 @@ import { enemySprite } from '../data/sprites';
 import type { BattleEvent } from '../engine';
 import { beatDuration } from './anim';
 import { BURST_MS } from './Fighters';
+import { RAINBOW_BANDS } from './fx';
 import { HIT_STOP_MS } from './hitStop';
-import { ARMOR_BITS, breakBits, FLASK_BITS, lightness, Particles, SHARD_BITS, SPIT_BITS, SPLASH_BITS } from './Particles';
+import { ARMOR_BITS, breakBits, FLASK_BITS, lightness, paintBits, Particles, SHARD_BITS, SPIT_BITS, SPLASH_BITS } from './Particles';
 import { MIX_BURST_MS } from './workbench';
 
 const hit: BattleEvent = { type: 'damaged', target: 'enemy', enemy: 0, amount: 5, blocked: 0, source: 'attack' };
 const status: BattleEvent = { type: 'statusApplied', target: 'enemy', enemy: 0, status: 'poison', stacks: 1 };
 const mixed: BattleEvent = { type: 'mixed', inputs: ['red', 'blue'], output: 'purple' };
+
+describe('paintBits', () => {
+  it('spits Rainbow in its bands, and leaves any other paint to the burst color', () => {
+    expect(paintBits(SPIT_BITS, 'red')).toBe(SPIT_BITS);
+    expect(paintBits(SPIT_BITS, 'rainbow').map((b) => b.color)).toEqual(RAINBOW_BANDS.slice(0, SPIT_BITS.length));
+  });
+});
 
 describe('breakBits', () => {
   it('breaks every enemy into a few pieces of its own palette', () => {

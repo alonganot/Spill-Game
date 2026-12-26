@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { fill, formatNumber, getLocale, joinAnd, joinList, setLocale, t, tId } from './index';
+import { fill, formatNumber, getLocale, joinAnd, joinList, joinOr, setLocale, t, tId } from './index';
 import { matchLocale } from './locales';
 import { pseudoMessage } from './pseudo';
 import { plural } from './message';
@@ -44,6 +44,8 @@ describe('lists and numbers', () => {
     expect(joinList(['Red', 'Blue'])).toBe('Red, Blue');
     expect(joinAnd(['A'])).toBe('A');
     expect(joinAnd(['A', 'B', 'C'])).toBe('A, B and C');
+    expect(joinOr(['A'])).toBe('A');
+    expect(joinOr(['A', 'B', 'C'])).toBe('A, B or C');
   });
 
   it('formats numbers for the language', () => {

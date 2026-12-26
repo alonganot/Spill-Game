@@ -65,6 +65,7 @@ export const ACHIEVEMENT_CATEGORY: Readonly<Record<AchievementId, AchievementCat
   monochrome_obsession: 'dice',
   jade_purifier: 'dice',
   dirty_die: 'dice',
+  rainbow_touch: 'dice',
   crimson_abstinence: 'purism',
   sapphire_abstinence: 'purism',
   emerald_abstinence: 'purism',
@@ -204,5 +205,6 @@ export const ACHIEVEMENT_ICONS: Readonly<Record<AchievementId, AchievementIcon>>
   brush_collector: { art: { kind: 'brush', brush: 'loaded_brush' }, corner: { kind: 'particle', particle: 'sparkle' } },
   jade_purifier: { art: { kind: 'die', color: 'jade' }, corner: { kind: 'particle', particle: 'sparkle' } },
   dirty_die: { art: { kind: 'die', color: 'dirty' }, corner: { kind: 'enemy', enemy: 'inkBlob' } },
+  rainbow_touch: { art: { kind: 'drop', color: 'rainbow' }, corner: { kind: 'die', color: 'rainbow' } },
   full_brush_case: { art: { kind: 'brush', brush: 'hake_brush' }, corner: { kind: 'brush', brush: 'golden_bristle' } },
 };

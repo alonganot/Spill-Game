@@ -188,7 +188,7 @@ describe('Cleanse Die in a run', () => {
     let mixed = 0;
     let casts = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const cfg = runConfigFor('healer', 3, unlockedColorsFor(2), [], null, []);
+      const cfg = runConfigFor('healer', 3, unlockedColorsFor(2), [], null, [], false);
       const rng = createSeededRng(seed);
       let run = createRun(cfg, rng, seed).state;
       for (let n = 0; run.phase !== 'victory' && run.phase !== 'defeat'; n++) {

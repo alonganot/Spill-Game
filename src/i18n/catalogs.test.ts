@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS } from '../data/attacks';
 import { CHARACTER_ORDER } from '../data/characters';
-import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS } from '../data/colors';
+import { BASE_COLORS, HAZARD_COLORS, SECONDARY_COLORS, TERTIARY_COLORS, WILD_COLORS } from '../data/colors';
 import { DAILY_MODIFIERS } from '../data/daily';
 import { DICE } from '../data/dice';
 import { EVENT_FIGURE_ORDER } from '../data/eventFigures';
-import { EVENTS } from '../data/events';
+import { EVENTS, SPILLMASTER } from '../data/events';
 import { ENEMIES } from '../data/enemies';
 import { FLOOR_ORDER, MEDAL_FLOORS } from '../data/floors';
 import { MASTERY_STATS } from '../data/mastery';
@@ -39,18 +39,18 @@ const GOLD_UNIT: Record<Locale, RegExp> = {
   'zh-Hans': /(\d|\})金(?!币)/,
 };
 
-/** The keys of `catalog` with a gold unit after an amount, in any plural form. */
+/** The keys of `catalog` with a gold unit after an amount, in any plural form. A joined list's "or" (`{list} o {last}`) isn't one. */
 function keysWithGoldUnit(locale: Locale, catalog: Readonly<Record<string, Message>>): string[] {
   const texts = (m: Message): string[] => (isPlural(m) ? PLURAL_CATEGORIES.flatMap((c) => m[c] ?? []) : [m]);
   return Object.entries(catalog)
-    .filter(([, m]) => texts(m).some((text) => GOLD_UNIT[locale].test(text)))
+    .filter(([key, m]) => key !== 'list.or' && texts(m).some((text) => GOLD_UNIT[locale].test(text)))
     .map(([key]) => key);
 }
 
 describe('the English catalog', () => {
   it('has a name for every id the game shows by name', () => {
     const keys = [
-      ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS].map((c) => `color.${c}`),
+      ...[...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS, ...HAZARD_COLORS, ...WILD_COLORS].map((c) => `color.${c}`),
       ...[ATTACKS, PALETTE_ATTACKS, GOLD_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS].flatMap((group) => Object.keys(group)).map((id) => `spell.${id}.name`),
       ...[...Object.keys(ENEMIES), TUTORIAL_ENEMY.id, TUTORIAL_BLOB.id].map((id) => `enemy.${id}.name`),
       ...[...Object.keys(DICE), ...VAULT_DIE_ORDER].map((id) => `die.${id}.name`),
@@ -71,7 +71,7 @@ describe('the English catalog', () => {
       // So does every refusal of the Milestone 18 spells.
       ...['slow_immune', 'slow_stain', 'scare_immune', 'scare_stain', 'untouchable', 'scapegoat_alone', 'echo_nothing'].map((e) => `error.${e}`),
       // Every Mystery Event: its title and scene, each choice but Leave (which gets a goodbye), and each way a choice can turn out.
-      ...EVENTS.flatMap((e) => [
+      ...[...EVENTS, SPILLMASTER].flatMap((e) => [
         `event.${e.id}.title`,
         `event.${e.id}.scene`,
         ...e.choices.filter((c) => c.id !== 'leave').flatMap((c) => [`event.${e.id}.choice.${c.id}`, ...c.outcomes.map((o) => `event.${e.id}.result.${o.id}`)]),

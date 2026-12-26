@@ -53,7 +53,7 @@ describe('formatEvent', () => {
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'burn' } }, 'Ink Blob: Burn'],
     [{ type: 'enemyIntent', enemy: 0, intent: { type: 'stain' } }, null],
     [{ type: 'stained', enemy: 0, die: 1, face: 2, from: 'blue' }, 'Ink Blob stains a Blue face Dirty'],
-    [{ type: 'stainFizzled', enemy: 0 }, 'Ink Blob finds no clean face to stain'],
+    [{ type: 'stainFizzled', enemy: 0 }, 'Ink Blob finds no face to stain'],
     [{ type: 'victory' }, 'Ink Blob is defeated!'],
     [{ type: 'defeat' }, 'You are defeated.'],
   ] as [BattleEvent, string | null][])('%o -> %s', (event, expected) => {

@@ -14,7 +14,7 @@ import type {
 import { STARTING_ATTACKS } from './attacks';
 import { CHARACTERS, type CharacterId } from './characters';
 import { MAX_POOL_SIZE, PLAYER_MAX_HP, STATUS_CONFIG } from './balance';
-import { BASE_COLORS, isTertiaryColor, MIX_RECIPES, paintTiersFor, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
+import { BASE_COLORS, isTertiaryColor, MIX_RECIPES, paintTiersFor, RAINBOW_REPAINT_CHANCE, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
 import { SHOP_DICE, STARTING_DICE } from './dice';
 import { ECONOMY } from './economy';
 import { FLOOR_ENCOUNTERS } from './encounters';
@@ -53,6 +53,7 @@ export function defaultRunConfig(): RunConfig {
     essenceMultiplier: FLOORS[DEFAULT_FLOOR].essenceMultiplier,
     repaintColors: BASE_COLORS,
     paintTiers: paintTiersFor(BASE_COLORS),
+    rainbowRepaintChance: RAINBOW_REPAINT_CHANCE,
     pet: null,
     secondaryColors: SECONDARY_COLORS,
     brushes: runBrushConfig(),
@@ -131,7 +132,8 @@ export function spellAvailable(attack: AttackDefinition, recipes: readonly MixRe
  * join the shop's dice once their paints are unlocked too. The run's pet (if any) rides along.
  * A Tertiary color's mix (and spells that cost it) is in the run only once it's open
  * (`unlockedTertiaries`) and its inputs can be made.
- * The defaults (Floor 1, every color, Tertiary ones included, no vault dice, no pet) are the full game.
+ * Rainbow (`rainbowUnlocked`, Floor 10 cleared) is rolled for only once it's unlocked: until then, no draw is made for it.
+ * The defaults (Floor 1, every color, Tertiary ones and Rainbow included, no vault dice, no pet) are the full game.
  */
 export function runConfigFor(
   characterId: CharacterId,
@@ -140,6 +142,7 @@ export function runConfigFor(
   unlockedDice: readonly VaultDieId[] = [],
   pet: PetId | null = null,
   unlockedTertiaries: readonly TertiaryColor[] = TERTIARY_COLORS,
+  rainbowUnlocked = true,
 ): RunConfig {
   const character = CHARACTERS[characterId];
   const config = defaultRunConfig();
@@ -169,6 +172,7 @@ export function runConfigFor(
     essenceMultiplier: FLOORS[floor].essenceMultiplier,
     repaintColors,
     paintTiers: paintTiersFor(repaintColors),
+    ...(!rainbowUnlocked && { rainbowRepaintChance: 0, map: config.map && { ...config.map, rareEvent: null } }),
     pet: runPetConfig(pet),
   };
 }

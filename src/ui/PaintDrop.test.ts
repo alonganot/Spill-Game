@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { STAIN_SPRITE } from '../data/sprites';
-import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette, dropRows } from './PaintDrop';
-import { COLOR_HEX, DIRTY_RIM, DIRTY_SPECK } from './fx';
+import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette, dropRows, livePalette, RAINBOW_DROP_ROWS } from './PaintDrop';
+import { COLOR_HEX, DIRTY_RIM, DIRTY_SPECK, RAINBOW_BANDS } from './fx';
+
+describe('Rainbow paint sprite (Milestone 30)', () => {
+  it('is the plain drop with every band in its paint, the outline and highlight kept', () => {
+    RAINBOW_DROP_ROWS.forEach((row, y) => expect(row.replace(/[1-6]/g, 'c')).toBe(DROP_ROWS[y]!.replaceAll('d', 'c')));
+    expect(new Set(RAINBOW_DROP_ROWS.join('').match(/\d/g))).toEqual(new Set(['1', '2', '3', '4', '5', '6']));
+    expect(dropRows('rainbow')).toBe(RAINBOW_DROP_ROWS);
+  });
+
+  it('has literal colors for the run card, and moving ones on the page', () => {
+    RAINBOW_BANDS.forEach((hex, i) => {
+      expect(dropPalette('rainbow')[String(i + 1)]).toBe(hex);
+      expect(livePalette('rainbow')[String(i + 1)]).toBe(`var(--rainbow-${i + 1}, ${hex})`);
+    });
+    expect(livePalette('red')).toEqual(dropPalette('red'));
+  });
+});
 
 describe('Dirty paint sprites (Issue #36)', () => {
   it('is the plain drop with tar specks only where the paint was', () => {

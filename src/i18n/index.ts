@@ -114,3 +114,9 @@ export function joinAnd(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? '';
   return t('list.and', { list: joinList(items.slice(0, -1)), last: items.at(-1)! });
 }
+
+/** Join items as "A, B or C" in the current language (one item stays as is). */
+export function joinOr(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return t('list.or', { list: joinList(items.slice(0, -1)), last: items.at(-1)! });
+}

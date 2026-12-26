@@ -2,7 +2,7 @@
 // Looks only: the events themselves are in events.ts. Names and lines are `eventFigure.<id>` and `event.<id>.*`
 // in the catalogs, the sprites in sprites/eventFigures.ts.
 
-export const EVENT_FIGURE_ORDER = ['master', 'undine', 'inkling', 'imp', 'peddler', 'star'] as const;
+export const EVENT_FIGURE_ORDER = ['master', 'undine', 'inkling', 'imp', 'peddler', 'star', 'spillmaster'] as const;
 export type EventFigureId = (typeof EVENT_FIGURE_ORDER)[number];
 
 /** A figure's reaction, from its own side: the Imp is glad when you lose the bet. */
@@ -29,4 +29,5 @@ export const EVENT_CAST: Readonly<Record<string, EventCast>> = {
   ink_well: { figure: 'inkling', moods: { drink: 'glad' } },
   mirror_pool: { figure: 'undine', moods: { reach: 'glad' } },
   lost_brush: { figure: 'inkling', moods: { pull: 'glad' } },
+  spillmaster: { figure: 'spillmaster', moods: { accept: 'glad' } },
 };

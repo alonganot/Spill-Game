@@ -5,8 +5,8 @@ import { colorName, floorName } from './names';
 import { PaintDrop } from './PaintDrop';
 
 /**
- * The first clear of a Floor: the next Floor opens, Floors 2-4 unlock a paint, and Floors 5-9 a
- * Tertiary color to mix, shown with its recipe (RULES.md §4, Floors).
+ * The first clear of a Floor: the next Floor opens, Floors 2-4 unlock a paint, Floors 5-9 a
+ * Tertiary color to mix, shown with its recipe, and Floor 10 Rainbow (RULES.md §4, Floors).
  */
 export function FloorClearBanner({ clear }: { clear: FloorClear }) {
   const recipe = clear.tertiary && MIX_RECIPES.find((r) => r.output === clear.tertiary);

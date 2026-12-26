@@ -11,6 +11,12 @@ describe('chipsForPlan', () => {
     expect(chipsForPlan(pool, plan)).toEqual([1, 3]);
   });
 
+  it('points at a Rainbow a mix would use (Milestone 30)', () => {
+    const pool = ['green', 'rainbow', 'blue'] as const;
+    const plan = findMixPlan(pool, { purple: 1 }, MIX_RECIPES, MIX_HINT_MAX_MIXES)!;
+    expect(chipsForPlan(pool, plan)).toEqual([1, 2]);
+  });
+
   it('uses a different chip for each input across several mixes', () => {
     const pool = ['red', 'blue', 'red', 'blue'] as const;
     const plan = findMixPlan(pool, { purple: 2 }, MIX_RECIPES, MIX_HINT_MAX_MIXES)!;

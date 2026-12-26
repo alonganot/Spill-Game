@@ -5,7 +5,7 @@ import { DIE_FLICKER_MS, DIE_FLICKER_SLOWDOWN, ROLL_RETURN_MS, dieLandMs, rollRe
 import { ColorDot } from './components';
 import { t } from '../i18n';
 import { colorName, dieName } from './names';
-import { DIRTY_DROP_ROWS, DROP_ROWS, dropPalette } from './PaintDrop';
+import { DIRTY_DROP_ROWS, DROP_ROWS, livePalette, paintClass, RAINBOW_DROP_ROWS } from './PaintDrop';
 import { PixelSprite } from './PixelSprite';
 import { rollSlots } from './rollSlots';
 import { useFinishStyle, useFinishStyles } from './dieFinish';
@@ -47,13 +47,15 @@ function dieRows(drop: readonly string[]): string[] {
 export const DIE_ROWS = dieRows(DROP_ROWS);
 // A Dirty face (Issue #36) carries the drop's tar specks.
 const DIRTY_DIE_ROWS = dieRows(DIRTY_DROP_ROWS);
+// A Rainbow face (Milestone 30) carries the drop's bands.
+const RAINBOW_DIE_ROWS = dieRows(RAINBOW_DROP_ROWS);
 
 function dieSheet(color: Color): SpriteSheet<'face'> {
   return {
     // Dark dice (DESIGN.md §6.1): a navy face, a darker bottom, and a steel edge. The die tokens
     // (`--die-*`) let Arena 2 warm them (DESIGN.md §2.6); the fallbacks are Arena 1's values.
     palette: {
-      ...dropPalette(color),
+      ...livePalette(color),
       e: 'var(--die-edge, #6d84a8)',
       f: 'var(--die-face, #1c2440)',
       s: 'var(--die-shade, #111830)',
@@ -63,7 +65,7 @@ function dieSheet(color: Color): SpriteSheet<'face'> {
       r: 'var(--die-rivet, var(--die-face, #1c2440))',
       v: 'var(--die-crack, var(--die-face, #1c2440))',
     },
-    frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : DIE_ROWS },
+    frames: { face: color === 'dirty' ? DIRTY_DIE_ROWS : color === 'rainbow' ? RAINBOW_DIE_ROWS : DIE_ROWS },
   };
 }
 
@@ -92,6 +94,7 @@ const DIE_SHEETS: Record<Color, SpriteSheet<'face'>> = {
   violet: dieSheet('violet'),
   silver: dieSheet('silver'),
   dirty: dieSheet('dirty'),
+  rainbow: dieSheet('rainbow'),
 };
 
 /** 16px art at 2×. Six dice and End turn still share one row at 375px. */
@@ -99,7 +102,7 @@ const DIE_SIZE = 32;
 
 /** A single static pixel die showing one face. */
 export function PixelDie({ color, size = DIE_SIZE }: { color: Color; size?: number }) {
-  return <PixelSprite sprite={DIE_SHEETS[color]} frame="face" size={size} label={colorName(color)} />;
+  return <PixelSprite sprite={DIE_SHEETS[color]} frame="face" size={size} label={colorName(color)} className={paintClass(color)} />;
 }
 
 type TumblePhase = 'tumbling' | 'landed';

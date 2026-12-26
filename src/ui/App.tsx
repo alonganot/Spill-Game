@@ -26,6 +26,7 @@ import {
   unlockCharacter,
   unlockDie,
   unlockedColors,
+  rainbowUnlocked,
   unlockedTertiaries,
   unlockPet,
 } from './metaSave';
@@ -123,6 +124,7 @@ export function App() {
     unlockedDice: meta.unlockedDice,
     pet: selectedPet,
     unlockedTertiaries: unlockedTertiaries(meta),
+    rainbowUnlocked: rainbowUnlocked(meta),
   };
 
   // The run in progress's Arena: the menu, Vault, and Journal take Arena 2's warm look during one.

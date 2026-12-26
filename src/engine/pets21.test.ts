@@ -224,6 +224,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     essenceMultiplier: 1,
     repaintColors: ['red', 'blue', 'green'],
     paintTiers: paintTiersFor(['red', 'blue', 'green']),
+    rainbowRepaintChance: 0,
     pet: suds,
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,

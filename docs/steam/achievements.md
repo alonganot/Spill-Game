@@ -1,6 +1,6 @@
 # Spill's achievements in Steamworks
 
-The 54 achievements to create in Steamworks (**App Admin → Stats & Achievements → Achievements**), with the exact API names the game sends. The game unlocks them by these names (`src/data/achievements.ts`), so a typo in Steamworks means that achievement never unlocks on Steam.
+The 55 achievements to create in Steamworks (**App Admin → Stats & Achievements → Achievements**), with the exact API names the game sends. The game unlocks them by these names (`src/data/achievements.ts`), so a typo in Steamworks means that achievement never unlocks on Steam.
 
 ## How to enter them
 
@@ -65,6 +65,7 @@ The numbers come from `ACHIEVEMENT_GOALS` in `src/data/achievements.ts`. If a go
 | `monochrome_obsession` | Monochrome Obsession | Repaint a die until every face is the same color. |
 | `jade_purifier` | Jade Cleanser | Clean 3 Dirty faces in one fight with Cleanse Die+. |
 | `dirty_die` | Deep Clean Needed | Have a die with every face Dirty. |
+| `rainbow_touch` | Prismatic Touch | Paint a die face Rainbow. |
 | `crimson_abstinence` | Crimson Abstinence | Win a run without spending or mixing any Red paint. |
 | `sapphire_abstinence` | Sapphire Abstinence | Win a run without spending or mixing any Blue paint. |
 | `emerald_abstinence` | Emerald Abstinence | Win a run without spending or mixing any Green paint. |
@@ -88,4 +89,4 @@ In the game, Penny Pincher shows the coin icon instead of the word "gold"; Steam
 
 ## Redrawing the icons
 
-`npm run achievement:art` redraws all 108 PNGs from the game's sprites (`AchievementIcon`, through the dev-only `store-art.html` page). Rerun it after an icon changes, upload the new files in Steamworks, and commit them. `scripts/steam-assets.test.ts` checks there's an unlocked and a locked 256×256 icon for every achievement, and nothing extra.
+`npm run achievement:art` redraws all 110 PNGs from the game's sprites (`AchievementIcon`, through the dev-only `store-art.html` page). Rerun it after an icon changes, upload the new files in Steamworks, and commit them. `scripts/steam-assets.test.ts` checks there's an unlocked and a locked 256×256 icon for every achievement, and nothing extra.

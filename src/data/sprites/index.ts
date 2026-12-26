@@ -3,6 +3,7 @@
  * `src/data/sprites`, which is this file: the modules behind it can move without touching callers.
  */
 export * from './types';
+export { bandRow } from './helpers';
 export * from './enemies';
 export * from './enemyWounds';
 export * from './heroes';

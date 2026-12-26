@@ -13,6 +13,7 @@ import {
   floorBaseUnlocks,
   FLOOR_ORDER,
   FLOORS,
+  floorPaintUnlock,
   floorTertiaryUnlocks,
   floorUnlocking,
   isFlameForgeFloor,
@@ -21,6 +22,7 @@ import {
   medalFloorOf,
   paintUnlockFloor,
   unlockedColorsFor,
+  rainbowUnlockedFor,
   unlockedTertiariesFor,
 } from './floors';
 import { FLOOR_ENCOUNTERS, floorBoss } from './encounters';
@@ -90,7 +92,7 @@ describe('floors', () => {
     expect(FLOOR_ORDER.map((id) => FLOORS[id].stainFaces)).toEqual([1, 1, 2, 2, 3, 3, 3, 3, 3, 4]);
   });
 
-  it('Floors 2, 3, and 4 unlock White, Black, and Gold, and Floors 5-9 a Tertiary color (RULES.md §4)', () => {
+  it('Floors 2, 3, and 4 unlock White, Black, and Gold, Floors 5-9 a Tertiary color, and Floor 10 Rainbow (RULES.md §4)', () => {
     expect(FLOOR_ORDER.map((id) => FLOORS[id].unlocks)).toEqual([
       [],
       ['white'],
@@ -101,7 +103,7 @@ describe('floors', () => {
       ['amber'],
       ['violet'],
       ['silver'],
-      [],
+      ['rainbow'],
     ]);
     expect(LOCKED.map(floorUnlocking)).toEqual([2, 3, 4]);
     expect((['yellow', 'teal', 'amber', 'violet', 'silver'] as const).map(floorUnlocking)).toEqual([5, 6, 7, 8, 9]);
@@ -109,6 +111,18 @@ describe('floors', () => {
     expect(floorBaseUnlocks(5)).toEqual([]);
     expect(floorTertiaryUnlocks(2)).toEqual([]);
     expect(floorTertiaryUnlocks(5)).toEqual(['yellow']);
+    expect(floorBaseUnlocks(10)).toEqual([]);
+    expect(floorTertiaryUnlocks(10)).toEqual([]);
+    expect(FLOOR_ORDER.map(floorPaintUnlock)).toEqual([undefined, 'white', 'black', 'gold', undefined, undefined, undefined, undefined, undefined, 'rainbow']);
+  });
+
+  it('unlocks Rainbow only once Floor 10 is cleared (Milestone 30)', () => {
+    expect([0, 5, 9, 10].map(rainbowUnlockedFor)).toEqual([false, false, false, true]);
+    expect(paintUnlockFloor('rainbow')).toBe(10);
+    const [locked, open] = [false, true].map((rainbow) => runConfigFor('apprentice', 10, unlockedColorsFor(9), [], null, unlockedTertiariesFor(9), rainbow));
+    expect(locked).toMatchObject({ rainbowRepaintChance: 0, map: { rareEvent: null } });
+    expect(open!.rainbowRepaintChance).toBeGreaterThan(0);
+    expect(open!.map!.rareEvent).not.toBeNull();
   });
 
   it('opens Tertiary colors as Floors 5-9 are cleared', () => {

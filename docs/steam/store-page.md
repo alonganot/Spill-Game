@@ -5,7 +5,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 - **Short description:** the line under the capsule. Steam allows 300 characters. `scripts/steam-assets.test.ts` checks every language.
 - **About This Game:** Steam BBCode (`[h2]`, `[list]`, `[*]`, `[b]`). Paste it as is.
 - Every claim must stay true. Update this page when it changes, for example when a feature lands or a count changes.
-- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 13 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 15 mixes (10 Secondary, 5 two-step Tertiary), 44 spells each with a `+` form, Paint Mastery (leftover paint after a won fight levels up a stat for the rest of the run; 21 stats, one a color, and each run draws the 5 colors that count; not in the tutorial), 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 57 skins (3 for each character and pet) and 4 dice finishes bought with Chroma (a cosmetic-only currency every run earns), 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 54 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
+- Fact check (December 2026): 9 characters, 10 Floors in 2 Arenas, 27 steps a run in 3 acts of 9 on a branching map seen whole from each act's start (fights, elites, 14 Mystery Events, rests, and a boss), a free reward and a shop after every won fight, 12 Brushes (from elites, bosses, the shop, and events), 6 paints and 15 mixes (10 Secondary, 5 two-step Tertiary), plus Rainbow, a rare paint that stands in for any of the 6 (opened by clearing Floor 10), 44 spells each with a `+` form, Paint Mastery (leftover paint after a won fight levels up a stat for the rest of the run; 21 stats, one a color, and each run draws the 5 colors that count; not in the tutorial), 48 enemies (elites and bosses included), 6 vault dice, 10 pets, 57 skins (3 for each character and pet) and 4 dice finishes bought with Chroma (a cosmetic-only currency every run earns), 45 Floor medals (Arena 1) that Arena 2 Flame-forges (45 more), 55 achievements (none hidden), the Alchemist's Journal (achievements, bestiary, spellbook, career stats), Endless Mode after a won run, a Daily Challenge (worked out offline from the local date, 8 modifiers, no leaderboard), 5 languages, fully offline.
 
 ## Shared fields
 
@@ -38,7 +38,7 @@ The text for the store page, ready to paste into Steamworks (Store Page Admin). 
 
 - Single-player.
 - Steam Cloud: tick it once Auto-Cloud is set up (`docs/steam/uploading.md`).
-- Steam Achievements: tick it once the 54 achievements are created and published in Steamworks (`docs/steam/achievements.md`).
+- Steam Achievements: tick it once the 55 achievements are created and published in Steamworks (`docs/steam/achievements.md`).
 - Full controller support: no. The game uses mouse, keyboard, or touch.
 
 ### Languages (Steamworks → Languages)
@@ -90,14 +90,14 @@ Fire, Water, and Poison to start. Then healing Pink, vampiric Crimson, plague-sp
 [h2]A tower to climb[/h2]
 [list]
 [*][b]9 characters,[/b] each with their own dice and HP, unlocked with the Essence every run earns.
-[*][b]10 Floors in two Arenas,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint, and five two-step mixes. In the second Arena, enemies hide, scramble your paint, and turn your spells back on you.
+[*][b]10 Floors in two Arenas,[/b] each with new enemies and its own final boss. Clear them to unlock White, Black, and Gold paint, five two-step mixes, and, at the very top, Rainbow, which stands in for any of the six paints. In the second Arena, enemies hide, scramble your paint, and turn your spells back on you.
 [*][b]Vault dice[/b] that roll pre-mixed colors, and a medal for every character on every Floor of the first Arena, Flame-forged in the second.
 [*][b]10 pets[/b] to earn through achievements, each a small paint creature with its own help in a fight, and its own price.
 [*][b]Skins and dice finishes:[/b] every run also earns Chroma, for 57 skins (three for each character and pet) and four finishes for your dice, Wood and Gilded Gold among them. They change only the look.
 [*][b]Endless Mode:[/b] win a run, then keep climbing to see how deep your build can go.
 [*][b]A Daily Challenge:[/b] one set character, Floor, and twist each day, and a count of every one you clear.
 [*][b]Seeded runs[/b] to share with friends.
-[*][b]54 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
+[*][b]55 achievements,[/b] from clearing your first Floor to winning a whole run without spending a single Red paint. They unlock on Steam too.
 [*][b]The Alchemist's Journal:[/b] your achievements, every enemy you've met, every spell and mix you've used, and your record with each character.
 [/list]
 
@@ -143,14 +143,14 @@ Fuego, Agua y Veneno para empezar. Después, el Rosa que cura, el Carmesí vamp�
 [h2]Una torre que escalar[/h2]
 [list]
 [*][b]9 personajes,[/b] cada uno con sus propios dados y PV, que se desbloquean con la Esencia que gana cada partida.
-[*][b]10 pisos en dos Arenas,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado, y cinco mezclas de dos pasos. En la segunda Arena, los enemigos se esconden, revuelven tu pintura y te devuelven tus hechizos.
+[*][b]10 pisos en dos Arenas,[/b] cada uno con enemigos nuevos y su propio jefe final. Supéralos para desbloquear las pinturas Blanco, Negro y Dorado, cinco mezclas de dos pasos y, en lo más alto, Arcoíris, que sustituye a cualquiera de las seis pinturas. En la segunda Arena, los enemigos se esconden, revuelven tu pintura y te devuelven tus hechizos.
 [*][b]Dados de la Bóveda[/b] que tiran colores ya mezclados, y una medalla para cada personaje en cada piso de la primera Arena, Forjada en llamas en la segunda.
 [*][b]10 mascotas[/b] que se ganan con logros: pequeñas criaturas de pintura, cada una con su propia ayuda en combate y su propio precio.
 [*][b]Aspectos y acabados de dados:[/b] cada partida también da Croma, para 57 aspectos (tres por personaje y por mascota) y cuatro acabados para tus dados, como Madera y Oro bruñido. Solo cambian la apariencia.
 [*][b]Modo Infinito:[/b] gana una partida y sigue subiendo para ver hasta dónde llega tu equipo.
 [*][b]Desafío diario:[/b] cada día, un personaje, un piso y un giro fijos, y un contador de todos los que superes.
 [*][b]Partidas con semilla[/b] para compartir con amigos.
-[*][b]54 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
+[*][b]55 logros,[/b] desde superar tu primer piso hasta ganar una partida entera sin gastar ni una pintura Rojo. También se desbloquean en Steam.
 [*][b]La Bitácora del alquimista:[/b] tus logros, cada enemigo que has visto, cada hechizo y mezcla que has usado, y tu historial con cada personaje.
 [/list]
 
@@ -196,14 +196,14 @@ Fogo, Água e Veneno para começar. Depois, o Rosa que cura, o Carmesim vampíri
 [h2]Uma torre para escalar[/h2]
 [list]
 [*][b]9 personagens,[/b] cada um com seus próprios dados e PV, liberados com a Essência que cada partida rende.
-[*][b]10 andares em duas Arenas,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado, e cinco misturas de dois passos. Na segunda Arena, os inimigos se escondem, embaralham sua tinta e devolvem seus feitiços contra você.
+[*][b]10 andares em duas Arenas,[/b] cada um com inimigos novos e seu próprio chefe final. Vença-os para liberar as tintas Branco, Preto e Dourado, cinco misturas de dois passos e, lá no topo, Arco-íris, que substitui qualquer uma das seis tintas. Na segunda Arena, os inimigos se escondem, embaralham sua tinta e devolvem seus feitiços contra você.
 [*][b]Dados do Cofre[/b] que rolam cores já misturadas, e uma medalha para cada personagem em cada andar da primeira Arena, Forjada no fogo na segunda.
 [*][b]10 mascotes[/b] liberados por conquistas: pequenas criaturas de tinta, cada uma com sua própria ajuda em combate e seu próprio preço.
 [*][b]Visuais e acabamentos de dados:[/b] cada partida também rende Croma, para 57 visuais (três para cada personagem e mascote) e quatro acabamentos para seus dados, como Madeira e Ouro polido. Eles só mudam a aparência.
 [*][b]Modo Infinito:[/b] vença uma partida e continue subindo para ver até onde você chega.
 [*][b]Desafio diário:[/b] a cada dia, um personagem, um andar e uma reviravolta definidos, e um contador de todos os que você vencer.
 [*][b]Partidas com semente[/b] para compartilhar com os amigos.
-[*][b]54 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
+[*][b]55 conquistas,[/b] de vencer seu primeiro andar a ganhar uma partida inteira sem gastar nenhuma tinta Vermelho. Elas também são liberadas na Steam.
 [*][b]O Caderno do alquimista:[/b] suas conquistas, cada inimigo que você encontrou, cada feitiço e mistura que usou, e seu histórico com cada personagem.
 [/list]
 
@@ -249,14 +249,14 @@ Spill — пошаговый рогалик за верстаком художн
 [h2]Башня, которую нужно покорить[/h2]
 [list]
 [*][b]9 персонажей[/b] со своими кубиками и ОЗ. Их открывает Эссенция, которую приносит каждый забег.
-[*][b]10 этажей на двух Аренах,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски и пять двухшаговых смесей. На второй Арене враги прячутся, перемешивают ваши краски и обращают ваши заклинания против вас.
+[*][b]10 этажей на двух Аренах,[/b] на каждом — новые враги и свой финальный босс. Проходите их, чтобы открыть Белую, Чёрную и Золотую краски, пять двухшаговых смесей, а на самой вершине — Радужную, которая заменяет любую из шести красок. На второй Арене враги прячутся, перемешивают ваши краски и обращают ваши заклинания против вас.
 [*][b]Кубики из Хранилища[/b] с уже смешанными цветами и медаль для каждого персонажа на каждом этаже первой Арены — на второй она становится Закалённой в пламени.
 [*][b]10 питомцев[/b] за достижения — маленькие существа из краски, у каждого своя помощь в бою и своя цена.
 [*][b]Облики и отделка кубиков:[/b] каждый забег приносит и хрому — на 57 обликов (по три для каждого персонажа и питомца) и четыре отделки для кубиков, среди них Дерево и Сусальное золото. Они меняют только внешний вид.
 [*][b]Бесконечный режим:[/b] выиграйте забег и продолжайте, чтобы узнать, как далеко вы зайдёте.
 [*][b]Испытание дня:[/b] каждый день — заданные персонаж, этаж и особое условие, а ещё счётчик всех пройденных испытаний.
 [*][b]Забеги по сиду,[/b] которыми можно поделиться с друзьями.
-[*][b]54 достижения[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
+[*][b]55 достижений[/b] — от прохождения первого этажа до победы в целом забеге без единой потраченной Красной краски. Они открываются и в Steam.
 [*][b]Дневник алхимика:[/b] ваши достижения, все встреченные враги, все использованные заклинания и смеси и ваши результаты за каждого персонажа.
 [/list]
 
@@ -302,14 +302,14 @@ Spill 是一款回合制 Roguelite，舞台是一张漂浮在宇宙星云中的�
 [h2]一座等你攀登的高塔[/h2]
 [list]
 [*][b]9 名角色，[/b]各有自己的骰子和生命值，用每次冒险获得的精华解锁。
-[*][b]两座竞技场共 10 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料，以及五种两步调配色。在第二座竞技场，敌人会隐匿、搅乱你的颜料，还会把你的法术反弹回来。
+[*][b]两座竞技场共 10 层，[/b]每层都有新的敌人和专属的最终首领。通关后可解锁白、黑和金色颜料、五种两步调配色，以及登顶后的彩虹颜料，它可以代替六种颜料中的任意一种。在第二座竞技场，敌人会隐匿、搅乱你的颜料，还会把你的法术反弹回来。
 [*][b]宝库骰子[/b]能直接掷出调好的颜色；每名角色在第一座竞技场的每一层都能赢得一枚奖章，并在第二座竞技场将其升为炎铸。
 [*][b]10 只宠物，[/b]通过成就获得：每只都是颜料小生物，在战斗中各有帮助，也各有代价。
 [*][b]皮肤与骰子饰面：[/b]每次冒险还会获得彩晶，可购买57款皮肤（每名角色和每只宠物各三款）和四种骰子饰面，如木纹与鎏金。它们只改变外观。
 [*][b]无尽模式：[/b]赢下一次冒险后继续前进，看看你能走多远。
 [*][b]每日挑战：[/b]每天一个固定的角色、楼层和特殊规则，还会记录你通关的总次数。
 [*][b]种子冒险，[/b]可以分享给朋友。
-[*][b]54 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
+[*][b]55 项成就，[/b]从通关第一层，到一点红色颜料都不花就赢下整次冒险。在 Steam 上同样可以解锁。
 [*][b]炼金师手记：[/b]记录你的成就、遇见过的每个敌人、用过的每个法术和调配，以及每名角色的战绩。
 [/list]
 

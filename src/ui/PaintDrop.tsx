@@ -1,6 +1,6 @@
 import type { Color } from '../engine';
-import type { SpriteSheet } from '../data/sprites';
-import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK, NAVY_RIM, SILVER_SHINE } from './fx';
+import { bandRow, type SpriteSheet } from '../data/sprites';
+import { BLACK_RIM, COLOR_HEX, DIRTY_RIM, DIRTY_SPECK, NAVY_RIM, RAINBOW_BANDS, SILVER_SHINE } from './fx';
 import { PixelSprite } from './PixelSprite';
 
 // A 12×12 drop of paint: dark outline, a highlight down its left side, and
@@ -53,10 +53,14 @@ export const AMBER_DROP_ROWS = [
   '...kkkkkk...',
 ];
 
-/** The drop's pixel rows for a color: Dirty gets its specks, Amber its molten core. */
+// Rainbow paint (Milestone 30): the same drop, its paint in slanted bands (1 to 6, `RAINBOW_BANDS`) two pixels wide.
+export const RAINBOW_DROP_ROWS = DROP_ROWS.map((row, y) => bandRow(row, y, 'cd'));
+
+/** The drop's pixel rows for a color: Dirty gets its specks, Amber its molten core, Rainbow its bands. */
 export function dropRows(color: Color): readonly string[] {
   if (color === 'dirty') return DIRTY_DROP_ROWS;
   if (color === 'amber') return AMBER_DROP_ROWS;
+  if (color === 'rainbow') return RAINBOW_DROP_ROWS;
   return DROP_ROWS;
 }
 
@@ -76,8 +80,8 @@ function shade(hex: string, amount: number): string {
 /** Gold paint's shine (`--paint-gold-shine`). */
 const GOLD_SHINE = '#fff1a8';
 
-/** The drop's colors: outline (k), paint (c), highlight (h), shade (d), and Dirty's specks (x). Shared with the dice faces. */
-export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd' | 'x', string> {
+/** The drop's colors: outline (k), paint (c), highlight (h), shade (d), Dirty's specks (x), and Rainbow's bands (1 to 6), all literal so the run card's canvas can draw them. */
+export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd' | 'x', string> & Record<string, string> {
   const base = COLOR_HEX[color];
   // Black paint gets a light rim (and a stronger highlight) so it reads on the dark background.
   if (color === 'black') return { k: BLACK_RIM, c: base, h: shade(base, 0.35), d: '#120e1a', x: base };
@@ -91,11 +95,25 @@ export function dropPalette(color: Color): Record<'k' | 'c' | 'h' | 'd' | 'x', s
   if (color === 'silver') return { k: '#14121a', c: base, h: SILVER_SHINE, d: shade(base, -0.4), x: base };
   // Amber paint is molten: its core and specks glow Yellow, so it reads apart from Orange.
   if (color === 'amber') return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.35), x: COLOR_HEX.yellow };
-  return { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.3), x: base };
+  const plain = { k: '#14121a', c: base, h: shade(base, 0.45), d: shade(base, -0.3), x: base };
+  if (color === 'rainbow') return { ...plain, h: '#ffffff', ...Object.fromEntries(RAINBOW_BANDS.map((hex, i) => [String(i + 1), hex])) };
+  return plain;
+}
+
+/** `dropPalette` for the page: Rainbow's bands read their CSS properties, which `.rainbow-paint` moves. */
+export function livePalette(color: Color): Record<string, string> {
+  const palette = dropPalette(color);
+  if (color !== 'rainbow') return palette;
+  return { ...palette, ...Object.fromEntries(RAINBOW_BANDS.map((hex, i) => [String(i + 1), `var(--rainbow-${i + 1}, ${hex})`])) };
+}
+
+/** The class that moves Rainbow's bands, on its drop and die sprites (global.css); none for any other paint. */
+export function paintClass(color: Color): string | undefined {
+  return color === 'rainbow' ? 'rainbow-paint' : undefined;
 }
 
 function dropSheet(color: Color): SpriteSheet<'drop'> {
-  return { palette: dropPalette(color), frames: { drop: dropRows(color) } };
+  return { palette: livePalette(color), frames: { drop: dropRows(color) } };
 }
 
 // Built once so the memoized sprite sees a stable sheet per color.
@@ -122,9 +140,10 @@ const DROP_SHEETS: Record<Color, SpriteSheet<'drop'>> = {
   violet: dropSheet('violet'),
   silver: dropSheet('silver'),
   dirty: dropSheet('dirty'),
+  rainbow: dropSheet('rainbow'),
 };
 
 /** A pixel paint drop in a color. `size` is the largest side in CSS px (12px art, whole-pixel scaling). */
 export function PaintDrop({ color, size = 39, label = '' }: { color: Color; size?: number; label?: string }) {
-  return <PixelSprite sprite={DROP_SHEETS[color]} frame="drop" size={size} label={label} className="paint-drop" />;
+  return <PixelSprite sprite={DROP_SHEETS[color]} frame="drop" size={size} label={label} className={color === 'rainbow' ? `paint-drop ${paintClass(color)}` : 'paint-drop'} />;
 }

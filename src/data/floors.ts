@@ -1,11 +1,11 @@
-import type { BaseColor, Color, SecondaryColor, TertiaryColor } from '../engine/types';
+import type { BaseColor, Color, SecondaryColor, TertiaryColor, WildColor } from '../engine/types';
 import { MIX_RECIPES } from './colors';
 
 /**
  * Floors (RULES.md §4): ten difficulty tiers of the tower in two Arenas of five,
  * each a full 15-fight run. Clearing a Floor opens the next one; the first clear
- * of Floors 2, 3, and 4 unlocks White, Black, and Gold paint everywhere, and of
- * Floors 5–9 a Tertiary color.
+ * of Floors 2, 3, and 4 unlocks White, Black, and Gold paint everywhere, of
+ * Floors 5–9 a Tertiary color, and of Floor 10 Rainbow.
  */
 export type FloorId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
@@ -18,8 +18,8 @@ export type MedalFloor = 1 | 2 | 3 | 4 | 5;
 /** Base paints that start locked; every other base color is always available. */
 export type LockedColor = 'white' | 'black' | 'gold';
 
-/** Anything a Floor's first clear can unlock: a locked base paint or a Tertiary color. */
-export type UnlockablePaint = LockedColor | TertiaryColor;
+/** Anything a Floor's first clear can unlock: a locked base paint, a Tertiary color, or Rainbow. */
+export type UnlockablePaint = LockedColor | TertiaryColor | WildColor;
 
 export interface FloorDef {
   id: FloorId;
@@ -31,7 +31,7 @@ export interface FloorDef {
   stainFaces: number;
   /** A finished run's Essence is multiplied by this (rounded down). */
   essenceMultiplier: number;
-  /** The paints the first clear of this Floor unlocks (none on Floors 1 and 10). */
+  /** The paints the first clear of this Floor unlocks (none on Floor 1). */
   unlocks: readonly UnlockablePaint[];
 }
 
@@ -118,7 +118,7 @@ export const FLOORS: Readonly<Record<FloorId, FloorDef>> = {
     enemyPowerScale: 1.21,
     stainFaces: 4,
     essenceMultiplier: 3.5,
-    unlocks: [],
+    unlocks: ['rainbow'],
   },
 };
 
@@ -170,7 +170,7 @@ export function floorBaseUnlocks(floor: FloorId): LockedColor[] {
 
 /** The Tertiary colors a Floor's first clear opens (Floors 5–9). */
 export function floorTertiaryUnlocks(floor: FloorId): TertiaryColor[] {
-  return FLOORS[floor].unlocks.filter((p): p is TertiaryColor => !isLockedColor(p));
+  return FLOORS[floor].unlocks.filter((p): p is TertiaryColor => !isLockedColor(p) && p !== 'rainbow');
 }
 
 /** Every base color unlocked once Floors 1..`highestCleared` are cleared (0: none), in `BASE_COLORS` order. */
@@ -185,17 +185,27 @@ export function unlockedTertiariesFor(highestCleared: number): TertiaryColor[] {
   return FLOOR_ORDER.filter((id) => id <= highestCleared).flatMap(floorTertiaryUnlocks);
 }
 
+/** Whether Rainbow is unlocked once Floors 1..`highestCleared` are cleared (Milestone 30): from then on, runs can find it. */
+export function rainbowUnlockedFor(highestCleared: number): boolean {
+  return highestCleared >= floorUnlocking('rainbow');
+}
+
+/** The paint a Floor's first clear unlocks for faces (White, Black, Gold, or Rainbow), if any: never a Tertiary color, which is mix only. */
+export function floorPaintUnlock(floor: FloorId): LockedColor | WildColor | undefined {
+  return FLOORS[floor].unlocks.find((p): p is LockedColor | WildColor => isLockedColor(p) || p === 'rainbow');
+}
+
 /** The Floor whose first clear unlocks `paint`. */
 export function floorUnlocking(paint: UnlockablePaint): FloorId {
   return FLOOR_ORDER.find((id) => FLOORS[id].unlocks.includes(paint))!;
 }
 
-/** A paint the player can collect: a base, Secondary, or Tertiary color (never Dirty). */
-export type CollectablePaint = BaseColor | SecondaryColor | TertiaryColor;
+/** A paint the player can collect: a base, Secondary, or Tertiary color, or Rainbow (never Dirty). */
+export type CollectablePaint = BaseColor | SecondaryColor | TertiaryColor | WildColor;
 
 /**
  * The Floor whose first clear makes a paint usable (0: from the start): its own Floor for a locked
- * base paint or a Tertiary color, or the latest one its recipe's inputs need (Navy: Floor 3, for Black).
+ * base paint, a Tertiary color, or Rainbow, or the latest one its recipe's inputs need (Navy: Floor 3, for Black).
  */
 export function paintUnlockFloor(color: CollectablePaint): number {
   const own = FLOOR_ORDER.find((id) => (FLOORS[id].unlocks as readonly Color[]).includes(color)) ?? 0;

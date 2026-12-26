@@ -195,6 +195,11 @@
   filter: grayscale(1) brightness(0.65);
 }
 
+/* Greyed, Rainbow's moving bands would only flicker. */
+.ach-icon.locked .rainbow-paint {
+  animation: none;
+}
+
 /* The unlock toast: top centre, over every screen, never in the way of a click. */
 .achievement-toast-region {
   position: fixed;
@@ -318,6 +323,10 @@
 /* Locked: the drop dimmed to a grey silhouette, the name and Floor in --muted behind a lock. */
 .paint-item.locked .paint-item-drop {
   filter: grayscale(1) brightness(0.55);
+}
+
+.paint-item.locked .rainbow-paint {
+  animation: none;
 }
 
 .paint-item.locked .paint-item-name,

@@ -6,7 +6,7 @@
 
 /**
  * The game's Steam App ID. 480 is Valve's Spacewar test app, used until Spill's own
- * App ID exists (PLAN.md, Milestone 15). SPILL_STEAM_APP_ID overrides it for testing.
+ * App ID exists (docs/history/PLAN-phase2.md, Milestone 15). SPILL_STEAM_APP_ID overrides it for testing.
  */
 const STEAM_APP_ID = 480;
 

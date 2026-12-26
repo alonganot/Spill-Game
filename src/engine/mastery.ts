@@ -69,13 +69,18 @@ export function masteryDropLimit(turn: number, { max, fullThroughTurn, lessPerTu
   return Math.max(min, max - lessPerTurn * Math.max(0, turn - fullThroughTurn));
 }
 
+/** Whether `color` can level up at all: any paint but Dirty and Rainbow (RULES.md §4, Paint Mastery). */
+export function canMaster(color: Color): color is CleanColor {
+  return color !== 'dirty' && color !== 'rainbow';
+}
+
 /**
  * The drops of `pool` that count if the fight is won on `turn`, by index in ascending order: those of the run's Mastery
  * colors, up to the turn's limit, Tertiary before Secondary before base, and the oldest first within a tier.
  */
 export function countedDrops(pool: readonly Color[], turn: number, rules: Pick<MasteryRules, 'stats' | 'limit' | 'colors'>): number[] {
   const byTier = TIER_ORDER.flatMap((tier) =>
-    pool.flatMap((color, i) => (color !== 'dirty' && rules.colors.includes(color) && rules.stats[color].tier === tier ? [i] : [])),
+    pool.flatMap((color, i) => (canMaster(color) && rules.colors.includes(color) && rules.stats[color].tier === tier ? [i] : [])),
   );
   return byTier.slice(0, masteryDropLimit(turn, rules.limit)).sort((a, b) => a - b);
 }

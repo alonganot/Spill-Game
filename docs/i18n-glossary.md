@@ -48,6 +48,9 @@ Change a term here first, then in every message that uses it. English is the sou
 | Block | Bloqueo | Bloqueio | Защита | 格挡 |
 | Poison | Veneno | Veneno | Яд | 中毒 |
 | Burn | Quemadura | Queimadura | Ожог | 灼烧 |
+| Rainbow (paint, Milestone 30: stands in for any base color) | Arcoíris | Arco-íris | Радужный | 彩虹 |
+| Mythic (Rainbow's repaint rarity; Milestone 30, draft) | Mítica | Mítica | Мифическая | 神话 |
+| Spillmaster (Milestone 30: a name, kept in English; draft) | Spillmaster | Spillmaster | Spillmaster | Spillmaster |
 | Dirty (paint, Issue #36; the color name, masculine like the other colors) | Sucio | Sujo | Грязный | 污 |
 | Stain (enemy intent: stains a die face Dirty) | Mancha | Mancha | Пятно | 污染 |
 | Curse / Cursed | Maldición / Maldito | Maldição / Amaldiçoado | Проклятие / Проклят | 诅咒 / 被诅咒 |
@@ -230,3 +233,4 @@ The figures say the events' lines, so write speech, not narration: two short sen
 | Imp | Diablillo | Diabrete | Бес | 小鬼 | A sly gambler |
 | Peddler | Buhonero | Mascate | Торговец | 小贩 | A fast salesman |
 | Star | Estrella | Estrela | Звезда | 星星 | Grand and clumsy |
+| Spillmaster (a name, kept in English) | Spillmaster | Spillmaster | Spillmaster | Spillmaster | A showman who spills everything (he) |

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
+  canMaster,
   countedDrops,
   masteryAmountAt,
   masteryDropLimit,
@@ -122,7 +123,7 @@ export function lostPlaces(pool: readonly Color[], turn: number, places: number,
   const counted = new Set(countedDrops(pool, turn, mastery.rules));
   const lost = new Set<number>();
   pool.forEach((color, i) => {
-    if (color !== 'dirty' && mastery.rules.colors.includes(color) && !counted.has(i)) lost.add(i);
+    if (canMaster(color) && mastery.rules.colors.includes(color) && !counted.has(i)) lost.add(i);
   });
   const room = masteryDropLimit(turn, mastery.rules.limit) - counted.size;
   for (let i = pool.length + room; i < places; i++) lost.add(i);
@@ -392,7 +393,7 @@ export function MasteryGainList({ mastery, pool }: { mastery: MasteryView; pool:
   const rows = masteryGainRows(mastery);
   if (rows.length === 0) return null;
   const counted = mastery.gain!.counted.length;
-  const clean = pool.filter((c) => c !== 'dirty' && mastery.rules.colors.includes(c)).length;
+  const clean = pool.filter((c) => canMaster(c) && mastery.rules.colors.includes(c)).length;
   return (
     <section className={`mastery-gain${rows.length > 4 ? ' mastery-gain-many' : ''}`} aria-label={t('mastery.title')}>
       <h3>{t('mastery.heading')}</h3>

@@ -95,6 +95,8 @@
   --amped: var(--yellow);
   --spikes: var(--silver);
   --scapegoat: var(--red);
+  /* Rainbow paint (Milestone 30) in one flat color, where its moving bands (`.rainbow-paint`) can't show. */
+  --rainbow: #e8b8ff;
   /* Dirty paint (Issue #36): murky tar olive, with a light mud rim so it reads on the dark UI, and tar specks. */
   --dirty: #5e573a;
   --dirty-rim: #a89c6a;
@@ -217,6 +219,43 @@ p {
 /* Screens set their own display, which would otherwise beat the hidden attribute. */
 [hidden] {
   display: none !important;
+}
+
+/* ---------- Rainbow paint (Milestone 30, DESIGN.md §2) ---------- */
+
+/* Its six bands: each takes the hue of the band before it, so the colors flow across the drop. In small steps
+   (18 a second), which suits the pixel art and keeps a pool of them cheap to draw. */
+@property --rainbow-1 { syntax: '<color>'; inherits: true; initial-value: #ef4b4b; }
+@property --rainbow-2 { syntax: '<color>'; inherits: true; initial-value: #ff9229; }
+@property --rainbow-3 { syntax: '<color>'; inherits: true; initial-value: #ffe94d; }
+@property --rainbow-4 { syntax: '<color>'; inherits: true; initial-value: #45c95a; }
+@property --rainbow-5 { syntax: '<color>'; inherits: true; initial-value: #3f86ff; }
+@property --rainbow-6 { syntax: '<color>'; inherits: true; initial-value: #a663f0; }
+
+.rainbow-paint,
+.dot-rainbow {
+  animation: rainbow-flow 2s steps(6) infinite;
+}
+
+.dot-rainbow {
+  background: linear-gradient(135deg, var(--rainbow-1), var(--rainbow-2), var(--rainbow-3), var(--rainbow-4), var(--rainbow-5), var(--rainbow-6));
+}
+
+@keyframes rainbow-flow {
+  0% { --rainbow-1: var(--red); --rainbow-2: var(--orange); --rainbow-3: var(--yellow); --rainbow-4: var(--green); --rainbow-5: var(--blue); --rainbow-6: var(--purple); }
+  16.67% { --rainbow-1: var(--purple); --rainbow-2: var(--red); --rainbow-3: var(--orange); --rainbow-4: var(--yellow); --rainbow-5: var(--green); --rainbow-6: var(--blue); }
+  33.33% { --rainbow-1: var(--blue); --rainbow-2: var(--purple); --rainbow-3: var(--red); --rainbow-4: var(--orange); --rainbow-5: var(--yellow); --rainbow-6: var(--green); }
+  50.00% { --rainbow-1: var(--green); --rainbow-2: var(--blue); --rainbow-3: var(--purple); --rainbow-4: var(--red); --rainbow-5: var(--orange); --rainbow-6: var(--yellow); }
+  66.67% { --rainbow-1: var(--yellow); --rainbow-2: var(--green); --rainbow-3: var(--blue); --rainbow-4: var(--purple); --rainbow-5: var(--red); --rainbow-6: var(--orange); }
+  83.33% { --rainbow-1: var(--orange); --rainbow-2: var(--yellow); --rainbow-3: var(--green); --rainbow-4: var(--blue); --rainbow-5: var(--purple); --rainbow-6: var(--red); }
+  100% { --rainbow-1: var(--red); --rainbow-2: var(--orange); --rainbow-3: var(--yellow); --rainbow-4: var(--green); --rainbow-5: var(--blue); --rainbow-6: var(--purple); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-paint,
+  .dot-rainbow {
+    animation: none;
+  }
 }
 
 /* ---------- Chroma Aura: upgraded (+) spells (DESIGN.md §6.6) ---------- */

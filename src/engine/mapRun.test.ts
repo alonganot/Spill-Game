@@ -4,6 +4,7 @@ import { ECONOMY, ESSENCE } from '../data/economy';
 import { MAP_RULES, MAP_SLOTS } from '../data/map';
 import { runConfigFor } from '../data/run';
 import { FLOOR_ORDER } from '../data/floors';
+import { eventDefinition } from './events';
 import { generateActMap, mapNode } from './map';
 import { runEndlessEssence, runEssence } from './meta';
 import { createSeededRng } from './rng';
@@ -134,7 +135,7 @@ describe('chooseNode', () => {
     expect(at.phase).toBe('event');
     expect(at.route!.event).toMatchObject({ result: null });
     expect(at.route!.seenEvents).toEqual([at.route!.event!.id]);
-    const leave = cfg.map!.events.find((e) => e.id === at.route!.event!.id)!.choices.findIndex((c) => c.id === 'leave');
+    const leave = eventDefinition(cfg, at.route!.event!.id).choices.findIndex((c) => c.id === 'leave');
     const index = leave >= 0 ? leave : 0;
     let after = act(at, { type: 'chooseEvent', index }, cfg, createSeededRng(3));
     if (after.phase === 'event') after = act(after, { type: 'leaveEvent' }, cfg, createSeededRng(3));

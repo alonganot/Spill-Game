@@ -22,9 +22,14 @@ export type HazardColor = 'dirty';
  * Floor's first clear. Mix only: never on a face, a vault die, or a Repaint draw.
  */
 export type TertiaryColor = 'yellow' | 'teal' | 'amber' | 'violet' | 'silver';
-/** Every paint you can mix, spend, or level up in Paint Mastery: all but the hazards. */
+/**
+ * Paint that stands in for one base color in a mix or a spell's cost (RULES.md §2, Milestone 30). It isn't a color of its
+ * own: no recipe or cost names it, and Paint Mastery skips it.
+ */
+export type WildColor = 'rainbow';
+/** Every paint a recipe or cost names, and that levels up in Paint Mastery: all but the hazards and the wild paint. */
 export type CleanColor = BaseColor | SecondaryColor | TertiaryColor;
-export type Color = CleanColor | HazardColor;
+export type Color = CleanColor | HazardColor | WildColor;
 
 /** Returns a float in [0, 1). Injected so rolls are deterministic in tests. */
 export type Rng = () => number;
@@ -40,7 +45,7 @@ export interface MixRecipe {
   output: Color;
 }
 
-/** How many of each color an attack consumes, e.g. `{ red: 2 }`. */
+/** How many of each color an attack consumes, e.g. `{ red: 2 }`. Rainbow can pay for its base colors (`payment`). */
 export type ColorCost = Partial<Record<Color, number>>;
 
 /**
@@ -324,7 +329,8 @@ export interface BattleState {
 }
 
 export type BattleAction =
-  | { type: 'mix'; colors: readonly [Color, Color] }
+  /** Takes exactly these two drops. `output` is the color to make, needed only when several fit (a Rainbow drop, RULES.md §2). */
+  | { type: 'mix'; colors: readonly [Color, Color]; output?: Color }
   /** `target` is an enemy index; when left out it is the first living enemy. */
   | { type: 'trigger'; attackId: string; target?: number }
   /** Arms a tap pet (Scrape) on enemy `target` (RULES.md §4, Pets). */
@@ -451,6 +457,8 @@ export type BattleEvent =
 export type ActionError =
   | 'battle_over'
   | 'no_recipe'
+  /** A mix with Rainbow that could make several colors, with none picked. */
+  | 'choose_output'
   | 'missing_colors'
   | 'unknown_attack'
   | 'invalid_target'
@@ -569,6 +577,8 @@ export interface RunMapConfig {
   slots: MapSlots;
   /** The Mystery Events an Event node draws from (RULES.md §4, Mystery Events; `src/data/events.ts`). */
   events: readonly EventDefinition[];
+  /** An event outside that pool (the Spillmaster), met at most once a run: each Event node rolls `chance` for it first. Null for none. */
+  rareEvent: { event: EventDefinition; chance: number } | null;
 }
 
 // ---------- Mystery Events (Milestone 22.3) ----------
@@ -576,7 +586,8 @@ export interface RunMapConfig {
 /**
  * What an event outcome does (RULES.md §4, Mystery Events). `hp` below 0 never takes you under 1 HP; `healShare`
  * heals that share of max HP, rounded up; `maxHp` raises max HP and HP together. `upgrade` upgrades a spell to its
- * `+` form, the one you pick or a random one; `paint` paints the face you pick to the event's paint (drawn on arrival);
+ * `+` form, the one you pick or a random one; `paint` paints the face you pick to the event's paint: its own `color`, or
+ * a Secondary one drawn on arrival;
  * `dirty` turns random clean faces Dirty; `cleanAll` cleans every Dirty face back to its color before the Stain.
  */
 export type EventEffect =
@@ -585,7 +596,7 @@ export type EventEffect =
   | { type: 'healShare'; share: number }
   | { type: 'maxHp'; amount: number }
   | { type: 'upgrade'; pick: 'choose' | 'random' }
-  | { type: 'paint' }
+  | { type: 'paint'; color?: WildColor }
   | { type: 'dirty'; faces: number }
   | { type: 'cleanAll' }
   /** A random Brush the run doesn't have (Milestone 22.4). */
@@ -650,7 +661,7 @@ export interface EventResult {
 /** The Mystery Event a run is at (RULES.md §4, Mystery Events). */
 export interface RunEvent {
   id: string;
-  /** The paint a `paint` effect uses: a Secondary color drawn on arrival (null when the event paints nothing or none fits). */
+  /** The paint a `paint` effect uses: its own, or a Secondary color drawn on arrival (null when the event paints nothing or none fits). */
   paint: Color | null;
   /** Set once a choice is taken; the event is left with `leaveEvent`. */
   result: EventResult | null;
@@ -825,6 +836,8 @@ export interface RunConfig {
   repaintColors: readonly BaseColor[];
   /** The colors a repaint (reward or shop) may paint, by rarity tier, with each tier's draw weight. */
   paintTiers: readonly PaintTierPool[];
+  /** The chance that a repaint draw is Rainbow, rolled before its tier (RULES.md §4, Paint rarity); 0 rolls nothing (the tutorial). */
+  rainbowRepaintChance: number;
   /** The run's pet (RULES.md §4, Pets); null for a run without one. */
   pet: RunPetConfig | null;
   /** The secondary colors (never base ones): a fed pet's favorite color is drawn among those the run can mix. */
@@ -1027,8 +1040,8 @@ export interface RunPet {
   favoriteColor: BaseColor | SecondaryColor | null;
 }
 
-/** Repaint's rarity tiers (RULES.md §4). */
-export type PaintTier = 'primary' | 'cosmic' | 'secondary';
+/** Repaint's rarity tiers (RULES.md §4). Mythic is Rainbow's: it has a roll of its own, not a weight. */
+export type PaintTier = 'primary' | 'cosmic' | 'secondary' | 'mythic';
 
 export interface PaintTierPool {
   tier: PaintTier;
@@ -1254,7 +1267,8 @@ export type AchievementId =
   | 'brush_collector'
   | 'jade_purifier'
   | 'dirty_die'
-  | 'full_brush_case';
+  | 'full_brush_case'
+  | 'rainbow_touch';
 
 /** The numbers achievements are checked against (`src/data/achievements.ts`). */
 export interface AchievementGoals {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/events';
 import { runConfigFor } from '../data/run';
-import { drawEvent, eventChoiceBlock, isLeaveChoice } from './events';
+import { drawEvent, eventChoiceBlock, eventDefinition, isLeaveChoice } from './events';
 import { paintTier } from './paint';
 import { createSeededRng } from './rng';
 import { applyRunAction, createRun } from './run';
@@ -251,7 +251,8 @@ describe('Mystery Events: drawing one', () => {
   it('an event that paints draws a Secondary paint; one that does not draws none', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const event = drawEvent([], cfg.startingDice, cfg, createSeededRng(seed));
-      const paints = EVENTS.find((e) => e.id === event.id)!.choices.some((c) => c.outcomes.some((o) => o.effects.some((e) => e.type === 'paint')));
+      if (event.id === 'spillmaster') continue; // Rainbow's: rainbowRun.test.ts
+      const paints = eventDefinition(cfg, event.id).choices.some((c) => c.outcomes.some((o) => o.effects.some((e) => e.type === 'paint')));
       if (paints) expect(paintTier(event.paint!, cfg)).toBe('secondary');
       else expect(event.paint).toBeNull();
     }
