@@ -832,18 +832,25 @@
   gap: 8px;
 }
 
-/* What Gems turn into: Essence or Chroma. */
-.convert-targets {
+/* The Store's conversions, each button its two icons. */
+.convert-picks {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
 }
 
-.convert-targets > .btn {
-  flex: 0 1 auto;
+.convert-picks > .btn {
+  flex: 0 1 112px;
   width: auto;
-  min-width: 120px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+.convert-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 18px var(--font-body);
 }
 
 .convert-label {

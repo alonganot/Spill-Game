@@ -374,6 +374,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - **For 5d:** `gemsSpent` and `essenceFromGems` only grow, so each device's own amounts can be added up; `gemRevives` is a list of names to join, like `purchases`.
     - The ad's button says "With 5 HP" beside the Gem one. With the shop off it looks as before.
     - With 5b done, the bundles' savings are true, so they can be released together.
+    - **Changed after a look at it (2026-12-27):** the Store's two conversion cards became one (`ConvertCard.tsx`), with a button for each of the three conversions.
 - [ ] **Stage 5c — Apple's real shop, in code.**
   - **Goal:** the app is ready to sell as soon as the products exist.
   - **What:**

@@ -6,8 +6,7 @@ import { formatNumber, t } from '../i18n';
 import { AdButton, useAdStatus } from './AdButton';
 import { ChromaIcon, formatChroma } from './ChromaIcon';
 import { FrameGems } from './components';
-import { EssenceStepper, useConvertAmount } from './ConvertDialog';
-import { ConvertGems } from './ConvertGems';
+import { ConvertCard } from './ConvertCard';
 import { chromaAdsLeft, gemBalance, type MetaSave } from './metaSave';
 import { StoreNotice, StoreOffers, useShop } from './StoreOffers';
 import { VaultHead } from './VaultHead';
@@ -34,7 +33,7 @@ interface StoreScreenProps {
 
 /**
  * The mobile app's Store (DESIGN.md §7, Store), behind the Vault's +: every way to get Chroma, and the Gems and bundles
- * sold for real money and what they convert to, one card each. The PC game has only one, converting, so its + opens the
+ * sold for real money, one card each, then one card for every conversion. The PC game has only one, converting, so its + opens the
  * Convert dialog instead.
  */
 export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, onAdEarned, onAdClosed, onBuy, onBack }: StoreScreenProps) {
@@ -42,7 +41,6 @@ export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, 
   const hasAds = useAdStatus('chroma') !== 'off';
   const shop = useShop();
   const hasShop = shop.status !== 'off';
-  const [amount, setAmount] = useConvertAmount(meta.essence);
   return (
     <main className={`screen store${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="store-title">
       <VaultHead title={t('store.title')} titleId="store-title" meta={meta} gems={hasShop ? gemBalance(meta) : undefined} onBack={onBack} />
@@ -66,25 +64,7 @@ export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, 
           </section>
         )}
         {hasShop && <StoreOffers shop={shop} onBuy={onBuy} />}
-        {hasShop && <ConvertGems meta={meta} onConvert={onConvertGems} />}
-        <section className="store-card ornate-frame" aria-labelledby="store-convert">
-          <FrameGems />
-          <h3 id="store-convert">{t('convert.title')}</h3>
-          <p className="muted">{t('convert.body', { rate: CHROMA.perConvertedEssence })}</p>
-          <EssenceStepper essence={meta.essence} chroma={meta.chroma} amount={amount} onAmount={setAmount} />
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={amount < 1}
-            onClick={() => {
-              onConvert(amount);
-              // It can't be undone, so a second tap never converts again.
-              setAmount(0);
-            }}
-          >
-            {t('convert.confirm')}
-          </button>
-        </section>
+        <ConvertCard meta={meta} hasGems={hasShop} onConvert={onConvert} onConvertGems={onConvertGems} />
       </div>
     </main>
   );

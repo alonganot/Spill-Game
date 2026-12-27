@@ -34,12 +34,16 @@ describe('the Store', () => {
     expect(html).not.toMatch(/Save|Best value/);
   });
 
-  it('converts Gems only with a shop, and only when there are some', () => {
-    expect(store()).not.toContain('store-convert-gems');
+  it('has one Convert card, which offers Gems only with a shop', () => {
+    expect(store()).toContain('Convert Essence to Chroma</h3>');
+    expect(store()).not.toContain('convert-picks');
     setPurchaseSource({ prices: async () => ({}), buy: async () => ({ result: 'cancelled' }), purchases: async () => [], finish: async () => undefined });
-    expect(store()).toContain('No Gems to convert');
+    // Without Gems it starts on Essence, with all three there to pick.
+    expect(store()).toContain('1 Essence = 10 Chroma.');
+    expect(store().match(/aria-label="Convert \w+ to \w+"/g)).toHaveLength(3);
     const html = store(payPurchase(DEFAULT_META, 'a', { product: 'gems20', essence: 0, chroma: 0, gems: 20 }));
-    expect(html).toContain('1 Gem = 10 Essence or 100 Chroma.');
+    expect(html.match(/id="store-convert/g)).toHaveLength(1);
+    expect(html).toContain('1 Gem = 10 Essence.');
     // It starts on 10 Gems, into Essence.
     expect(html).toContain('You will have 10 Gems and 100 ✦.');
   });
