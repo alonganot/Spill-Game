@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 3 are planned in full, and Stages 4 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are planned in full, and Stages 5 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -125,7 +125,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 **Decided (2026-12-26), for the App Store only (no Android yet):**
 - **Ads are always the player's choice** and always pay a reward. Two places offer one:
   - **On death:** watch an ad to revive with **5 HP**.
-  - **For Chroma:** watch an ad for **100 Chroma**.
+  - **For Chroma:** watch an ad for **200 Chroma**, up to 5 a day (100 until 2026-12-27).
 - **Gems** are a third currency, bought **only with real money**: never earned in play, from ads, or by converting. They can be converted to Essence or Chroma, or spent on death to revive with **6 HP**.
 - **Bundles** sell a mix of currencies for one price. Example: 1,000 Essence, 2,000 Chroma, and 50 Gems for US$5.
 
@@ -144,11 +144,14 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - The repo is public, and so are its build artifacts: an app with the licensed music goes only to Apple, never into an artifact.
 - Merge `main` into `milestone-31` at the start of each stage.
 
-**To decide before Stage 4 (ads and reviving):**
-- **Revive limits:** how many a run or a fight, and whether an ad and a Gem revive can both be used. Suggested: one of each a run.
-- **How a revive works:** whether the enemies still to act that turn carry on (5 HP may not last), and whether Poison and Burn are cleared.
-- **Where it's offered:** suggested not in the Daily Challenge, typed seeds, or the tutorial. Also whether a revived run still earns medals, Endless bests, and achievements.
-- **Chroma ads:** a daily limit, and whether 100 is enough. A 123-Essence win pays 1,230 Chroma and the cheapest skin costs 1,500, so that skin is 15 ads.
+**Decided for Stage 4 (2026-12-27):**
+- **Revive limit:** one ad revive and one Gem revive (Stage 5) per run, even in the same fight. Endless shares the run's limit.
+- **How a revive works:** the enemies still to act lose that action, your Poison and Burn are removed, and a normal new turn starts with a fresh roll. It works the same wherever you fell: to an enemy, to your own Poison or Burn, or to Thorns during your turn.
+- **Where:** Campaign runs and their Endless. Not the Daily Challenge, typed seeds, or the tutorial.
+- **A revived run earns everything:** Essence, Floor clears, medals, Endless bests, and achievements.
+- **Chroma ads:** 200 Chroma each, 5 a day, resetting at local midnight. Revive ads don't count toward the 5. That's up to 1,000 a day (a 123-Essence win pays 1,230), and the cheapest skin (1,500) is 8 ads.
+- **Ad network:** Google AdMob, through `@capacitor-community/admob`.
+- **Personalized ads,** so Apple's tracking prompt shows before the first ad. A player who refuses still gets ads, just not personalized, and the same rewards.
 
 **To decide before Stage 5 (Gems and bundles):**
 - **Prices:** the Gem packs, the bundles, and the Gem cost of a revive.
@@ -235,33 +238,74 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The Enter tag needed no change: it only shows with a mouse.
     - No new text, so no translations.
     - The `ios.yml` run on 2026-12-26 passed, in 31 of its 45 minutes. On the simulators' main menu, the status bar covers nothing and the iPad's window handle no longer touches the credit.
-- [ ] **Stage 4 — Reviving and ads.**
-  - **Goal:** a player can watch an ad to revive or to earn Chroma.
-  - **What:** a revive rule in the engine, with its HP and limits in `src/data/`, that knows nothing of ads or Gems; the offer on death, before the run's loss is paid and recorded; the Chroma offer in the Vault; an ad adapter in `src/mobile/`; the ad consent screens (EU consent, Apple's tracking prompt). With no connection or no ad to show, the offer says so and the game plays on offline.
-  - **Files:** `src/engine/run.ts`, `battle.ts`, `types.ts`; `src/data/`; `src/mobile/`; `src/ui/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
-  - **Done when:** tests cover reviving, its limits, and declining; a reward is paid once, and only for an ad watched to the end; closing the app on the offer or during an ad neither loses the run nor gives a free revive; test ads work on a real iPhone; and the PC build shows none of it.
+- [ ] **Stage 4a — Reviving and the two offers.**
+  - **Goal:** both offers work from start to end in a desktop browser, with a stand-in for the ad.
+  - **What:**
+    - **Rule (engine):** a run action `{ type: 'revive', id }`, allowed only while the fight is lost and before `continue` ends the run. `RunConfig.revives` maps each id to its HP and its uses per run, and `RunState.revivesUsed` lists the ids used. The engine treats the id as a plain name and knows nothing of ads or Gems. Stage 4a adds only `ad` (5 HP, 1 use); Stage 5 adds the Gem one.
+    - **What it does, in order:** HP to 5 (never above max HP), Poison and Burn to 0, Curse and Scapegoat off the enemies, an armed Scrape guard back, then the normal start of a turn (`startPlayerTurn`): Block and Spikes expire, a Drag is used up, and the dice roll. Everything else stays, including the pool and Amped. An enemy that didn't act keeps its intent and statuses. A new `revived` event carries it to the log, sound, and playback.
+    - **Where it's off:** `revives` is empty in the tutorial's config and in `dailyConfig`. The engine can't tell a typed seed, so the UI leaves the offer out when `view.seeded`.
+    - **Death offer:** a second button on the Defeated popup, "Watch an ad: revive with 5 HP", with See results still there. Nothing has to be delayed: the loss is only paid by `continue`, and the lost fight is already saved, so closing the app there comes back to the same offer. Leaving the run from there still pays its loss (`endIfLeft`), as today.
+    - **Playback:** `advanceView` sets `prevBattle` only for `battle` actions, so `revive` needs it too, or the new turn just appears.
+    - **Chroma offer:** a button in the Vault by Convert, "Watch an ad: +200 Chroma", with how many are left today. The meta save gets the day and that day's count, in an optional field (old saves read as 0). A clock set back gives no new ads, and a day later than tomorrow is ignored, as `trustedDaily` does for dailies.
+    - **Ad adapter:** `src/mobile/ads.ts` is all the UI knows. It says whether ads exist here, whether one is loading, ready, or unavailable, and `showAd(placement)` tells when the reward is earned and when the ad closes. For now it has only a development stand-in, switched on from Settings → Developer, that can finish, be closed early, or fail. In every built game, the iPhone app included, it says there are no ads, so no offer shows until Stage 4b.
+    - **Paid once:** the reward is given and saved the moment it's earned, not when the ad closes, so closing the app on the ad's last screen can't lose it. The revive's playback waits until the ad has closed. A second press while an ad is open does nothing.
+    - **No ad:** the button says so (no connection, or no ad right now) and can be tried again; See results always works.
+  - **Files:** `RULES.md` §4 first (a Revive section, and Chroma's earning); `src/engine/types.ts`, `run.ts`, `battle.ts`, `index.ts`; `src/data/run.ts`, `daily.ts`, `tutorial.ts`, `cosmetics.ts`; `src/mobile/ads.ts` and its `CLAUDE.md`; `src/ui/useRun.ts`, `runSave.ts`, `metaSave.ts`, `BattleScreen.tsx`, `RunScreen.tsx`, `VaultScreen.tsx`, `App.tsx`, `DevTools.tsx`, `timeline.ts`, `format.ts`, `vault.css`, `battle.css`; `src/audio/sfxFor.ts`; `src/i18n/`; `DESIGN.md` §7; tests.
+  - **Done when:**
+    - Tests cover a revive after each way to fall (an enemy with others still to act, your own Poison or Burn, Thorns), its limit, Endless, a max HP under 5, and refusals (a fight not lost, a run already over, a daily, the tutorial).
+    - Tests cover saving: a revived run replays exactly, a run left on the offer comes back to it, and v17 saves from before still load.
+    - Tests cover the reward: once per ad, none for an ad closed early or failed, the 5 a day, midnight, and a clock set back or ahead.
+    - A revived win still earns its Floor, medal, and Essence once.
+    - Both offers look right at the sizes in "How to Read This Plan" and at 744×1133, and with the stand-in off nothing in the game has changed.
   - **Code review:** yes. **Balance check:** none (the test bot never revives, and runs without a revive don't change).
-  - **Save format:** move `SAVE_KEY` only if the revive count can't be added to old runs safely.
+  - **Save format:** `SAVE_KEY` stays v17. The revive is one more action in the log and its count is rebuilt by the replay, as with Endless's actions; add it to `ACTION_TYPES`.
+- [ ] **Stage 4b — Real ads (AdMob).**
+  - **Goal:** the two offers play AdMob's test ads on a real iPhone.
+  - **What:**
+    - **Plugin:** `@capacitor-community/admob` (9.1.2 on 2026-12-27, for Capacitor 9 and Swift Package Manager), pinned exactly, in `devDependencies`, with its line in `Package.swift` added by hand (`npx cap sync ios` fails on Windows).
+    - **Adapter:** rewarded video behind Stage 4a's `src/mobile/ads.ts`. `showRewardVideoAd()` resolves once the reward is earned and rejects if the ad is closed early; `Dismissed` says it closed. Prepare the next ad after each one. A load that takes too long counts as no ad.
+    - **Test ads unless told otherwise:** Google's test ad units are the default, and only a build made with `VITE_REAL_ADS=1` uses ours. Tapping our own real ads can get the AdMob account closed, so only Stage 7's final build sets it.
+    - **IDs:** the AdMob app ID in `Info.plist` (`GADApplicationIdentifier`; the app crashes on launch without one) and one rewarded ad unit per offer. They aren't secret, so they can be committed. Until the account exists, use Google's sample app ID.
+    - **Consent:** ask Google's consent tool (UMP) for its status at each launch, without showing anything. The first time the player presses an offer, show the EU form if it's needed, then Apple's tracking prompt, then the ad. UMP shows Apple's prompt itself once AdMob has a published IDFA message, so don't also call `requestTrackingAuthorization()`. Refusing never blocks an ad that may still be shown.
+    - **Settings:** an "Ad privacy" button that reopens the consent form, only in the app and only where it's required.
+    - **iOS files:** the tracking prompt's text in all 5 languages (`ios/App/App/*.lproj`), Google's `SKAdNetworkItems` list, and what tracking changes in `PrivacyInfo.xcprivacy`.
+    - **Sound:** the app stays active behind an ad, so the app-state hold doesn't mute the game. `audioEngine.ts` needs a second reason to hold, and either one keeps it held. Check that sound comes back afterwards, and that the silent switch still mutes the game (the ad may change the audio session).
+    - **Setup guide:** `docs/mobile/ads.md`, click by click: the AdMob account, the app, the two ad units, and the two messages (EU consent and IDFA).
+  - **Files:** `package.json`, `ios/App/CapApp-SPM/Package.swift`, `ios/App/App/` (`Info.plist`, `PrivacyInfo.xcprivacy`, `*.lproj`); `src/mobile/ads.ts` and its `CLAUDE.md`; `src/audio/audioEngine.ts`; `src/ui/SettingsScreen.tsx`, `src/main.tsx`; `src/i18n/`; `docs/mobile/ads.md`; `.github/CLAUDE.md`, `.github/workflows/ios.yml` if the build needs it; tests.
+  - **Needs first:** nothing for the code. The consent forms need your AdMob account with the app and its two messages, and the iPhone checks need Stage 1b.
+  - **Done when:**
+    - Tests, with the plugin mocked, cover earned, closed early, failed to load, failed to show, too slow, and offline; test ads without `VITE_REAL_ADS`; and doing nothing outside the app.
+    - The `ios.yml` run passes and the app opens in both simulators. It took 31 of its 45 minutes in Stage 3 and now also fetches Google's SDK, so watch the time.
+    - The PC build shows no offer and no ad setting, and `npm run dist:win` has no AdMob package in the installer.
+    - On a real iPhone, once Stage 1b puts a build on it:
+      - [ ] A test ad revives, and another pays 200 Chroma.
+      - [ ] An ad closed early gives nothing, and the offer is still there.
+      - [ ] Force-quitting on the offer, and during an ad, comes back to the lost fight with no free revive.
+      - [ ] In airplane mode both offers say there's no ad, and the game plays on.
+      - [ ] The tracking prompt shows once, in the phone's language, and refusing it still gives ads.
+      - [ ] Sound stops during an ad and comes back, music included.
+      - [ ] The EU form shows with UMP's debug location, and Ad privacy reopens it.
+  - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
 - [ ] **Stage 5 — Gems and bundles.**
   - **Goal:** a player can buy Gems and bundles, and spend Gems.
-  - **What:** Gems in the meta save; a store screen with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one. Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
+  - **What:** Gems in the meta save; a store screen with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one (Stage 4a's rule with a second id: 6 HP, once a run). Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
   - **Files:** `src/data/economy.ts`, `cosmetics.ts`; `src/ui/metaSave.ts`, the Vault, the death offer; `src/mobile/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
   - **Needs first:** Apple's paid-app agreement signed, and the products created in App Store Connect.
   - **Done when:** a test purchase of each product works on a real iPhone, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.
   - **Code review:** yes. **Balance check:** none.
 - [ ] **Stage 6 — Store page.**
   - **Goal:** the App Store page and build are ready for review.
-  - **What:** store text, iPhone and iPad screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads.
+  - **What:** store text, iPhone and iPad screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases, and the privacy answers the tracking) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads; and a public developer website for the store page, which AdMob needs to find our `app-ads.txt`.
   - **Files:** `docs/mobile/`, `.github/workflows/`, `scripts/`, `CREDITS.md`, `CLAUDE.md`.
   - **Done when:** App Store Connect shows nothing missing, with a release build attached.
   - **Code review:** only if code or workflows change. **Balance check:** none.
 - [ ] **Stage 7 — Launch.**
   - **Goal:** the game is live on the App Store.
-  - **What:** upload the final build without `VITE_ERROR_LOG`, fix what TestFlight testers find, submit for review, and write down the update steps.
+  - **What:** upload the final build without `VITE_ERROR_LOG` and with `VITE_REAL_ADS=1`, link the live app in AdMob and pass its review (real ads are limited until then), fix what TestFlight testers find, submit for review, and write down the update steps.
   - **Done when:** the store page is public and installs the current version.
   - **Code review:** only if game code changes. **Balance check:** none.
 
-**Needs you:** an Apple Developer account (yearly fee; approval can take days, so start it early), an account with an ad network, the identity, tax, and bank forms, an iPhone to test on, and testers.
+**Needs you:** an Apple Developer account (yearly fee; approval can take days, so start it early), a Google AdMob account (Stage 4b), the identity, tax, and bank forms, an iPhone to test on, and testers.
 
 ### Milestone 32: The Spillmaster (Playable Character)
 Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-Game/issues/20)); one PR to `main` at the end. The **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**, for **20,000 Essence**. Where this section and the issue differ, this section wins.
