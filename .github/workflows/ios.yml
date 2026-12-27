@@ -11,9 +11,15 @@ name: iOS
 
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: What to run
+        type: choice
+        options: [app, purchases]
+        default: app
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.run }}
   cancel-in-progress: true
 
 permissions:
@@ -21,6 +27,7 @@ permissions:
 
 jobs:
   simulator:
+    if: inputs.run != 'purchases'
     # Capacitor 9 needs Xcode 27. The -xlarge runners cost money even for a public repo.
     runs-on: xcode-27
     # Stage 3's run took 31 minutes, before Google's ad SDK was added.
@@ -121,3 +128,43 @@ jobs:
           path: screenshots/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Apple's local purchase tests (ios/PurchaseTests), with the real plugin and no Apple account.
+  purchases:
+    if: inputs.run == 'purchases'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the web game
+        run: npm run build
+
+      - name: Copy it into the iOS project
+        run: npx cap sync ios
+
+      - name: Add the tests to the project
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj --no-document
+          ruby ios/PurchaseTests/add-target.rb
+
+      - name: Test
+        shell: bash
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key | [scan("[0-9]+") | tonumber]) | .[].value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | last | .udid')
+          xcrun simctl bootstatus "$id" -b
+          xcodebuild test \
+            -project ios/App/App.xcodeproj -scheme PurchaseTests -configuration Debug \
+            -destination "id=$id" -derivedDataPath build/ios \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- | grep -E "TRIAL|error:|Test Case|Test Suite|\*\* |failed" 
+          exit "${PIPESTATUS[0]}"

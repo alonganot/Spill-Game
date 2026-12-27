@@ -1,0 +1,132 @@
+{
+  "identifier": "5F1C0D20",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6500000000",
+      "localizations": [
+        {
+          "description": "20 Gems",
+          "displayName": "20 Gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "gems20",
+      "referenceName": "20 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6500000001",
+      "localizations": [
+        {
+          "description": "110 Gems",
+          "displayName": "110 Gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "gems110",
+      "referenceName": "110 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6500000002",
+      "localizations": [
+        {
+          "description": "240 Gems",
+          "displayName": "240 Gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "gems240",
+      "referenceName": "240 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "6500000003",
+      "localizations": [
+        {
+          "description": "520 Gems",
+          "displayName": "520 Gems",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "gems520",
+      "referenceName": "520 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6500000004",
+      "localizations": [
+        {
+          "description": "Small Bundle",
+          "displayName": "Small Bundle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "bundleSmall",
+      "referenceName": "Small Bundle",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6500000005",
+      "localizations": [
+        {
+          "description": "Medium Bundle",
+          "displayName": "Medium Bundle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "bundleMedium",
+      "referenceName": "Medium Bundle",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "6500000006",
+      "localizations": [
+        {
+          "description": "Large Bundle",
+          "displayName": "Large Bundle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "bundleLarge",
+      "referenceName": "Large Bundle",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "6500000007",
+      "localizations": [
+        {
+          "description": "Giant Bundle",
+          "displayName": "Giant Bundle",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "bundleGiant",
+      "referenceName": "Giant Bundle",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
