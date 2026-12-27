@@ -361,6 +361,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - **For 5c:** `purchases.ts` takes a `PurchaseSource` (`prices`, `buy`, `purchases`, `finish`) through `setPurchaseSource`, which also runs the sweep at launch and when the app comes back. `purchases` must list every unfinished purchase and every refund Apple tells of; call `sweepPurchases` when one arrives by itself. Finishing twice must do nothing.
     - The product IDs are `gems20`, `gems110`, `gems240`, `gems520`, `bundleSmall`, `bundleMedium`, `bundleLarge`, and `bundleGiant`. The bundles' names (Small, Medium, Large, Giant) and the translations are drafts.
     - **Changed after a look at it (2026-12-27):** the balances left the Vault button for the main menu's corner, under the Completion bar, with the same **+** to the Store (Convert on PC). The menu and the Vault now show the Gems too (`Balances.tsx`).
+    - **The Store made more tempting (2026-12-27):** the biggest offers come first and look richer with each tier, with what each really saves (`storeSavings.ts`). For 5c, `prices` must give each price's text and its number in the player's currency (`Price`), since the savings are worked out from them. A bundle's saving counts Gems at their conversion rates, so it's only true once 5b lets players convert Gems: don't release one without the other.
     - To try it: `npm run dev`, then Settings → Developer → Shop.
 - [ ] **Stage 5b — Spending Gems.**
   - **Goal:** Gems convert, and revive.

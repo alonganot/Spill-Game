@@ -29,14 +29,25 @@ describe('the Store', () => {
     // No price yet, so each button is named by what it sells.
     expect(html).toContain('aria-label="Small Bundle"');
     expect(html).toContain('aria-label="20 Gems"');
-    expect(html.match(/class="store-offer"/g)).toHaveLength(Object.keys(PRODUCTS).length);
+    expect(html.match(/<li class="store-offer /g)).toHaveLength(Object.keys(PRODUCTS).length);
+    // Nothing to compare yet, so nothing is claimed.
+    expect(html).not.toMatch(/Save|Best value/);
   });
 
   it('leaves out what the store does not list, and names the price and contents', () => {
-    const shop: Shop = { status: 'ready', prices: { bundleSmall: '4,99 €' }, buying: null, notice: null };
+    const shop: Shop = { status: 'ready', prices: { bundleSmall: { text: '4,99 €', amount: 4.99 } }, buying: null, notice: null };
     const html = renderToStaticMarkup(createElement(StoreOffers, { shop, onBuy: nothing }));
-    expect(html.match(/class="store-offer"/g)).toHaveLength(1);
+    expect(html.match(/<li class="store-offer /g)).toHaveLength(1);
+    expect(html).not.toMatch(/Save|Best value/);
     expect(html).toContain('aria-label="Buy Small Bundle for 4,99 €: 1,000 ✦, 2,000 Chroma and 50 Gems"');
+  });
+
+  it('shows the biggest first, with what each saves and one best value a card', () => {
+    const prices = Object.fromEntries(Object.entries(PRODUCTS).map(([id, { usd }]) => [id, { text: `$${usd}`, amount: usd }]));
+    const html = renderToStaticMarkup(createElement(StoreOffers, { shop: { status: 'ready', prices, buying: null, notice: null }, onBuy: nothing }));
+    expect(html.indexOf('Giant Bundle')).toBeLessThan(html.indexOf('Small Bundle'));
+    expect(html.match(/Save \d+%/g)).toEqual(['Save 42%', 'Save 38%', 'Save 31%', 'Save 23%', 'Save 22%', 'Save 15%', 'Save 8%']);
+    expect(html.match(/Best value/g)).toHaveLength(2);
   });
 
   it('lists only the currencies there are', () => {

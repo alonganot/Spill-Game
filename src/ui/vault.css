@@ -174,7 +174,7 @@
   border: 0;
 }
 
-/* The packs or bundles of one card, two a row. */
+/* The packs or bundles of one card, the biggest first: the two richest take a row each, the others share one. */
 .store-offers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -184,13 +184,33 @@
   list-style: none;
 }
 
+/* A tile, richer with each tier: --tier is its metal, slate to gold. */
 .store-offer {
+  --tier: var(--border);
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 8px 8px;
-  border: 2px solid var(--border);
-  background: var(--recess);
+  border: 2px solid var(--tier);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tier) 22%, transparent), transparent 70%), var(--recess);
+}
+
+.store-tier-2 {
+  --tier: var(--silver);
+}
+
+.store-tier-3 {
+  --tier: var(--violet);
+  box-shadow: inset 0 0 0 2px var(--recess), inset 0 0 0 3px color-mix(in srgb, var(--tier) 55%, transparent), 0 0 12px color-mix(in srgb, var(--tier) 30%, transparent);
+}
+
+.store-tier-4 {
+  --tier: var(--chroma-gold);
+  background:
+    radial-gradient(circle at 28% 55%, color-mix(in srgb, var(--tier) 38%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tier) 20%, var(--recess)), var(--recess) 55%, color-mix(in srgb, var(--tier) 16%, var(--recess)));
+  box-shadow: inset 0 0 0 2px var(--recess), inset 0 0 0 4px color-mix(in srgb, var(--tier) 65%, transparent), 0 0 20px color-mix(in srgb, var(--tier) 42%, transparent);
 }
 
 .store-offer h4 {
@@ -198,6 +218,49 @@
   font-size: 15px;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+
+/* What it saves, and the card's best value; the row is there without them too, so the tiles beside it line up. */
+.store-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  min-height: 22px;
+}
+
+.store-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--gem-currency);
+  background: color-mix(in srgb, var(--gem-currency) 18%, var(--recess));
+  color: var(--gem-currency);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.store-tag-best {
+  border-color: var(--chroma-gold);
+  background: var(--chroma-gold);
+  color: var(--ink);
+}
+
+/* The heap: rows of stones, each tucked behind the one under it. */
+.store-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  line-height: 0;
+}
+
+.store-pile-row {
+  position: relative;
+  display: flex;
+}
+
+.store-pile-row + .store-pile-row {
+  margin-top: -9px;
 }
 
 /* What it gives, one currency a line; the prices line up under it. */
@@ -219,17 +282,101 @@
 .store-offer .btn {
   width: 100%;
   padding-inline: 6px;
+  border-color: var(--tier);
   white-space: normal;
 }
 
-/* Wide windows: four a row. */
+.store-tier-1 .btn {
+  border-color: var(--frame);
+}
+
+.store-tier-4 .btn {
+  background: linear-gradient(var(--paint-gold-shine), var(--chroma-gold) 45%, var(--paint-gold));
+  color: var(--ink);
+  font-size: 1.1em;
+}
+
+.store-tier-4 .btn:disabled {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* Wide tiles: the heap on the left, what it gives on the right. */
+.store-tier-3,
+.store-tier-4 {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 14px 12px 12px;
+}
+
+.store-tier-3 > :is(.store-tags, h4, .btn),
+.store-tier-4 > :is(.store-tags, h4, .btn) {
+  grid-column: 1 / -1;
+}
+
+.store-tier-3 .store-gives,
+.store-tier-4 .store-gives {
+  align-items: flex-start;
+  font-size: 18px;
+}
+
+.store-tier-3 .store-gives-pack,
+.store-tier-4 .store-gives-pack {
+  font-size: 26px;
+}
+
+.store-tier-3 h4 {
+  font-size: 17px;
+}
+
+.store-tier-4 h4 {
+  font-size: 20px;
+  color: var(--chroma-gold);
+}
+
+/* A gleam crosses the richest tile now and then. */
+.store-tier-4 {
+  overflow: hidden;
+}
+
+.store-tier-4::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 38%, rgb(255 241 168 / 0.22) 50%, transparent 62%);
+  pointer-events: none;
+  translate: -100% 0;
+  animation: store-gleam 5s ease-in-out infinite;
+}
+
+@keyframes store-gleam {
+  0%,
+  60% {
+    translate: -100% 0;
+  }
+
+  100% {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-tier-4::after {
+    animation: none;
+  }
+}
+
+/* Wide windows: two a row, the two richest side by side. */
 @media (min-width: 900px) {
   .store.screen:has(.store-offers) {
     max-width: 760px;
   }
 
-  .store-offers {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .store-tier-3,
+  .store-tier-4 {
+    grid-column: auto;
   }
 }
 

@@ -34,7 +34,7 @@ async function launch({ crashAfter, buy }: { crashAfter?: PayoutStep; buy?: () =
   let crashed: () => void;
   const crash = new Promise<void>((resolve) => (crashed = resolve));
   const source: PurchaseSource = {
-    prices: async () => ({ bundleSmall: '$4.99', gems20: '$0.99' }),
+    prices: async () => ({ bundleSmall: { text: '$4.99', amount: 4.99 }, gems20: { text: '$0.99', amount: 0.99 } }),
     buy: buy ?? (async () => ({ result: 'bought', id: report('bundleSmall') })),
     purchases: async () => store.purchases.filter((p) => !p.finished || p.refunded),
     finish: async (id) => {
@@ -324,7 +324,7 @@ describe('the shop', () => {
     expect(await game.buyProduct('gems20')).toBe(false);
     game.openShop();
     await flush();
-    expect(game.getShop()).toMatchObject({ status: 'ready', prices: { gems20: '$0.99' } });
+    expect(game.getShop()).toMatchObject({ status: 'ready', prices: { gems20: { text: '$0.99' } } });
     // One the store doesn't list isn't for sale.
     expect(await game.buyProduct('gems520')).toBe(false);
   });

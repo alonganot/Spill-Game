@@ -65,7 +65,7 @@ const devSource: PurchaseSource = {
     new Promise((resolve, reject) =>
       setTimeout(() => {
         if (state.mode === 'offline') reject(new Error('The stand-in shop is offline'));
-        else resolve(Object.fromEntries(Object.entries(PRODUCTS).map(([id, { usd }]) => [id, `$${usd}`])));
+        else resolve(Object.fromEntries(Object.entries(PRODUCTS).map(([id, { usd }]) => [id, { text: `$${usd}`, amount: usd }])));
       }, LOAD_MS),
     ),
   buy: (product) =>

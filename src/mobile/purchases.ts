@@ -24,10 +24,16 @@ export type BuyResult = { result: 'bought'; id: string } | { result: 'cancelled'
 export type PayoutStep = 'reported' | 'recorded' | 'saved' | 'checked';
 export const PAYOUT_STEPS: readonly PayoutStep[] = ['reported', 'recorded', 'saved', 'checked'];
 
+/** A price as the store charges this player: its own words for it, and the number, in the player's currency, to compare with. */
+export interface Price {
+  readonly text: string;
+  readonly amount: number;
+}
+
 /** Where purchases come from. It calls `sweepPurchases` whenever it hears of one by itself (a late approval, a refund). */
 export interface PurchaseSource {
   /** Each product's price as the player pays it. A product left out can't be bought now. Rejects when offline. */
-  prices(): Promise<Partial<Record<ProductId, string>>>;
+  prices(): Promise<Partial<Record<ProductId, Price>>>;
   /** Asks the player to pay. `waiting`: someone must approve it first. Rejects when it failed. */
   buy(product: ProductId): Promise<BuyResult>;
   /** Every purchase not finished yet, and every refunded one it knows of. */
@@ -63,7 +69,7 @@ export type ShopNotice = { kind: 'paid'; gave: Amounts } | { kind: 'waiting' } |
 /** The shop as the Store shows it; a new object after every change. */
 export interface Shop {
   status: ShopStatus;
-  prices: Readonly<Partial<Record<ProductId, string>>>;
+  prices: Readonly<Partial<Record<ProductId, Price>>>;
   /** The product being bought now. */
   buying: ProductId | null;
   notice: ShopNotice | null;

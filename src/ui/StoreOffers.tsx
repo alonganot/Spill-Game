@@ -6,6 +6,8 @@ import { ChromaAmount, formatChroma } from './ChromaIcon';
 import { FrameGems } from './components';
 import { formatEssence } from './format';
 import { formatGems, GemAmount } from './GemIcon';
+import { bestValue, savedPercent } from './storeSavings';
+import { TreasurePile } from './TreasurePile';
 
 /** The shop now; re-renders when it changes. */
 export function useShop(): Shop {
@@ -51,20 +53,30 @@ export function StoreNotice({ shop }: { shop: Shop }) {
 
 interface OfferProps {
   id: ProductId;
+  /** 1 (the cheapest of its card) to 4: how rich the tile looks. */
+  tier: number;
+  /** It saves the most of its card. */
+  best: boolean;
   shop: Shop;
   onBuy: (product: ProductId) => void;
 }
 
-function Offer({ id, shop, onBuy }: OfferProps) {
+function Offer({ id, tier, best, shop, onBuy }: OfferProps) {
   const { essence, chroma, gems } = PRODUCTS[id];
   const name = id in BUNDLE_NAMES ? t(BUNDLE_NAMES[id as BundleId]) : null;
-  const price = shop.prices[id];
+  const price = shop.prices[id]?.text;
+  const saved = savedPercent(id, shop.prices);
   const items = formatAmounts(PRODUCTS[id]);
   return (
-    <li className="store-offer">
+    <li className={`store-offer store-tier-${tier}`}>
+      <div className="store-tags">
+        {best && <span className="store-tag store-tag-best">{t('store.bestValue')}</span>}
+        {saved !== null && <span className="store-tag">{t('store.save', { percent: saved })}</span>}
+      </div>
       {name && <h4>{name}</h4>}
+      <TreasurePile tier={tier} bundle={name !== null} />
       <div className={`store-gives${name ? '' : ' store-gives-pack'}`}>
-        <GemAmount amount={gems} size={name ? undefined : 32} />
+        <GemAmount amount={gems} />
         {essence > 0 && <span className="essence-balance">{formatEssence(essence)}</span>}
         {chroma > 0 && <ChromaAmount amount={chroma} />}
       </div>
@@ -100,16 +112,22 @@ export function StoreOffers({ shop, onBuy }: { shop: Shop; onBuy: (product: Prod
   useEffect(() => {
     if (status === 'idle') openShop();
   }, [status]);
-  const offers = (ids: readonly ProductId[]) => (
-    <ul className="store-offers">
-      {/* A product the store doesn't list can't be bought. */}
-      {ids
-        .filter((id) => status !== 'ready' || shop.prices[id] !== undefined)
-        .map((id) => (
-          <Offer key={id} id={id} shop={shop} onBuy={onBuy} />
-        ))}
-    </ul>
-  );
+  // The biggest first.
+  const offers = (ids: readonly ProductId[]) => {
+    const best = bestValue(ids, shop.prices);
+    return (
+      <ul className="store-offers">
+        {/* A product the store doesn't list can't be bought. */}
+        {ids
+          .filter((id) => status !== 'ready' || shop.prices[id] !== undefined)
+          .map((id) => <Offer key={id} id={id} tier={ids.indexOf(id) + 1} best={id === best} shop={shop} onBuy={onBuy} />)
+          .reverse()}
+      </ul>
+    );
+  };
+  // What the savings are measured against, wherever one shows.
+  const note = (ids: readonly ProductId[], text: string) =>
+    ids.some((id) => savedPercent(id, shop.prices) !== null) && <p className="muted small">{text}</p>;
   return (
     <>
       {status === 'offline' && (
@@ -125,11 +143,13 @@ export function StoreOffers({ shop, onBuy }: { shop: Shop; onBuy: (product: Prod
         <FrameGems />
         <h3 id="store-bundles">{t('store.bundles')}</h3>
         {offers(BUNDLES)}
+        {note(BUNDLES, t('store.bundlesNote'))}
       </section>
       <section className="store-card ornate-frame" aria-labelledby="store-gems">
         <FrameGems />
         <h3 id="store-gems">{t('store.gems')}</h3>
         {offers(GEM_PACKS)}
+        {note(GEM_PACKS, t('store.gemsNote', { gems: formatGems(PRODUCTS[GEM_PACKS[0]!].gems) }))}
       </section>
     </>
   );

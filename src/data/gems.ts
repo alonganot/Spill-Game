@@ -37,12 +37,17 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = {
   bundleGiant: { usd: 49.99, essence: 10_000, chroma: 60_000, gems: 650 },
 };
 
-/** Cheapest first, as the Store lists them. */
+/** Cheapest first; the Store shows them the other way round. */
 export const GEM_PACKS: readonly GemPackId[] = ['gems20', 'gems110', 'gems240', 'gems520'];
 export const BUNDLES: readonly BundleId[] = ['bundleSmall', 'bundleMedium', 'bundleLarge', 'bundleGiant'];
 
 export function isProductId(id: string): id is ProductId {
   return Object.hasOwn(PRODUCTS, id);
+}
+
+/** What an amount is worth in Gems, at the rates Gems convert at. */
+export function gemWorth({ essence, chroma, gems }: Amounts): number {
+  return gems + essence / GEMS.essencePerGem + chroma / GEMS.chromaPerGem;
 }
 
 /** What a product gives, without its price. */

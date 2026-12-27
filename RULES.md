@@ -435,6 +435,7 @@ An Event node holds one of **13 events**, or, rarely, the **Spillmaster** (`EVEN
 | Large Bundle | $19.99 | 4,000 | 20,000 | 250 |
 | Giant Bundle | $49.99 | 10,000 | 60,000 | 650 |
 
+- **Savings** in the Store are real: a pack is compared with buying the smallest pack over and over (8%, 15%, and 22% at US prices), a bundle with buying Gems of the same worth in the cheapest pack (23%, 31%, 38%, and 42%).
 - **What a Gem is worth:** 10 Essence or 100 Chroma, one way (`GEMS`). Spending them comes with Stage 5b.
 - **Bought Essence** buys the same things as earned Essence, but never counts as **lifetime Essence**, so Essence Millionaire is still earned. Floor and achievement gates still apply.
 - **Paid exactly once:** a purchase is kept by the store's own ID (`purchases` in `spill.meta.v1`, never trimmed), whatever interrupts it. One that must be approved first (Ask to Buy) pays when it is, during a run too.
