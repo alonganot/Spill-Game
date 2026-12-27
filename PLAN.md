@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are coded except 1b, with iPhone checks waiting for it, and Stages 5 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are coded except 1b, with iPhone checks waiting for it, Stage 5 is planned in six parts (5a to 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -127,12 +127,12 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **On death:** watch an ad to revive with **5 HP**.
   - **For Chroma:** watch an ad for **200 Chroma**, up to 5 a day (100 until 2026-12-27).
 - **Gems** are a third currency, bought **only with real money**: never earned in play, from ads, or by converting. They can be converted to Essence or Chroma, or spent on death to revive with **6 HP**.
-- **Bundles** sell a mix of currencies for one price. Example: 1,000 Essence, 2,000 Chroma, and 50 Gems for US$5.
+- **Bundles** sell a mix of currencies for one price (contents under "Decided for Stage 5").
 
 **Decided for Stages 1–3 (2026-12-26):**
 - **Devices:** iPhone in portrait only, and iPad in every direction (the PC layout from 900px wide, the phone layout below).
 - **Oldest iOS: 18.4** (iPhone XS/XR and newer), the first version listed as playing `.ogg` in an audio element, which is how `music.ts` plays it.
-- **Saves:** on the device, in storage iOS won't clear, and in the normal device backup. No live sync.
+- **Saves:** on the device, in storage iOS won't clear, and in the normal device backup. Stage 5 adds iCloud sync (it was "no live sync" until 2026-12-27).
 - **Achievements:** in the game only, no Game Center.
 - **Store name:** "Spill: Paint Dice Roguelite" ("Spill" alone is taken). The icon says "Spill".
 - **App ID:** `com.spill.game`, as on desktop. Only registering it proves it's free; if it's refused, ask before picking another.
@@ -153,12 +153,46 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - **Ad network:** Google AdMob, through `@capacitor-community/admob`.
 - **Personalized ads,** so Apple's tracking prompt shows before the first ad. A player who refuses still gets ads, just not personalized, and the same rewards.
 
-**To decide before Stage 5 (Gems and bundles):**
-- **Prices:** the Gem packs, the bundles, and the Gem cost of a revive.
-- **Conversion rates:** Essence already converts to Chroma at 1 → 10, so a Gem should give at least 10 times as much Chroma as Essence, or going through Essence is always better.
-- **Bought progress:** Essence unlocks characters, vault dice, and pets, so Gems sell progress, not only looks. At the example bundle's rate, the Spillmaster's 20,000 Essence is about US$100: accept that, or keep him to earned Essence only.
-- **Lifetime Essence:** suggested that bought Essence doesn't count toward it, so Essence Millionaire is still earned.
-- **Keeping Gems safe:** Apple doesn't restore spent-type purchases, so Gems saved only on the phone are lost with it. Choose between iCloud, a purchase service, or our own server (out of scope today). The same choice decides how purchases are checked against cheating.
+**Gift codes on iPhone (decided 2026-12-27):** Apple's [offer codes](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-offer-codes-for-in-app-purchases/), with no server and no code box of our own (guideline 3.1.1 could refuse one). The Redeem button is in Stage 5c.
+- A code gives one of our products for free, so rewards are Gem packs and bundles. It reaches the game as a purchase and is paid the same way.
+- **Giveaways:** a word many players share, up to 25,000 uses at a time. **Support:** random one-use codes, made in batches of at least 500 that last up to 6 months.
+- Limits: 10 active offers at a time, one code per customer per offer. An offer can't be edited: turn it off and make a new one. Real codes work only once the app is live; test (sandbox) codes work before.
+
+**Decided for Stage 5 (2026-12-27):**
+- **Gem packs** (US prices; Apple shows each player their own currency): 20 for $0.99, 110 for $4.99, 240 for $9.99, 520 for $19.99.
+- **Bundles** (can be bought again):
+
+  | Price | Essence | Chroma | Gems |
+  |---|---|---|---|
+  | $4.99 | 1,000 | 2,000 | 50 |
+  | $9.99 | 2,000 | 8,000 | 100 |
+  | $19.99 | 4,000 | 20,000 | 250 |
+  | $49.99 | 10,000 | 60,000 | 650 |
+
+- **Conversion:** 1 Gem gives 10 Essence or 100 Chroma, one way. Essence to Chroma stays 1 to 10, so no route is a trick.
+- **Gem revive:** 10 Gems for 6 HP, under Stage 4's revive rules. With too few Gems the button is disabled and shows the balance: nothing is sold at the moment of death.
+- **Bought progress is accepted,** the Spillmaster included. Floor and achievement gates still apply. Every Essence unlock today (23,150) costs about $71 at the best rate.
+- **Lifetime Essence:** bought or converted Essence doesn't count, so Essence Millionaire is still earned.
+- **Refunds:** take back what that purchase gave, once, never below 0. What was unlocked with it stays.
+- **Plugin:** `@capgo/native-purchases`, pinned at exactly 9.0.1 (Capacitor 9, StoreKit 2, MPL-2.0). RevenueCat needs a server to spend its currency, and `capacitor-plugin-cdv-purchase` doesn't declare Capacitor 9.
+- **No server:** StoreKit checks Apple's signature on the phone. A player who edits their own save could still give themselves Gems, but there's no online play to harm.
+- **iCloud syncs the whole progress,** on every launch, and restores it on a new install without asking. Not Game Center: its saves go to the same iCloud but need iCloud Drive and a Game Center sign-in. A run in progress stays on its device.
+
+**How a purchase pays exactly once:** Apple reports a purchase again at each launch until the app finishes it, so finishing comes last.
+1. Apple reports a verified purchase, with its own ID.
+2. The ID and what it gives go into a small purchase record in native storage (Preferences), and we wait for that write.
+3. One meta save adds the currency and marks the ID as paid. An ID already paid adds nothing. Paid IDs are never trimmed.
+4. Read back that the save holds it, then finish the purchase.
+- **The sweep** runs at launch, when the app comes back to the front, when the Store opens, and after each purchase: it pays unfinished purchases, pays IDs in the record that aren't marked as paid (a save lost after step 4), and takes back refunded ones.
+- **Late approval** (Ask to Buy): the Store says it's waiting, and it pays when approved, also during a run.
+- **Refunded before it was paid:** finished without paying. **Unknown product:** left unfinished and logged, so never delete a product's row.
+
+**How sync merges two devices:** by merging, never by picking a winner.
+- **Amounts** (Essence, Chroma, Gems, Journal counts): each device keeps its own record of what it added and spent, and the balance adds them up, never below 0.
+- **Unlocks, skins, finishes, medals, achievements:** kept if either device has them. **Highest Floor and Endless bests:** the best one.
+- **Purchases:** by Apple's ID, so each counts once across devices.
+- **Selected character and pet, worn skins and finishes:** each device keeps its own. A new install takes the latest.
+- iCloud downloads in the background, so progress can appear a little after launch.
 
 **Stages:**
 - [x] **Stage 1a — The iOS project and an unsigned build.** Done 2026-12-26.
@@ -309,13 +343,51 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The plugin pauses the web view's audio during an ad, on top of the game's own hold. A sound asked for as the ad closes waits up to 0.6s for audio to be back.
     - `VITE_ADS_EU_DEVICE` shows the EU form on one test phone anywhere.
     - `ios.yml` may now take 60 minutes.
-- [ ] **Stage 5 — Gems and bundles.**
-  - **Goal:** a player can buy Gems and bundles, and spend Gems.
-  - **What:** Gems in the meta save; new cards on the Store page with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one (Stage 4a's rule with a second id: 6 HP, once a run). Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
-  - **Files:** `src/data/economy.ts`, `cosmetics.ts`; `src/ui/metaSave.ts`, the Vault, the death offer; `src/mobile/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
-  - **Needs first:** Apple's paid-app agreement signed, and the products created in App Store Connect.
-  - **Done when:** a test purchase of each product works on a real iPhone, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.
+- [ ] **Stage 5a — Gems, purchases, and the stand-in shop.**
+  - **Goal:** every pack and bundle can be bought in a desktop browser, with a stand-in shop.
+  - **What:**
+    - The 8 products and the rates in `src/data/gems.ts`.
+    - The meta save gets Gems bought and spent, bought Essence, and paid and refunded IDs. Old saves load with 0 Gems. `parseMeta` raises lifetime Essence to at least the balance today, so it must leave bought Essence out.
+    - `src/mobile/purchases.ts`: the payout steps above, and all the game knows of buying. Like `ads.ts`, it's `off` without a source, and then no Gem balance, card, or button shows.
+    - `devShop.ts` (Settings → Developer): buy, cancel, fail, go offline, wait for approval, refund, and "crash" between any two steps.
+    - Pack and bundle cards and the Gem balance in the Store.
+  - **Files:** also `metaSave.ts`, `StoreScreen.tsx`, `VaultHead.tsx`, `App.tsx`, `DevTools.tsx`, `main.tsx`; `src/i18n/`; `RULES.md`, `DESIGN.md`, `src/mobile/CLAUDE.md`; tests.
+  - **Done when:** tests cover a crash at each step, late approval, refunds, an unknown product, full storage, and old saves; the four bundle cards fit on a phone; and with the shop off nothing in the game has changed.
   - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 5b — Spending Gems.**
+  - **Goal:** Gems convert, and revive.
+  - **What:** a Convert Gems card in the Store; a second revive in `REVIVES` (`gem`, 6 HP) with its button beside the ad one. The charge is recorded against the run, so a crash between paying and reviving never charges twice.
+  - **Files:** `src/data/run.ts`, `metaSave.ts`, `StoreScreen.tsx`, `ConvertDialog.tsx`, `RunScreen.tsx`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
+  - **Done when:** tests cover both revives in one fight, too few Gems, a crash mid-revive, no offer in dailies, typed seeds, or the tutorial, and bought Essence staying out of lifetime Essence after a reload.
+  - **Code review:** yes. **Balance check:** none (the test bot never revives).
+- [ ] **Stage 5c — Apple's real shop, in code.**
+  - **Goal:** the app is ready to sell as soon as the products exist.
+  - **What:**
+    - The plugin, its line in `Package.swift`, and `src/mobile/storekit.ts`, loaded only in the app. `capacitor.config.json` must set `plugins.NativePurchases.autoFinishTransactions` to `false`: by default the plugin finishes a purchase before the game hears of it ([its issue 275](https://github.com/Cap-go/capacitor-native-purchases/issues/275)). Cancelled and waiting are told apart only by the error's text, so any other error runs the sweep.
+    - A "Redeem code" button that opens Apple's own sheet (`presentOfferCodeRedeemSheet`).
+    - `docs/mobile/purchases.md`: the agreement, the 8 products, offer codes, and test accounts, click by click.
+    - A short trial of Apple's local purchase tests (`SKTestSession`) on the GitHub runner. They're [reported to fail](https://developer.apple.com/forums/thread/826971) from the command line on iOS 26.5; if they don't work quickly, those checks move to 5f.
+  - **Files:** also `package.json`, `ios/`, `ios.yml` if the tests work, `CREDITS.md`, `src/mobile/CLAUDE.md`, tests.
+  - **Done when:** tests pass with the plugin mocked, the `ios.yml` run passes, and `npm run dist:win` has no purchase plugin in the installer and shows no Gems.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 5d — Merging progress between devices.**
+  - **Goal:** two "devices" in the browser share progress through a stand-in iCloud.
+  - **What:** the merge rules above in plain, tested code; each device's own record; a cloud adapter that's `off` without a source; a stand-in in Settings → Developer. Settle here: a phone set up from another one's backup carries the same device ID, and two devices may win the same daily.
+  - **Files:** `src/mobile/`, `metaSave.ts`, `useMeta.ts`, `main.tsx`; `src/i18n/`; `RULES.md`; tests.
+  - **Done when:** tests cover both devices earning and spending offline, the same purchase seen by both, a refund, a new install restoring everything, merging twice changing nothing, and a late download during a run; the size stays far below iCloud's 1 MB; and PC and Steam Cloud saves work as before.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 5e — Real iCloud (needs Apple).**
+  - **Goal:** progress survives deleting the app or changing phones.
+  - **What:** a small Swift plugin of our own over iCloud key-value storage, with its entitlement; it reads at launch and when the app comes back, and writes after saves.
+  - **Needs first:** Stage 1b.
+  - **Files:** `ios/`, `src/mobile/`, `.github/`, tests.
+  - **Done when:** on a real iPhone, progress comes back after a reinstall, nothing counts twice, and the game plays normally offline and signed out of iCloud.
+  - **Code review:** yes. **Balance check:** none.
+- [ ] **Stage 5f — Products and iPhone checks (needs Apple).**
+  - **Goal:** every product works on a real iPhone, with Apple's free test purchases.
+  - **Needs first:** Stage 1b, Apple's paid-app agreement, the bank and tax forms, and the 8 products in App Store Connect.
+  - **Done when:** each product pays once with prices in the local currency; a force-quit during a purchase pays on the next launch; and Ask to Buy, a refund, a cancel, airplane mode, and a test (sandbox) offer code all behave as decided.
+  - **Code review:** only if code changes. **Balance check:** none.
 - [ ] **Stage 6 — Store page.**
   - **Goal:** the App Store page and build are ready for review.
   - **What:** store text, iPhone and iPad screenshots, a privacy policy, Apple's privacy answers, and the age rating (all three must declare the ads and purchases, and the privacy answers the tracking) in `docs/mobile/`; whether `ios.yml` should also run on every release; a check that the music license covers a free mobile app with ads; and a public developer website for the store page, which AdMob needs to find our `app-ads.txt`.
@@ -362,6 +434,42 @@ Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-
   - **Done when:** the locked, affordable, and unlocked cards look right at both sizes and in the pseudo-locale, and `npm run build` passes.
   - **Code review:** yes (whole branch). **Balance check:** none.
 
+### Milestone 33: Gift Codes on PC
+Branch `milestone-33` off `main`; one PR to `main` at the end. A player types a code in the Windows or Steam game and gets its reward, for giveaways and for helping players who lost progress. **iPhone codes aren't part of this:** they use Apple's own offer codes (Milestone 31, "Gift codes on iPhone"). PC codes need the game's **first server of our own**, small and only for codes: playing still never needs a connection or an account.
+
+**What you can do with it (a private admin page):**
+- Create a code: its reward, how many players can use it, and its start and end dates. A support code is random and works once; a giveaway code can be a word many players share.
+- See which codes are active, used up, or ended, and turn one off at once.
+- Edit a code's reward. It changes later uses only: whoever used the code keeps what they got.
+- See each use: when, the player ID, and the reward given.
+
+**How it works:**
+- **Player ID:** the game has no accounts, so "who" is a random ID made on the device and shown in Settings with a Copy button. It holds no name or email. You can note who a support code was for in the admin page.
+- **Paid exactly once:** the server records the use before answering, and gives the same answer if the same player asks again. The game saves the reward and the code's use together, as purchases do in Milestone 31, Stage 5a.
+- **Limits:** the server, not the game, decides if a code is valid, and slows down guessing. A player whose ID changes could use a shared code again; a support code can't be, since it works once.
+
+**To decide before Stage 1:**
+- **Whether it's worth a server:** PC has no purchases, so a code there only gives what can be earned in play.
+- **Rewards:** suggested Essence and Chroma, and skins later. PC has no Gems.
+- **Bought progress:** whether Essence from a code counts toward lifetime Essence. Suggested: no, as for bought Essence.
+- **Hosting:** a service with a free tier, a small database, and a protected admin login. Compare prices and limits then.
+
+**Stages:**
+- [ ] **Stage 1 — The server and admin page.**
+  - **Goal:** you can create, edit, turn off, and track codes.
+  - **What:** the server, its database and backups, the admin login, and the limits on guessing. The repo is public, so no keys or codes go into it.
+  - **Files:** a new `server/` folder with its own `CLAUDE.md`, `.github/workflows/`, `CLAUDE.md`, tests.
+  - **Done when:** tests cover a valid, wrong, ended, used-up, and repeated code, two players using the last one at once, and a reward edited after use; and nobody without the login can open the admin page.
+  - **Code review:** yes, and `/security-review`. **Balance check:** none.
+- [ ] **Stage 2 — Codes in the game, and launch.**
+  - **Goal:** a player can use a code on PC.
+  - **What:** the player ID and a "Redeem code" card with clear messages (wrong, ended, already used, no connection), a stand-in server for `npm run dev`, and the rewards in the meta save. Then what the store page must say about the player ID, a short guide in `docs/`, and the PR.
+  - **Files:** `src/ui/metaSave.ts`, the Store and Settings; `src/desktop/`, `electron/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; `docs/`; tests.
+  - **Done when:** each reward pays once, also after a crash or a lost connection; old meta saves load; the game plays the same offline; the iPhone app shows none of it; and one support code and one giveaway code work in the released game.
+  - **Code review:** yes. **Balance check:** none.
+
+**Needs you:** a hosting account, and a support address players can write to.
+
 ## Still Open From Earlier Phases
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
@@ -372,11 +480,11 @@ Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 
 ## Backlog (GitHub Issues)
 Issues not scheduled yet. Move one into a milestone to bring it into scope.
-Nothing is waiting here right now.
+- [Issue 89](https://github.com/alonganot/Spill-Game/issues/89): a Danger zone in Settings to reset progress. It must also reset the iCloud and Steam Cloud copies, or the progress comes back.
 
 ## Out of Scope (for now)
 Move an item into a milestone above to bring it into scope.
-- Online leaderboards, accounts, or any server of our own. Endless bests and the daily count stay on the player's PC (and Steam Cloud).
+- Online leaderboards, accounts, or any server of our own, except the small one for PC gift codes (Milestone 33). Endless bests and the daily count stay on the player's PC (and Steam Cloud).
 - Uploading or posting the run card from the game: it's saved or copied, and the player shares it.
 - Native controller support in the game: Milestone 19 only prepared keys for Steam Input.
 - Rebindable keys.
