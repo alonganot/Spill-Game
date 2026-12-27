@@ -1257,6 +1257,8 @@ export const ptBR: Catalog = {
   'store.unsaved': 'Sua compra está segura, mas ainda não foi salva neste dispositivo. O Spill vai tentar de novo.',
   'store.offline': 'Os preços não carregaram. Verifique sua conexão.',
   'store.retry': 'Tentar de novo',
+  'store.redeem': 'Resgatar código',
+  'store.noCodes': 'A página de códigos não abriu. Tente de novo.',
   'vault.adsLeft': plural({ one: 'Resta {count} hoje', many: 'Restam {count} hoje', other: 'Restam {count} hoje' }),
   'vault.vaultDice': 'Dados do Cofre',
   'vault.tileCost': '🔒 {cost}',

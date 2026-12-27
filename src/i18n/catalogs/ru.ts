@@ -1305,6 +1305,8 @@ export const ru: Catalog = {
   'store.unsaved': 'Покупка не пропала, но ещё не сохранена на этом устройстве. Spill попробует снова.',
   'store.offline': 'Цены не загрузились. Проверьте соединение.',
   'store.retry': 'Повторить',
+  'store.redeem': 'Ввести код',
+  'store.noCodes': 'Страница для кода не открылась. Попробуйте ещё раз.',
   'vault.adsLeft': plural({ one: 'Сегодня остался {count} раз', few: 'Сегодня осталось {count} раза', many: 'Сегодня осталось {count} раз', other: 'Сегодня осталось {count} раза' }),
   'vault.vaultDice': 'Кубики хранилища',
   'vault.tileCost': '🔒 {cost}',

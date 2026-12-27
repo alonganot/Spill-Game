@@ -12,7 +12,7 @@ import type { BalancesProps } from './Balances';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ConvertDialog } from './ConvertDialog';
 import { isMobileApp } from '../mobile/platform';
-import { buyProduct } from '../mobile/purchases';
+import { buyProduct, redeemCode } from '../mobile/purchases';
 import { useAdStatus } from './AdButton';
 import { DevAd } from './DevAd';
 import { DevShop } from './DevShop';
@@ -263,6 +263,11 @@ export function App() {
           }}
           onBuy={(product) =>
             void buyProduct(product).then((paid) => {
+              if (paid) playSfx('buy');
+            })
+          }
+          onRedeem={() =>
+            void redeemCode().then((paid) => {
               if (paid) playSfx('buy');
             })
           }

@@ -28,6 +28,8 @@ interface StoreScreenProps {
   onAdClosed: (earned: boolean) => void;
   /** Buys a pack or bundle with real money. */
   onBuy: (product: ProductId) => void;
+  /** Opens the store's own page for a gift code. */
+  onRedeem: () => void;
   onBack: () => void;
 }
 
@@ -36,7 +38,7 @@ interface StoreScreenProps {
  * sold for real money, one card each, then one card for every conversion. The PC game has only one, converting, so its + opens the
  * Convert dialog instead.
  */
-export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, onAdEarned, onAdClosed, onBuy, onBack }: StoreScreenProps) {
+export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, onAdEarned, onAdClosed, onBuy, onRedeem, onBack }: StoreScreenProps) {
   const adsLeft = chromaAdsLeft(meta, today);
   const hasAds = useAdStatus('chroma') !== 'off';
   const shop = useShop();
@@ -65,6 +67,12 @@ export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, 
         )}
         {hasShop && <StoreOffers shop={shop} onBuy={onBuy} />}
         <ConvertCard meta={meta} hasGems={hasShop} onConvert={onConvert} onConvertGems={onConvertGems} />
+        {shop.codes && (
+          // Not `disabled` during a purchase, so keyboard focus stays on it.
+          <button type="button" className="btn btn-menu" aria-disabled={shop.buying !== null || undefined} onClick={onRedeem}>
+            {t('store.redeem')}
+          </button>
+        )}
       </div>
     </main>
   );

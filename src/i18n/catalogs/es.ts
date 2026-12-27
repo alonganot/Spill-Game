@@ -1257,6 +1257,8 @@ export const es: Catalog = {
   'store.unsaved': 'Tu compra está a salvo, pero aún no se ha guardado en este dispositivo. Spill volverá a intentarlo.',
   'store.offline': 'Los precios no se han cargado. Comprueba tu conexión.',
   'store.retry': 'Reintentar',
+  'store.redeem': 'Canjear código',
+  'store.noCodes': 'La página de códigos no se ha abierto. Inténtalo de nuevo.',
   'vault.adsLeft': plural({ one: 'Queda {count} hoy', many: 'Quedan {count} hoy', other: 'Quedan {count} hoy' }),
   'vault.vaultDice': 'Dados de la Bóveda',
   'vault.tileCost': '🔒 {cost}',

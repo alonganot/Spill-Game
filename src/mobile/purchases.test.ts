@@ -310,8 +310,9 @@ describe('the shop', () => {
     report('gems20');
     game.openShop();
     await game.sweepPurchases();
-    expect(game.getShop()).toEqual({ status: 'off', prices: {}, buying: null, notice: null });
+    expect(game.getShop()).toEqual({ status: 'off', prices: {}, buying: null, notice: null, codes: false });
     expect(await game.buyProduct('gems20')).toBe(false);
+    expect(await game.redeemCode()).toBe(false);
     expect(game.gems()).toBe(0);
   });
 

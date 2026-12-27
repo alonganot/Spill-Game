@@ -62,6 +62,7 @@ async function start(root: HTMLElement): Promise<void> {
   // Loaded only in the app, so no other build runs any of it.
   if (isMobileApp()) {
     import('./mobile/admob').then(({ installAds }) => installAds()).catch((error: unknown) => console.error('Could not turn on ads', error));
+    import('./mobile/storekit').then(({ installShop }) => installShop()).catch((error: unknown) => console.error('Could not turn on the shop', error));
   }
   createRoot(root).render(
     <StrictMode>

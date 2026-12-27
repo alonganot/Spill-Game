@@ -94,6 +94,8 @@ const devSource: PurchaseSource = {
     }),
   purchases: async () => state.purchases.filter((p) => p.state === 'open' || p.refunded),
   finish: async (id) => update(id, { state: 'finished' }),
+  // Any code gives the small pack, through the same sheet.
+  redeemCode: async () => void (await devSource.buy('gems20')),
   pause: async (after) => {
     if (crashAfter !== after) return;
     location.reload();

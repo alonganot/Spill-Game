@@ -1199,6 +1199,8 @@ export const zhHans: Catalog = {
   'store.unsaved': '你的购买不会丢失，但尚未保存到此设备。Spill会再次尝试。',
   'store.offline': '价格未能加载，请检查网络连接。',
   'store.retry': '重试',
+  'store.redeem': '兑换代码',
+  'store.noCodes': '兑换代码页面未能打开，请重试。',
   'vault.adsLeft': plural({ other: '今日剩余{count}次' }),
   'vault.vaultDice': '宝库骰子',
   'vault.tileCost': '🔒 {cost}',

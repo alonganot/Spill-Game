@@ -36,6 +36,8 @@ function noticeText({ notice }: Shop): string {
       return t('store.failed');
     case 'unsaved':
       return t('store.unsaved');
+    case 'noCodes':
+      return t('store.noCodes');
     case undefined:
       return '';
   }

@@ -12,7 +12,7 @@ vi.mock('../mobile/sound', () => ({ onAppActive: () => () => undefined }));
 const nothing = () => undefined;
 const store = (meta: MetaSave = DEFAULT_META) =>
   renderToStaticMarkup(
-    createElement(StoreScreen, { meta, today: 20261227, onConvert: nothing, onConvertGems: nothing, onAdEarned: nothing, onAdClosed: nothing, onBuy: nothing, onBack: nothing }),
+    createElement(StoreScreen, { meta, today: 20261227, onConvert: nothing, onConvertGems: nothing, onAdEarned: nothing, onAdClosed: nothing, onBuy: nothing, onRedeem: nothing, onBack: nothing }),
   );
 
 afterEach(() => setPurchaseSource(null));
@@ -34,6 +34,15 @@ describe('the Store', () => {
     expect(html).not.toMatch(/Save|Best value/);
   });
 
+  it('has a Redeem code button only where the store takes codes', () => {
+    const source = { prices: async () => ({}), buy: async () => ({ result: 'cancelled' as const }), purchases: async () => [], finish: async () => undefined };
+    expect(store()).not.toContain('Redeem code');
+    setPurchaseSource(source);
+    expect(store()).not.toContain('Redeem code');
+    setPurchaseSource({ ...source, redeemCode: async () => undefined });
+    expect(store()).toContain('Redeem code</button>');
+  });
+
   it('has one Convert card, which offers Gems only with a shop', () => {
     expect(store()).toContain('Convert Essence to Chroma</h3>');
     expect(store()).not.toContain('convert-picks');
@@ -49,7 +58,7 @@ describe('the Store', () => {
   });
 
   it('leaves out what the store does not list, and names the price and contents', () => {
-    const shop: Shop = { status: 'ready', prices: { bundleSmall: { text: '4,99 €', amount: 4.99 } }, buying: null, notice: null };
+    const shop: Shop = { status: 'ready', prices: { bundleSmall: { text: '4,99 €', amount: 4.99 } }, buying: null, notice: null, codes: false };
     const html = renderToStaticMarkup(createElement(StoreOffers, { shop, onBuy: nothing }));
     expect(html.match(/<li class="store-offer /g)).toHaveLength(1);
     expect(html).not.toMatch(/Save|Best value/);
@@ -58,7 +67,7 @@ describe('the Store', () => {
 
   it('shows the biggest first, with what each saves and one best value a card', () => {
     const prices = Object.fromEntries(Object.entries(PRODUCTS).map(([id, { usd }]) => [id, { text: `$${usd}`, amount: usd }]));
-    const html = renderToStaticMarkup(createElement(StoreOffers, { shop: { status: 'ready', prices, buying: null, notice: null }, onBuy: nothing }));
+    const html = renderToStaticMarkup(createElement(StoreOffers, { shop: { status: 'ready', prices, buying: null, notice: null, codes: false }, onBuy: nothing }));
     expect(html.indexOf('Giant Bundle')).toBeLessThan(html.indexOf('Small Bundle'));
     expect(html.match(/Save \d+%/g)).toEqual(['Save 42%', 'Save 38%', 'Save 31%', 'Save 23%', 'Save 22%', 'Save 15%', 'Save 8%']);
     expect(html.match(/Best value/g)).toHaveLength(2);

@@ -3,6 +3,11 @@
   "appName": "Spill",
   "webDir": "dist",
   "backgroundColor": "#0a0c16",
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
+  },
   "experimental": {
     "ios": {
       "spm": {

@@ -44,6 +44,7 @@
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.1",
     "@capacitor/preferences": "^9.0.3",
+    "@capgo/native-purchases": "9.0.1",
     "@types/react": "^19.3.1",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

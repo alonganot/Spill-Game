@@ -97,6 +97,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Store (mobile app: ways to get Chroma, and later purchases; not the run's Shop; draft) | Mercado | Mercado | Магазин | 商城 |
 | Gems (bought currency, mobile app only; Milestone 31, draft) | Gemas | Gemas | самоцветы | 宝石 |
 | Bundle (several currencies for one price; Milestone 31, draft) | Lote | Pacote | Набор | 礼包 |
+| Redeem code (a gift code, on Apple's own page; Milestone 31, draft) | Canjear código | Resgatar código | Ввести код | 兑换代码 |
 | Skin | Aspecto | Visual | Облик | 皮肤 |
 | Wardrobe | Vestuario | Guarda-roupa | Гардероб | 衣橱 |
 | Revive / Revived (Milestone 31, draft) | revivir / Has revivido | reviver / Reviveu | возродиться / Возрождение | 复活 |

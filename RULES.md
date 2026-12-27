@@ -439,6 +439,7 @@ An Event node holds one of **13 events**, or, rarely, the **Spillmaster** (`EVEN
 - **Spending them:** the Store converts Gems at **1 → 10 Essence** or **1 → 100 Chroma**, one way, any whole amount up to the Gems held (`GEMS`); and **10 Gems** revive a lost fight, once per run (Reviving above).
 - **Bought Essence**, from a bundle or converted from Gems, buys the same things as earned Essence, but never counts as **lifetime Essence**, so Essence Millionaire is still earned. Floor and achievement gates still apply.
 - **Paid exactly once:** a purchase is kept by the store's own ID (`purchases` in `spill.meta.v1`, never trimmed), whatever interrupts it. One that must be approved first (Ask to Buy) pays when it is, during a run too.
+- **Gift codes** (the Store's **Redeem code**, through Apple's own page) give one of the products for free, paid like a purchase.
 - **Refunds** take back what that purchase gave, once, and never more than is held, so no balance goes below 0 and nothing is owed later. What was unlocked with it stays.
 - **What was spent** is kept beside the purchases: every Gem spent (`gemsSpent`), the Essence that came from Gems (`essenceFromGems`), and the runs whose Gem revive is paid (`gemRevives`).
 - Saves from before Gems load with 0 Gems and no purchases. A damaged purchase keeps its ID, so it's never paid twice.

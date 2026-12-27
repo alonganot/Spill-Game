@@ -1224,6 +1224,8 @@ export const en = {
   'store.unsaved': "Your purchase is safe, but it isn't saved on this device yet. Spill will try again.",
   'store.offline': "The prices didn't load. Check your connection.",
   'store.retry': 'Try again',
+  'store.redeem': 'Redeem code',
+  'store.noCodes': "The code page didn't open. Try again.",
   'vault.adsLeft': plural({ one: '{count} left today', other: '{count} left today' }),
   'vault.vaultDice': 'Vault dice',
   'vault.tileCost': '🔒 {cost}',

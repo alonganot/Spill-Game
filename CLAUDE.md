@@ -10,7 +10,7 @@ Players roll colored dice each turn, mix colors to create new colors (Secondary 
 - `docs/history/` — The finished roadmaps, archived: `PLAN-v1.md` (Phase 1, Milestones 0–11), `PLAN-phase2.md` (Phase 2, Milestones 12–18), and `PLAN-phase3.md` (Phase 3, Milestones 19–29). Read them only to see why a past decision was made; don't edit them. `PLAN-android.md` there is a parked plan, not a finished one: leave it unread until the user asks to start Android.
 - `RULES.md` — Core combat rules, color pool behavior, turn structure, and status mechanics.
 - `DESIGN.md` — Visual design system ("Cosmic Paint Workshop"): color tokens, typography, borders, screen layouts, and sprite rules for `src/ui/` and UI sprites.
-- `docs/mobile/` — Setting up the mobile app's outside accounts (`ads.md`: AdMob).
+- `docs/mobile/` — Setting up the mobile app's outside accounts (`ads.md`: AdMob; `purchases.md`: the App Store products, gift codes, and test accounts).
 - `docs/steam/` — Steam guide, store page (must stay true), art, achievements, uploads (`docs/steam/CLAUDE.md`).
 
 ## Tech Stack & Directory Map

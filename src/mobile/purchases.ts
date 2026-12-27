@@ -40,6 +40,11 @@ export interface PurchaseSource {
   purchases(): Promise<readonly Purchase[]>;
   /** Tells the store a purchase is paid, so it stops reporting it. Finishing one again does nothing. */
   finish(id: string): Promise<void>;
+  /**
+   * Opens the store's own page for a gift code, until it closes. The code's purchase is reported like any other. Rejects when
+   * it didn't open. Left out by a store without codes.
+   */
+  redeemCode?(): Promise<void>;
   /** For the stand-in: runs between the steps, and can stop the payout there. */
   pause?(after: PayoutStep): Promise<void>;
 }
@@ -63,8 +68,8 @@ export interface PurchaseLedger {
 
 export type ShopStatus = 'off' | 'idle' | 'loading' | 'ready' | 'offline';
 
-/** What the Store has to say. `unsaved`: paid for, but the save doesn't hold it yet. */
-export type ShopNotice = { kind: 'paid'; gave: Amounts } | { kind: 'waiting' } | { kind: 'failed' } | { kind: 'unsaved' };
+/** What the Store has to say. `unsaved`: paid for, but the save doesn't hold it yet. `noCodes`: the gift code page didn't open. */
+export type ShopNotice = { kind: 'paid'; gave: Amounts } | { kind: 'waiting' } | { kind: 'failed' } | { kind: 'unsaved' } | { kind: 'noCodes' };
 
 /** The shop as the Store shows it; a new object after every change. */
 export interface Shop {
@@ -73,6 +78,8 @@ export interface Shop {
   /** The product being bought now. */
   buying: ProductId | null;
   notice: ShopNotice | null;
+  /** Whether it takes gift codes. */
+  codes: boolean;
 }
 
 /** What the record keeps of a purchase, for a save that was lost after it was paid. */
@@ -87,13 +94,15 @@ export const RECORD_KEY = 'spill.purchases.v1';
 /** How long the store or the record may take before a sweep gives up; the next one tries again. */
 const TIMEOUT_MS = 20_000;
 
-const CLOSED: Shop = { status: 'off', prices: {}, buying: null, notice: null };
+const CLOSED: Shop = { status: 'off', prices: {}, buying: null, notice: null, codes: false };
 
 let source: PurchaseSource | null = null;
 let ledger: PurchaseLedger | null = null;
 let shop = CLOSED;
 /** Products waiting for approval, as far as this launch knows. */
 let waiting: ReadonlySet<string> = new Set();
+/** The store's page for gift codes is open. */
+let redeeming = false;
 /** Purchases already logged as of an unknown product. */
 const unknown = new Set<string>();
 let stopWatching: (() => void) | null = null;
@@ -123,9 +132,10 @@ export function setPurchaseLedger(next: PurchaseLedger): void {
 export function setPurchaseSource(next: PurchaseSource | null): void {
   source = next;
   waiting = new Set();
+  redeeming = false;
   stopWatching?.();
   stopWatching = next ? onAppActive((active) => active && void sweepPurchases()) : null;
-  change({ ...CLOSED, status: next ? 'idle' : 'off' });
+  change({ ...CLOSED, status: next ? 'idle' : 'off', codes: next?.redeemCode !== undefined });
   if (next) void sweepPurchases();
 }
 
@@ -184,6 +194,27 @@ export async function buyProduct(product: ProductId): Promise<boolean> {
   }
   if (source === from) change({ buying: null, notice: notice ?? shop.notice ?? stillWaiting() });
   return bought;
+}
+
+/** Opens the store's page for gift codes, and pays what a code gave. True when something was paid; `getShop().notice` says how it went. */
+export async function redeemCode(): Promise<boolean> {
+  const from = source;
+  if (!from?.redeemCode || redeeming || shop.buying) return false;
+  redeeming = true;
+  change({ notice: null });
+  try {
+    await from.redeemCode();
+  } catch (error) {
+    console.error('Could not open the gift code page', error);
+    // At once: a purchase started during the sweep clears it.
+    if (source === from) change({ notice: { kind: 'noCodes' } });
+  }
+  // Often paid by now: the store reports a code's purchase by itself, maybe a little after the page closes.
+  await sweepPurchases();
+  if (source !== from) return false;
+  redeeming = false;
+  change({ notice: shop.notice ?? stillWaiting() });
+  return shop.notice?.kind === 'paid';
 }
 
 function isPaid(id: string): boolean {
