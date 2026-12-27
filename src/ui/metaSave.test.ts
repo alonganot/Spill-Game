@@ -57,7 +57,10 @@ import {
   unlockedColors,
   winRate,
   type MetaSave,
+  convertGems,
   gemBalance,
+  isGemRevivePaid,
+  payGemRevive,
   payPurchase,
   refundPurchase,
 } from './metaSave';
@@ -101,7 +104,9 @@ describe('parseMeta', () => {
         '2000001': { product: 'bundleSmall', essence: 1000, chroma: 2000, gems: 50 },
         '2000002': { product: 'gems20', essence: 0, chroma: 0, gems: 20, taken: { essence: 0, chroma: 0, gems: 15 } },
       },
-      gemsSpent: 12,
+      gemsSpent: 32,
+      essenceFromGems: 100,
+      gemRevives: ['7:1000:80'],
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -168,6 +173,8 @@ describe('Floors in the meta save', () => {
       chromaAds: null,
       purchases: {},
       gemsSpent: 0,
+      essenceFromGems: 0,
+      gemRevives: [],
     });
   });
 
@@ -1132,9 +1139,9 @@ describe('Gems and purchases (Milestone 31)', () => {
   const reload = (meta: MetaSave) => parseMeta(JSON.stringify(meta));
 
   it('an old save has no Gems, and reads back as it was', () => {
-    const { purchases: _, gemsSpent: __, ...old } = { ...rich, chroma: 40, lifetimeChroma: 40, tutorialCompleted: true };
+    const { purchases: _, gemsSpent: __, essenceFromGems: ___, gemRevives: ____, ...old } = { ...rich, chroma: 40, lifetimeChroma: 40, tutorialCompleted: true };
     const meta = parseMeta(JSON.stringify(old));
-    expect(meta).toEqual({ ...old, purchases: {}, gemsSpent: 0 });
+    expect(meta).toEqual({ ...old, purchases: {}, gemsSpent: 0, essenceFromGems: 0, gemRevives: [] });
     expect(gemBalance(meta)).toBe(0);
   });
 
@@ -1147,6 +1154,44 @@ describe('Gems and purchases (Milestone 31)', () => {
     expect(reload({ ...paid, lifetimeEssence: undefined as unknown as number }).lifetimeEssence).toBe(120);
     const refunded = refundPurchase({ ...paid, essence: 400 }, 'a');
     expect(reload(refunded)).toMatchObject({ essence: 0, lifetimeEssence: 300 });
+  });
+
+  it('converts Gems at their rates, never more than are held', () => {
+    const paid = payPurchase({ ...DEFAULT_META, essence: 5, lifetimeEssence: 300 }, 'a', SMALL);
+    expect(convertGems(paid, 20, 'essence')).toEqual({ ...paid, essence: 1205, gemsSpent: 20, essenceFromGems: 200 });
+    const chroma = convertGems(paid, 50, 'chroma')!;
+    expect(chroma).toEqual({ ...paid, chroma: 7000, lifetimeChroma: 7000, gemsSpent: 50 });
+    expect(gemBalance(chroma)).toBe(0);
+    for (const bad of [0, -1, 1.5, 51, Number.NaN]) expect(convertGems(paid, bad, 'essence')).toBeNull();
+    expect(convertGems(chroma, 1, 'chroma')).toBeNull();
+  });
+
+  it('Essence converted from Gems never counts as lifetime Essence, reloads included', () => {
+    const start = payPurchase({ ...DEFAULT_META, essence: 120, lifetimeEssence: 300 }, 'a', SMALL);
+    const converted = convertGems(start, 50, 'essence')!;
+    expect(reload(converted)).toEqual(converted);
+    expect(reload(converted)).toMatchObject({ essence: 1620, lifetimeEssence: 300 });
+    // Earning goes on, and a lost count is made up from what was earned.
+    expect(reload(grantEssence(converted, 'run', 10)).lifetimeEssence).toBe(310);
+    expect(reload({ ...converted, lifetimeEssence: undefined as unknown as number }).lifetimeEssence).toBe(120);
+    // Spent or refunded, it stays out.
+    expect(reload(refundPurchase(converted, 'a'))).toMatchObject({ essence: 620, lifetimeEssence: 300 });
+    expect(reload(convertEssence(converted, 1620)!)).toMatchObject({ essence: 0, lifetimeEssence: 300 });
+  });
+
+  it("charges a run's Gem revive once, and never with too few Gems", () => {
+    const start = payPurchase(DEFAULT_META, 'a', { ...SMALL, gems: 19 });
+    const paid = payGemRevive(start, 'run1')!;
+    expect(paid).toEqual({ ...start, gemsSpent: 10, gemRevives: ['run1'] });
+    expect(payGemRevive(reload(paid), 'run1')).toEqual(paid);
+    expect(payGemRevive(paid, 'run2')).toBeNull();
+    expect([isGemRevivePaid(paid, 'run1'), isGemRevivePaid(paid, 'run2'), isGemRevivePaid(paid, null)]).toEqual([true, false, false]);
+  });
+
+  it('repairs damaged records of Gems spent', () => {
+    const meta = parseMeta(JSON.stringify({ ...DEFAULT_META, essenceFromGems: -3, gemRevives: ['a', 4, 'a'] }));
+    expect(meta).toMatchObject({ essenceFromGems: 0, gemRevives: ['a'] });
+    expect(parseMeta(JSON.stringify({ ...DEFAULT_META, gemRevives: 'a' })).gemRevives).toEqual([]);
   });
 
   it('pays an ID once, refunded since or not', () => {

@@ -110,6 +110,11 @@ describe('a saved revive (Milestone 31)', () => {
     for (const bad of [{ type: 'revive' }, { type: 'revive', id: 3 }]) expect(parseSave(JSON.stringify({ ...save, actions: [bad] }))).toBeNull();
   });
 
+  it('keeps what a Gem revive is charged under, and drops a damaged one', () => {
+    expect(parseSave(JSON.stringify({ ...save, reviveCharge: '1:2:3' }))!.reviveCharge).toBe('1:2:3');
+    for (const old of [save, { ...save, reviveCharge: 7 }]) expect(parseSave(JSON.stringify(old))).not.toHaveProperty('reviveCharge');
+  });
+
   it("doesn't replay where there was nothing to revive from", () => {
     const parsed = parseSave(JSON.stringify({ ...save, actions: [{ type: 'revive', id: 'ad' }] }))!;
     expect(replayRun(parsed, setupConfig(SETUP))).toBeNull();

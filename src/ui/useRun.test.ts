@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ESSENCE } from '../data/economy';
 import { CHROMA } from '../data/cosmetics';
-import { runConfigFor } from '../data/run';
-import { applyRunAction, createRun, createSeededRng, nextNodes, onFinalFight, runEssence, runStep, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
+import { AD_REVIVE, GEM_REVIVE, runConfigFor } from '../data/run';
+import { applyRunAction, createRun, createSeededRng, nextNodes, onFinalFight, reviveHp, runEssence, runStep, type RunAction, type RunConfig, type RunState, type RunTally } from '../engine';
 import { botAction } from '../engine/testBot';
-import { DEFAULT_META, isFloorUnlocked, META_KEY, progressionSummary } from './metaSave';
+import { DEFAULT_META, gemBalance, isFloorUnlocked, isGemRevivePaid, META_KEY, progressionSummary } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
 import { dailySetup, setupConfig, type RunSetup } from './runSave';
 import { currentAchievementToast, resetAchievementToasts } from './achievementToasts';
-import { advanceView, journalWithRun, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
+import { advanceView, chargeGemRevive, journalWithRun, endIfLeft, grantRunAchievements, isNewEndlessBest, persist, payUnconfirmedEnd, pendingMedal, recordFloorClear, restoreView, settleFinishedRun, startView, unconfirmedVictory, viewSetup, type RunView } from './useRun';
 
 const config = runConfigFor('apprentice');
 
@@ -357,6 +357,7 @@ describe('Endless Mode (Milestone 20)', () => {
       endlessEssence: null,
       floorClear: null,
       endlessStart: null,
+      reviveCharge: null,
       ...patch,
     };
   }
@@ -884,6 +885,81 @@ describe('reviving (Milestone 31)', () => {
     expect(back.run).toEqual(view.run);
     expect(back.rng()).toBe(view.rng());
     expect(back.run.revivesUsed).toEqual(['ad']);
+  });
+
+  describe('for Gems', () => {
+    const GEM: RunAction = { type: 'revive', id: GEM_REVIVE };
+    const give = (gems: number) => changeMeta((m) => ({ ...m, purchases: { ...m.purchases, a: { product: 'gems20', essence: 0, chroma: 0, gems } } }));
+    /** The app closed and opened again: only what was saved is left. */
+    const reopen = () => {
+      resetMetaStore();
+      return restoreView()!;
+    };
+
+    it('spends 10 Gems and revives with 6 HP, once a run', () => {
+      give(30);
+      const charged = chargeGemRevive(lostView())!;
+      const back = step(charged, GEM);
+      expect(back.run.battle).toMatchObject({ phase: 'player', player: { hp: 6 } });
+      expect(gemBalance(getMeta())).toBe(20);
+      // Lost again: the Gem revive is spent, the ad one isn't.
+      const again: RunView = { ...back, run: { ...back.run, battle: { ...back.run.battle!, phase: 'defeat' } } };
+      expect(chargeGemRevive(again)).toBeNull();
+      expect(reviveHp(again.run, again.config, AD_REVIVE)).toBe(5);
+      expect(gemBalance(getMeta())).toBe(20);
+    });
+
+    it('closed at any step between paying and reviving, it charges once', () => {
+      const lost = lostView();
+      for (const crash of ['before the charge', 'after the charge', 'after the revive']) {
+        changeMeta(() => DEFAULT_META);
+        give(10);
+        const charged = chargeGemRevive(lost)!;
+        if (crash === 'before the charge') {
+          changeMeta(() => DEFAULT_META);
+          give(10);
+        }
+        if (crash === 'after the revive') persist(step(charged, GEM));
+        const back = reopen();
+        expect(back.reviveCharge, crash).toBe(charged.reviveCharge);
+        if (crash === 'after the revive') {
+          expect(back.run.revivesUsed).toEqual([GEM_REVIVE]);
+          expect(chargeGemRevive(back)).toBeNull();
+        } else {
+          expect(isGemRevivePaid(getMeta(), back.reviveCharge), crash).toBe(crash === 'after the charge');
+          const again = chargeGemRevive(back)!;
+          expect(step(again, GEM).run.battle!.player.hp).toBe(6);
+        }
+        expect(getMeta(), crash).toMatchObject({ gemsSpent: 10, gemRevives: [charged.reviveCharge] });
+      }
+    });
+
+    it("the same seed started again is charged again: another run's payment isn't its own", () => {
+      give(30);
+      const lost = lostView();
+      expect(chargeGemRevive(lost)).not.toBeNull();
+      expect(startView(viewSetup(lost), lost.seed).reviveCharge).toBeNull();
+      expect(chargeGemRevive({ ...lost, startedAt: lost.startedAt + 1 })).not.toBeNull();
+      expect(gemBalance(getMeta())).toBe(10);
+    });
+
+    it('with too few Gems, a typed seed, a daily, or a fight not lost, nothing is charged or saved', () => {
+      give(9);
+      const lost = lostView();
+      expect(chargeGemRevive(lost)).toBeNull();
+      expect(restoreView()).toBeNull();
+      give(30);
+      expect(chargeGemRevive({ ...lost, seeded: true })).toBeNull();
+      const daily = dailySetup(20261227);
+      expect(chargeGemRevive({ ...lost, ...daily, config: setupConfig(daily) })).toBeNull();
+      expect(chargeGemRevive(startView(setup))).toBeNull();
+      expect(getMeta()).toMatchObject({ gemsSpent: 0, gemRevives: [] });
+    });
+
+    it('a run that never bought one is saved as before', () => {
+      persist(lostView());
+      expect(localStorage.getItem('spill.run.v17')).not.toContain('reviveCharge');
+    });
   });
 
   it('a revived run that wins earns its Floor, medal, and Essence once', () => {

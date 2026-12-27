@@ -5,9 +5,10 @@ import type { CharacterId } from '../data/characters';
 import { ESSENCE } from '../data/economy';
 import type { FloorId } from '../data/floors';
 import type { PetId } from '../data/pets';
+import { GEM_REVIVE } from '../data/run';
 import type { VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS } from '../data/achievements';
-import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, recordJournalRun, recordEndlessStep, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
+import { addJournalTally, clearFloor, floorOpens, grantAchievements, grantDailyEssence, grantEssence, payGemRevive, recordJournalRun, recordEndlessStep, recordHeroClear, recordLastFoe, type Journal, type FloorClear, type MetaSave } from './metaSave';
 import {
   clearRun,
   findRoll,
@@ -36,6 +37,7 @@ import {
   runLength,
   runStep,
   recordDailyWin,
+  reviveHp,
   runAchievements,
   runEndlessEssence,
   runEssence,
@@ -111,6 +113,8 @@ export interface RunView {
   floorClear: FloorClear | null;
   /** The player's progress as the run went on to Endless, saved with it; null before then. */
   endlessStart: EndlessStart | null;
+  /** What the run's Gem revive is charged under (`RunSave.reviveCharge`); null until it's bought. */
+  reviveCharge: string | null;
 }
 
 let nextRunId = 1;
@@ -148,6 +152,7 @@ export function startView(setup: RunSetup, chosenSeed?: number): RunView {
     endlessEssence: null,
     floorClear: null,
     endlessStart: null,
+    reviveCharge: null,
   };
 }
 
@@ -185,6 +190,7 @@ export function restoreView(): RunView | null {
     endlessEssence: null,
     floorClear: save.endless?.firstClear ? floorOpens(save.floor) : null,
     endlessStart: save.endless ?? null,
+    reviveCharge: save.reviveCharge ?? null,
   };
 }
 
@@ -204,8 +210,8 @@ export function journalWithRun({ journal }: Pick<MetaSave, 'journal'>, view: Pic
 export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
   else {
-    const { seed, seeded, actions, endlessStart } = view;
-    saveRun({ version: 17, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
+    const { seed, seeded, actions, endlessStart, reviveCharge } = view;
+    saveRun({ version: 17, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }), ...(reviveCharge !== null && { reviveCharge }) });
   }
 }
 
@@ -384,10 +390,32 @@ export function advanceView(current: RunView, action: RunAction, result: { state
   return settles ? settleFinishedRun(next) : next;
 }
 
+/**
+ * Charges the Gem revive of a lost fight (RULES.md §4, Reviving), or null if there's none to buy: none left, a typed
+ * seed, or too few Gems. The order keeps a crash from charging twice: the run is saved with the name of its charge
+ * first, then the Gems are spent under that name, and only then does the caller revive.
+ */
+export function chargeGemRevive(view: RunView): RunView | null {
+  if (view.seeded || reviveHp(view.run, view.config, GEM_REVIVE) === null) return null;
+  const charge = view.reviveCharge ?? essenceGrantKey(view);
+  if (payGemRevive(getMeta(), charge) === null) return null;
+  const charged: RunView = { ...view, reviveCharge: charge };
+  persist(charged);
+  let paid = false;
+  changeMeta((meta) => {
+    const next = payGemRevive(meta, charge);
+    paid = next !== null;
+    return next ?? meta;
+  });
+  return paid ? charged : null;
+}
+
 export interface RunControls {
   /** The run in progress, or null before the first run and after abandoning one. */
   view: RunView | null;
   dispatch: (action: RunAction) => void;
+  /** Buys the lost fight's Gem revive and revives; does nothing if it can't be bought. */
+  reviveWithGems: () => void;
   /** Starts a new run with `setup`, on `seed` if given or a random seed otherwise. */
   start: (setup: RunSetup, seed?: number, seeded?: boolean) => void;
   abandon: () => void;
@@ -428,6 +456,13 @@ export function useRun(): RunControls {
     commit(advanceView(current, action, result));
   }, [commit]);
 
+  const reviveWithGems = useCallback(() => {
+    const charged = viewRef.current && chargeGemRevive(viewRef.current);
+    if (!charged) return;
+    viewRef.current = charged;
+    dispatch({ type: 'revive', id: GEM_REVIVE });
+  }, [dispatch]);
+
   const start = useCallback(
     (setup: RunSetup, seed?: number, seeded?: boolean) => {
       payUnconfirmedEnd(viewRef.current);
@@ -448,5 +483,5 @@ export function useRun(): RunControls {
     if (current !== null && current.error !== null) commit({ ...current, error: null });
   }, [commit]);
 
-  return { view, dispatch, start, abandon, clearError };
+  return { view, dispatch, reviveWithGems, start, abandon, clearError };
 }

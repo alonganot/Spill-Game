@@ -108,6 +108,11 @@ export interface RunSave extends RunSetup {
   actions: RunAction[];
   /** Set once the run went on to Endless Mode. Optional, so it needs no new `SAVE_KEY`. */
   endless?: EndlessStart;
+  /**
+   * What the run's Gem revive is charged under (`MetaSave.gemRevives`), saved before the charge: a run closed between
+   * paying and reviving comes back knowing it paid. Optional, so it needs no new `SAVE_KEY`.
+   */
+  reviveCharge?: string;
 }
 
 /**
@@ -265,7 +270,7 @@ export function parseSave(text: string | null): RunSave | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { version, seed, seeded, characterId, floor, unlockedColors, pet, rainbowUnlocked, actions } = data as Record<string, unknown>;
+  const { version, seed, seeded, characterId, floor, unlockedColors, pet, rainbowUnlocked, actions, reviveCharge } = data as Record<string, unknown>;
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
@@ -297,6 +302,7 @@ export function parseSave(text: string | null): RunSave | null {
     actions,
     ...(daily && { daily }),
     ...(endless && { endless }),
+    ...(typeof reviveCharge === 'string' && { reviveCharge }),
   };
 }
 

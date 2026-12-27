@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from 'react';
 import { battleConfigFor, currentStage, mapNode, masteryLevels, masteryRules, onFinalFight, reviveHp, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
-import { AD_REVIVE } from '../data/run';
+import { AD_REVIVE, GEM_REVIVE } from '../data/run';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
 import { AdButton, useAdStatus } from './AdButton';
+import { GemReviveButton } from './GemReviveButton';
+import { useShop } from './StoreOffers';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
@@ -18,7 +20,7 @@ import { BrandLogo } from './components';
 import { Tip } from './Tooltip';
 import { useMeta } from './useMeta';
 import { useHeroSkin } from './useSkins';
-import { equippedSkin } from './metaSave';
+import { equippedSkin, gemBalance, isGemRevivePaid } from './metaSave';
 import { canRestart } from './runSave';
 import { isNewEndlessBest, pendingMedal, type RunView } from './useRun';
 import './battle.css';
@@ -95,6 +97,8 @@ interface RunScreenProps {
   /** The Chroma balance, after a finished run's payout. */
   chromaTotal: number;
   dispatch: (action: RunAction) => void;
+  /** Buys the lost fight's Gem revive and revives. */
+  onGemRevive: () => void;
   clearError: () => void;
   onNewRun: () => void;
   /** Starts the finished run's seed (or today's daily) again. */
@@ -118,6 +122,7 @@ export function RunScreen({
   essenceTotal,
   chromaTotal,
   dispatch,
+  onGemRevive,
   clearError,
   onNewRun,
   onReplaySeed,
@@ -147,9 +152,24 @@ export function RunScreen({
   // The run's Mastery colors show from its start, so they can be planned for.
   const mastery = masteryRules(run, config);
 
-  // Reviving for an ad (RULES.md §4, Reviving). The engine can't tell a typed seed's run, which never offers it.
+  // Reviving for an ad or Gems (RULES.md §4, Reviving). The engine can't tell a typed seed's run, which never offers it.
   const adOpen = useAdStatus('revive') === 'showing';
   const adRevive = view.seeded ? null : reviveHp(run, config, AD_REVIVE);
+  const hasShop = useShop().status !== 'off';
+  const gemRevive = view.seeded || !hasShop ? null : reviveHp(run, config, GEM_REVIVE);
+  const adOffer = adRevive !== null && (
+    <AdButton
+      placement="revive"
+      className="btn btn-menu"
+      label={t('battle.adRevive', { hp: adRevive })}
+      // Beside the Gem one, each says what it gives; screen readers hear it in the label.
+      note={gemRevive !== null && <span aria-hidden="true">{t('battle.reviveHp', { hp: adRevive })}</span>}
+      away={paused}
+      onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}
+    >
+      {t('battle.revive')}
+    </AdButton>
+  );
 
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
@@ -223,16 +243,13 @@ export function RunScreen({
           paused={paused || adOpen}
           held={adOpen}
           reviveOffer={
-            adRevive !== null && (
-              <AdButton
-                placement="revive"
-                className="btn btn-menu"
-                label={t('battle.adRevive', { hp: adRevive })}
-                away={paused}
-                onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}
-              >
-                {t('battle.revive')}
-              </AdButton>
+            gemRevive === null ? (
+              adOffer
+            ) : (
+              <div className="revive-offers">
+                {adOffer}
+                <GemReviveButton hp={gemRevive} gems={gemBalance(meta)} paid={isGemRevivePaid(meta, view.reviveCharge)} onRevive={onGemRevive} />
+              </div>
             )
           }
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}

@@ -832,6 +832,20 @@
   gap: 8px;
 }
 
+/* What Gems turn into: Essence or Chroma. */
+.convert-targets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.convert-targets > .btn {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 120px;
+}
+
 .convert-label {
   font-weight: 700;
 }

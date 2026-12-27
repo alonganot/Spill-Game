@@ -1,12 +1,13 @@
 import type { ArenaId } from '../data/floors';
-import type { ProductId } from '../data/gems';
+import type { GemTarget, ProductId } from '../data/gems';
 import { CHROMA } from '../data/cosmetics';
 import type { DayKey } from '../engine';
 import { formatNumber, t } from '../i18n';
 import { AdButton, useAdStatus } from './AdButton';
 import { ChromaIcon, formatChroma } from './ChromaIcon';
 import { FrameGems } from './components';
-import { ConvertStepper, useConvertAmount } from './ConvertDialog';
+import { EssenceStepper, useConvertAmount } from './ConvertDialog';
+import { ConvertGems } from './ConvertGems';
 import { chromaAdsLeft, gemBalance, type MetaSave } from './metaSave';
 import { StoreNotice, StoreOffers, useShop } from './StoreOffers';
 import { VaultHead } from './VaultHead';
@@ -20,6 +21,8 @@ interface StoreScreenProps {
   arena?: ArenaId;
   /** Turns this much Essence into Chroma. */
   onConvert: (essence: number) => void;
+  /** Turns this many Gems into Essence or Chroma. */
+  onConvertGems: (gems: number, to: GemTarget) => void;
   /** An ad was watched to its reward: pays its Chroma, right then. */
   onAdEarned: () => void;
   /** The ad closed; `earned` says whether it paid. */
@@ -31,10 +34,10 @@ interface StoreScreenProps {
 
 /**
  * The mobile app's Store (DESIGN.md §7, Store), behind the Vault's +: every way to get Chroma, and the Gems and bundles
- * sold for real money, one card each. The PC game
- * has only one, converting, so its + opens the Convert dialog instead.
+ * sold for real money and what they convert to, one card each. The PC game has only one, converting, so its + opens the
+ * Convert dialog instead.
  */
-export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onAdClosed, onBuy, onBack }: StoreScreenProps) {
+export function StoreScreen({ meta, today, arena = 1, onConvert, onConvertGems, onAdEarned, onAdClosed, onBuy, onBack }: StoreScreenProps) {
   const adsLeft = chromaAdsLeft(meta, today);
   const hasAds = useAdStatus('chroma') !== 'off';
   const shop = useShop();
@@ -63,11 +66,12 @@ export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onA
           </section>
         )}
         {hasShop && <StoreOffers shop={shop} onBuy={onBuy} />}
+        {hasShop && <ConvertGems meta={meta} onConvert={onConvertGems} />}
         <section className="store-card ornate-frame" aria-labelledby="store-convert">
           <FrameGems />
           <h3 id="store-convert">{t('convert.title')}</h3>
           <p className="muted">{t('convert.body', { rate: CHROMA.perConvertedEssence })}</p>
-          <ConvertStepper essence={meta.essence} chroma={meta.chroma} amount={amount} onAmount={setAmount} />
+          <EssenceStepper essence={meta.essence} chroma={meta.chroma} amount={amount} onAmount={setAmount} />
           <button
             type="button"
             className="btn btn-secondary"

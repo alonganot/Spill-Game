@@ -26,7 +26,7 @@ import { ENEMIES } from '../data/enemies';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
-import type { Amounts } from '../data/gems';
+import { GEMS, gemsConvertTo, type Amounts, type GemTarget } from '../data/gems';
 import { enemySprite } from '../data/sprites';
 import {
   CHROMA,
@@ -97,7 +97,7 @@ export interface MetaSave {
   tutorialCompleted: boolean;
   /** Achievements earned (RULES.md §4, Achievements), each with when it unlocked (ms since 1970). */
   achievements: Achievements;
-  /** All the Essence ever earned, spent or not (Essence Millionaire). Bought Essence isn't earned, so it's left out. */
+  /** All the Essence ever earned, spent or not (Essence Millionaire). Essence bought, or converted from Gems, isn't earned, so it's left out. */
   lifetimeEssence: number;
   /** The enemy the last finished run ended on (the one it lost to, or the final boss), shown on the main menu; null before any. */
   lastFoe: string | null;
@@ -130,8 +130,15 @@ export interface MetaSave {
    * here is never paid again. The Gems and Essence bought are added up from it, so two saves merge by joining the lists.
    */
   purchases: Purchases;
-  /** All the Gems ever spent. It only grows; the balance is `gemBalance`. */
+  /** All the Gems ever spent, converted or on revives. It only grows; the balance is `gemBalance`. */
   gemsSpent: number;
+  /** All the Essence ever converted from Gems. It only grows, and keeps that Essence out of `lifetimeEssence`. */
+  essenceFromGems: number;
+  /**
+   * The runs whose Gem revive is paid (`RunSave.reviveCharge`), oldest first, so none is ever charged twice; the Gems
+   * themselves are in `gemsSpent`. Never trimmed: two saves merge by joining the lists.
+   */
+  gemRevives: string[];
 }
 
 export type Purchases = Readonly<Record<string, PaidPurchase>>;
@@ -203,6 +210,8 @@ export const DEFAULT_META: MetaSave = {
   chromaAds: null,
   purchases: {},
   gemsSpent: 0,
+  essenceFromGems: 0,
+  gemRevives: [],
 };
 
 /**
@@ -439,6 +448,8 @@ export function parseMeta(text: string | null): MetaSave {
     chromaAds,
     purchases,
     gemsSpent,
+    essenceFromGems,
+    gemRevives,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -457,8 +468,9 @@ export function parseMeta(text: string | null): MetaSave {
   // Saves from before pets have none.
   const pets = Array.isArray(unlockedPets) ? [...new Set(unlockedPets.filter(isPetId))] : [];
   const paid = parsePurchases(purchases);
-  // The most of the balance that can have been bought. The rest was earned.
-  const essenceBought = bought(paid, 'essence');
+  const converted = parseCount(essenceFromGems);
+  // The most of the balance that can have been bought, in bundles or with Gems. The rest was earned.
+  const essenceBought = bought(paid, 'essence') + converted;
   const lifetime =
     typeof lifetimeEssence === 'number' && Number.isSafeInteger(lifetimeEssence) && lifetimeEssence >= 0
       ? lifetimeEssence
@@ -497,6 +509,8 @@ export function parseMeta(text: string | null): MetaSave {
     chromaAds: parseChromaAds(chromaAds),
     purchases: paid,
     gemsSpent: parseCount(gemsSpent),
+    essenceFromGems: converted,
+    gemRevives: Array.isArray(gemRevives) ? [...new Set(gemRevives.filter((k): k is string => typeof k === 'string'))] : [],
   };
 }
 
@@ -803,6 +817,30 @@ export function grantAdChroma(meta: MetaSave, today: DayKey): MetaSave {
 /** The Gems held: those bought, less those spent or taken back by a refund (RULES.md §4, Gems & Purchases). */
 export function gemBalance(meta: Pick<MetaSave, 'purchases' | 'gemsSpent'>): number {
   return Math.max(0, bought(meta.purchases, 'gems') - meta.gemsSpent);
+}
+
+/**
+ * Converts Gems into Essence or Chroma (one way, RULES.md §4, Gems & Purchases); null for less than 1 Gem, a fraction, or
+ * more than is held. The Essence isn't lifetime Essence, which only play earns.
+ */
+export function convertGems(meta: MetaSave, gems: number, to: GemTarget): MetaSave | null {
+  if (!Number.isSafeInteger(gems) || gems < 1 || gems > gemBalance(meta)) return null;
+  const spent = { ...meta, gemsSpent: meta.gemsSpent + gems };
+  const gained = gemsConvertTo(gems, to);
+  if (to === 'essence') return { ...spent, essence: meta.essence + gained, essenceFromGems: meta.essenceFromGems + gained };
+  return { ...spent, chroma: meta.chroma + gained, lifetimeChroma: meta.lifetimeChroma + gained };
+}
+
+/** Whether a run's Gem revive is paid already, by its `reviveCharge` (null: it was never charged). */
+export function isGemRevivePaid(meta: Pick<MetaSave, 'gemRevives'>, charge: string | null): boolean {
+  return charge !== null && meta.gemRevives.includes(charge);
+}
+
+/** Charges a run's Gem revive, once: unchanged if that run already paid, null with too few Gems. */
+export function payGemRevive(meta: MetaSave, charge: string): MetaSave | null {
+  if (isGemRevivePaid(meta, charge)) return meta;
+  if (gemBalance(meta) < GEMS.perRevive) return null;
+  return { ...meta, gemsSpent: meta.gemsSpent + GEMS.perRevive, gemRevives: [...meta.gemRevives, charge] };
 }
 
 /** Pays a purchase, once: unchanged if its ID was paid before, refunded since or not. */

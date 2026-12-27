@@ -34,8 +34,10 @@ export const MAX_DICE_CAP = 6;
 
 /** A lost fight's revive for an ad watched to its reward (RULES.md §4, Reviving). */
 export const AD_REVIVE = 'ad';
-/** The ways to revive, each with the HP it gives and its uses per run. Whether one is offered is up to the UI: only the mobile app has ads. */
-export const REVIVES: RunRevives = { [AD_REVIVE]: { hp: 5, uses: 1 } };
+/** A lost fight's revive for Gems, `GEMS.perRevive` of them (RULES.md §4, Reviving). */
+export const GEM_REVIVE = 'gem';
+/** The ways to revive, each with the HP it gives and its uses per run. Whether one is offered is up to the UI: only the mobile app has ads and Gems. */
+export const REVIVES: RunRevives = { [AD_REVIVE]: { hp: 5, uses: 1 }, [GEM_REVIVE]: { hp: 6, uses: 1 } };
 
 export function defaultRunConfig(): RunConfig {
   return {

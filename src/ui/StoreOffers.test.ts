@@ -3,16 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCTS } from '../data/gems';
 import { setPurchaseSource, type Shop } from '../mobile/purchases';
-import { DEFAULT_META } from './metaSave';
+import { DEFAULT_META, payPurchase, type MetaSave } from './metaSave';
 import { formatAmounts, StoreOffers } from './StoreOffers';
 import { StoreScreen } from './StoreScreen';
 
 vi.mock('../mobile/sound', () => ({ onAppActive: () => () => undefined }));
 
 const nothing = () => undefined;
-const store = () =>
+const store = (meta: MetaSave = DEFAULT_META) =>
   renderToStaticMarkup(
-    createElement(StoreScreen, { meta: DEFAULT_META, today: 20261227, onConvert: nothing, onAdEarned: nothing, onAdClosed: nothing, onBuy: nothing, onBack: nothing }),
+    createElement(StoreScreen, { meta, today: 20261227, onConvert: nothing, onConvertGems: nothing, onAdEarned: nothing, onAdClosed: nothing, onBuy: nothing, onBack: nothing }),
   );
 
 afterEach(() => setPurchaseSource(null));
@@ -32,6 +32,16 @@ describe('the Store', () => {
     expect(html.match(/<li class="store-offer /g)).toHaveLength(Object.keys(PRODUCTS).length);
     // Nothing to compare yet, so nothing is claimed.
     expect(html).not.toMatch(/Save|Best value/);
+  });
+
+  it('converts Gems only with a shop, and only when there are some', () => {
+    expect(store()).not.toContain('store-convert-gems');
+    setPurchaseSource({ prices: async () => ({}), buy: async () => ({ result: 'cancelled' }), purchases: async () => [], finish: async () => undefined });
+    expect(store()).toContain('No Gems to convert');
+    const html = store(payPurchase(DEFAULT_META, 'a', { product: 'gems20', essence: 0, chroma: 0, gems: 20 }));
+    expect(html).toContain('1 Gem = 10 Essence or 100 Chroma.');
+    // It starts on 10 Gems, into Essence.
+    expect(html).toContain('You will have 10 Gems and 100 ✦.');
   });
 
   it('leaves out what the store does not list, and names the price and contents', () => {

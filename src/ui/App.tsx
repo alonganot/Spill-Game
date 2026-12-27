@@ -23,6 +23,7 @@ import {
   buySkin,
   completeTutorial,
   convertEssence,
+  convertGems,
   earnedAchievements,
   equipFinish,
   equipSkin,
@@ -75,7 +76,7 @@ export function App() {
   const flow = useScreenFlow();
   const meta = useMeta();
   const today = useToday();
-  const { view, dispatch, start, abandon, clearError } = useRun();
+  const { view, dispatch, reviveWithGems, start, abandon, clearError } = useRun();
   const runOver = view !== null && (view.run.phase === 'victory' || view.run.phase === 'defeat');
   // The run shows when it's on top, or under an overlay such as Settings.
   const runVisible = flow.top === 'run' || (flow.top === 'settings' && flow.below === 'run');
@@ -190,6 +191,7 @@ export function App() {
           essenceTotal={meta.essence}
           chromaTotal={meta.chroma}
           dispatch={dispatch}
+          onGemRevive={reviveWithGems}
           clearError={clearError}
           onNewRun={() => requestNewRun({ kind: 'newRun' })}
           // Replaying a seed keeps the run's own character, Floor, paints, and Seeded/Random mark.
@@ -251,6 +253,10 @@ export function App() {
           today={today}
           arena={vaultArena}
           onConvert={convert}
+          onConvertGems={(gems, to) => {
+            if (convertGems(meta, gems, to)) playSfx('buy');
+            changeMeta((m) => convertGems(m, gems, to) ?? m);
+          }}
           onAdEarned={() => changeMeta((m) => grantAdChroma(m, today))}
           onAdClosed={(earned) => {
             if (earned) playSfx('buy');

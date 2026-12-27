@@ -225,7 +225,7 @@ Two stacking enemy statuses that, like Bounty, have **no cap** and **never decay
 
 ### Reviving (Milestone 31, the mobile app only)
 A lost fight can go on instead of ending the run. The offer is on the Defeated popup, beside See results.
-- **How to pay:** watch an ad to revive with **5 HP** (never above max HP). It works **once per run**, and Endless shares the run's use. The ways to revive, with their HP and uses, are `REVIVES` in `src/data/run.ts`; the engine knows each only by its id (`RunConfig.revives`, `RunState.revivesUsed`).
+- **How to pay:** watch an ad to revive with **5 HP**, or spend **10 Gems** (Gems & Purchases below) to revive with **6 HP** (never above max HP). Each works **once per run**, even both in the same fight, and Endless shares the run's uses. With too few Gems the offer shows the balance and can't be pressed: nothing is sold there. The Gems are charged once a run, whatever interrupts it: a game closed between paying and reviving comes back to the offer already paid. The ways to revive, with their HP and uses, are `REVIVES` in `src/data/run.ts`; the engine knows each only by its id (`RunConfig.revives`, `RunState.revivesUsed`).
 - **What it does,** in order, the same wherever you fell (an enemy, your own Poison or Burn, or Thorns during your turn):
   1. Your HP is set, and your **Poison and Burn are removed**.
   2. The enemies that hadn't acted yet **lose that action**: each keeps its intent, Block, and statuses for its next one.
@@ -235,7 +235,7 @@ A lost fight can go on instead of ending the run. The offer is on the Defeated p
 - **Where:** Campaign runs and their Endless. Never the Daily Challenge, runs on a typed seed, or the tutorial.
 - **A revived run earns everything** a run does: Essence, Chroma, its Floor clear and medal, Endless bests, and achievements. The HP lost before the revive still counts as lost in that fight (Untouchable).
 - **Nothing is paid until you give up:** the loss counts only with See results, or when the run is left from there. Closing the game on the offer comes back to it.
-- The Windows, Steam, and browser versions have no ads, so they never offer it.
+- The Windows, Steam, and browser versions have no ads and no Gems, so they never offer it.
 
 ### Map (Milestone 22)
 A run moves through one map per Act (`src/engine/map.ts`, numbers in `MAP_RULES` and `RUN_MAP`, `src/data/map.ts`). The whole Act's map shows from its start.
@@ -436,10 +436,11 @@ An Event node holds one of **13 events**, or, rarely, the **Spillmaster** (`EVEN
 | Giant Bundle | $49.99 | 10,000 | 60,000 | 650 |
 
 - **Savings** in the Store are real: a pack is compared with buying the smallest pack over and over (8%, 15%, and 22% at US prices), a bundle with buying Gems of the same worth in the cheapest pack (23%, 31%, 38%, and 42%).
-- **What a Gem is worth:** 10 Essence or 100 Chroma, one way (`GEMS`). Spending them comes with Stage 5b.
-- **Bought Essence** buys the same things as earned Essence, but never counts as **lifetime Essence**, so Essence Millionaire is still earned. Floor and achievement gates still apply.
+- **Spending them:** the Store converts Gems at **1 → 10 Essence** or **1 → 100 Chroma**, one way, any whole amount up to the Gems held (`GEMS`); and **10 Gems** revive a lost fight, once per run (Reviving above).
+- **Bought Essence**, from a bundle or converted from Gems, buys the same things as earned Essence, but never counts as **lifetime Essence**, so Essence Millionaire is still earned. Floor and achievement gates still apply.
 - **Paid exactly once:** a purchase is kept by the store's own ID (`purchases` in `spill.meta.v1`, never trimmed), whatever interrupts it. One that must be approved first (Ask to Buy) pays when it is, during a run too.
 - **Refunds** take back what that purchase gave, once, and never more than is held, so no balance goes below 0 and nothing is owed later. What was unlocked with it stays.
+- **What was spent** is kept beside the purchases: every Gem spent (`gemsSpent`), the Essence that came from Gems (`essenceFromGems`), and the runs whose Gem revive is paid (`gemRevives`).
 - Saves from before Gems load with 0 Gems and no purchases. A damaged purchase keeps its ID, so it's never paid twice.
 
 ### Brushes (Milestone 22.4)

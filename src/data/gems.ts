@@ -7,11 +7,21 @@ export interface Amounts {
   readonly gems: number;
 }
 
-/** One way: neither Essence nor Chroma turns back into Gems. The two match Essence's own rate to Chroma, so no route is a trick. */
+/** What a Gem buys. Converting is one way: neither Essence nor Chroma turns back into Gems. The two rates match Essence's own rate to Chroma, so no route is a trick. */
 export const GEMS = {
   essencePerGem: 10,
   chromaPerGem: 100,
+  /** The price of the Gem revive (`GEM_REVIVE` in `run.ts`). */
+  perRevive: 10,
 } as const;
+
+/** What Gems convert to. */
+export type GemTarget = 'essence' | 'chroma';
+
+/** What converting this many Gems gives. */
+export function gemsConvertTo(gems: number, to: GemTarget): number {
+  return gems * (to === 'essence' ? GEMS.essencePerGem : GEMS.chromaPerGem);
+}
 
 export type GemPackId = 'gems20' | 'gems110' | 'gems240' | 'gems520';
 export type BundleId = 'bundleSmall' | 'bundleMedium' | 'bundleLarge' | 'bundleGiant';

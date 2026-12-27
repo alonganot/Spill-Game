@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dailyConfig, DAILY_MODIFIERS } from '../data/daily';
-import { AD_REVIVE, REVIVES, runConfigFor } from '../data/run';
+import { AD_REVIVE, GEM_REVIVE, REVIVES, runConfigFor } from '../data/run';
 import { tutorialRunConfig } from '../data/tutorial';
 import { applyAction, reviveBattle } from './battle';
 import { applyRunAction, createRun, reviveHp } from './run';
@@ -143,6 +143,20 @@ describe('reviving (RULES.md §4)', () => {
     expect(reviveHp(run, config, 'other')).toBe(6);
   });
 
+  it('works both ways in one fight, in either order', () => {
+    const config = runConfig([HIT], { revives: REVIVES });
+    for (const [first, second] of [[AD_REVIVE, GEM_REVIVE], [GEM_REVIVE, AD_REVIVE]] as const) {
+      const back = act(lost(config), { type: 'revive', id: first }, config);
+      expect(back.battle!.player.hp).toBe(REVIVES[first]!.hp);
+      const again = act(rig(patchedTurn(back)), END, config);
+      expect([reviveHp(again, config, first), reviveHp(again, config, second)]).toEqual([null, REVIVES[second]!.hp]);
+      const last = act(again, { type: 'revive', id: second }, config);
+      expect(last).toMatchObject({ revivesUsed: [first, second], battle: { phase: 'player', player: { hp: REVIVES[second]!.hp } } });
+      const end = act(rig(patchedTurn(last)), END, config);
+      expect([reviveHp(end, config, first), reviveHp(end, config, second)]).toEqual([null, null]);
+    }
+  });
+
   it('is refused in a fight not lost, once the run is over, and for a way the run lacks', () => {
     const config = runConfig();
     const fresh = createRun(config, noopRng).state;
@@ -154,10 +168,10 @@ describe('reviving (RULES.md §4)', () => {
     for (const id of ['gem', 'constructor', '']) expect(applyRunAction(run, { type: 'revive', id }, config, noopRng)).toMatchObject({ ok: false, error: 'no_revive' });
   });
 
-  it('a Campaign run has the ad revive; a daily and the tutorial have none', () => {
+  it('a Campaign run has the ad and the Gem revive; a daily and the tutorial have none', () => {
     const real = runConfigFor('apprentice');
     expect(real.revives).toBe(REVIVES);
-    expect(REVIVES[AD_REVIVE]).toEqual({ hp: 5, uses: 1 });
+    expect(REVIVES).toEqual({ [AD_REVIVE]: { hp: 5, uses: 1 }, [GEM_REVIVE]: { hp: 6, uses: 1 } });
     for (const modifier of DAILY_MODIFIERS) expect(dailyConfig(real, modifier).revives).toEqual({});
     expect(tutorialRunConfig().revives).toEqual({});
     const config = runConfig([HIT], { revives: {} });

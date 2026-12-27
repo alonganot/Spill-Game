@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 5a are coded except 1b, with iPhone checks waiting for it, the rest of Stage 5 is planned (5b to 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 5b are coded except 1b, with iPhone checks waiting for it, the rest of Stage 5 is planned (5c and 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -363,12 +363,17 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - **Changed after a look at it (2026-12-27):** the balances left the Vault button for the main menu's corner, under the Completion bar, with the same **+** to the Store (Convert on PC). The menu and the Vault now show the Gems too (`Balances.tsx`).
     - **The Store made more tempting (2026-12-27):** the biggest offers come first and look richer with each tier, with what each really saves (`storeSavings.ts`). For 5c, `prices` must give each price's text and its number in the player's currency (`Price`), since the savings are worked out from them. A bundle's saving counts Gems at their conversion rates, so it's only true once 5b lets players convert Gems: don't release one without the other.
     - To try it: `npm run dev`, then Settings → Developer → Shop.
-- [ ] **Stage 5b — Spending Gems.**
+- [x] **Stage 5b — Spending Gems.** Done 2026-12-27.
   - **Goal:** Gems convert, and revive.
   - **What:** a Convert Gems card in the Store; a second revive in `REVIVES` (`gem`, 6 HP) with its button beside the ad one. The charge is recorded against the run, so a crash between paying and reviving never charges twice.
   - **Files:** `src/data/run.ts`, `metaSave.ts`, `StoreScreen.tsx`, `ConvertDialog.tsx`, `RunScreen.tsx`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
   - **Done when:** tests cover both revives in one fight, too few Gems, a crash mid-revive, no offer in dailies, typed seeds, or the tutorial, and bought Essence staying out of lifetime Essence after a reload.
   - **Code review:** yes. **Balance check:** none (the test bot never revives).
+  - **How it was built:**
+    - **Charged once:** the first press gives the run a name for its charge (`reviveCharge` in the run save, only there once a Gem revive is bought, so v17 stays). The run is saved with it, then the Gems are spent under that name (`gemRevives` in the meta save), then the revive plays (`chargeGemRevive` in `useRun.ts`). A run closed in between shows "Already paid" on the button.
+    - **For 5d:** `gemsSpent` and `essenceFromGems` only grow, so each device's own amounts can be added up; `gemRevives` is a list of names to join, like `purchases`.
+    - The ad's button says "With 5 HP" beside the Gem one. With the shop off it looks as before.
+    - With 5b done, the bundles' savings are true, so they can be released together.
 - [ ] **Stage 5c — Apple's real shop, in code.**
   - **Goal:** the app is ready to sell as soon as the products exist.
   - **What:**

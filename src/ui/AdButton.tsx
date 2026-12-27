@@ -21,7 +21,7 @@ interface AdButtonProps extends Omit<AdListener, 'stillWanted'> {
   /** What watching gives, beside the ad icon. */
   children: ReactNode;
   /** A small line under it. */
-  note?: string;
+  note?: ReactNode;
   /** Nothing left to offer. */
   disabled?: boolean;
   /** Another screen hides or covers the offer, though it's still there under it. */

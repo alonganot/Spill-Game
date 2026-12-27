@@ -195,6 +195,19 @@
   color: var(--muted);
 }
 
+/* The two ways to revive, side by side; one under the other when their text needs the room. */
+.revive-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.revive-offers > .btn {
+  flex: 1 1 130px;
+  justify-content: flex-start;
+  padding-inline: 8px;
+}
+
 .btn-danger {
   background: var(--red);
   color: #fff;
