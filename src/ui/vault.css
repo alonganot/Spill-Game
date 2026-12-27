@@ -83,10 +83,11 @@
   line-height: 0;
 }
 
-/* The + after the balances: a pixel cross, square like a chip's end. */
+/* The + after the balances: a pixel cross in a square as tall as a balance (touch.css widens where it can be pressed). */
 .vault-more {
-  width: 44px;
-  min-height: 44px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
 }
 

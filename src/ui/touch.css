@@ -60,6 +60,7 @@
   .btn.attack-cast,
   .slot.slot-empty,
   .attack .chip.slot-chip,
+  .vault-more,
   .pet-arm {
     position: relative;
   }
@@ -75,6 +76,7 @@
   .btn.attack-cast::after,
   .slot.slot-empty::after,
   .attack .chip.slot-chip::after,
+  .vault-more::after,
   .pet-arm::after {
     content: '';
     position: absolute;
