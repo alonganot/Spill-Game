@@ -2,6 +2,17 @@ import { useSyncExternalStore } from 'react';
 import { FLOOR_ORDER } from '../data/floors';
 import { setLocale } from '../i18n';
 import { DEV_AD_MODES, devAdMode, setDevAdMode, subscribeDevAds } from '../mobile/devAds';
+import {
+  addUnknownDevPurchase,
+  approveDevPurchase,
+  DEV_SHOP_MODES,
+  devRefundable,
+  devShop,
+  devWaiting,
+  refundDevPurchase,
+  setDevShopMode,
+  subscribeDevShop,
+} from '../mobile/devShop';
 import { formatEssence } from './format';
 import { useSettings } from './settings';
 import { resolveLocale, useLocale } from './useLocale';
@@ -20,6 +31,7 @@ export function DevTools() {
   const meta = useMeta();
   const { language } = useSettings();
   const ads = useSyncExternalStore(subscribeDevAds, devAdMode, devAdMode);
+  const shop = useSyncExternalStore(subscribeDevShop, devShop, devShop).mode;
   const pseudo = useLocale() === 'en-XA';
   return (
     <div className="settings-group dev-tools">
@@ -73,6 +85,27 @@ export function DevTools() {
         >
           Ads: {ads}
         </button>
+        {/* A stand-in for the App Store: buying asks how it ends. Its purchases outlive Reset progress, as Apple's would. */}
+        <button
+          type="button"
+          className={`btn ${shop === 'off' ? 'btn-menu' : 'btn-primary'}`}
+          onClick={() => setDevShopMode(DEV_SHOP_MODES[(DEV_SHOP_MODES.indexOf(shop) + 1) % DEV_SHOP_MODES.length]!)}
+        >
+          Shop: {shop}
+        </button>
+        {shop !== 'off' && (
+          <>
+            <button type="button" className="btn btn-menu" disabled={!devWaiting()} onClick={approveDevPurchase}>
+              Approve: {devWaiting()?.product ?? 'none waiting'}
+            </button>
+            <button type="button" className="btn btn-menu" disabled={!devRefundable()} onClick={refundDevPurchase}>
+              Refund: {devRefundable()?.product ?? 'none bought'}
+            </button>
+            <button type="button" className="btn btn-menu" onClick={addUnknownDevPurchase}>
+              Buy an unknown product
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

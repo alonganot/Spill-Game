@@ -132,6 +132,106 @@
   width: 100%;
 }
 
+.gem-balance,
+.gem-amount {
+  color: var(--gem-currency);
+}
+
+.gem-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gem-icon {
+  flex: none;
+  line-height: 0;
+}
+
+/* What a purchase came to, over the cards while the page scrolls. Empty, it takes no room. */
+.store-notice {
+  position: sticky;
+  top: max(8px, var(--safe-top));
+  z-index: 5;
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px solid var(--frame);
+  background: var(--surface-3);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.store-notice-paid {
+  border-color: var(--gem-currency);
+}
+
+.store-notice:empty {
+  position: absolute;
+  padding: 0;
+  border: 0;
+}
+
+/* The packs or bundles of one card, two a row. */
+.store-offers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border: 2px solid var(--border);
+  background: var(--recess);
+}
+
+.store-offer h4 {
+  margin: 0;
+  font-size: 15px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* What it gives, one currency a line; the prices line up under it. */
+.store-gives {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.store-gives-pack {
+  font-size: 20px;
+}
+
+.store-offer .btn {
+  width: 100%;
+  padding-inline: 6px;
+  white-space: normal;
+}
+
+/* Wide windows: four a row. */
+@media (min-width: 900px) {
+  .store.screen:has(.store-offers) {
+    max-width: 760px;
+  }
+
+  .store-offers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* The tabs, centered over the layout; the panel takes the rest of the height. */
 .vault-tabs {
   display: flex;
@@ -898,6 +998,11 @@
     flex-wrap: nowrap;
     flex: 0 1 auto;
     gap: 6px;
+  }
+
+  /* Three balances (the Store's Gems) take a row of their own when the title needs the room. */
+  .vault-head:has(.gem-balance) {
+    flex-wrap: wrap;
   }
 
   .vault-balance {

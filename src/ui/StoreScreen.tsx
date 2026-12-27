@@ -1,4 +1,5 @@
 import type { ArenaId } from '../data/floors';
+import type { ProductId } from '../data/gems';
 import { CHROMA } from '../data/cosmetics';
 import type { DayKey } from '../engine';
 import { formatNumber, t } from '../i18n';
@@ -6,7 +7,8 @@ import { AdButton, useAdStatus } from './AdButton';
 import { ChromaIcon, formatChroma } from './ChromaIcon';
 import { FrameGems } from './components';
 import { ConvertStepper, useConvertAmount } from './ConvertDialog';
-import { chromaAdsLeft, type MetaSave } from './metaSave';
+import { chromaAdsLeft, gemBalance, type MetaSave } from './metaSave';
+import { StoreNotice, StoreOffers, useShop } from './StoreOffers';
 import { VaultHead } from './VaultHead';
 import './vault.css';
 
@@ -22,20 +24,26 @@ interface StoreScreenProps {
   onAdEarned: () => void;
   /** The ad closed; `earned` says whether it paid. */
   onAdClosed: (earned: boolean) => void;
+  /** Buys a pack or bundle with real money. */
+  onBuy: (product: ProductId) => void;
   onBack: () => void;
 }
 
 /**
- * The mobile app's Store (DESIGN.md §7, Store), behind the Vault's +: every way to get Chroma, one card each. The PC game
+ * The mobile app's Store (DESIGN.md §7, Store), behind the Vault's +: every way to get Chroma, and the Gems and bundles
+ * sold for real money, one card each. The PC game
  * has only one, converting, so its + opens the Convert dialog instead.
  */
-export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onAdClosed, onBack }: StoreScreenProps) {
+export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onAdClosed, onBuy, onBack }: StoreScreenProps) {
   const adsLeft = chromaAdsLeft(meta, today);
   const hasAds = useAdStatus('chroma') !== 'off';
+  const shop = useShop();
+  const hasShop = shop.status !== 'off';
   const [amount, setAmount] = useConvertAmount(meta.essence);
   return (
     <main className={`screen store${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="store-title">
-      <VaultHead title={t('store.title')} titleId="store-title" meta={meta} onBack={onBack} />
+      <VaultHead title={t('store.title')} titleId="store-title" meta={meta} gems={hasShop ? gemBalance(meta) : undefined} onBack={onBack} />
+      {hasShop && <StoreNotice shop={shop} />}
       <div className="store-cards">
         {hasAds && (
           <section className="store-card ornate-frame" aria-labelledby="store-ad">
@@ -54,6 +62,7 @@ export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onA
             </AdButton>
           </section>
         )}
+        {hasShop && <StoreOffers shop={shop} onBuy={onBuy} />}
         <section className="store-card ornate-frame" aria-labelledby="store-convert">
           <FrameGems />
           <h3 id="store-convert">{t('convert.title')}</h3>

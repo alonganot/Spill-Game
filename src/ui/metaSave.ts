@@ -1,5 +1,6 @@
 import { mirrorSave } from '../desktop/saves';
 import { copySave } from '../mobile/saves';
+import type { PaidPurchase } from '../mobile/purchases';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, DEFAULT_CHARACTER, isCharacterId, type CharacterId } from '../data/characters';
 import {
   DEFAULT_FLOOR,
@@ -25,6 +26,7 @@ import { ENEMIES } from '../data/enemies';
 import { isVaultDieId, VAULT_DICE, VAULT_DIE_ORDER, vaultDieFloor, type VaultDieId } from '../data/vault';
 import { ACHIEVEMENT_GOALS, COMPLETION_ACHIEVEMENTS, isAchievementId } from '../data/achievements';
 import { isPetId, PET_ORDER, PETS, type PetId } from '../data/pets';
+import type { Amounts } from '../data/gems';
 import { enemySprite } from '../data/sprites';
 import {
   CHROMA,
@@ -95,7 +97,7 @@ export interface MetaSave {
   tutorialCompleted: boolean;
   /** Achievements earned (RULES.md §4, Achievements), each with when it unlocked (ms since 1970). */
   achievements: Achievements;
-  /** All the Essence ever earned, spent or not (Essence Millionaire). */
+  /** All the Essence ever earned, spent or not (Essence Millionaire). Bought Essence isn't earned, so it's left out. */
   lifetimeEssence: number;
   /** The enemy the last finished run ended on (the one it lost to, or the final boss), shown on the main menu; null before any. */
   lastFoe: string | null;
@@ -111,7 +113,7 @@ export interface MetaSave {
   journal: Journal;
   /** The Chroma balance (RULES.md §4, Chroma & Cosmetics): cosmetic only. */
   chroma: number;
-  /** All the Chroma ever earned or converted, spent or not. */
+  /** All the Chroma ever earned, converted, or bought, spent or not. */
   lifetimeChroma: number;
   /** Skins bought with Chroma, in the order bought. */
   ownedSkins: SkinId[];
@@ -123,7 +125,16 @@ export interface MetaSave {
   equippedFinishes: EquippedFinishes;
   /** The last day an ad paid Chroma, and how many did that day (RULES.md §4, Chroma & Cosmetics); null before any. */
   chromaAds: ChromaAds | null;
+  /**
+   * Every purchase paid, by the store's own ID, with what it gave (RULES.md §4, Gems & Purchases). Never trimmed: an ID
+   * here is never paid again. The Gems and Essence bought are added up from it, so two saves merge by joining the lists.
+   */
+  purchases: Purchases;
+  /** All the Gems ever spent. It only grows; the balance is `gemBalance`. */
+  gemsSpent: number;
 }
+
+export type Purchases = Readonly<Record<string, PaidPurchase>>;
 
 export interface ChromaAds {
   day: DayKey;
@@ -190,6 +201,8 @@ export const DEFAULT_META: MetaSave = {
   ownedFinishes: [],
   equippedFinishes: {},
   chromaAds: null,
+  purchases: {},
+  gemsSpent: 0,
 };
 
 /**
@@ -251,6 +264,34 @@ function parseChromaAds(value: unknown): ChromaAds | null {
   if (typeof value !== 'object' || value === null) return null;
   const { day, count } = value as Record<string, unknown>;
   return isDayKey(day) ? { day, count: parseCount(count) } : null;
+}
+
+/** Saved amounts read back defensively, none above `most`. */
+function parseAmounts(value: Record<string, unknown>, most?: Amounts): Amounts {
+  const amount = (key: keyof Amounts) => Math.min(parseCount(value[key]), most?.[key] ?? Infinity);
+  return { essence: amount('essence'), chroma: amount('chroma'), gems: amount('gems') };
+}
+
+/** Saved purchases read back defensively. A damaged one keeps its ID, so it's never paid twice; saves from before Gems have none. */
+function parsePurchases(value: unknown): Purchases {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const paid: Record<string, PaidPurchase> = {};
+  for (const [id, entry] of Object.entries(value)) {
+    const saved = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    const gave = parseAmounts(saved);
+    const { product, taken } = saved;
+    paid[id] = {
+      product: typeof product === 'string' ? product : '',
+      ...gave,
+      ...(typeof taken === 'object' && taken !== null && { taken: parseAmounts(taken as Record<string, unknown>, gave) }),
+    };
+  }
+  return paid;
+}
+
+/** What purchases gave of one currency, less what refunds took back. */
+function bought(purchases: Purchases, currency: keyof Amounts): number {
+  return Object.values(purchases).reduce((sum, p) => sum + p[currency] - (p.taken?.[currency] ?? 0), 0);
 }
 
 /** A saved count: a whole number from 0, else 0. */
@@ -396,6 +437,8 @@ export function parseMeta(text: string | null): MetaSave {
     ownedFinishes,
     equippedFinishes,
     chromaAds,
+    purchases,
+    gemsSpent,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -413,10 +456,13 @@ export function parseMeta(text: string | null): MetaSave {
   const dice = Array.isArray(unlockedDice) ? [...new Set(unlockedDice.filter(isVaultDieId))] : [];
   // Saves from before pets have none.
   const pets = Array.isArray(unlockedPets) ? [...new Set(unlockedPets.filter(isPetId))] : [];
+  const paid = parsePurchases(purchases);
+  // The most of the balance that can have been bought. The rest was earned.
+  const essenceBought = bought(paid, 'essence');
   const lifetime =
     typeof lifetimeEssence === 'number' && Number.isSafeInteger(lifetimeEssence) && lifetimeEssence >= 0
       ? lifetimeEssence
-      : balance + essenceSpentOn([...ids], dice, pets);
+      : balance + essenceSpentOn([...ids], dice, pets) - essenceBought;
   // Saves from before Chroma (Milestone 24) start at 0 Chroma with nothing owned.
   const chromaHeld = parseCount(chroma);
   const skins = Array.isArray(ownedSkins) ? [...new Set(ownedSkins.filter(isSkinId))] : [];
@@ -433,8 +479,8 @@ export function parseMeta(text: string | null): MetaSave {
     characterFloorClears: parseFloorClears(characterFloorClears),
     tutorialCompleted: typeof tutorialCompleted === 'boolean' ? tutorialCompleted : played,
     achievements: parseAchievements(achievements),
-    // Never below the balance: every Essence held was earned once.
-    lifetimeEssence: Math.max(lifetime, balance),
+    // Never below the balance: every Essence held was earned once, unless it was bought.
+    lifetimeEssence: Math.max(0, lifetime, balance - essenceBought),
     lastFoe: typeof lastFoe === 'string' && enemySprite(lastFoe) ? lastFoe : null,
     unlockedPets: pets,
     selectedPet: isPetId(selectedPet) && pets.includes(selectedPet) ? selectedPet : null,
@@ -449,6 +495,8 @@ export function parseMeta(text: string | null): MetaSave {
     ownedFinishes: finishes,
     equippedFinishes: parseEquippedFinishes(equippedFinishes, finishes),
     chromaAds: parseChromaAds(chromaAds),
+    purchases: paid,
+    gemsSpent: parseCount(gemsSpent),
   };
 }
 
@@ -750,6 +798,41 @@ export function grantAdChroma(meta: MetaSave, today: DayKey): MetaSave {
   if (chromaAdsLeft(meta, today) === 0) return meta;
   const { day, count } = chromaAdsOn(meta, today);
   return { ...meta, chroma: meta.chroma + CHROMA.perAd, lifetimeChroma: meta.lifetimeChroma + CHROMA.perAd, chromaAds: { day, count: count + 1 } };
+}
+
+/** The Gems held: those bought, less those spent or taken back by a refund (RULES.md §4, Gems & Purchases). */
+export function gemBalance(meta: Pick<MetaSave, 'purchases' | 'gemsSpent'>): number {
+  return Math.max(0, bought(meta.purchases, 'gems') - meta.gemsSpent);
+}
+
+/** Pays a purchase, once: unchanged if its ID was paid before, refunded since or not. */
+export function payPurchase(meta: MetaSave, id: string, { product, essence, chroma, gems }: PaidPurchase): MetaSave {
+  if (Object.hasOwn(meta.purchases, id)) return meta;
+  return {
+    ...meta,
+    // Not lifetime Essence, which only play earns.
+    essence: meta.essence + essence,
+    chroma: meta.chroma + chroma,
+    lifetimeChroma: meta.lifetimeChroma + chroma,
+    purchases: { ...meta.purchases, [id]: { product, essence, chroma, gems } },
+  };
+}
+
+/** Takes back what a refunded purchase gave, once, and never more than is held. What it unlocked stays. */
+export function refundPurchase(meta: MetaSave, id: string): MetaSave {
+  const paid = Object.hasOwn(meta.purchases, id) ? meta.purchases[id] : undefined;
+  if (!paid || paid.taken) return meta;
+  const taken: Amounts = {
+    essence: Math.min(paid.essence, meta.essence),
+    chroma: Math.min(paid.chroma, meta.chroma),
+    gems: Math.min(paid.gems, gemBalance(meta)),
+  };
+  return {
+    ...meta,
+    essence: meta.essence - taken.essence,
+    chroma: meta.chroma - taken.chroma,
+    purchases: { ...meta.purchases, [id]: { ...paid, taken } },
+  };
 }
 
 /** Whether the character or pet a skin belongs to is unlocked, so its skins can be bought and worn. */

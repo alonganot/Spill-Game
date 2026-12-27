@@ -5,11 +5,14 @@ import { steamAchievements } from './desktop/achievements';
 import { adoptDesktopSaves } from './desktop/saves';
 import { langTag, setLocale } from './i18n';
 import { installDevAds } from './mobile/devAds';
+import { installDevShop } from './mobile/devShop';
 import { installErrorLog } from './mobile/errorLog';
 import { isMobileApp } from './mobile/platform';
+import { setPurchaseLedger } from './mobile/purchases';
 import { restoreSaves } from './mobile/saves';
 import { App } from './ui/App';
 import { grantAchievements, hasMoreProgress, META_KEY, parseMeta } from './ui/metaSave';
+import { purchaseLedger } from './ui/purchaseLedger';
 import { SAVE_KEY } from './ui/runSave';
 import { getSettings, SETTINGS_KEY } from './ui/settings';
 import { resolveLocale } from './ui/useLocale';
@@ -50,7 +53,12 @@ async function start(root: HTMLElement): Promise<void> {
   await setLocale(resolveLocale(getSettings().language)).catch(() => undefined);
   document.documentElement.lang = langTag();
   installIdleRest();
-  if (import.meta.env.DEV) installDevAds();
+  // What a purchase is paid into, before any shop is turned on.
+  setPurchaseLedger(purchaseLedger);
+  if (import.meta.env.DEV) {
+    installDevAds();
+    installDevShop();
+  }
   // Loaded only in the app, so no other build runs any of it.
   if (isMobileApp()) {
     import('./mobile/admob').then(({ installAds }) => installAds()).catch((error: unknown) => console.error('Could not turn on ads', error));

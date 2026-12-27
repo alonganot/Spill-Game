@@ -423,6 +423,24 @@ An Event node holds one of **13 events**, or, rarely, the **Spillmaster** (`EVEN
 - **Dice finishes** change how a die looks. Each is bought and worn **per die**: **Arcane Crystal** (the default, every die's from the start), **Wood** (3,000 Chroma), **Carved Stone** (5,000), and **Gilded Gold** (8,000). Every copy of a die wears its finish, in both Arenas (Arcane Crystal is each Arena's own look). They're on the Vault's Dice tab, in two tiers: **Tier 1**, the game's own 12 starter dice, and **Tier 2**, the vault dice, which must be unlocked with Essence before their finishes can be bought. Any finish can be previewed on a rolling die first.
 - **Not progress:** Chroma, skins, and finishes never count toward Completion or Workshop Completionist. When two PCs' saves are merged (Steam Cloud), Chroma gained counts as the Essence it's worth (÷ 10) in the Essence tie-break, so converting never loses a save its place. Saves from before Chroma ads have watched none today. Saves from before Chroma load with 0 Chroma, no skins, and Arcane Crystal; a damaged field is repaired on its own (a skin worn but not owned comes off, a die wearing a finish not owned for it goes back to Arcane Crystal).
 
+### Gems & Purchases (the mobile app only, Milestone 31)
+- **Gems** are a third currency, bought **only with real money**: never earned in play, from ads, or by converting. The Windows, Steam, and browser games have no Gems and sell nothing.
+- The **Store** (the Vault's **+**) sells four Gem packs and four bundles, each as often as the player likes (`PRODUCTS` in `src/data/gems.ts`). Prices are the US ones; the App Store shows each player their own currency.
+
+| Product | Price | Essence | Chroma | Gems |
+|---|---|---|---|---|
+| Gems | $0.99 / $4.99 / $9.99 / $19.99 | – | – | 20 / 110 / 240 / 520 |
+| Small Bundle | $4.99 | 1,000 | 2,000 | 50 |
+| Medium Bundle | $9.99 | 2,000 | 8,000 | 100 |
+| Large Bundle | $19.99 | 4,000 | 20,000 | 250 |
+| Giant Bundle | $49.99 | 10,000 | 60,000 | 650 |
+
+- **What a Gem is worth:** 10 Essence or 100 Chroma, one way (`GEMS`). Spending them comes with Stage 5b.
+- **Bought Essence** buys the same things as earned Essence, but never counts as **lifetime Essence**, so Essence Millionaire is still earned. Floor and achievement gates still apply.
+- **Paid exactly once:** a purchase is kept by the store's own ID (`purchases` in `spill.meta.v1`, never trimmed), whatever interrupts it. One that must be approved first (Ask to Buy) pays when it is, during a run too.
+- **Refunds** take back what that purchase gave, once, and never more than is held, so no balance goes below 0 and nothing is owed later. What was unlocked with it stays.
+- Saves from before Gems load with 0 Gems and no purchases. A damaged purchase keeps its ID, so it's never paid twice.
+
 ### Brushes (Milestone 22.4)
 - A **Brush** is a passive item that lasts the rest of the run. A run starts with none and can own each Brush **once** (no duplicates); the run saves them in the order they came (`RunState.brushes`). There are **12** (`BRUSHES` in `src/data/brushes.ts`, rules in `src/engine/brushes.ts`). Unlike pets they have no cost: they're all upside.
 - **Where they come from** (each drawn from the run RNG, evenly among the Brushes the run doesn't have; nothing is offered once it has them all):

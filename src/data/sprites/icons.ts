@@ -25,6 +25,14 @@ export const CHROMA_ICON: SpriteSheet<'gem'> = {
   },
 };
 
+/** The Gem icon (Milestone 31, DESIGN.md §8): an emerald-cut stone, 7×8, green all over so it never reads as the many-colored Chroma prism. */
+export const GEM_ICON: SpriteSheet<'gem'> = {
+  palette: { k: '#1a2638', W: '#e6f4ff', L: '#a8f7cb', G: '#5ff0a0', D: '#1fa866' },
+  frames: {
+    gem: ['.kkkkk.', 'kWWLLGk', 'kWLGGDk', 'kLGLGDk', 'kLGGGDk', 'kLGGDDk', 'kGDDDDk', '.kkkkk.'],
+  },
+};
+
 /** The mark on an offer to watch an ad (Milestone 31, DESIGN.md §7, Ad offers): a 13×11 screen in --frame-light with a --charged play arrow. */
 export const AD_ICON: SpriteSheet<'ad'> = {
   palette: { f: '#e6f4ff', k: '#070a14', p: '#6be6ff' },

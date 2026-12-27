@@ -57,6 +57,9 @@ import {
   unlockedColors,
   winRate,
   type MetaSave,
+  gemBalance,
+  payPurchase,
+  refundPurchase,
 } from './metaSave';
 import { changeMeta, getMeta, resetMetaStore } from './useMeta';
 
@@ -94,6 +97,11 @@ describe('parseMeta', () => {
       ownedFinishes: ['standard.gold', 'alchemist.wood'],
       equippedFinishes: { standard: 'gold' },
       chromaAds: { day: 20261217, count: 3 },
+      purchases: {
+        '2000001': { product: 'bundleSmall', essence: 1000, chroma: 2000, gems: 50 },
+        '2000002': { product: 'gems20', essence: 0, chroma: 0, gems: 20, taken: { essence: 0, chroma: 0, gems: 15 } },
+      },
+      gemsSpent: 12,
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -158,6 +166,8 @@ describe('Floors in the meta save', () => {
       ownedFinishes: [],
       equippedFinishes: {},
       chromaAds: null,
+      purchases: {},
+      gemsSpent: 0,
     });
   });
 
@@ -1114,5 +1124,47 @@ describe('ads for Chroma (Milestone 31)', () => {
       expect(parseMeta(JSON.stringify({ ...DEFAULT_META, chromaAds })).chromaAds).toBeNull();
     }
     expect(parseMeta(JSON.stringify({ ...DEFAULT_META, chromaAds: { day: TODAY, count: -2 } })).chromaAds).toEqual({ day: TODAY, count: 0 });
+  });
+});
+
+describe('Gems and purchases (Milestone 31)', () => {
+  const SMALL = { product: 'bundleSmall', essence: 1000, chroma: 2000, gems: 50 };
+  const reload = (meta: MetaSave) => parseMeta(JSON.stringify(meta));
+
+  it('an old save has no Gems, and reads back as it was', () => {
+    const { purchases: _, gemsSpent: __, ...old } = { ...rich, chroma: 40, lifetimeChroma: 40, tutorialCompleted: true };
+    const meta = parseMeta(JSON.stringify(old));
+    expect(meta).toEqual({ ...old, purchases: {}, gemsSpent: 0 });
+    expect(gemBalance(meta)).toBe(0);
+  });
+
+  it('bought Essence never counts as lifetime Essence, reloads included', () => {
+    const paid = payPurchase({ ...DEFAULT_META, essence: 120, lifetimeEssence: 300 }, 'a', SMALL);
+    expect(paid).toMatchObject({ essence: 1120, lifetimeEssence: 300, chroma: 2000, lifetimeChroma: 2000 });
+    expect(reload(paid)).toEqual(paid);
+    // Earning goes on from there, and a lost count is made up from what was earned.
+    expect(reload(grantEssence(paid, 'run', 10)).lifetimeEssence).toBe(310);
+    expect(reload({ ...paid, lifetimeEssence: undefined as unknown as number }).lifetimeEssence).toBe(120);
+    const refunded = refundPurchase({ ...paid, essence: 400 }, 'a');
+    expect(reload(refunded)).toMatchObject({ essence: 0, lifetimeEssence: 300 });
+  });
+
+  it('pays an ID once, refunded since or not', () => {
+    const paid = payPurchase(DEFAULT_META, 'a', SMALL);
+    expect(payPurchase(paid, 'a', SMALL)).toBe(paid);
+    const refunded = refundPurchase(paid, 'a');
+    expect(refundPurchase(refunded, 'a')).toBe(refunded);
+    expect(payPurchase(refunded, 'a', SMALL)).toBe(refunded);
+    expect(refundPurchase(DEFAULT_META, 'a')).toBe(DEFAULT_META);
+  });
+
+  it('a damaged purchase keeps its ID, so it is never paid again', () => {
+    const meta = parseMeta(JSON.stringify({ ...DEFAULT_META, purchases: { a: 7, b: { product: 'gems20', gems: -4, taken: { gems: 90 } } }, gemsSpent: 'x' }));
+    expect(meta.purchases).toEqual({
+      a: { product: '', essence: 0, chroma: 0, gems: 0 },
+      b: { product: 'gems20', essence: 0, chroma: 0, gems: 0, taken: { essence: 0, chroma: 0, gems: 0 } },
+    });
+    expect(gemBalance(meta)).toBe(0);
+    for (const purchases of [undefined, 7, []]) expect(parseMeta(JSON.stringify({ ...DEFAULT_META, purchases })).purchases).toEqual({});
   });
 });

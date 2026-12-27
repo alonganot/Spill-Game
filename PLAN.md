@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are coded except 1b, with iPhone checks waiting for it, Stage 5 is planned in six parts (5a to 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 5a are coded except 1b, with iPhone checks waiting for it, the rest of Stage 5 is planned (5b to 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -343,7 +343,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The plugin pauses the web view's audio during an ad, on top of the game's own hold. A sound asked for as the ad closes waits up to 0.6s for audio to be back.
     - `VITE_ADS_EU_DEVICE` shows the EU form on one test phone anywhere.
     - `ios.yml` may now take 60 minutes.
-- [ ] **Stage 5a — Gems, purchases, and the stand-in shop.**
+- [x] **Stage 5a — Gems, purchases, and the stand-in shop.** Done 2026-12-27.
   - **Goal:** every pack and bundle can be bought in a desktop browser, with a stand-in shop.
   - **What:**
     - The 8 products and the rates in `src/data/gems.ts`.
@@ -354,6 +354,13 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Files:** also `metaSave.ts`, `StoreScreen.tsx`, `VaultHead.tsx`, `App.tsx`, `DevTools.tsx`, `main.tsx`; `src/i18n/`; `RULES.md`, `DESIGN.md`, `src/mobile/CLAUDE.md`; tests.
   - **Done when:** tests cover a crash at each step, late approval, refunds, an unknown product, full storage, and old saves; the four bundle cards fit on a phone; and with the shop off nothing in the game has changed.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - **Saved fields:** `purchases` (each paid purchase by Apple's ID: what it gave, and what a refund took back) and `gemsSpent`. Gems and Essence bought are added up from `purchases` instead of being kept beside it, so 5d can join two saves' lists. `gemBalance`, `payPurchase`, and `refundPurchase` are in `metaSave.ts`.
+    - **A refund leaves no debt:** it takes what is still held, up to what was given, and later purchases pay in full.
+    - **For 5b:** Essence converted from Gems must also stay out of lifetime Essence. `parseMeta` only knows of Essence bought in bundles (`essenceBought`), so count the converted part there too. The rates are `GEMS` in `src/data/gems.ts`.
+    - **For 5c:** `purchases.ts` takes a `PurchaseSource` (`prices`, `buy`, `purchases`, `finish`) through `setPurchaseSource`, which also runs the sweep at launch and when the app comes back. `purchases` must list every unfinished purchase and every refund Apple tells of; call `sweepPurchases` when one arrives by itself. Finishing twice must do nothing.
+    - The product IDs are `gems20`, `gems110`, `gems240`, `gems520`, `bundleSmall`, `bundleMedium`, `bundleLarge`, and `bundleGiant`. The bundles' names (Small, Medium, Large, Giant) and the translations are drafts.
+    - To try it: `npm run dev`, then Settings → Developer → Shop.
 - [ ] **Stage 5b — Spending Gems.**
   - **Goal:** Gems convert, and revive.
   - **What:** a Convert Gems card in the Store; a second revive in `REVIVES` (`gem`, 6 HP) with its button beside the ad one. The charge is recorded against the run, so a crash between paying and reviving never charges twice.

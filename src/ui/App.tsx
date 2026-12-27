@@ -10,8 +10,10 @@ import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { isMobileApp } from '../mobile/platform';
+import { buyProduct } from '../mobile/purchases';
 import { useAdStatus } from './AdButton';
 import { DevAd } from './DevAd';
+import { DevShop } from './DevShop';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
 import {
@@ -45,6 +47,7 @@ import { canRestart, dailySetup, seededSetup, type RunSetup } from './runSave';
 import { journalWithRun, useRun, viewSetup } from './useRun';
 import { useToday } from './useToday';
 import { StoreScreen } from './StoreScreen';
+import { useShop } from './StoreOffers';
 import { VaultScreen } from './VaultScreen';
 import { JournalScreen } from './JournalScreen';
 import { AchievementToast } from './AchievementToast';
@@ -137,9 +140,10 @@ export function App() {
 
   // Opened from New run, the Vault (and the Store over it) follows the picked Floor, like the screen under it.
   const vaultArena = flow.stack.includes('characters') ? arenaFor(meta.selectedFloor) : runArena;
-  // The mobile app has more ways to get Chroma than converting, so they have a page of their own (the stand-in ads show it too).
+  // The mobile app has more ways to get Chroma than converting, so they have a page of their own (the stand-in ads and shop show it too).
   const adStatus = useAdStatus('chroma');
-  const hasStore = isMobileApp() || adStatus !== 'off';
+  const shop = useShop();
+  const hasStore = isMobileApp() || adStatus !== 'off' || shop.status !== 'off';
   const convert = (essence: number) => {
     if (convertEssence(meta, essence)) playSfx('buy');
     changeMeta((m) => convertEssence(m, essence) ?? m);
@@ -240,6 +244,11 @@ export function App() {
           onAdClosed={(earned) => {
             if (earned) playSfx('buy');
           }}
+          onBuy={(product) =>
+            void buyProduct(product).then((paid) => {
+              if (paid) playSfx('buy');
+            })
+          }
           onBack={flow.back}
         />
       )}
@@ -331,6 +340,7 @@ export function App() {
       )}
       <AchievementToast />
       {import.meta.env.DEV && <DevAd />}
+      {import.meta.env.DEV && <DevShop />}
     </>
   );
 }
