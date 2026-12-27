@@ -140,7 +140,7 @@
   );
   /* Chroma, the cosmetic currency (Milestone 24, DESIGN.md §2.2): its amounts, beside the gem icon. */
   --chroma-currency: var(--chroma-magenta);
-  /* The Vault's Tier 2 tiles: a dark pink beside Tier 1's blue (--surface-2, --surface-3 on hover), and its heading. */
+  /* The Vault's Tier 2 tiles: a dark pink beside Tier 1's blue (--arena1-surface-2 in both Arenas), and its heading. */
   --tier-2: #431437;
   --tier-2-hover: #5a1d4a;
   --tier-2-text: #ff9ede;

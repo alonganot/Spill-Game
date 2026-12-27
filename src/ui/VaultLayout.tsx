@@ -117,7 +117,7 @@ export function VaultTileGroup({ title, note, tier = 1 }: { title: string; note?
 
 interface VaultTileProps {
   selected: boolean;
-  /** Tier 1 (default) is blue, Tier 2 dark pink. */
+  /** Tier 1 is blue, Tier 2 dark pink, in both Arenas; left out where there are no tiers (pets). */
   tier?: 1 | 2;
   locked: boolean;
   /** What a screen reader hears: the name and whether it's unlocked. */
@@ -130,12 +130,12 @@ interface VaultTileProps {
 }
 
 /** One item in the picker: its art, name, and status; the picked one glows `--charged`. */
-export function VaultTile({ selected, tier = 1, locked, label, art, name, status, onSelect }: VaultTileProps) {
+export function VaultTile({ selected, tier, locked, label, art, name, status, onSelect }: VaultTileProps) {
   return (
     <li>
       <button
         type="button"
-        className={`vault-tile tier-${tier}${selected ? ' selected' : ''}${locked ? ' locked' : ''}`}
+        className={`vault-tile${tier ? ` tier-${tier}` : ''}${selected ? ' selected' : ''}${locked ? ' locked' : ''}`}
         aria-pressed={selected}
         aria-label={label}
         onClick={onSelect}

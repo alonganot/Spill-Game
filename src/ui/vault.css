@@ -244,6 +244,15 @@
   background: var(--surface-3);
 }
 
+/* The tiers' own colors, the same in both Arenas: Arena 2's warm surfaces would sit too close to the pink. */
+.vault-tile.tier-1 {
+  background: var(--arena1-surface-2);
+}
+
+.vault-tile.tier-1:hover {
+  background: color-mix(in srgb, var(--arena1-surface-2) 80%, var(--blue));
+}
+
 .vault-tile.tier-2 {
   background: var(--tier-2);
 }
