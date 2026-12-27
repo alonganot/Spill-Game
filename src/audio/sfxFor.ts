@@ -157,6 +157,8 @@ export function sfxFor(event: BattleEvent | null, attacks: readonly AttackDefini
       return 'victory';
     case 'defeat':
       return 'defeat';
+    case 'revived':
+      return 'heal';
   }
 }
 
@@ -187,6 +189,7 @@ export function runActionSfx(action: RunAction, ok: boolean, phase?: RunState['p
     case 'chooseEvent':
       return phase === 'map' ? null : 'reward';
     case 'battle':
+    case 'revive':
     case 'continue':
     case 'enterEndless':
     case 'endRun':

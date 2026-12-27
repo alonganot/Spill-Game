@@ -452,7 +452,9 @@ export type BattleEvent =
   /** Enemy `enemy` didn't act (Silenced or defeated), so Scrape's guard comes back for a later turn. */
   | { type: 'petGuardBack'; enemy: number }
   | { type: 'victory' }
-  | { type: 'defeat' };
+  | { type: 'defeat' }
+  /** You revived at `hp` HP, your Poison and Burn gone and the enemies' Curse and Scapegoat with them (RULES.md §4, Reviving); a new turn's events follow. */
+  | { type: 'revived'; hp: number };
 
 export type ActionError =
   | 'battle_over'
@@ -846,7 +848,12 @@ export interface RunConfig {
   brushes: RunBrushConfig | null;
   /** The rules leftover paint levels the run's stats up by (RULES.md §4, Paint Mastery); null for a run without any (the tutorial). */
   mastery: RunMasteryConfig | null;
+  /** The ways a lost fight can go on (RULES.md §4, Reviving), by an id only the UI knows the meaning of; empty for a run without any. */
+  revives: RunRevives;
 }
+
+/** Each way to revive: the HP it gives, and how many times a run can use it. */
+export type RunRevives = Readonly<Record<string, { hp: number; uses: number }>>;
 
 // ---------- Brushes (Milestone 22.4) ----------
 
@@ -1156,6 +1163,8 @@ export interface RunState {
   masteryColors: readonly CleanColor[];
   /** Drops counted toward Paint Mastery so far, by color (RULES.md §4); the levels are worked out from them (`masteryLevel`). */
   paintMastery: MasteryDrops;
+  /** The id of each revive used so far, in order (RULES.md §4, Reviving). */
+  revivesUsed: readonly string[];
 }
 
 // ---------- Achievements ----------
@@ -1334,6 +1343,8 @@ export type RunAction =
   | { type: 'battle'; action: BattleAction }
   /** Leaves a finished fight: collects gold and moves to the reward pick (or ends the run). */
   | { type: 'continue' }
+  /** On a lost fight, instead of `continue`: revives by the way `id` of `RunConfig.revives` and plays on (RULES.md §4, Reviving). */
+  | { type: 'revive'; id: string }
   /** On the won final fight, instead of `continue`: the run is won, and goes on to its Reward and Endless Mode. */
   | { type: 'enterEndless' }
   /** Ends an Endless run, whatever it's in the middle of. */
@@ -1381,6 +1392,8 @@ export type RunError =
   | EventBlock
   | 'wrong_phase'
   | 'battle_not_over'
+  /** This run has no such revive, or has used it up. */
+  | 'no_revive'
   | 'not_enough_gold'
   | 'dice_cap_reached'
   | 'cap_max_reached'

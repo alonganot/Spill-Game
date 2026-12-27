@@ -102,6 +102,20 @@ function candidateActions(run: RunState, rng: Rng): RunAction[] {
   ];
 }
 
+describe('a saved revive (Milestone 31)', () => {
+  const save = { version: 17, seed: 1, seeded: false, ...SETUP, actions: [] as unknown[] };
+  it('is read back with its id, and refused without one', () => {
+    const revive = { type: 'revive', id: 'ad' };
+    expect(parseSave(JSON.stringify({ ...save, actions: [revive] }))!.actions).toEqual([revive]);
+    for (const bad of [{ type: 'revive' }, { type: 'revive', id: 3 }]) expect(parseSave(JSON.stringify({ ...save, actions: [bad] }))).toBeNull();
+  });
+
+  it("doesn't replay where there was nothing to revive from", () => {
+    const parsed = parseSave(JSON.stringify({ ...save, actions: [{ type: 'revive', id: 'ad' }] }))!;
+    expect(replayRun(parsed, setupConfig(SETUP))).toBeNull();
+  });
+});
+
 describe('replayRun', () => {
   it('accepts a free reroll (Luck), read back from storage and replayed', () => {
     const lucky: typeof config = { ...config, mastery: { ...config.mastery!, draw: { base: 6, secondary: 10, tertiary: 5 }, thresholds: { base: 1, secondary: 1, tertiary: 1 } }, startingDice: [{ id: 'violet', faces: ['violet'] }, ...config.startingDice] };

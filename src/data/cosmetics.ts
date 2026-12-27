@@ -12,6 +12,10 @@ export const CHROMA = {
   perRunEssence: 10,
   /** Chroma the Vault gives for each Essence converted (one way). */
   perConvertedEssence: 10,
+  /** Chroma the Vault pays for an ad watched to its reward (the mobile app only). */
+  perAd: 200,
+  /** Ads a day that pay it. */
+  adsPerDay: 5,
 } as const;
 
 /** A skin's tier: 1 Recolor, 2 Empowered, 3 Full Transformation. */

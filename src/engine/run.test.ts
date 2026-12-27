@@ -95,6 +95,7 @@ function testRunConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,
     mastery: null,
+    revives: { ad: { hp: 5, uses: 1 } },
     ...overrides,
   };
 }

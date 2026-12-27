@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import type { CharacterId } from '../data/characters';
-import { STARTER_DIE_ORDER, type FinishDieId, type FinishId, type SkinId, type SkinOwner } from '../data/cosmetics';
+import { CHROMA, STARTER_DIE_ORDER, type FinishDieId, type FinishId, type SkinId, type SkinOwner } from '../data/cosmetics';
 import type { ArenaId } from '../data/floors';
 import { PET_ORDER, type PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
+import type { DayKey } from '../engine';
 import { formatNumber, t } from '../i18n';
+import { AdButton } from './AdButton';
 import { ChromaAmount, formatChroma } from './ChromaIcon';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ConvertDialog } from './ConvertDialog';
 import { formatEssence } from './format';
-import type { MetaSave } from './metaSave';
+import { chromaAdsLeft, type MetaSave } from './metaSave';
+import { tRich } from './rich';
 import { Tabs, type TabItem } from './Tabs';
 import { VaultCharactersTab } from './VaultCharactersTab';
 import { VaultDiceTab } from './VaultDiceTab';
@@ -19,6 +22,8 @@ import './vault.css';
 
 interface VaultScreenProps {
   meta: MetaSave;
+  /** The player's local day: a few ads a day pay Chroma. */
+  today: DayKey;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the screen takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
   /** Spends the character's cost. */
@@ -37,6 +42,10 @@ interface VaultScreenProps {
   onEquipFinish: (die: FinishDieId, id: FinishId) => void;
   /** Turns this much Essence into Chroma. */
   onConvert: (essence: number) => void;
+  /** An ad was watched to its reward: pays its Chroma, right then. */
+  onAdEarned: () => void;
+  /** The ad closed; `earned` says whether it paid. */
+  onAdClosed: (earned: boolean) => void;
   onBack: () => void;
 }
 
@@ -48,7 +57,8 @@ export type VaultTab = 'characters' | 'pets' | 'dice';
  * dressing only; the character and pet for a run are picked on the New run screen.
  */
 export function VaultScreen(props: VaultScreenProps) {
-  const { meta, arena = 1, onBack } = props;
+  const { meta, today, arena = 1, onBack } = props;
+  const adsLeft = chromaAdsLeft(meta, today);
   const [tab, setTab] = useState<VaultTab>('characters');
   // Picks survive a trip to another tab. They open on what the next run would use.
   const [character, setCharacter] = useState<CharacterId>(meta.selected);
@@ -87,6 +97,16 @@ export function VaultScreen(props: VaultScreenProps) {
           >
             <span aria-hidden="true">⇄</span> {t('vault.convert')}
           </button>
+          <AdButton
+            placement="chroma"
+            className="btn btn-secondary vault-ad"
+            note={t('vault.adsLeft', { count: adsLeft })}
+            disabled={adsLeft === 0}
+            onEarned={props.onAdEarned}
+            onClosed={props.onAdClosed}
+          >
+            {tRich('vault.adChroma', { chroma: <ChromaAmount amount={CHROMA.perAd} /> })}
+          </AdButton>
         </div>
       </header>
 

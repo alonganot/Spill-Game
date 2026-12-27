@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { battleConfigFor, currentStage, mapNode, masteryLevels, masteryRules, onFinalFight, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { battleConfigFor, currentStage, mapNode, masteryLevels, masteryRules, onFinalFight, reviveHp, runLength, runStep, victoryGold, type DayKey, type RunAction, type RunError, type RunState } from '../engine';
+import { AD_REVIVE } from '../data/run';
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
+import { AdButton, useAdStatus } from './AdButton';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
@@ -145,6 +147,10 @@ export function RunScreen({
   // The run's Mastery colors show from its start, so they can be planned for.
   const mastery = masteryRules(run, config);
 
+  // Reviving for an ad (RULES.md §4, Reviving). The engine can't tell a typed seed's run, which never offers it.
+  const adOpen = useAdStatus() === 'showing';
+  const adRevive = view.seeded ? null : reviveHp(run, config, AD_REVIVE);
+
   // Auto-hide the error toast; any newer action restarts the timer.
   useEffect(() => {
     if (view.error === null) return;
@@ -214,7 +220,15 @@ export function RunScreen({
           isBossFight={currentStage(run)?.kind === 'boss'}
           gold={run.gold}
           interest={config.economy.interest}
-          paused={paused}
+          paused={paused || adOpen}
+          held={adOpen}
+          reviveOffer={
+            adRevive !== null && (
+              <AdButton placement="revive" className="btn btn-menu" onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}>
+                {t('battle.adRevive', { hp: adRevive })}
+              </AdButton>
+            )
+          }
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
           heroSprite={hero.sprite}
           heroVfx={hero.vfx}

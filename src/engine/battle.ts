@@ -354,7 +354,8 @@ function triggerAttack(
   }
   let { player, petMeter } = current;
   if (isDefeated(player)) {
-    // Down to Thorns: no sting, no feeding; the fight is lost.
+    // Down to Thorns: no sting, no feeding; the fight is lost. A charge this spell used is gone all the same, should you revive.
+    if (charged) petMeter = 0;
   } else if (charged) {
     // The sting ignores Block and never takes you below 1 HP; the meter starts again.
     const { combatant, dealt } = loseHp(player, Math.min(hum.stingHp, player.hp - 1));
@@ -593,6 +594,25 @@ function endTurn(state: BattleState, battleConfig: BattleConfig, rng: Rng): Acti
   // 3. Next player turn.
   const started = startPlayerTurn(current, config, rng);
   return { ok: true, state: started.state, events: [...events, ...started.events] };
+}
+
+/**
+ * Goes on with a lost fight (RULES.md §4, Reviving): you're back at `hp` HP (never above max) with no Poison or Burn, the
+ * enemies still to act lose that action, Curse and Scapegoat clear as at any turn's end, an armed Scrape's guard comes
+ * back, and a normal turn starts. Everything else stays as it was.
+ */
+export function reviveBattle(state: BattleState, hp: number, config: BattleConfig, rng: Rng): { state: BattleState; events: BattleEvent[] } {
+  const player = { ...state.player, hp: Math.min(state.player.maxHp, hp), statuses: { poison: 0, burn: 0 } };
+  const events: BattleEvent[] = [{ type: 'revived', hp: player.hp }];
+  let current: BattleState = {
+    ...state,
+    phase: 'player',
+    player,
+    enemies: state.enemies.map((e) => (e.cursed || e.scapegoat ? { ...e, cursed: false, scapegoat: false } : e)),
+  };
+  if (current.guarding !== null) current = guardBack(current, current.guarding, events);
+  const started = startPlayerTurn(current, config, rng);
+  return { state: started.state, events: [...events, ...started.events] };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { applyAction, applyStain, withFace, cleanableFaces, createBattle } from './battle';
+import { applyAction, applyStain, withFace, cleanableFaces, createBattle, reviveBattle } from './battle';
 import { battleBrushes, brushNumbers, brushPoolSize, drawBrush, gainBrush, shopPrice } from './brushes';
 import { drawEvent, eventDefinition, isLeaveChoice, takeEventChoice } from './events';
 import { generateActMap, mapNode } from './map';
@@ -141,6 +141,7 @@ export function createRun(config: RunConfig, rng: Rng, seed = 0): Started {
     shopBrush: null,
     masteryColors: drawMasteryColors(config, seed),
     paintMastery: {},
+    revivesUsed: [],
   };
   if (route) return { state: initial, events: [] };
   const { state, events } = startStage(initial, 0, config, rng);
@@ -295,6 +296,14 @@ export function victoryGold(run: RunState, config: RunConfig): VictoryGold {
   return { base, leftover, perColor, bonus, held: run.gold, interest, interestRule, brushGold, masteryGold, total: base + bonus + interest + brushGold + masteryGold };
 }
 
+/** The HP reviving by `id` gives now (RULES.md §4, Reviving), or null: the fight isn't lost, or the run has no such revive left. */
+export function reviveHp(run: Pick<RunState, 'phase' | 'battle' | 'maxHp' | 'revivesUsed'>, config: Pick<RunConfig, 'revives'>, id: string): number | null {
+  if (run.phase !== 'battle' || run.battle?.phase !== 'defeat') return null;
+  const revive = Object.hasOwn(config.revives, id) ? config.revives[id]! : null;
+  if (!revive || run.revivesUsed.filter((used) => used === id).length >= revive.uses) return null;
+  return Math.min(run.maxHp, revive.hp);
+}
+
 /** Gold the run earned mid-fight from these events (Gold spells and Bounty payouts). */
 export function goldFromEvents(events: readonly BattleEvent[]): number {
   return events.reduce((sum, e) => (e.type === 'goldGained' ? sum + e.amount : sum), 0);
@@ -370,6 +379,14 @@ function applyRunActionRules(run: RunState, action: RunAction, config: RunConfig
         },
         result.events,
       );
+    }
+
+    case 'revive': {
+      if (run.phase !== 'battle' || run.battle?.phase !== 'defeat') return fail('wrong_phase');
+      const hp = reviveHp(run, config, action.id);
+      if (hp === null) return fail('no_revive');
+      const { state: battle, events } = reviveBattle(run.battle, hp, battleConfigFor(run, config), rng);
+      return done({ ...run, battle, revivesUsed: [...run.revivesUsed, action.id] }, events);
     }
 
     case 'continue':

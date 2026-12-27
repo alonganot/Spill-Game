@@ -238,7 +238,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The Enter tag needed no change: it only shows with a mouse.
     - No new text, so no translations.
     - The `ios.yml` run on 2026-12-26 passed, in 31 of its 45 minutes. On the simulators' main menu, the status bar covers nothing and the iPad's window handle no longer touches the credit.
-- [ ] **Stage 4a — Reviving and the two offers.**
+- [x] **Stage 4a — Reviving and the two offers.** Done 2026-12-27.
   - **Goal:** both offers work from start to end in a desktop browser, with a stand-in for the ad.
   - **What:**
     - **Rule (engine):** a run action `{ type: 'revive', id }`, allowed only while the fight is lost and before `continue` ends the run. `RunConfig.revives` maps each id to its HP and its uses per run, and `RunState.revivesUsed` lists the ids used. The engine treats the id as a plain name and knows nothing of ads or Gems. Stage 4a adds only `ad` (5 HP, 1 use); Stage 5 adds the Gem one.
@@ -259,6 +259,13 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - Both offers look right at the sizes in "How to Read This Plan" and at 744×1133, and with the stand-in off nothing in the game has changed.
   - **Code review:** yes. **Balance check:** none (the test bot never revives, and runs without a revive don't change).
   - **Save format:** `SAVE_KEY` stays v17. The revive is one more action in the log and its count is rebuilt by the replay, as with Endless's actions; add it to `ACTION_TYPES`.
+  - **How it was built:**
+    - `reviveBattle` (`battle.ts`) does the revive, and `reviveHp` (`run.ts`) says whether one is left and the HP it gives: Stage 5 only adds an id to `REVIVES` (`src/data/run.ts`).
+    - A fall to Thorns now also uses up Hum's charge if the spell was doubled. It never mattered while a lost fight always ended.
+    - **For Stage 4b:** `ads.ts` takes an `AdSource` (`load`, `show`) through `setAdSource`, and `main.tsx` sets the development one. AdMob is a second source, set there in the app. `load` answers `ready`, `offline`, or `noAd`; `show` calls `onEarned`, resolves when the ad closes, and rejects if it couldn't show. A slow load and AdMob's rejection for an ad closed early are the source's to turn into those.
+    - An ad is asked for only once an offer is on screen, and again after each ad.
+    - `AdButton.tsx` is both offers' button. `held` on `BattleScreen` keeps the revive's beats waiting behind the ad.
+    - To try it: `npm run dev`, then Settings → Developer → Ads.
 - [ ] **Stage 4b — Real ads (AdMob).**
   - **Goal:** the two offers play AdMob's test ads on a real iPhone.
   - **What:**

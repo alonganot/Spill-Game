@@ -70,6 +70,7 @@ const config: RunConfig = {
   secondaryColors: [],
   brushes: null,
   mastery: null,
+  revives: {},
 };
 
 /** Applies an action and returns what it earned. */

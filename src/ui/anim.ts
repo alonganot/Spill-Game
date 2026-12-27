@@ -53,6 +53,7 @@ const BEAT_MS: Record<BattleEvent['type'], number> = {
   rolled: 700,
   victory: 300,
   defeat: 300,
+  revived: 600,
 };
 
 /**

@@ -91,6 +91,8 @@ export function tutorialRunConfig(): RunConfig {
     rainbowRepaintChance: 0,
     // No Paint Mastery either (RULES.md §4, Paint Mastery).
     mastery: null,
+    // Nor a revive (RULES.md §4, Reviving): Try again starts the practice fight over.
+    revives: {},
   };
 }
 

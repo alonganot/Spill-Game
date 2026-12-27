@@ -9,6 +9,7 @@ import type {
   EnemyIntent,
   MixRecipe,
   RunConfig,
+  RunRevives,
   TertiaryColor,
 } from '../engine/types';
 import { STARTING_ATTACKS } from './attacks';
@@ -30,6 +31,11 @@ import { runMasteryConfig } from './mastery';
 export const STARTING_GOLD = 0;
 export const STARTING_DICE_CAP = 3;
 export const MAX_DICE_CAP = 6;
+
+/** A lost fight's revive for an ad watched to its reward (RULES.md §4, Reviving). */
+export const AD_REVIVE = 'ad';
+/** The ways to revive, each with the HP it gives and its uses per run. Whether one is offered is up to the UI: only the mobile app has ads. */
+export const REVIVES: RunRevives = { [AD_REVIVE]: { hp: 5, uses: 1 } };
 
 export function defaultRunConfig(): RunConfig {
   return {
@@ -58,6 +64,7 @@ export function defaultRunConfig(): RunConfig {
     secondaryColors: SECONDARY_COLORS,
     brushes: runBrushConfig(),
     mastery: runMasteryConfig(),
+    revives: REVIVES,
   };
 }
 

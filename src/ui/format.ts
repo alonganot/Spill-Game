@@ -390,6 +390,8 @@ export function formatEvent(
       return config.enemies.length > 1 ? t('log.victoryAll') : t('log.victoryOne', { name: name(0) });
     case 'defeat':
       return t('log.defeat');
+    case 'revived':
+      return t('log.revived', { hp: event.hp });
   }
 }
 

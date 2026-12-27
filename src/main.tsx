@@ -4,6 +4,7 @@ import { isAchievementId, ACHIEVEMENT_ORDER } from './data/achievements';
 import { steamAchievements } from './desktop/achievements';
 import { adoptDesktopSaves } from './desktop/saves';
 import { langTag, setLocale } from './i18n';
+import { installDevAds } from './mobile/devAds';
 import { installErrorLog } from './mobile/errorLog';
 import { restoreSaves } from './mobile/saves';
 import { App } from './ui/App';
@@ -48,6 +49,7 @@ async function start(root: HTMLElement): Promise<void> {
   await setLocale(resolveLocale(getSettings().language)).catch(() => undefined);
   document.documentElement.lang = langTag();
   installIdleRest();
+  if (import.meta.env.DEV) installDevAds();
   createRoot(root).render(
     <StrictMode>
       <App />

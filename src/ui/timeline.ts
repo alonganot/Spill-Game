@@ -299,6 +299,10 @@ export function buildTimeline(
       case 'petGuardBack':
         pet = { ...pet, uses: pet.uses + 1, guarding: null };
         break;
+      case 'revived':
+        player = { ...player, hp: event.hp, statuses: { poison: 0, burn: 0 } };
+        enemies = enemies.map((v) => (v.cursed || v.scapegoat ? { ...v, cursed: false, scapegoat: false } : v));
+        break;
       case 'victory':
       case 'defeat':
         break;

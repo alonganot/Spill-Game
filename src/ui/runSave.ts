@@ -153,6 +153,7 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // can't replay. Paint Mastery (the same milestone) stays on v16: nothing ships between 27's stages.
 // v17 (Milestone 30): once it's unlocked, every repaint draw rolls for Rainbow first, and every Event node for the Spillmaster, so a v16 run
 // can't replay; `rainbowUnlocked` says whether it does (Floor 10 cleared). A mix may name its `output`, checked on load. Nothing ships between 30's stages, so the key moves once, here.
+// Reviving (Milestone 31) stays on v17: it's one more action, and a run without it replays as before.
 export const SAVE_KEY = 'spill.run.v17';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
@@ -201,6 +202,7 @@ function isDieList(value: unknown): value is VaultDieId[] {
 const ACTION_TYPES = new Set<RunAction['type']>([
   'battle',
   'continue',
+  'revive',
   'enterEndless',
   'endRun',
   'chooseReward',
@@ -226,7 +228,8 @@ const ACTION_TYPES = new Set<RunAction['type']>([
 
 function isAction(value: unknown): value is RunAction {
   if (typeof value !== 'object' || value === null) return false;
-  const { type, action } = value as { type?: unknown; action?: unknown };
+  const { type, action, id } = value as { type?: unknown; action?: unknown; id?: unknown };
+  if (type === 'revive' && typeof id !== 'string') return false;
   return ACTION_TYPES.has(type as RunAction['type']) && (type !== 'battle' || hasValidOutput(action));
 }
 

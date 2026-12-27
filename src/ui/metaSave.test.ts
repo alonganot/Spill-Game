@@ -12,7 +12,9 @@ import {
   buySkin,
   convertEssence,
   equipFinish,
+  chromaAdsLeft,
   chromaPaid,
+  grantAdChroma,
   equippedFinish,
   isFinishDieUnlocked,
   isFinishOwned,
@@ -91,6 +93,7 @@ describe('parseMeta', () => {
       equippedSkins: { tank: 'tank.2', hum: 'hum.1' },
       ownedFinishes: ['standard.gold', 'alchemist.wood'],
       equippedFinishes: { standard: 'gold' },
+      chromaAds: { day: 20261217, count: 3 },
     };
     expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
@@ -154,6 +157,7 @@ describe('Floors in the meta save', () => {
       equippedSkins: {},
       ownedFinishes: [],
       equippedFinishes: {},
+      chromaAds: null,
     });
   });
 
@@ -1070,5 +1074,45 @@ describe('unlockEverything (developer shortcut)', () => {
     expect(parseMeta(JSON.stringify(all))).toMatchObject({ highestFloorCleared: 10, unlockedPets: all.unlockedPets });
     // Nothing left: the same save comes back, so the button can grey out.
     expect(unlockEverything(all)).toBe(all);
+  });
+});
+
+describe('ads for Chroma (Milestone 31)', () => {
+  const TODAY = 20261231;
+  /** `meta` after `n` more ads watched on `day`. */
+  const watch = (meta: MetaSave, day: number, n: number) => Array.from({ length: n }).reduce<MetaSave>((m) => grantAdChroma(m, day), meta);
+
+  it('pays each ad, up to the day limit, and a new day starts again', () => {
+    const one = watch(DEFAULT_META, TODAY, 1);
+    expect(one).toMatchObject({ chroma: CHROMA.perAd, lifetimeChroma: CHROMA.perAd, essence: 0, chromaAds: { day: TODAY, count: 1 } });
+    expect(chromaAdsLeft(one, TODAY)).toBe(CHROMA.adsPerDay - 1);
+    const all = watch(one, TODAY, CHROMA.adsPerDay - 1);
+    expect(chromaAdsLeft(all, TODAY)).toBe(0);
+    expect(grantAdChroma(all, TODAY)).toBe(all);
+    // Midnight, over a new year too.
+    expect(chromaAdsLeft(all, 20270101)).toBe(CHROMA.adsPerDay);
+    expect(watch(all, 20270101, 1).chromaAds).toEqual({ day: 20270101, count: 1 });
+  });
+
+  it('a clock set back gives no new ads', () => {
+    const some = watch(DEFAULT_META, TODAY, 3);
+    expect(chromaAdsLeft(some, 20261230)).toBe(2);
+    const all = watch(some, 20261230, 2);
+    expect(all.chromaAds).toEqual({ day: TODAY, count: 5 });
+    expect(grantAdChroma(all, 20261230)).toBe(all);
+    expect(chromaAdsLeft(all, TODAY)).toBe(0);
+  });
+
+  it('a day later than tomorrow is ignored', () => {
+    const ahead = watch(DEFAULT_META, 20270105, 5);
+    expect(chromaAdsLeft(ahead, TODAY)).toBe(CHROMA.adsPerDay);
+    expect(watch(ahead, TODAY, 1).chromaAds).toEqual({ day: TODAY, count: 1 });
+  });
+
+  it('reads a damaged record as none', () => {
+    for (const chromaAds of [undefined, 7, {}, { day: 20261399, count: 2 }]) {
+      expect(parseMeta(JSON.stringify({ ...DEFAULT_META, chromaAds })).chromaAds).toBeNull();
+    }
+    expect(parseMeta(JSON.stringify({ ...DEFAULT_META, chromaAds: { day: TODAY, count: -2 } })).chromaAds).toEqual({ day: TODAY, count: 0 });
   });
 });

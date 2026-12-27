@@ -128,9 +128,9 @@ const APPLY: Readonly<Record<DailyModifierId, (config: RunConfig) => RunConfig>>
   }),
 };
 
-/** A daily run's config: its modifier on top of the usual one, and no Endless Mode to go on to. */
+/** A daily run's config: its modifier on top of the usual one, no Endless Mode to go on to, and no revives. */
 export function dailyConfig(config: RunConfig, modifier: DailyModifierId): RunConfig {
-  return { ...APPLY[modifier](config), endless: null };
+  return { ...APPLY[modifier](config), endless: null, revives: {} };
 }
 
 /**

@@ -822,3 +822,85 @@ describe('the Journal (Milestone 21)', () => {
     expect(saved()).toEqual(shown);
   });
 });
+
+describe('reviving (Milestone 31)', () => {
+  const setup: RunSetup = { characterId: 'apprentice', floor: 1, unlockedColors: ['red', 'blue', 'green'], unlockedDice: [], pet: null, unlockedTertiaries: [], rainbowUnlocked: false };
+  const REVIVE: RunAction = { type: 'revive', id: 'ad' };
+
+  beforeEach(() => {
+    const items = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    });
+    resetMetaStore();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetMetaStore();
+    resetAchievementToasts();
+  });
+
+  function step(view: RunView, action: RunAction): RunView {
+    const result = applyRunAction(view.run, action, view.config, view.rng);
+    if (!result.ok) throw new Error(result.error);
+    return advanceView(view, action, result);
+  }
+
+  /** The first bot run left on its Defeated popup. */
+  function lostView(): RunView {
+    for (let seed = 1; seed <= 50; seed++) {
+      let view = startView(setup, seed);
+      view = { ...view, seeded: false };
+      while (view.run.phase !== 'victory' && view.run.battle?.phase !== 'defeat') view = step(view, botAction(view.run, view.config));
+      if (view.run.battle?.phase === 'defeat') return view;
+    }
+    throw new Error('the bot lost none of 50 runs');
+  }
+
+  it('a run left on the offer comes back to it, and nothing is paid yet', () => {
+    const lost = lostView();
+    persist(lost);
+    const back = restoreView()!;
+    expect(back.run).toEqual(lost.run);
+    expect(back.run.battle!.phase).toBe('defeat');
+    expect(back.run.revivesUsed).toEqual([]);
+    expect(getMeta().grantedRuns).toEqual([]);
+  });
+
+  it('plays on in the same fight, and the saved run replays exactly, its use spent', () => {
+    const lost = lostView();
+    let view = step(lost, REVIVE);
+    expect(view.prevBattle).toBe(lost.run.battle);
+    expect(view.run.battle).toMatchObject({ phase: 'player', player: { hp: 5 } });
+    expect(view.lastRoll).not.toBeNull();
+    persist(view);
+    expect(restoreView()!.run).toEqual(view.run);
+    // Played on until it's over or lost again, with the same dice after a reload.
+    for (let i = 0; i < 4 && view.run.battle?.phase === 'player'; i++) view = step(view, botAction(view.run, view.config));
+    persist(view);
+    const back = restoreView()!;
+    expect(back.run).toEqual(view.run);
+    expect(back.rng()).toBe(view.rng());
+    expect(back.run.revivesUsed).toEqual(['ad']);
+  });
+
+  it('a revived run that wins earns its Floor, medal, and Essence once', () => {
+    const revived = step(lostView(), REVIVE);
+    const { route, battle } = revived.run;
+    // The same run at its won final fight.
+    const boss = route!.map.rows.at(-1)![0]!;
+    const act3 = { ...route!, map: { ...route!.map, act: route!.acts }, node: boss.id };
+    const won: RunView = { ...revived, run: { ...revived.run, route: act3, battle: { ...battle!, phase: 'victory' } } };
+    expect(onFinalFight(won.run)).toBe(true);
+    const over = step(won, { type: 'continue' });
+    expect(over.run.phase).toBe('victory');
+    const meta = getMeta();
+    expect(meta).toMatchObject({ highestFloorCleared: 1, characterFloorClears: { apprentice: [1] }, essence: over.essence!.total });
+    expect(over.essence!.total).toBeGreaterThan(0);
+    expect(meta.journal).toMatchObject({ runs: { apprentice: 1 }, wins: { apprentice: 1 } });
+    payUnconfirmedEnd(over);
+    expect(getMeta()).toEqual(meta);
+  });
+});

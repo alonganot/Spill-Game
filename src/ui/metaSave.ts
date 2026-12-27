@@ -49,6 +49,7 @@ import {
   addTallies,
   calculateProgressionSummary,
   dailyPays,
+  dayNumber,
   EMPTY_TALLY,
   isDayKey,
   metaAchievements,
@@ -120,6 +121,13 @@ export interface MetaSave {
   ownedFinishes: DieFinishKey[];
   /** The finish each die wears; a die not listed wears Arcane Crystal. Always owned. */
   equippedFinishes: EquippedFinishes;
+  /** The last day an ad paid Chroma, and how many did that day (RULES.md §4, Chroma & Cosmetics); null before any. */
+  chromaAds: ChromaAds | null;
+}
+
+export interface ChromaAds {
+  day: DayKey;
+  count: number;
 }
 
 export type EquippedFinishes = Readonly<Partial<Record<FinishDieId, PaidFinishId>>>;
@@ -181,6 +189,7 @@ export const DEFAULT_META: MetaSave = {
   equippedSkins: {},
   ownedFinishes: [],
   equippedFinishes: {},
+  chromaAds: null,
 };
 
 /**
@@ -235,6 +244,13 @@ function parseDaily(value: unknown): DailyProgress {
   const won = day(lastWon);
   // With a last day won, at least that day counts.
   return { lastPaid: day(lastPaid), lastWon: won, daysWon: Math.max(won === null ? 0 : 1, parseCount(daysWon)) };
+}
+
+/** The saved Chroma ads read back defensively; saves from before them have none. */
+function parseChromaAds(value: unknown): ChromaAds | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { day, count } = value as Record<string, unknown>;
+  return isDayKey(day) ? { day, count: parseCount(count) } : null;
 }
 
 /** A saved count: a whole number from 0, else 0. */
@@ -379,6 +395,7 @@ export function parseMeta(text: string | null): MetaSave {
     equippedSkins,
     ownedFinishes,
     equippedFinishes,
+    chromaAds,
   } = data as Record<string, unknown>;
   const ids = new Set<CharacterId>([DEFAULT_CHARACTER]);
   if (Array.isArray(unlocked)) for (const id of unlocked) if (isCharacterId(id)) ids.add(id);
@@ -431,6 +448,7 @@ export function parseMeta(text: string | null): MetaSave {
     equippedSkins: parseEquippedSkins(equippedSkins, skins),
     ownedFinishes: finishes,
     equippedFinishes: parseEquippedFinishes(equippedFinishes, finishes),
+    chromaAds: parseChromaAds(chromaAds),
   };
 }
 
@@ -711,6 +729,27 @@ export function convertEssence(meta: MetaSave, essence: number): MetaSave | null
   if (!Number.isSafeInteger(essence) || essence < 1 || essence > meta.essence) return null;
   const chroma = essence * CHROMA.perConvertedEssence;
   return { ...meta, essence: meta.essence - essence, chroma: meta.chroma + chroma, lifetimeChroma: meta.lifetimeChroma + chroma };
+}
+
+/**
+ * How many ads were watched for Chroma today. A clock set back keeps counting on the last day recorded, so it gives no new
+ * ads; a day later than tomorrow was recorded while the clock ran ahead, and is ignored (like `trustedDaily`).
+ */
+function chromaAdsOn({ chromaAds }: Pick<MetaSave, 'chromaAds'>, today: DayKey): ChromaAds {
+  if (!chromaAds || chromaAds.day < today || dayNumber(chromaAds.day) - dayNumber(today) > 1) return { day: today, count: 0 };
+  return chromaAds;
+}
+
+/** How many more ads pay Chroma today (RULES.md §4, Chroma & Cosmetics). */
+export function chromaAdsLeft(meta: Pick<MetaSave, 'chromaAds'>, today: DayKey): number {
+  return Math.max(0, CHROMA.adsPerDay - chromaAdsOn(meta, today).count);
+}
+
+/** Pays the Chroma of one ad watched to its reward, and counts it; unchanged once the day's ads are used up. */
+export function grantAdChroma(meta: MetaSave, today: DayKey): MetaSave {
+  if (chromaAdsLeft(meta, today) === 0) return meta;
+  const { day, count } = chromaAdsOn(meta, today);
+  return { ...meta, chroma: meta.chroma + CHROMA.perAd, lifetimeChroma: meta.lifetimeChroma + CHROMA.perAd, chromaAds: { day, count: count + 1 } };
 }
 
 /** Whether the character or pet a skin belongs to is unlocked, so its skins can be bought and worn. */

@@ -96,6 +96,8 @@ Change a term here first, then in every message that uses it. English is the sou
 | Chroma (cosmetic currency) | Croma | Croma | Хрома | 彩晶 |
 | Skin | Aspecto | Visual | Облик | 皮肤 |
 | Wardrobe | Vestuario | Guarda-roupa | Гардероб | 衣橱 |
+| Revive / Revived (Milestone 31, draft) | revivir / Has revivido | reviver / Reviveu | возродиться / Возрождение | 复活 |
+| (Watch an) ad (Milestone 31, draft) | (Ver un) anuncio | (Ver um) anúncio | (Посмотреть) рекламу | （观看）广告 |
 | Equip / Equipped | Equipar / Equipado | Equipar / Equipado | Надеть / Надето | 装备 / 已装备 |
 | Convert (Essence → Chroma) | Convertir | Converter | Обменять | 兑换 |
 | Dice finish (worn by one kind of die) | acabado | acabamento | отделка | 饰面 |

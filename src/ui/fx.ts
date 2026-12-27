@@ -215,6 +215,7 @@ export function floatsFor(event: BattleEvent | null, who: Who): FloatText[] {
   }
   if (event.type === 'petGuarded' && who === 'player') return [{ text: t('float.parried'), kind: 'block' }];
   if (event.type === 'healed' && aimsAt(event, who)) return [{ text: `+${event.amount}`, kind: 'heal' }];
+  if (event.type === 'revived' && who === 'player') return [{ text: t('float.revived'), kind: 'heal' }];
   if (event.type === 'cleansed' && who === 'player') {
     return [{ text: `✨−${event.poison + event.burn}`, kind: 'cleanse' }];
   }
@@ -343,6 +344,8 @@ export function stageFxFor(event: BattleEvent | null, who: Who): StageFx | null 
       return aimsAt(event, who) ? statusFx(event.status) : null;
     case 'healed':
       return aimsAt(event, who) ? 'heal' : null;
+    case 'revived':
+      return who === 'player' ? 'heal' : null;
     case 'cleansed':
       return who === 'player' ? 'cleanse' : null;
     case 'goldGained':

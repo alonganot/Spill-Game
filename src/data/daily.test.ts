@@ -98,6 +98,7 @@ describe('modifiers', () => {
     expect(apply('thinCanvas')).toEqual({
       ...base,
       endless: null,
+      revives: {},
       battle: { ...base.battle, playerMaxHp: 21 },
       startingDice: [...base.startingDice, STANDARD_DIE],
       startingDiceCap: 4,
@@ -169,6 +170,7 @@ describe('modifiers', () => {
     expect(apply('smallPalette')).toEqual({
       ...base,
       endless: null,
+      revives: {},
       battle: { ...base.battle, maxPoolSize: 7 },
       startingDice: [...base.startingDice, STANDARD_DIE],
     });

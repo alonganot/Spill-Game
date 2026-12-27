@@ -167,6 +167,30 @@
   color: var(--text);
 }
 
+/* An offer to watch an ad (DESIGN.md §7, Ad offers): what it gives, over a small line that says how many are left, or why there is none. */
+.ad-btn {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-block: 6px 8px;
+}
+
+.ad-offer {
+  text-wrap: balance;
+}
+
+.ad-offer .chroma-amount {
+  vertical-align: middle;
+}
+
+.ad-note {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .btn-danger {
   background: var(--red);
   color: #fff;
@@ -663,7 +687,7 @@
 
   .settings .dev-tools .settings-row {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .menu-buttons,

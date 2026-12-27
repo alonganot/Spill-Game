@@ -19,6 +19,7 @@ import {
   type DieDefinition,
   type Rng,
 } from '../engine';
+import { reviveBattle } from '../engine/battle';
 import { stainsFromEvents } from '../engine/run';
 import { beatDuration } from './anim';
 import { beforeOpeningRoll, buildTimeline, diceAtBeat, type Conditions } from './timeline';
@@ -54,6 +55,23 @@ const vitalsOf = (c: { hp: number; block: number; statuses: BattleState['player'
   hp: c.hp,
   block: c.block,
   statuses: c.statuses,
+});
+
+describe('a revive (Milestone 31)', () => {
+  it('stands you up on its own beat, and starts the turn on the roll after it', () => {
+    const config: BattleConfig = defaultBattleConfig();
+    const base = battle({ phase: 'defeat', pool: ['red'] });
+    const fallen: BattleState = {
+      ...base,
+      player: { ...base.player, hp: 0, block: 3, statuses: { poison: 2, burn: 1 } },
+      enemies: base.enemies.map((e) => ({ ...e, cursed: true, scapegoat: true })),
+    };
+    const { state, events } = reviveBattle(fallen, 5, config, createSeededRng(4));
+    const steps = buildTimeline(fallen, events, state, config.status);
+    expect(steps.map((s) => s.event?.type)).toEqual(['revived', 'rolled']);
+    expect(steps[0]).toMatchObject({ player: { hp: 5, block: 3, statuses: { poison: 0, burn: 0 } }, enemies: [{ cursed: false, scapegoat: false }], pool: ['red'] });
+    expect(steps[1]).toMatchObject({ player: { hp: 5, block: 0 }, pool: state.pool });
+  });
 });
 
 describe('buildTimeline', () => {

@@ -88,6 +88,12 @@
   padding: 0 14px;
 }
 
+.vault-head .vault-ad {
+  width: auto;
+  min-height: 44px;
+  padding: 2px 14px 4px;
+}
+
 /* The tabs, centered over the layout; the panel takes the rest of the height. */
 .vault-tabs {
   display: flex;

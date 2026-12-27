@@ -229,6 +229,7 @@ function runConfig(overrides: Partial<RunConfig> = {}): RunConfig {
     secondaryColors: ['purple', 'cyan', 'orange'],
     brushes: null,
     mastery: null,
+    revives: {},
     ...overrides,
   };
 }

@@ -1,5 +1,7 @@
+import { useSyncExternalStore } from 'react';
 import { FLOOR_ORDER } from '../data/floors';
 import { setLocale } from '../i18n';
+import { DEV_AD_MODES, devAdMode, setDevAdMode, subscribeDevAds } from '../mobile/devAds';
 import { formatEssence } from './format';
 import { useSettings } from './settings';
 import { resolveLocale, useLocale } from './useLocale';
@@ -17,6 +19,7 @@ const DEV_ESSENCE_STEP = 1000;
 export function DevTools() {
   const meta = useMeta();
   const { language } = useSettings();
+  const ads = useSyncExternalStore(subscribeDevAds, devAdMode, devAdMode);
   const pseudo = useLocale() === 'en-XA';
   return (
     <div className="settings-group dev-tools">
@@ -61,6 +64,14 @@ export function DevTools() {
           onClick={() => void setLocale(pseudo ? resolveLocale(language) : 'en-XA')}
         >
           Pseudo-locale (en-XA)
+        </button>
+        {/* A stand-in for the mobile app's ads; each press goes to the next mode. */}
+        <button
+          type="button"
+          className={`btn ${ads === 'off' ? 'btn-menu' : 'btn-primary'}`}
+          onClick={() => setDevAdMode(DEV_AD_MODES[(DEV_AD_MODES.indexOf(ads) + 1) % DEV_AD_MODES.length]!)}
+        >
+          Ads: {ads}
         </button>
       </div>
     </div>

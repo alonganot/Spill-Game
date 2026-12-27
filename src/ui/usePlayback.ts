@@ -15,20 +15,20 @@ export interface Playback {
 
 /**
  * Steps through `steps` on a timer. A new `playKey` (one per action) restarts
- * playback from the first beat.
+ * playback from the first beat. While `held` (an ad covers the game), the beat on screen waits.
  */
-export function usePlayback(steps: readonly Step[], playKey: number): Playback {
+export function usePlayback(steps: readonly Step[], playKey: number, held = false): Playback {
   const [progress, setProgress] = useState({ key: playKey, index: 0 });
   // A new action restarts from beat 0 right away, without a stale frame.
   const index = progress.key === playKey ? progress.index : 0;
   const current = steps[index];
 
   useEffect(() => {
-    if (current === undefined) return;
+    if (current === undefined || held) return;
     noteActivity();
     const timer = setTimeout(() => setProgress({ key: playKey, index: index + 1 }), beatDuration(current.event, current.burnTick));
     return () => clearTimeout(timer);
-  }, [current, index, playKey]);
+  }, [current, index, playKey, held]);
 
   const skip = useCallback(() => setProgress({ key: playKey, index: steps.length }), [playKey, steps.length]);
 

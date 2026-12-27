@@ -86,7 +86,7 @@ export interface RunView {
   events: BattleEvent[];
   /** The current fight's latest dice roll, even when it came from an earlier action (or before a reload). */
   lastRoll: RolledEvent | null;
-  /** The battle as it was before the most recent action, when that action was a battle action. */
+  /** The battle as it was before the most recent action, when that action was a battle action or a revive. */
   prevBattle: BattleState | null;
   /**
    * The spells the pet upgraded for free with the most recent action (Quill, as an elite fight's
@@ -365,8 +365,8 @@ export function advanceView(current: RunView, action: RunAction, result: { state
     run: result.state,
     events: result.events,
     lastRoll: result.state.battle ? (findRoll(result.events) ?? current.lastRoll) : null,
-    // Only a battle action continues the same fight; anything else starts a new one.
-    prevBattle: action.type === 'battle' ? current.run.battle : null,
+    // Only a battle action or a revive continues the same fight; anything else starts a new one.
+    prevBattle: action.type === 'battle' || action.type === 'revive' ? current.run.battle : null,
     petUpgrades: petUpgradesIn(result.events),
     petCleans: petCleansIn(result.events),
     error: null,

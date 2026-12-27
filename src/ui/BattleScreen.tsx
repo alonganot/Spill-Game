@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canAfford,
   firstTargetableEnemy,
@@ -116,6 +116,10 @@ interface BattleScreenProps {
   interest: InterestRule;
   /** Settings or the menu is on top: Auto-cast waits until the player is back. */
   paused: boolean;
+  /** An ad covers the game: a revive it paid for waits to play until it closes. */
+  held?: boolean;
+  /** The offer to revive, on the Defeated popup under See results (RULES.md §4, Reviving). */
+  reviveOffer?: ReactNode;
   /** Asked before a keyboard shortcut does anything (DESIGN.md §6.7); false drops the press. The tutorial's script. */
   allowShortcut?: (move: ShortcutMove) => boolean;
   /** What the won fight pays, shown on the Victory popup; null until it's won. */
@@ -178,6 +182,8 @@ export function BattleScreen({
   gold,
   interest,
   paused,
+  held = false,
+  reviveOffer,
   allowShortcut,
   reward,
   heroSprite,
@@ -195,7 +201,7 @@ export function BattleScreen({
 }: BattleScreenProps) {
   const before = useMemo(() => prevBattle ?? beforeOpeningRoll(state, events), [prevBattle, state, events]);
   const steps = useMemo(() => buildTimeline(before, events, state, config.status), [before, events, state, config.status]);
-  const { step, index, playing, skip } = usePlayback(steps, actionCount);
+  const { step, index, playing, skip } = usePlayback(steps, actionCount, held);
   // Achievement toasts wait for the beats, so they never give away a hit before it lands.
   useEffect(() => {
     holdAchievementToasts(playing);
@@ -259,14 +265,14 @@ export function BattleScreen({
   // Each beat makes its sound (and, in the mobile app, its vibration) as it starts (DESIGN.md §11); a roll also ticks as each die lands.
   // Nothing plays while the fight is behind Settings or the menu.
   useEffect(() => {
-    if (paused || beatEvent === null) return;
+    if (paused || held || beatEvent === null) return;
     playSfx(sfxFor(beatEvent, config.attacks));
     if (getSettings().haptics) playHaptic(hapticFor(beatEvent));
     if ((beatEvent.type !== 'rolled' && beatEvent.type !== 'rerolled') || reducedMotion) return;
     const timers = beatEvent.colors.map((_, i) => setTimeout(() => playSfx('dieLand'), dieLandMs(i)));
     return () => timers.forEach(clearTimeout);
-    // The beat key changes exactly when a new beat starts.
-  }, [beatKey]);
+    // The beat key changes exactly when a new beat starts; a held one starts once the ad has closed.
+  }, [beatKey, held]);
 
   // A hard hit holds the arena on its first frame (DESIGN.md §9). Set on the element, not in state, so nothing
   // re-renders; a skip or the next beat clears it early.
@@ -1184,6 +1190,7 @@ export function BattleScreen({
                 {t('battle.continueEndless')}
               </button>
             )}
+            {state.phase === 'defeat' && reviveOffer}
           </div>
         </div>
       )}

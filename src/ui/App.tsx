@@ -9,6 +9,7 @@ import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DevAd } from './DevAd';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
 import {
@@ -19,6 +20,7 @@ import {
   earnedAchievements,
   equipFinish,
   equipSkin,
+  grantAdChroma,
   progressionSummary,
   selectCharacter,
   selectFloor,
@@ -186,6 +188,7 @@ export function App() {
       {flow.top === 'vault' && (
         <VaultScreen
           meta={meta}
+          today={today}
           // Opened from New run, it follows the picked Floor, like the screen under it.
           arena={flow.below === 'characters' ? arenaFor(meta.selectedFloor) : runArena}
           onUnlockCharacter={(id) => {
@@ -213,6 +216,10 @@ export function App() {
           onConvert={(essence) => {
             if (convertEssence(meta, essence)) playSfx('buy');
             changeMeta((m) => convertEssence(m, essence) ?? m);
+          }}
+          onAdEarned={() => changeMeta((m) => grantAdChroma(m, today))}
+          onAdClosed={(earned) => {
+            if (earned) playSfx('buy');
           }}
           onBack={flow.back}
         />
@@ -304,6 +311,7 @@ export function App() {
         />
       )}
       <AchievementToast />
+      {import.meta.env.DEV && <DevAd />}
     </>
   );
 }
