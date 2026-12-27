@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Consent = { status: string; isConsentFormAvailable?: boolean; canRequestAds: boolean; privacyOptionsRequirementStatus: string };
@@ -103,12 +104,17 @@ describe('installAds', () => {
     expect(admob.prepareRewardVideoAd).toHaveBeenCalledExactlyOnceWith({ adId: TEST_AD_UNIT });
   });
 
-  it('never falls back to test ads in a real-ads build', async () => {
+  it("asks for each offer's own ads, of the app in Info.plist, in a real-ads build", async () => {
     vi.stubEnv('VITE_REAL_ADS', '1');
-    const { loadAd, TEST_AD_UNIT } = await launch();
+    const { loadAd } = await launch();
+    loadAd('revive');
     loadAd('chroma');
     await settle();
-    expect(admob.prepareRewardVideoAd).not.toHaveBeenCalledWith({ adId: TEST_AD_UNIT });
+    const units = admob.prepareRewardVideoAd.mock.calls.map(([options]) => (options as { adId: string }).adId);
+    expect(new Set(units).size).toBe(2);
+    const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
+    const account = /<key>GADApplicationIdentifier<\/key>\s*<string>(ca-app-pub-\d+)~\d+<\/string>/.exec(plist)?.[1];
+    for (const unit of units) expect(unit.split('/')[0]).toBe(account);
   });
 });
 

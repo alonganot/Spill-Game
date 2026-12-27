@@ -33,10 +33,10 @@ Both are under **Privacy & messaging**.
 
 A player in Europe who hasn't answered the European message sees that one first. The tracking prompt can then wait for a later launch.
 
-## 5. Give the IDs to Claude
-None of the three is secret. They go in:
-- the App ID: `GADApplicationIdentifier` in `ios/App/App/Info.plist`, in place of Google's sample one. **The messages only show once it's there**, with test ads too.
-- the two ad units: `REAL_AD_UNITS` in `src/mobile/admob.ts`. A `VITE_REAL_ADS=1` build without them has no ads at all.
+## 5. Where the IDs are
+Added on 2026-12-27. None of the three is secret, and all must be from the same account (a test checks it):
+- the App ID: `GADApplicationIdentifier` in `ios/App/App/Info.plist`. The messages show because of it, with test ads too.
+- the two ad units: `REAL_AD_UNITS` in `src/mobile/admob.ts`, used only by a `VITE_REAL_ADS=1` build.
 
 ## 6. Choose which ads may show
 **Blocking controls** in AdMob: set the highest content rating to fit the App Store age rating (Stage 6), and block categories you don't want beside the game.

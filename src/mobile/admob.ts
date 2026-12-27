@@ -15,8 +15,11 @@ import { isMobileApp } from './platform';
 /** Google's own rewarded test ad for iPhone and iPad: always there, pays nobody, and is safe to tap. */
 export const TEST_AD_UNIT = 'ca-app-pub-3940256099942544/1712485313';
 
-/** Our ad units, one per offer, empty until the AdMob account has them. Not secret. The app ID in `Info.plist` must be ours too. */
-const REAL_AD_UNITS: Record<AdPlacement, string> = { revive: '', chroma: '' };
+/** Our iPhone and iPad ad units, one per offer. Not secret. They belong to the app ID in `Info.plist`. */
+const REAL_AD_UNITS: Record<AdPlacement, string> = {
+  revive: 'ca-app-pub-8775723087128880/3033470676',
+  chroma: 'ca-app-pub-8775723087128880/8589407504',
+};
 
 /** A load slower than this counts as no ad. If it still comes, the next press finds it. */
 export const LOAD_TIMEOUT_MS = 20_000;
@@ -161,10 +164,6 @@ const admobSource: AdSource = {
 /** Turns on the app's ads. Does nothing anywhere else. */
 export function installAds(): void {
   if (!isMobileApp()) return;
-  if (!adUnit('revive') || !adUnit('chroma')) {
-    console.error('This build asks for real ads (VITE_REAL_ADS), but src/mobile/admob.ts has no ad units');
-    return;
-  }
   setAdSource(admobSource);
   // At each launch, as Google asks. Without a connection, the first offer asks again.
   checkConsent().catch(() => undefined);

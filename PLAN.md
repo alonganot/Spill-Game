@@ -298,7 +298,8 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Progress:**
     - [x] The code and its tests, and an installer without the AdMob package (2026-12-27).
     - [ ] The `ios.yml` run passes, and the app opens in both simulators.
-    - [ ] Your AdMob account, its two ad units, and its two messages (`docs/mobile/ads.md`), then its IDs in `Info.plist` and `src/mobile/admob.ts`. Until then the app uses Google's sample ID, so no form and no tracking prompt show.
+    - [x] Your AdMob account, its app and two ad units, and their IDs in `Info.plist` and `src/mobile/admob.ts` (2026-12-27).
+    - [ ] Its two messages (`docs/mobile/ads.md`): IDFA now, and the European one once Stage 6 writes the privacy policy. Until each is published, its form doesn't show, and without IDFA there's no tracking prompt.
     - [ ] The iPhone checks above, once Stage 1b puts a build on it.
   - **How it was built:**
     - `src/mobile/admob.ts` is the source, loaded only in the app. Each offer has its own ad unit, so `ads.ts` now keeps a status per offer.
