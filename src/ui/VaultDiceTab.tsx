@@ -92,6 +92,7 @@ function DieTile({ meta, id, selected, onSelect }: { meta: MetaSave; id: FinishD
   return (
     <VaultTile
       selected={selected}
+      tier={isVaultDieId(id) ? 2 : 1}
       locked={!owned}
       label={t(owned ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
       art={
@@ -128,7 +129,6 @@ function FinishOptions({ meta, id, preview, onPreview }: { meta: MetaSave; id: F
             selected={finish === preview}
             worn={finish === worn}
             locked={!owned}
-            kicker={isPaidFinishId(finish) ? t('vault.finishKicker') : t('vault.defaultKicker')}
             name={name}
             art={
               <span style={finishStyle(finish)}>
@@ -240,7 +240,7 @@ function DieInspector({ meta, id, onAsk, onUnlock, onBuyFinish, onEquipFinish }:
       subtitle={shopPrice === undefined ? t('vault.startingDieOnly') : coinText(t('vault.shopPrice', { price: shopPrice }))}
       stage={
         <VaultStage size={size}>
-          <FinishShowcase die={die} finish={preview} size={size} />
+          {(px) => <FinishShowcase die={die} finish={preview} size={px} />}
         </VaultStage>
       }
       details={
@@ -283,7 +283,7 @@ export function VaultDiceTab({ meta, selected, onSelect, ...rest }: VaultDiceTab
           {STARTER_DIE_ORDER.map((id) => (
             <DieTile key={id} meta={meta} id={id} selected={id === selected} onSelect={() => onSelect(id)} />
           ))}
-          <VaultTileGroup title={t('vault.tierGroup', { tier: 2 })} note={t('vault.vaultDice')} />
+          <VaultTileGroup title={t('vault.tierGroup', { tier: 2 })} note={t('vault.vaultDice')} tier={2} />
           {VAULT_DIE_ORDER.map((id) => (
             <DieTile key={id} meta={meta} id={id} selected={id === selected} onSelect={() => onSelect(id)} />
           ))}

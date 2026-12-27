@@ -244,6 +244,18 @@
   background: var(--surface-3);
 }
 
+.vault-tile.tier-2 {
+  background: var(--tier-2);
+}
+
+.vault-tile.tier-2:hover {
+  background: var(--tier-2-hover);
+}
+
+.vault-tile-group.tier-2 .vault-tile-group-title {
+  color: var(--tier-2-text);
+}
+
 .vault-tile:focus-visible,
 .vault-option:focus-visible {
   outline: var(--px) solid var(--accent);
@@ -281,8 +293,7 @@
 }
 
 .vault-tile-status,
-.vault-option-status,
-.vault-option-kicker {
+.vault-option-status {
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
@@ -308,7 +319,18 @@
   position: relative;
 }
 
+/* The name, and beside it the medals, kind, or price (on the next line only when they don't fit). */
+.vault-inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 12px;
+}
+
 .vault-inspector-title {
+  margin: 0;
+  font-size: 20px;
   color: var(--accent);
 }
 
@@ -728,37 +750,35 @@
   }
 
   .vault-tiles > li:not(.vault-tile-group) {
-    width: 96px;
+    width: 122px;
   }
 
   .vault-tile {
     padding: 6px 2px;
   }
 
-  /* A tier's heading stands on its side before its tiles, as short as its text (a flex box on its side would take the window's height). */
+  /* The tiles' color tells the tiers apart; the heading is left for screen readers. */
   .vault-tile-group {
-    display: grid;
-    place-items: center;
-    padding-right: 4px;
-    border-right: 2px solid var(--border);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  .vault-tile-group:not(:first-child) {
-    margin-top: 0;
-  }
-
-  .vault-tile-group-title {
-    display: block;
-    height: max-content;
-    padding: 0;
-    border: 0;
-    white-space: nowrap;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-  }
-
-  .vault-tile-group-note {
+  /* The cards say what they are. */
+  .vault-options-title {
     display: none;
+  }
+
+  /* All four looks in one row. */
+  .vault-option-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .vault-option {
+    padding: 6px 1px;
   }
 
   .vault-arrow {
@@ -805,6 +825,27 @@
     scrollbar-color: var(--frame) transparent;
   }
 
+  /* The stage takes the height everything else leaves, and its item fits it (VaultStage), so nothing scrolls. */
+  .vault-panel-body {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .vault-showcase {
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(104px, 1fr);
+  }
+
+  .vault-stage {
+    min-height: 0;
+  }
+
+  .vault-stage-item {
+    position: absolute;
+    bottom: 22px;
+  }
+
   /* Unlock or Equip stays in view while the rest scrolls under it. */
   .vault-action {
     position: sticky;
@@ -818,8 +859,82 @@
   }
 }
 
+/* Tablets held upright: a wide stage over the details. */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 560px) {
+  .vault-showcase {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(104px, 1fr) auto;
+  }
+}
+
+/* A half-width stage has room for the die alone; its faces are in the details. */
+@media (max-width: 599px) and (min-height: 560px) {
+  .vault-finish-faces {
+    display: none;
+  }
+
+  .vault-details .faces {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  /* A die's own faces, three by two. */
+  .vault-die-faces {
+    max-width: 90px;
+  }
+}
+
+/* Short phones: everything a little tighter, so the details fit beside the stage. */
+@media (max-width: 599px) and (min-height: 560px) and (max-height: 759px) {
+  .vault-panel-body {
+    gap: 6px;
+    padding: 6px 10px 10px;
+  }
+
+  .vault-showcase {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .vault-details .vault-desc {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .vault-details {
+    gap: 4px;
+  }
+
+  .vault-details .pet-line {
+    padding: 3px 5px;
+    gap: 5px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .vault-tile,
+  .vault-option {
+    gap: 1px;
+    padding-block: 3px;
+  }
+
+  .vault-option-art {
+    margin: 1px 0;
+  }
+
+  .vault-action {
+    bottom: -10px;
+    margin: auto -10px -10px;
+    padding: 5px 10px 7px;
+  }
+}
+
 /* Phones: the three tabs on one line. */
 @media (max-width: 599px) {
+  /* A quarter of a phone is too narrow for the pixel font. */
+  .vault-option-name {
+    font: 700 13px/1.2 var(--font-body);
+  }
+
   .vault .tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

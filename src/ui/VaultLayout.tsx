@@ -1,10 +1,10 @@
-import { Fragment, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { useReducedMotion } from './anim';
 import { FrameGems } from './components';
 import { formatEssence } from './format';
 import { choiceKeyStep } from './shortcuts';
-import { useDesktop } from './useMediaQuery';
+import { useDesktop, useMediaQuery } from './useMediaQuery';
 
 /**
  * The Vault's one layout, shared by its three tabs (DESIGN.md §7, Vault): a picker of tiles on the left and an
@@ -101,11 +101,12 @@ export function VaultPicker({ title, selected, children }: VaultPickerProps) {
 
 /**
  * A heading over a run of tiles in the picker (Tier 1, Tier 2): a full-width row of the grid. It holds no button,
- * so ← → ↑ ↓ pass over it from the last tile of one group to the first of the next.
+ * so ← → ↑ ↓ pass over it from the last tile of one group to the first of the next. On phones only screen readers
+ * get it: the tiles' color tells the tiers apart.
  */
-export function VaultTileGroup({ title, note }: { title: string; note?: string }) {
+export function VaultTileGroup({ title, note, tier = 1 }: { title: string; note?: string; tier?: 1 | 2 }) {
   return (
-    <li className="vault-tile-group">
+    <li className={`vault-tile-group tier-${tier}`}>
       <h4 className="vault-tile-group-title">
         {title}
         {note && <span className="muted small vault-tile-group-note">{note}</span>}
@@ -116,6 +117,8 @@ export function VaultTileGroup({ title, note }: { title: string; note?: string }
 
 interface VaultTileProps {
   selected: boolean;
+  /** Tier 1 (default) is blue, Tier 2 dark pink. */
+  tier?: 1 | 2;
   locked: boolean;
   /** What a screen reader hears: the name and whether it's unlocked. */
   label: string;
@@ -127,12 +130,12 @@ interface VaultTileProps {
 }
 
 /** One item in the picker: its art, name, and status; the picked one glows `--charged`. */
-export function VaultTile({ selected, locked, label, art, name, status, onSelect }: VaultTileProps) {
+export function VaultTile({ selected, tier = 1, locked, label, art, name, status, onSelect }: VaultTileProps) {
   return (
     <li>
       <button
         type="button"
-        className={`vault-tile${selected ? ' selected' : ''}${locked ? ' locked' : ''}`}
+        className={`vault-tile tier-${tier}${selected ? ' selected' : ''}${locked ? ' locked' : ''}`}
         aria-pressed={selected}
         aria-label={label}
         onClick={onSelect}
@@ -153,7 +156,7 @@ export function VaultTile({ selected, locked, label, art, name, status, onSelect
 
 interface VaultInspectorProps {
   title: string;
-  /** A muted line under the title. */
+  /** Small and muted, beside the title: a character's medals, a pet's kind, a die's price. */
   subtitle?: ReactNode;
   /** The item big on its lit stage (`VaultStage`). */
   stage: ReactNode;
@@ -172,7 +175,7 @@ export function VaultInspector({ title, subtitle, stage, details, options, actio
       <FrameGems />
       {/* Scrolls inside the frame (gems and all stay put) only if a window is too short for it. */}
       <div className="vault-panel-body">
-        <header className="vault-panel-head">
+        <header className="vault-inspector-head">
           <h3 className="vault-inspector-title">{title}</h3>
           {subtitle && <div className="muted small vault-inspector-sub">{subtitle}</div>}
         </header>
@@ -187,13 +190,45 @@ export function VaultInspector({ title, subtitle, stage, details, options, actio
   );
 }
 
-/** The lit stage: a spotlight from above onto a stone plinth, the item standing on it. */
-export function VaultStage({ size, children }: { size: number; children: ReactNode }) {
+/** Phones and upright tablets tall enough for the Vault to fill the window without scrolling (vault.css). */
+const FITTED_QUERY = '(max-width: 899px) and (min-height: 560px)';
+/** Sprites are 22 pixels a side, drawn whole. */
+const SPRITE_SIDE = 22;
+/** The stage's room over the item, and under it for the plinth; and at its sides. */
+const STAGE_ROOM = { height: 38, width: 20 };
+
+/** The biggest whole-pixel sprite a stage of this size holds, from 3px to 12px a pixel. */
+export function fittedSize(width: number, height: number): number {
+  const scale = Math.floor(Math.min(width - STAGE_ROOM.width, height - STAGE_ROOM.height) / SPRITE_SIDE);
+  return SPRITE_SIDE * Math.min(12, Math.max(3, scale));
+}
+
+/**
+ * The lit stage: a spotlight from above onto a stone plinth, the item standing on it at `size`. On phones the stage
+ * takes the height the rest of the screen leaves, and the item is as big as fits it.
+ */
+export function VaultStage({ size, children }: { size: number; children: (size: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const fitted = useMediaQuery(FITTED_QUERY);
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const stage = ref.current;
+    if (!fitted || !stage) return;
+    const measure = () => {
+      // Nothing to measure while the Vault is hidden behind the Store.
+      if (stage.clientHeight > 0) setRoom(fittedSize(stage.clientWidth, stage.clientHeight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [fitted]);
+  const shown = fitted ? (room ?? size) : size;
   // As tall on every tab (a die is drawn smaller than a hero), so switching tabs moves nothing.
   return (
-    <div className="vault-stage" style={{ '--stage': `${size}px` } as CSSProperties} aria-hidden="true">
+    <div className="vault-stage" ref={ref} style={{ '--stage': `${shown}px` } as CSSProperties} aria-hidden="true">
       <span className="vault-stage-plinth" />
-      <span className="vault-stage-item">{children}</span>
+      <span className="vault-stage-item">{children(shown)}</span>
     </div>
   );
 }
@@ -218,8 +253,6 @@ interface VaultOptionProps {
   worn: boolean;
   /** Not owned yet. */
   locked: boolean;
-  /** A small line over the name ("Tier 2: Empowered"). */
-  kicker: string;
   name: string;
   art: ReactNode;
   /** The foot: "Equipped", "Owned", or a price. */
@@ -229,7 +262,7 @@ interface VaultOptionProps {
 }
 
 /** One option card: pressing it previews the option on the stage. */
-export function VaultOption({ selected, worn, locked, kicker, name, art, status, label, onSelect }: VaultOptionProps) {
+export function VaultOption({ selected, worn, locked, name, art, status, label, onSelect }: VaultOptionProps) {
   return (
     <li>
       <button
@@ -239,9 +272,6 @@ export function VaultOption({ selected, worn, locked, kicker, name, art, status,
         aria-label={label}
         onClick={onSelect}
       >
-        <span className="vault-option-kicker" aria-hidden="true">
-          {kicker}
-        </span>
         <span className="vault-option-name" aria-hidden="true">
           {name}
         </span>
@@ -264,9 +294,9 @@ export interface VaultQuestion {
   confirm: () => void;
 }
 
-/** How big the stage draws its item: smaller where the window is short, so the Vault never scrolls on PC, and bigger on a tablet held upright. */
+/** How big the stage draws its item: smaller where the window is short, so the Vault never scrolls on PC. Where the stage fits itself to a phone (`VaultStage`), this is only a start. */
 export function stageSize(desktop: boolean, height: number): number {
-  if (!desktop) return height >= 1000 ? 220 : height >= 700 ? 132 : 88;
+  if (!desktop) return 132;
   return height >= 760 ? 176 : height >= 700 ? 132 : 110;
 }
 

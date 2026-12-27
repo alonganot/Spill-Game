@@ -38,7 +38,7 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
       picker={
         <VaultPicker title={t('vault.characters')} selected={selected}>
           {PICKER_TIERS.flatMap((tier) => [
-            <VaultTileGroup key={`tier-${tier}`} title={t('vault.tierGroup', { tier })} />,
+            <VaultTileGroup key={`tier-${tier}`} title={t('vault.tierGroup', { tier })} tier={tier} />,
             ...CHARACTER_ORDER.filter((id) => Math.max(1, CHARACTERS[id].tier) === tier).map((id) => {
               const unlocked = isUnlocked(meta, id);
               const gate = unlocked ? undefined : characterGate(meta, id);
@@ -47,6 +47,7 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
                 <VaultTile
                   key={id}
                   selected={id === selected}
+                  tier={tier}
                   locked={!unlocked}
                   label={t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}
                   art={<PixelSprite sprite={heroSkinSprite(id, equippedSkin(meta, id))} frame="idle" size={44} label="" />}
@@ -101,7 +102,7 @@ function CharacterInspector({
       subtitle={<CharacterFloorMedals clearedFloors={meta.characterFloorClears[id] ?? []} characterName={name} />}
       stage={
         <VaultStage size={size}>
-          <SkinSprite sprite={heroSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={size} />
+          {(px) => <SkinSprite sprite={heroSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={px} />}
         </VaultStage>
       }
       details={

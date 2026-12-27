@@ -90,7 +90,7 @@ function PetInspector({ meta, id, onAsk, onUnlock, onBuySkin, onEquipSkin }: Omi
       subtitle={petKindName(def.kind)}
       stage={
         <VaultStage size={size}>
-          <SkinSprite sprite={petSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={size} />
+          {(px) => <SkinSprite sprite={petSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={px} />}
         </VaultStage>
       }
       details={<PetText id={id} />}

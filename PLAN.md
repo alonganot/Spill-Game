@@ -267,7 +267,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - `AdButton.tsx` is both offers' button. `held` on `BattleScreen` keeps the revive's beats waiting behind the ad.
     - To try it: `npm run dev`, then Settings → Developer → Ads.
     - **Changed after a look at it (2026-12-27):** the Vault's Convert and ad buttons became one **+**. In the mobile app it opens a **Store** page (`StoreScreen.tsx`) with a card for each way to get Chroma, where Stage 5's Gems and bundles go; on PC it opens the Convert dialog. The offers now show an ad icon with "Revive?" and "+200 ◆".
-    - **The Vault on phones (2026-12-27):** the preview is on top, and the characters, pets, or dice are one sliding row with arrows at the bottom of the screen. PC is unchanged.
+    - **The Vault on phones (2026-12-27):** the preview is on top, and the characters, pets, or dice are one sliding row with arrows at the bottom of the screen. Nothing scrolls up and down: the preview takes the height that's left. Tier 2 tiles are dark pink, on PC too, and the skins' "Tier 1: Recolor" lines are gone.
 - [ ] **Stage 4b — Real ads (AdMob).**
   - **Goal:** the two offers play AdMob's test ads on a real iPhone.
   - **What:**

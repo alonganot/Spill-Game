@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { SKIN_TIERS, SKINS, skinId, type SkinId, type SkinOwner, type SkinTier, type SkinVfx } from '../data/cosmetics';
+import { SKIN_TIERS, SKINS, skinId, type SkinId, type SkinOwner, type SkinVfx } from '../data/cosmetics';
 import type { SpriteSheet } from '../data/sprites';
 import { t } from '../i18n';
 import { ChromaAmount, formatChroma } from './ChromaIcon';
@@ -20,11 +20,6 @@ export function SkinSprite({ sprite, vfx, size }: { sprite: SpriteSheet<'idle'>;
   );
 }
 
-/** "Tier 2: Empowered". */
-export function tierLabel(tier: SkinTier): string {
-  return t('vault.tierLabel', { tier, kind: t(`skinTier.${tier}`) });
-}
-
 interface SkinOptionsProps {
   meta: MetaSave;
   owner: SkinOwner;
@@ -43,13 +38,13 @@ export function SkinOptions({ meta, owner, preview, onPreview, art }: SkinOption
     if (id === null || isSkinOwned(meta, id)) return { node: t('vault.owned'), text: t('vault.owned') };
     return { node: <ChromaAmount amount={SKINS[id].price} />, text: formatChroma(SKINS[id].price) };
   };
-  const options: { id: SkinId | null; kicker: string; name: string }[] = [
-    { id: null, kicker: t('vault.defaultKicker'), name: t('vault.default') },
-    ...SKIN_TIERS.map((tier) => ({ id: skinId(owner, tier), kicker: tierLabel(tier), name: skinName(skinId(owner, tier)) })),
+  const options: { id: SkinId | null; name: string }[] = [
+    { id: null, name: t('vault.default') },
+    ...SKIN_TIERS.map((tier) => ({ id: skinId(owner, tier), name: skinName(skinId(owner, tier)) })),
   ];
   return (
     <VaultOptions title={t('vault.wardrobe')}>
-      {options.map(({ id, kicker, name }) => {
+      {options.map(({ id, name }) => {
         const { node, text } = status(id);
         return (
           <VaultOption
@@ -57,7 +52,6 @@ export function SkinOptions({ meta, owner, preview, onPreview, art }: SkinOption
             selected={id === preview}
             worn={id === worn}
             locked={id !== null && !isSkinOwned(meta, id)}
-            kicker={kicker}
             name={name}
             art={art(id)}
             status={node}
