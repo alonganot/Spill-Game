@@ -1,21 +1,20 @@
-import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { useReducedMotion } from './anim';
 import { FrameGems } from './components';
 import { formatEssence } from './format';
 import { choiceKeyStep } from './shortcuts';
+import { useDesktop } from './useMediaQuery';
 
 /**
  * The Vault's one layout, shared by its three tabs (DESIGN.md §7, Vault): a picker of tiles on the left and an
- * inspector on the right (stacked on phones), the inspector showing the picked item big on a lit stage, its
- * details, a row of option cards, and one action bar.
+ * inspector on the right, the inspector showing the picked item big on a lit stage, its details, a row of option
+ * cards, and one action bar. On phones the inspector is on top and the picker is one row under it.
  */
 export function VaultLayout({ picker, inspector }: { picker: ReactNode; inspector: ReactNode }) {
-  return (
-    <div className="vault-layout">
-      {picker}
-      {inspector}
-    </div>
-  );
+  // In reading order for the keyboard and screen readers too. Keyed, so turning a tablet keeps both as they are.
+  const parts = [<Fragment key="picker">{picker}</Fragment>, <Fragment key="inspector">{inspector}</Fragment>];
+  return <div className="vault-layout">{useDesktop() ? parts : parts.reverse()}</div>;
 }
 
 /** Moves focus to the next or previous button of a group with ← → ↑ ↓ (wrapping), pressing it as it goes. */
@@ -37,12 +36,52 @@ function useArrowGroup() {
 
 interface VaultPickerProps {
   title: string;
+  /** The picked item, which the phones' row keeps in its middle. */
+  selected: string;
   children: ReactNode;
 }
 
-/** The left panel: a framed list of tiles. ← → ↑ ↓ move between them, picking as they go. */
-export function VaultPicker({ title, children }: VaultPickerProps) {
+/**
+ * The left panel: a framed list of tiles. ← → ↑ ↓ move between them, picking as they go. On phones it's one row that
+ * slides sideways, between two arrows that pick the item before or after (wrapping).
+ */
+export function VaultPicker({ title, selected, children }: VaultPickerProps) {
   const { ref, onKeyDown } = useArrowGroup();
+  const desktop = useDesktop();
+  const reducedMotion = useReducedMotion();
+  const placed = useRef(false);
+
+  useLayoutEffect(() => {
+    const row = ref.current;
+    const tile = row?.querySelector('[aria-pressed="true"]');
+    if (desktop || !row || !tile) {
+      placed.current = false;
+      return;
+    }
+    const [around, at] = [row.getBoundingClientRect(), tile.getBoundingClientRect()];
+    const left = row.scrollLeft + at.left + at.width / 2 - (around.left + around.width / 2);
+    // It opens in place, then slides from pick to pick.
+    row.scrollTo({ left, behavior: placed.current && !reducedMotion ? 'smooth' : 'instant' });
+    placed.current = true;
+  }, [ref, selected, desktop, reducedMotion]);
+
+  const step = (by: 1 | -1) => {
+    const tiles = [...(ref.current?.querySelectorAll<HTMLButtonElement>(':scope > li > button') ?? [])];
+    const at = tiles.findIndex((tile) => tile.getAttribute('aria-pressed') === 'true');
+    tiles[(at + by + tiles.length) % tiles.length]?.click();
+  };
+  const arrow = (by: 1 | -1) => (
+    <button
+      type="button"
+      className={`carousel-arrow vault-arrow${by === 1 ? ' carousel-arrow-next' : ''}`}
+      aria-label={t(by === 1 ? 'vault.next' : 'vault.prev')}
+      // The tile it presses clicks for both.
+      data-sfx="none"
+      onClick={() => step(by)}
+    >
+      <span className="carousel-arrow-icon" aria-hidden="true" />
+    </button>
+  );
   return (
     <section className="vault-panel vault-picker ornate-frame" aria-label={title}>
       <FrameGems />
@@ -50,9 +89,11 @@ export function VaultPicker({ title, children }: VaultPickerProps) {
         <h3>{title}</h3>
       </header>
       <div className="vault-picker-scroll">
+        {!desktop && arrow(-1)}
         <ul className="vault-tiles" ref={ref} onKeyDown={onKeyDown}>
           {children}
         </ul>
+        {!desktop && arrow(1)}
       </div>
     </section>
   );
@@ -223,9 +264,9 @@ export interface VaultQuestion {
   confirm: () => void;
 }
 
-/** How big the stage draws its item: smaller where the window is short, so the Vault never scrolls on PC. */
+/** How big the stage draws its item: smaller where the window is short, so the Vault never scrolls on PC, and bigger on a tablet held upright. */
 export function stageSize(desktop: boolean, height: number): number {
-  if (!desktop) return 132;
+  if (!desktop) return height >= 1000 ? 220 : height >= 700 ? 132 : 88;
   return height >= 760 ? 176 : height >= 700 ? 132 : 110;
 }
 

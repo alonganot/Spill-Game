@@ -1194,6 +1194,8 @@ export const en = {
   'vault.needsAchievement': 'Earn the {achievement} achievement first',
   'vault.needsPaint': 'Needs {color} paint: clear Floor {floor}',
   'vault.tabsLabel': 'Vault sections',
+  'vault.prev': 'Previous',
+  'vault.next': 'Next',
   'vault.getChroma': 'Get Chroma',
   'store.title': 'Store',
   'store.adTitle': 'Free Chroma',

@@ -1227,6 +1227,8 @@ export const ptBR: Catalog = {
   'vault.needsAchievement': 'Obtenha antes a conquista {achievement}',
   'vault.needsPaint': 'Precisa da tinta da cor {color}: vença o Andar {floor}',
   'vault.tabsLabel': 'Seções do Cofre',
+  'vault.prev': 'Anterior',
+  'vault.next': 'Próximo',
   'vault.getChroma': 'Conseguir Croma',
   'store.title': 'Mercado',
   'store.adTitle': 'Croma grátis',

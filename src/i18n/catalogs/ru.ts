@@ -1275,6 +1275,8 @@ export const ru: Catalog = {
   'vault.needsAchievement': 'Сначала получите достижение «{achievement}»',
   'vault.needsPaint': 'Нужен цвет «{color}»: пройдите этаж {floor}',
   'vault.tabsLabel': 'Разделы хранилища',
+  'vault.prev': 'Назад по списку',
+  'vault.next': 'Вперёд по списку',
   'vault.getChroma': 'Получить хрому',
   'store.title': 'Магазин',
   'store.adTitle': 'Бесплатная хрома',

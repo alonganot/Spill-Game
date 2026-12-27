@@ -1169,6 +1169,8 @@ export const zhHans: Catalog = {
   'vault.needsAchievement': '需先获得成就“{achievement}”',
   'vault.needsPaint': '需要{color}色颜料：通关第{floor}层',
   'vault.tabsLabel': '宝库分区',
+  'vault.prev': '上一个',
+  'vault.next': '下一个',
   'vault.getChroma': '获取彩晶',
   'store.title': '商城',
   'store.adTitle': '免费彩晶',

@@ -26,6 +26,7 @@
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
+  margin-left: auto;
 }
 
 /* A balance: a recessed chip, the amount in the bold body font. A huge one is cut, the full amount in its title. */
@@ -303,6 +304,8 @@
   gap: 10px;
   min-height: 0;
   padding: 10px 14px 14px;
+  /* Holds the hidden texts for screen readers, which would otherwise stretch the page. */
+  position: relative;
 }
 
 .vault-inspector-title {
@@ -683,23 +686,145 @@
   }
 }
 
-/* Phones: three tiles a row, and the three tabs on one line. */
-@media (max-width: 599px) {
+/*
+ * Phones, and tablets held upright: the inspector on top, and under it the picker as one row that slides sideways
+ * between two arrows.
+ */
+@media (max-width: 899px) {
+  .vault-layout {
+    gap: 12px;
+  }
+
+  .vault-picker {
+    padding: 6px 2px;
+  }
+
+  /* The open tab says it already. */
+  .vault-picker > .vault-panel-head {
+    display: none;
+  }
+
+  .vault-picker-scroll {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+  }
+
   .vault-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 8px;
+    /* Room for the picked tile's glow. */
+    padding: 6px;
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .vault-tiles > li {
+    flex: none;
+  }
+
+  .vault-tiles > li:not(.vault-tile-group) {
+    width: 96px;
   }
 
   .vault-tile {
     padding: 6px 2px;
   }
 
+  /* A tier's heading stands on its side before its tiles, as short as its text (a flex box on its side would take the window's height). */
+  .vault-tile-group {
+    display: grid;
+    place-items: center;
+    padding-right: 4px;
+    border-right: 2px solid var(--border);
+  }
+
+  .vault-tile-group:not(:first-child) {
+    margin-top: 0;
+  }
+
+  .vault-tile-group-title {
+    display: block;
+    height: max-content;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .vault-tile-group-note {
+    display: none;
+  }
+
+  .vault-arrow {
+    align-self: center;
+    flex: none;
+  }
+}
+
+/* With enough height the screen is exactly the window's: the row stays at the bottom, and only the inspector scrolls. */
+@media (max-width: 899px) and (min-height: 560px) {
+  .vault.screen {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .vault-tabs,
+  .vault .tab-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .vault .tab-panel {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+  }
+
+  .vault-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .vault-inspector {
+    min-height: 0;
+  }
+
+  .vault-panel-body {
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--frame) transparent;
+  }
+
+  /* Unlock or Equip stays in view while the rest scrolls under it. */
+  .vault-action {
+    position: sticky;
+    /* Down over the panel's own padding. */
+    bottom: -14px;
+    z-index: 1;
+    margin: auto -14px -14px;
+    padding: 8px 14px 12px;
+    background: var(--surface);
+    border-top: 2px solid var(--border);
+  }
+}
+
+/* Phones: the three tabs on one line. */
+@media (max-width: 599px) {
   .vault .tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .vault-balances {
-    width: 100%;
-    justify-content: center;
+  .vault .tab {
+    padding-inline: 4px;
   }
 }

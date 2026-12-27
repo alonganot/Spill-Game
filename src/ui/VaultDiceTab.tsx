@@ -278,7 +278,7 @@ export function VaultDiceTab({ meta, selected, onSelect, ...rest }: VaultDiceTab
   return (
     <VaultLayout
       picker={
-        <VaultPicker title={t('vault.dice')}>
+        <VaultPicker title={t('vault.dice')} selected={selected}>
           <VaultTileGroup title={t('vault.tierGroup', { tier: 1 })} note={t('vault.starterDice')} />
           {STARTER_DIE_ORDER.map((id) => (
             <DieTile key={id} meta={meta} id={id} selected={id === selected} onSelect={() => onSelect(id)} />

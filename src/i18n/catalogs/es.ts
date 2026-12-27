@@ -1227,6 +1227,8 @@ export const es: Catalog = {
   'vault.needsAchievement': 'Consigue primero el logro {achievement}',
   'vault.needsPaint': 'Necesita pintura de color {color}: supera el Piso {floor}',
   'vault.tabsLabel': 'Secciones de la Bóveda',
+  'vault.prev': 'Anterior',
+  'vault.next': 'Siguiente',
   'vault.getChroma': 'Conseguir Croma',
   'store.title': 'Mercado',
   'store.adTitle': 'Croma gratis',
