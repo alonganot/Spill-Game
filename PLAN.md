@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 5b are coded except 1b, with iPhone checks waiting for it, the rest of Stage 5 is planned (5c and 5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 5c are coded except 1b, with iPhone checks waiting for it, the rest of Stage 5 is planned (5d can be built now, 5e and 5f need Apple), and Stages 6 and 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. **Milestone 33** (gift codes on PC) comes after both. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -375,7 +375,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - The ad's button says "❤ 5" beside the Gem one. With the shop off it looks as before.
     - With 5b done, the bundles' savings are true, so they can be released together.
     - **Changed after a look at it (2026-12-27):** the Store's two conversion cards became one (`ConvertCard.tsx`), with a button for each of the three conversions.
-- [ ] **Stage 5c — Apple's real shop, in code.**
+- [x] **Stage 5c — Apple's real shop, in code.** Done 2026-12-27.
   - **Goal:** the app is ready to sell as soon as the products exist.
   - **What:**
     - The plugin, its line in `Package.swift`, and `src/mobile/storekit.ts`, loaded only in the app. `capacitor.config.json` must set `plugins.NativePurchases.autoFinishTransactions` to `false`: by default the plugin finishes a purchase before the game hears of it ([its issue 275](https://github.com/Cap-go/capacitor-native-purchases/issues/275)). Cancelled and waiting are told apart only by the error's text, so any other error runs the sweep.
@@ -385,6 +385,14 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Files:** also `package.json`, `ios/`, `ios.yml` if the tests work, `CREDITS.md`, `src/mobile/CLAUDE.md`, tests.
   - **Done when:** tests pass with the plugin mocked, the `ios.yml` run passes, and `npm run dist:win` has no purchase plugin in the installer and shows no Gems.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - `src/mobile/storekit.ts` is the source. Refunds come from the purchase history at every sweep: Apple keeps refunded consumables in it, and the plugin drops events that come before the page listens. The plugin rejects finishing a finished purchase, so only those Apple still lists as unfinished are finished.
+    - `PurchaseSource` has an optional `redeemCode`, and the Store's button shows only with it. `redeemCode` in `purchases.ts` runs the sweep after the sheet closes; a code reported later is paid through the plugin's event.
+    - The Windows installer has no plugin package. Like AdMob's, its small web chunk is in `dist` but never loaded: the packaged app shows no Gems, Store, or Redeem button.
+    - The `ios.yml` run passed in 28 minutes, and the simulator's menu shows the Gem balance.
+    - **The `SKTestSession` trial never ran:** GitHub gave its job no `xcode-27` machine in three tries of 15 minutes (two of them beside the app's own run). So nothing is known yet about the tests themselves, and their checks moved to 5f. The trial is in commit `71b7863` (`ios/PurchaseTests/` and a `purchases` choice in `ios.yml`), untested.
+    - Until the products exist, the app's Store says the prices didn't load.
+    - A partial refund, which Apple can also give, takes back all the purchase gave.
 - [ ] **Stage 5d — Merging progress between devices.**
   - **Goal:** two "devices" in the browser share progress through a stand-in iCloud.
   - **What:** the merge rules above in plain, tested code; each device's own record; a cloud adapter that's `off` without a source; a stand-in in Settings → Developer. Settle here: a phone set up from another one's backup carries the same device ID, and two devices may win the same daily.
@@ -401,6 +409,8 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 - [ ] **Stage 5f — Products and iPhone checks (needs Apple).**
   - **Goal:** every product works on a real iPhone, with Apple's free test purchases.
   - **Needs first:** Stage 1b, Apple's paid-app agreement, the bank and tax forms, and the 8 products in App Store Connect.
+  - **What:** set up the products with `docs/mobile/purchases.md`. Also what the `SKTestSession` trial was to check: a refund of a finished purchase is noticed, and the plugin never finishes one by itself. Try the trial again first if `xcode-27` runners are free (commit `71b7863`).
+  - **Check too:** what closing Apple's code sheet without a code does (it must not say the page didn't open), and whether a phone can turn on Developer Mode, for the test accounts' controls, without a Mac.
   - **Done when:** each product pays once with prices in the local currency; a force-quit during a purchase pays on the next launch; and Ask to Buy, a refund, a cancel, airplane mode, and a test (sandbox) offer code all behave as decided.
   - **Code review:** only if code changes. **Balance check:** none.
 - [ ] **Stage 6 — Store page.**
