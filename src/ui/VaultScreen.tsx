@@ -6,7 +6,7 @@ import { PET_ORDER, type PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ConvertDialog } from './ConvertDialog';
+import type { BalancesProps } from './Balances';
 import type { MetaSave } from './metaSave';
 import { Tabs, type TabItem } from './Tabs';
 import { VaultCharactersTab } from './VaultCharactersTab';
@@ -18,6 +18,8 @@ import './vault.css';
 
 interface VaultScreenProps {
   meta: MetaSave;
+  /** What the player holds, and the + to get more. */
+  balances: BalancesProps;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the screen takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
   /** Spends the character's cost. */
@@ -34,10 +36,6 @@ interface VaultScreenProps {
   onBuyFinish: (die: FinishDieId, id: FinishId) => void;
   /** Puts an owned finish on one die (Arcane Crystal takes it off). */
   onEquipFinish: (die: FinishDieId, id: FinishId) => void;
-  /** Turns this much Essence into Chroma. */
-  onConvert: (essence: number) => void;
-  /** Opens the Store, where the mobile app has every way to get Chroma; left out on PC, where the + goes straight to Convert. */
-  onStore?: () => void;
   onBack: () => void;
   /** Hidden, but kept mounted with its picks, while the Store shows. */
   hidden: boolean;
@@ -47,11 +45,11 @@ export type VaultTab = 'characters' | 'pets' | 'dice';
 
 /**
  * The Vault (RULES.md §4, Characters, Pets, Vault, and Chroma & Cosmetics; DESIGN.md §7): every Essence unlock and
- * every Chroma cosmetic, in three tabs on one shared layout, under the two balances and a + to get more Chroma. Unlocking and
+ * every Chroma cosmetic, in three tabs on one shared layout, under the balances and a + to get more. Unlocking and
  * dressing only; the character and pet for a run are picked on the New run screen.
  */
 export function VaultScreen(props: VaultScreenProps) {
-  const { meta, arena = 1, onBack, hidden } = props;
+  const { meta, balances, arena = 1, onBack, hidden } = props;
   const [tab, setTab] = useState<VaultTab>('characters');
   // Picks survive a trip to another tab. They open on what the next run would use.
   const [character, setCharacter] = useState<CharacterId>(meta.selected);
@@ -59,7 +57,6 @@ export function VaultScreen(props: VaultScreenProps) {
   // The Dice tab opens on the first starter die, the Standard Die every character can roll.
   const [die, setDie] = useState<FinishDieId>(STARTER_DIE_ORDER[0]!);
   const [question, setQuestion] = useState<VaultQuestion | null>(null);
-  const [converting, setConverting] = useState(false);
 
   const tabs: TabItem<VaultTab>[] = [
     { id: 'characters', label: t('vault.characters') },
@@ -69,7 +66,7 @@ export function VaultScreen(props: VaultScreenProps) {
 
   return (
     <main className={`screen vault${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="vault-title" hidden={hidden}>
-      <VaultHead title={t('vault.title')} titleId="vault-title" meta={meta} onBack={onBack} onMore={props.onStore ?? (() => setConverting(true))} />
+      <VaultHead title={t('vault.title')} titleId="vault-title" {...balances} onBack={onBack} />
 
       <div className="vault-tabs">
         <Tabs label={t('vault.tabsLabel')} tabs={tabs} selected={tab} onSelect={setTab}>
@@ -119,17 +116,6 @@ export function VaultScreen(props: VaultScreenProps) {
             setQuestion(null);
           }}
           onCancel={() => setQuestion(null)}
-        />
-      )}
-      {converting && (
-        <ConvertDialog
-          essence={meta.essence}
-          chroma={meta.chroma}
-          onConvert={(amount) => {
-            props.onConvert(amount);
-            setConverting(false);
-          }}
-          onCancel={() => setConverting(false)}
         />
       )}
     </main>

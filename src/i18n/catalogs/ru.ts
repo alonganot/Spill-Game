@@ -1498,8 +1498,6 @@ export const ru: Catalog = {
   'menu.continue': 'Продолжить',
   'menu.newRun': 'Новый забег',
   'menu.vault': 'Хранилище',
-  'menu.vaultLabel': 'Хранилище, Эссенция: {essence}, {chroma}',
-  'menu.vaultTitle': 'Эссенция: {essence}, {chroma}',
   'menu.settings': 'Настройки',
   'menu.quit': 'Выход',
   'menu.credit': 'Автор: {name}',

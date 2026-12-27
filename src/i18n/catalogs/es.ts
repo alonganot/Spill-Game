@@ -1442,8 +1442,6 @@ export const es: Catalog = {
   'menu.continue': 'Continuar',
   'menu.newRun': 'Nueva partida',
   'menu.vault': 'Bóveda',
-  'menu.vaultLabel': 'Bóveda, {essence} de Esencia, {chroma}',
-  'menu.vaultTitle': '{essence} de Esencia, {chroma}',
   'menu.settings': 'Ajustes',
   'menu.quit': 'Salir',
   'menu.credit': 'Creado por {name}',

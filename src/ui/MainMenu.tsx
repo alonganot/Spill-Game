@@ -8,8 +8,7 @@ import { SkinFx } from './SkinFx';
 import type { SkinVfx } from '../data/cosmetics';
 import { Tip } from './Tooltip';
 import { formatNumber, t } from '../i18n';
-import { ChromaAmount, formatChroma } from './ChromaIcon';
-import { formatEssence } from './format';
+import { Balances, type BalancesProps } from './Balances';
 import { tRich } from './rich';
 import { UpdateNotice } from './UpdateNotice';
 import { APP_VERSION } from './version';
@@ -27,10 +26,8 @@ interface MainMenuProps {
   canContinue: boolean;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the menu takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
-  /** The Essence balance, kept between runs. */
-  essence: number;
-  /** The Chroma balance, kept between runs. */
-  chroma: number;
+  /** What the player holds between runs, under the Completion bar, with the + to get more. */
+  balances: BalancesProps;
   /** Overall completion: Floors cleared, characters, vault dice, and pets unlocked, Floor medals and achievements earned. */
   progress: ProgressionSummary;
   /** The Daily Challenges won; null until the first. */
@@ -69,9 +66,17 @@ const DAILY_ICON_SIZE = 22;
 /** The smallest the desktop logo shrinks to (pixels per sprite pixel) when the menu wouldn't fit otherwise. */
 const MIN_LOGO_PIXEL = 4;
 
+/** The logo runs under the corner with the Completion bar and the balances. */
+function logoUnderCorner(menu: HTMLElement): boolean {
+  const logo = menu.querySelector('.title-logo > *')?.getBoundingClientRect();
+  const corner = menu.querySelector('.menu-corner')?.getBoundingClientRect();
+  return !!logo && !!corner && logo.right > corner.left && logo.top < corner.bottom;
+}
+
 /**
  * How many pixel steps the desktop logo gives up so the whole menu fits the window: starts at
- * 0 for each window size, then grows while the menu is taller than the window. It re-checks
+ * 0 for each window size, then grows while the menu is taller than the window, or while the
+ * logo runs under the balances in the corner. It re-checks
  * when a child comes or goes (the update notice) or the buttons change height (a longer
  * translation wrapping). On phones the menu flows normally, so it stays 0. It stops at
  * `maxShrink` (the smallest logo); past that the menu may scroll rather than cut a button off.
@@ -90,7 +95,7 @@ function useLogoShrink(
     const menu = menuRef.current;
     if (!active || !menu) return;
     const fit = () => {
-      if (menu.scrollHeight > menu.clientHeight + 1) setShrink((s) => Math.min(maxShrink, s + 1));
+      if (menu.scrollHeight > menu.clientHeight + 1 || logoUnderCorner(menu)) setShrink((s) => Math.min(maxShrink, s + 1));
     };
     fit();
     if (typeof ResizeObserver === 'undefined') return;
@@ -136,8 +141,7 @@ export function titlePetPixel(heroPixel: number): number {
 export function MainMenu({
   canContinue,
   arena = 1,
-  essence,
-  chroma,
+  balances,
   progress,
   daily,
   heroSprite,
@@ -151,9 +155,6 @@ export function MainMenu({
   onJournal,
   onSettings,
 }: MainMenuProps) {
-  // The balances for the Vault button's spoken name and tooltip: the number without the ✦
-  // glyph, which some screen readers read as "four pointed star".
-  const balances = { essence: formatNumber(essence), chroma: formatChroma(chroma) };
   // On desktop the logo and the fighters scale with the window, in whole pixels, so the menu
   // always fits without scrolling (on phones: a 270px logo and 88px fighters).
   const desktop = useDesktop();
@@ -218,17 +219,8 @@ export function MainMenu({
         >
           {t('menu.newRun')}
         </button>
-        <button
-          type="button"
-          className="btn btn-menu menu-btn-vault"
-          aria-label={t('menu.vaultLabel', balances)}
-          title={t('menu.vaultTitle', balances)}
-          onClick={onVault}
-        >
-          {t('menu.vault')} <span className="menu-btn-note">{formatEssence(essence)}</span>
-          <span className="menu-btn-note">
-            <ChromaAmount amount={chroma} />
-          </span>
+        <button type="button" className="btn btn-menu" onClick={onVault}>
+          {t('menu.vault')}
         </button>
         <button
           type="button"
@@ -249,9 +241,12 @@ export function MainMenu({
       </nav>
 
       {/* Top right of the screen (menu.css); after the buttons so keyboard focus reaches them first. */}
-      <div className="menu-progress">
-        {daily && <DailyBadge {...daily} />}
-        <ProgressTrack progress={progress} />
+      <div className="menu-corner">
+        <div className="menu-progress">
+          {daily && <DailyBadge {...daily} />}
+          <ProgressTrack progress={progress} />
+        </div>
+        <Balances {...balances} />
       </div>
 
       <p className="app-version muted">v{APP_VERSION}</p>

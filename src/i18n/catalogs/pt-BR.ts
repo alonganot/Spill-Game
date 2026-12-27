@@ -1442,8 +1442,6 @@ export const ptBR: Catalog = {
   'menu.continue': 'Continuar',
   'menu.newRun': 'Nova partida',
   'menu.vault': 'Cofre',
-  'menu.vaultLabel': 'Cofre, {essence} de Essência, {chroma}',
-  'menu.vaultTitle': '{essence} de Essência, {chroma}',
   'menu.settings': 'Configurações',
   'menu.quit': 'Sair',
   'menu.credit': 'Criado por {name}',

@@ -8,7 +8,9 @@ import { heroSkin, petSkin } from './useSkins';
 import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
+import type { BalancesProps } from './Balances';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ConvertDialog } from './ConvertDialog';
 import { isMobileApp } from '../mobile/platform';
 import { buyProduct } from '../mobile/purchases';
 import { useAdStatus } from './AdButton';
@@ -24,6 +26,7 @@ import {
   earnedAchievements,
   equipFinish,
   equipSkin,
+  gemBalance,
   grantAdChroma,
   progressionSummary,
   selectCharacter,
@@ -148,6 +151,15 @@ export function App() {
     if (convertEssence(meta, essence)) playSfx('buy');
     changeMeta((m) => convertEssence(m, essence) ?? m);
   };
+  // The + beside the balances, on the main menu and in the Vault: the Store, or on PC, where converting is the only way, Convert itself.
+  const [converting, setConverting] = useState(false);
+  const balances: BalancesProps = {
+    meta,
+    gems: shop.status !== 'off' ? gemBalance(meta) : undefined,
+    more: hasStore
+      ? { label: t('store.title'), onPress: () => flow.push('store') }
+      : { label: t('vault.getChroma'), onPress: () => setConverting(true) },
+  };
 
   return (
     <>
@@ -155,8 +167,7 @@ export function App() {
         <MainMenu
           canContinue={view !== null && !runOver}
           arena={runArena}
-          essence={meta.essence}
-          chroma={meta.chroma}
+          balances={balances}
           progress={progressionSummary(meta)}
           daily={meta.daily.daysWon > 0 ? { wins: meta.daily.daysWon, clearedToday: meta.daily.lastWon === today } : null}
           heroSprite={heroSkin(meta, meta.selected).sprite}
@@ -202,9 +213,11 @@ export function App() {
           onBack={flow.back}
         />
       )}
-      {(flow.top === 'vault' || flow.top === 'store') && (
+      {/* Under the Store it keeps its tab and picks; the Store can also be opened from the main menu, with no Vault. */}
+      {(flow.top === 'vault' || (flow.top === 'store' && flow.below === 'vault')) && (
         <VaultScreen
           meta={meta}
+          balances={balances}
           arena={vaultArena}
           onUnlockCharacter={(id) => {
             if (unlockCharacter(meta, id)) playSfx('unlock');
@@ -228,8 +241,6 @@ export function App() {
             changeMeta((m) => buyFinish(m, die, id) ?? m);
           }}
           onEquipFinish={(die, id) => changeMeta((m) => equipFinish(m, die, id))}
-          onConvert={convert}
-          onStore={hasStore ? () => flow.push('store') : undefined}
           onBack={flow.back}
           hidden={flow.top !== 'vault'}
         />
@@ -297,6 +308,17 @@ export function App() {
           onSkip={() => leaveTutorial(true)}
           onStartRun={() => leaveTutorial(true)}
           onDone={() => leaveTutorial(false)}
+        />
+      )}
+      {converting && (
+        <ConvertDialog
+          essence={meta.essence}
+          chroma={meta.chroma}
+          onConvert={(amount) => {
+            convert(amount);
+            setConverting(false);
+          }}
+          onCancel={() => setConverting(false)}
         />
       )}
       {choosingRun && (

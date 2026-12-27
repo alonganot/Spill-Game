@@ -1401,8 +1401,6 @@ export const en = {
   'menu.continue': 'Continue',
   'menu.newRun': 'New run',
   'menu.vault': 'Vault',
-  'menu.vaultLabel': 'Vault, {essence} Essence, {chroma}',
-  'menu.vaultTitle': '{essence} Essence, {chroma}',
   'menu.settings': 'Settings',
   'menu.quit': 'Quit',
   'menu.credit': 'Made by {name}',

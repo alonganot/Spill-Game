@@ -927,28 +927,6 @@
   color: var(--accent);
 }
 
-/* The Vault button keeps its size whatever the balance: the label stays whole, and a huge
-   balance is cut with an ellipsis inside the button (the full amount is in its label and title). */
-.menu-btn-vault {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.menu-btn-vault .menu-btn-note {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-}
-
-.menu-btn-vault .chroma-amount {
-  color: var(--chroma-currency);
-}
-
 /* Pets (Milestone 17): the Vault's pet details and the New run pet picker. */
 .pet-kind {
   font-size: 0.75rem;
@@ -1241,26 +1219,56 @@
   gap: 6px;
 }
 
-/* The Essence balance on the main menu, under the buttons. */
-/* Main menu: overall completion (Issue #26), a recessed bar with a gold-to-prismatic fill. */
 /*
- * Pinned to the top right of the screen. Only on a short phone-width window,
- * where the centered menu could reach the top and run under it, does it become
- * the menu's first row instead (still right-aligned).
+ * Main menu, top right: overall completion (Issue #26), a recessed bar with a gold-to-prismatic fill, and the balances
+ * under it. On phones it's the menu's first row, held at the top while the rest is centered in the room left, so it
+ * never covers the logo. On tablets and desktop it's pinned to the corner, and on desktop the logo shrinks while the two
+ * would overlap (useLogoShrink).
  */
-.menu-progress {
+.menu-corner {
   order: -1;
   align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 100%;
+  margin-bottom: auto;
+}
+
+/* A huge balance is cut inside its chip, so the + stays on the screen. */
+.menu-corner .vault-balances {
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+
+.menu-corner .vault-balance {
+  min-width: 0;
+}
+
+.menu-corner .vault-more {
+  flex: none;
+}
+
+.main-menu .menu-buttons {
+  margin-bottom: auto;
+}
+
+.menu-progress {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-@media (min-width: 600px), (min-height: 700px) {
-  .menu-progress {
+@media (min-width: 900px), (min-width: 600px) and (min-height: 900px) {
+  .menu-corner {
     position: absolute;
     top: max(16px, var(--safe-top));
     right: max(20px, var(--safe-right));
+  }
+
+  .main-menu .menu-buttons {
+    margin-bottom: 0;
   }
 }
 

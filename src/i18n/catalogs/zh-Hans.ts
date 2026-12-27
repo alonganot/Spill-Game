@@ -1368,8 +1368,6 @@ export const zhHans: Catalog = {
   'menu.continue': '继续',
   'menu.newRun': '新的冒险',
   'menu.vault': '宝库',
-  'menu.vaultLabel': '宝库，{essence}精华，{chroma}',
-  'menu.vaultTitle': '{essence}精华，{chroma}',
   'menu.settings': '设置',
   'menu.quit': '退出',
   'menu.credit': '制作：{name}',
