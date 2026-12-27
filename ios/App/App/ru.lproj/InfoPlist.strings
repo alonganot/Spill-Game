@@ -1,2 +1,4 @@
 /* Asked the first time a picture is saved to Photos from the share sheet. */
 NSPhotoLibraryAddUsageDescription = "Spill сохраняет изображение вашего забега, когда вы выбираете «Сохранить изображение».";
+/* Apple's tracking prompt, before the first ad. */
+NSUserTrackingUsageDescription = "Если разрешить, реклама будет подбираться для вас. Если нет, реклама и награды останутся такими же доступными.";

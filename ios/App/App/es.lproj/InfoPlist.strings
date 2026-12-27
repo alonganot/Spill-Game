@@ -1,2 +1,4 @@
 /* Asked the first time a picture is saved to Photos from the share sheet. */
 NSPhotoLibraryAddUsageDescription = "Spill guarda la imagen de tu partida cuando eliges Guardar imagen.";
+/* Apple's tracking prompt, before the first ad. */
+NSUserTrackingUsageDescription = "Si lo permites, los anuncios pueden adaptarse a ti. Si no, seguirás teniendo anuncios y las mismas recompensas.";

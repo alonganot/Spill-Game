@@ -1,3 +1,4 @@
+import { adOpen, subscribeAds } from '../mobile/ads';
 import { isMobileApp } from '../mobile/platform';
 import { onAppActive, setAmbientSound } from '../mobile/sound';
 import { MAX_VOICES_PER_SFX, SFX_PRESETS, sfxLength, type SfxId } from './sfxPresets';
@@ -32,8 +33,14 @@ interface Graph {
 let graph: Graph | null = null;
 let unavailable = false;
 let volumes: AudioVolumes = { master: 0.8, music: 0.6, sfx: 0.8, muted: false };
-/** Audio is held while the window is hidden or out of focus. */
+/** Why audio is held: the game is `away` (hidden or out of focus), or an `ad` covers it. Either one is enough. */
+type HoldReason = 'away' | 'ad';
+const holds = new Set<HoldReason>();
 let held = false;
+/** Set while audio starts again after a hold: sounds asked for meanwhile play once it has. */
+let waking: Promise<void> | null = null;
+/** A sound that waited longer than this for audio is dropped, as its moment has passed. */
+const LATE_SFX_MS = 600;
 /** The last hold's suspend, which can finish after audio is released again. */
 let suspending: Promise<void> = Promise.resolve();
 const playing = new Map<SfxId, number>();
@@ -90,7 +97,18 @@ export function playSfx(id: SfxId | null): void {
     if (sfxLog.length > 200) sfxLog.shift();
   }
   const g = audioGraph();
-  if (!g || held || volumes.muted || g.ctx.state !== 'running') return;
+  if (!g || held || volumes.muted) return;
+  if (g.ctx.state === 'running') {
+    ring(g, id);
+    return;
+  }
+  const askedAt = Date.now();
+  void waking?.then(() => {
+    if (!held && !volumes.muted && g.ctx.state === 'running' && Date.now() - askedAt <= LATE_SFX_MS) ring(g, id);
+  });
+}
+
+function ring(g: Graph, id: SfxId): void {
   const count = playing.get(id) ?? 0;
   if (count >= MAX_VOICES_PER_SFX) return;
   playing.set(id, count + 1);
@@ -118,7 +136,7 @@ function resume(): void {
     for (const listener of resumeListeners) listener();
     return;
   }
-  g.ctx
+  waking = g.ctx
     .resume()
     .then(() => {
       for (const listener of resumeListeners) listener();
@@ -128,8 +146,11 @@ function resume(): void {
     });
 }
 
-/** Holds or releases all audio, e.g. while the window is hidden. */
-export function setHeld(next: boolean): void {
+/** Holds audio for a reason, or takes that reason back: it's released when none is left. */
+export function setHeld(on: boolean, reason: HoldReason = 'away'): void {
+  if (on) holds.add(reason);
+  else holds.delete(reason);
+  const next = holds.size > 0;
   if (held === next) return;
   held = next;
   const g = audioGraph();
@@ -169,6 +190,20 @@ function followApp(): () => void {
   return onAppActive((active) => setHeld(!active));
 }
 
+/** Holds audio while an ad covers the game, which stays the app in use behind it. Returns a cleanup. */
+function followAds(): () => void {
+  const update = () => {
+    // The ad may have changed how the app's audio behaves, silent switch included.
+    if (!adOpen() && holds.has('ad') && isMobileApp()) setAmbientSound();
+    setHeld(adOpen(), 'ad');
+  };
+  const stop = subscribeAds(update);
+  return () => {
+    stop();
+    setHeld(false, 'ad');
+  };
+}
+
 /**
  * Starts audio on the first key or pointer press (browsers block it until then) and holds it
  * while the game is away. Returns a cleanup.
@@ -178,11 +213,13 @@ export function installAudioLifecycle(): () => void {
   window.addEventListener('pointerdown', onInput, true);
   window.addEventListener('keydown', onInput, true);
   const stopFollowing = isMobileApp() ? followApp() : followWindow();
+  const stopAds = followAds();
   // Electron allows audio without a gesture; elsewhere this just fails quietly until the first input.
   resume();
   return () => {
     window.removeEventListener('pointerdown', onInput, true);
     window.removeEventListener('keydown', onInput, true);
     stopFollowing();
+    stopAds();
   };
 }

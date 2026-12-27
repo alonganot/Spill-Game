@@ -1,2 +1,4 @@
 /* Asked the first time a picture is saved to Photos from the share sheet. */
 NSPhotoLibraryAddUsageDescription = "当你选择“存储图像”时，Spill 会保存你的冒险结果图。";
+/* Apple's tracking prompt, before the first ad. */
+NSUserTrackingUsageDescription = "如果允许，广告会更符合你的兴趣。如果不允许，你仍可观看广告并获得相同的奖励。";

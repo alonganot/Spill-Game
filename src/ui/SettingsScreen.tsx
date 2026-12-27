@@ -5,6 +5,7 @@ import { LOCALES, isLocale, t, type MessageKey } from '../i18n';
 import { errorLogOn } from '../mobile/errorLog';
 import { playHaptic } from '../mobile/haptics';
 import { isMobileApp } from '../mobile/platform';
+import { AdPrivacyGroup } from './AdPrivacyGroup';
 import { ConfirmDialog } from './ConfirmDialog';
 import { applyLocale, systemLocale, useLocaleFailure } from './useLocale';
 import { DevTools } from './DevTools';
@@ -205,6 +206,8 @@ export function SettingsScreen({
               <p className="muted settings-hint">{t('settings.hapticsHint')}</p>
             </div>
           )}
+
+          <AdPrivacyGroup />
 
           {display && (
             <div className="settings-group">

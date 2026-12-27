@@ -2,7 +2,7 @@
  * A stand-in for ads, for local development only (Settings → Developer): `src/ui/DevAd.tsx` draws the ad, and whoever
  * tests picks how it ends. Never part of a built game.
  */
-import { setAdSource, type AdPlacement, type AdSource } from './ads';
+import { setAdPrivacy, setAdSource, type AdPlacement, type AdSource } from './ads';
 
 /** What asking for an ad gets. `off`: a game without ads, as built. */
 export type DevAdMode = 'off' | 'ready' | 'noAd' | 'offline';
@@ -67,6 +67,8 @@ export function subscribeDevAds(listener: () => void): () => void {
 function apply(next: DevAdMode): void {
   mode = next;
   setAdSource(next === 'off' ? null : devSource);
+  // Shows Settings' Ad privacy button too, though it opens nothing here.
+  setAdPrivacy(next === 'off' ? null : async () => undefined);
   setOpen(null);
 }
 

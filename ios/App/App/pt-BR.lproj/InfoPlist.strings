@@ -1,2 +1,4 @@
 /* Asked the first time a picture is saved to Photos from the share sheet. */
 NSPhotoLibraryAddUsageDescription = "O Spill salva a imagem da sua partida quando você escolhe Salvar Imagem.";
+/* Apple's tracking prompt, before the first ad. */
+NSUserTrackingUsageDescription = "Se você permitir, os anúncios podem ser escolhidos para você. Se não, você ainda vê anúncios e ganha as mesmas recompensas.";

@@ -21,4 +21,6 @@ Started by hand, never by a push: `gh workflow run ios.yml --ref <branch>`. GitH
 - **Capacitor packages stay in `devDependencies`.** Vite bundles them; under `dependencies`, electron-builder would ship them in the Windows installer.
 - `npx cap sync ios` fails on Windows at its last step (it makes a symlink, which Windows refuses without Developer Mode). That's fine: the runner does the sync. It also rewrites `ios/App/CapApp-SPM/Package.swift`, whose iOS version comes from the Xcode project and needs `swiftToolsVersion` 6.0 (`capacitor.config.json`).
 - **`VITE_ERROR_LOG=1`** on the web build adds Settings' Error log (`src/mobile/errorLog.ts`). Test builds set it; the build sent to the App Store must not.
+- **`VITE_REAL_ADS=1`** switches Google's test ads to our real ones (`src/mobile/admob.ts`). Only the build sent to the App Store may set it: test builds never do.
+- **`PrivacyInfo.xcprivacy` never lists Google's domains as tracking domains:** iOS would block them for players who refuse tracking, and they'd get no ads.
 - `npm run icon` draws the app icon, along with the Windows one.

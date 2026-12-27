@@ -10,6 +10,7 @@ Players roll colored dice each turn, mix colors to create new colors (Secondary 
 - `docs/history/` — The finished roadmaps, archived: `PLAN-v1.md` (Phase 1, Milestones 0–11), `PLAN-phase2.md` (Phase 2, Milestones 12–18), and `PLAN-phase3.md` (Phase 3, Milestones 19–29). Read them only to see why a past decision was made; don't edit them. `PLAN-android.md` there is a parked plan, not a finished one: leave it unread until the user asks to start Android.
 - `RULES.md` — Core combat rules, color pool behavior, turn structure, and status mechanics.
 - `DESIGN.md` — Visual design system ("Cosmic Paint Workshop"): color tokens, typography, borders, screen layouts, and sprite rules for `src/ui/` and UI sprites.
+- `docs/mobile/` — Setting up the mobile app's outside accounts (`ads.md`: AdMob).
 - `docs/steam/` — Steam guide, store page (must stay true), art, achievements, uploads (`docs/steam/CLAUDE.md`).
 
 ## Tech Stack & Directory Map
@@ -21,7 +22,7 @@ TypeScript (`strict: true`); React + Vite (mobile-first, touch-friendly); Electr
 - `src/desktop/` — The game's side of the Electron bridge; no Electron imports (`src/desktop/CLAUDE.md`).
 - `electron/` — Electron main process, Steamworks, desktop builds (`electron/CLAUDE.md`).
 - `src/audio/` — Sound effects (synthesized from presets, no sound files) and licensed music: the Web Audio graph, `sfxFor`/`musicFor`. No React; `src/ui/useAudio.ts` wires it to the page (`DESIGN.md` §11).
-- `src/mobile/` — The mobile app's side of the game over Capacitor's plugins (the saves' copy, sound, vibration, error log); does nothing elsewhere (`src/mobile/CLAUDE.md`).
+- `src/mobile/` — The mobile app's side of the game over Capacitor's plugins (the saves' copy, sound, vibration, ads, error log); does nothing elsewhere (`src/mobile/CLAUDE.md`).
 - `ios/` — The Xcode project of the iPhone and iPad app, made by Capacitor (`capacitor.config.json`) and built only on GitHub Actions: there is no Mac (`.github/CLAUDE.md`).
 - `src/storeArt/` — Dev-only page for Steam art and achievement icons; never part of the build (`docs/steam/CLAUDE.md`).
 

@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are planned in full, and Stages 5 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 31** (the iPhone and iPad app) is under way: Stages 1a to 4b are coded except 1b, with iPhone checks waiting for it, and Stages 5 to 7 are outlines. **Milestone 32** (the Spillmaster as a playable character) is next, also an outline. Settle each "To decide" list before the stage it names.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -295,6 +295,19 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
       - [ ] Sound stops during an ad and comes back, music included.
       - [ ] The EU form shows with UMP's debug location, and Ad privacy reopens it.
   - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
+  - **Progress:**
+    - [x] The code and its tests, and an installer without the AdMob package (2026-12-27).
+    - [ ] The `ios.yml` run passes, and the app opens in both simulators.
+    - [ ] Your AdMob account, its two ad units, and its two messages (`docs/mobile/ads.md`), then its IDs in `Info.plist` and `src/mobile/admob.ts`. Until then the app uses Google's sample ID, so no form and no tracking prompt show.
+    - [ ] The iPhone checks above, once Stage 1b puts a build on it.
+  - **How it was built:**
+    - `src/mobile/admob.ts` is the source, loaded only in the app. Each offer has its own ad unit, so `ads.ts` now keeps a status per offer.
+    - No ad may load before consent, but the forms wait for a press. So an offer that must ask first looks ready, and the press shows the form, loads the ad, and opens it (`prepare`). If the offer is gone by then, the ad doesn't open.
+    - A load over 20 seconds counts as no ad, and an ad is replaced after 55 minutes (Google's expire after an hour).
+    - The app's `PrivacyInfo.xcprivacy` still says it doesn't track, on purpose: iOS blocks listed tracking domains for players who refuse, so listing Google's would leave them without ads. Google's SDK has its own manifest, and Stage 6's privacy answers declare the tracking.
+    - The plugin pauses the web view's audio during an ad, on top of the game's own hold. A sound asked for as the ad closes waits up to 0.6s for audio to be back.
+    - `VITE_ADS_EU_DEVICE` shows the EU form on one test phone anywhere.
+    - `ios.yml` may now take 60 minutes.
 - [ ] **Stage 5 — Gems and bundles.**
   - **Goal:** a player can buy Gems and bundles, and spend Gems.
   - **What:** Gems in the meta save; new cards on the Store page with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one (Stage 4a's rule with a second id: 6 HP, once a run). Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.

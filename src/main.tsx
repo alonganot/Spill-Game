@@ -6,6 +6,7 @@ import { adoptDesktopSaves } from './desktop/saves';
 import { langTag, setLocale } from './i18n';
 import { installDevAds } from './mobile/devAds';
 import { installErrorLog } from './mobile/errorLog';
+import { isMobileApp } from './mobile/platform';
 import { restoreSaves } from './mobile/saves';
 import { App } from './ui/App';
 import { grantAchievements, hasMoreProgress, META_KEY, parseMeta } from './ui/metaSave';
@@ -50,6 +51,10 @@ async function start(root: HTMLElement): Promise<void> {
   document.documentElement.lang = langTag();
   installIdleRest();
   if (import.meta.env.DEV) installDevAds();
+  // Loaded only in the app, so no other build runs any of it.
+  if (isMobileApp()) {
+    import('./mobile/admob').then(({ installAds }) => installAds()).catch((error: unknown) => console.error('Could not turn on ads', error));
+  }
   createRoot(root).render(
     <StrictMode>
       <App />

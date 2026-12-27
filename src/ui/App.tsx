@@ -138,7 +138,7 @@ export function App() {
   // Opened from New run, the Vault (and the Store over it) follows the picked Floor, like the screen under it.
   const vaultArena = flow.stack.includes('characters') ? arenaFor(meta.selectedFloor) : runArena;
   // The mobile app has more ways to get Chroma than converting, so they have a page of their own (the stand-in ads show it too).
-  const adStatus = useAdStatus();
+  const adStatus = useAdStatus('chroma');
   const hasStore = isMobileApp() || adStatus !== 'off';
   const convert = (essence: number) => {
     if (convertEssence(meta, essence)) playSfx('buy');

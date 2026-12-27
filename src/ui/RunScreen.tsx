@@ -148,7 +148,7 @@ export function RunScreen({
   const mastery = masteryRules(run, config);
 
   // Reviving for an ad (RULES.md §4, Reviving). The engine can't tell a typed seed's run, which never offers it.
-  const adOpen = useAdStatus() === 'showing';
+  const adOpen = useAdStatus('revive') === 'showing';
   const adRevive = view.seeded ? null : reviveHp(run, config, AD_REVIVE);
 
   // Auto-hide the error toast; any newer action restarts the timer.
@@ -224,7 +224,13 @@ export function RunScreen({
           held={adOpen}
           reviveOffer={
             adRevive !== null && (
-              <AdButton placement="revive" className="btn btn-menu" label={t('battle.adRevive', { hp: adRevive })} onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}>
+              <AdButton
+                placement="revive"
+                className="btn btn-menu"
+                label={t('battle.adRevive', { hp: adRevive })}
+                away={paused}
+                onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}
+              >
                 {t('battle.revive')}
               </AdButton>
             )

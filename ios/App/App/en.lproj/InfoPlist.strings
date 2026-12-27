@@ -1,2 +1,4 @@
 /* Asked the first time a picture is saved to Photos from the share sheet. */
 NSPhotoLibraryAddUsageDescription = "Spill saves the picture of your run when you choose Save Image.";
+/* Apple's tracking prompt, before the first ad. */
+NSUserTrackingUsageDescription = "If you allow it, ads can be picked to suit you. If you don't, you still get ads and the same rewards.";

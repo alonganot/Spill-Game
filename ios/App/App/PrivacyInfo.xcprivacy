@@ -2,10 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!--
+		The game's own code tracks nobody. Google's ad SDK declares its data in its own manifest, and the App Store's
+		privacy answers declare the tracking. Never list Google's domains as tracking domains here: iOS blocks those
+		for players who refuse tracking, and they'd get no ads.
+	-->
 	<key>NSPrivacyTracking</key>
 	<false/>
-	<key>NSPrivacyTrackingDomains</key>
-	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>

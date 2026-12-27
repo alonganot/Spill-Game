@@ -31,7 +31,7 @@ interface StoreScreenProps {
  */
 export function StoreScreen({ meta, today, arena = 1, onConvert, onAdEarned, onAdClosed, onBack }: StoreScreenProps) {
   const adsLeft = chromaAdsLeft(meta, today);
-  const hasAds = useAdStatus() !== 'off';
+  const hasAds = useAdStatus('chroma') !== 'off';
   const [amount, setAmount] = useConvertAmount(meta.essence);
   return (
     <main className={`screen store${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="store-title">

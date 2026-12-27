@@ -23,7 +23,8 @@ jobs:
   simulator:
     # Capacitor 9 needs Xcode 27. The -xlarge runners cost money even for a public repo.
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Stage 3's run took 31 minutes, before Google's ad SDK was added.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:

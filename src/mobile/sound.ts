@@ -13,5 +13,8 @@ export function onAppActive(listener: (active: boolean) => void): () => void {
  */
 export function setAmbientSound(): void {
   const session = (navigator as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'ambient';
+  if (!session) return;
+  // Setting the type it already has may do nothing, and an ad can have changed the app's audio under it.
+  session.type = 'auto';
+  session.type = 'ambient';
 }
