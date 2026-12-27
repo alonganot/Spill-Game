@@ -177,11 +177,15 @@
 }
 
 .ad-offer {
-  text-wrap: balance;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 18px;
 }
 
-.ad-offer .chroma-amount {
-  vertical-align: middle;
+.ad-offer .chroma-icon {
+  display: inline-block;
 }
 
 .ad-note {

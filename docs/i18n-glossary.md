@@ -94,6 +94,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Essence | Esencia | Essência | Эссенция | 精华 |
 | Vault | Bóveda | Cofre | Хранилище | 宝库 |
 | Chroma (cosmetic currency) | Croma | Croma | Хрома | 彩晶 |
+| Store (mobile app: ways to get Chroma, and later purchases; not the run's Shop; draft) | Mercado | Mercado | Магазин | 商城 |
 | Skin | Aspecto | Visual | Облик | 皮肤 |
 | Wardrobe | Vestuario | Guarda-roupa | Гардероб | 衣橱 |
 | Revive / Revived (Milestone 31, draft) | revivir / Has revivido | reviver / Reviveu | возродиться / Возрождение | 复活 |

@@ -5,6 +5,7 @@ import { PET_ORDER } from '../pets';
 import {
   CAULDRON_SPRITE,
   COIN_ICON,
+  AD_ICON,
   CHROMA_ICON,
   STATUS_ICONS,
   SKULL_ICON,
@@ -64,6 +65,7 @@ const sheets: [string, SpriteSheet][] = [
   ['flame:rim', FLAME_RIM_SPRITE],
   ['flame:forged', flameForged({ ...MEDAL_SPRITE, palette: MEDAL_PALETTES[5] }, 'aura')],
   ['coin', COIN_ICON],
+  ['ad', AD_ICON],
   ['chroma', CHROMA_ICON],
   ['statuses', STATUS_ICONS],
   ['skull', SKULL_ICON],

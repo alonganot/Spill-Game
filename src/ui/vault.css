@@ -1,4 +1,4 @@
-/* The Vault (Milestone 24, DESIGN.md §7): balances and ⇄ Convert over three tabs on one shared layout. */
+/* The Vault (Milestone 24, DESIGN.md §7): balances and a + over three tabs on one shared layout. */
 
 .vault.screen {
   gap: 10px;
@@ -82,16 +82,53 @@
   line-height: 0;
 }
 
-.vault-convert {
-  width: auto;
+/* The + after the balances: a pixel cross, square like a chip's end. */
+.vault-more {
+  width: 44px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0;
 }
 
-.vault-head .vault-ad {
-  width: auto;
-  min-height: 44px;
-  padding: 2px 14px 4px;
+.vault-plus {
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(currentColor 0 0) center / 16px 4px no-repeat,
+    linear-gradient(currentColor 0 0) center / 4px 16px no-repeat;
+}
+
+/* The Store (DESIGN.md §7, Store): one card for each way to get Chroma, stacked on phones. */
+.store.screen {
+  gap: 14px;
+  padding-bottom: max(16px, var(--safe-bottom));
+}
+
+.store-cards {
+  display: grid;
+  gap: 18px;
+}
+
+.store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.store-card h3,
+.store-card p {
+  margin: 0;
+}
+
+.store-card h3 {
+  font-size: 20px;
+  text-wrap: balance;
+}
+
+.store-card > .btn {
+  width: 100%;
 }
 
 /* The tabs, centered over the layout; the panel takes the rest of the height. */

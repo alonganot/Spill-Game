@@ -266,6 +266,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
     - An ad is asked for only once an offer is on screen, and again after each ad.
     - `AdButton.tsx` is both offers' button. `held` on `BattleScreen` keeps the revive's beats waiting behind the ad.
     - To try it: `npm run dev`, then Settings → Developer → Ads.
+    - **Changed after a look at it (2026-12-27):** the Vault's Convert and ad buttons became one **+**. In the mobile app it opens a **Store** page (`StoreScreen.tsx`) with a card for each way to get Chroma, where Stage 5's Gems and bundles go; on PC it opens the Convert dialog. The offers now show an ad icon with "Revive?" and "+200 ◆".
 - [ ] **Stage 4b — Real ads (AdMob).**
   - **Goal:** the two offers play AdMob's test ads on a real iPhone.
   - **What:**
@@ -295,7 +296,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
 - [ ] **Stage 5 — Gems and bundles.**
   - **Goal:** a player can buy Gems and bundles, and spend Gems.
-  - **What:** Gems in the meta save; a store screen with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one (Stage 4a's rule with a second id: 6 HP, once a run). Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
+  - **What:** Gems in the meta save; new cards on the Store page with prices from Apple in the player's own currency; purchases through Apple's billing only; converting Gems; the Gem revive beside the ad one (Stage 4a's rule with a second id: 6 HP, once a run). Every purchase is paid out exactly once, also after a crash, a refund, or a late approval.
   - **Files:** `src/data/economy.ts`, `cosmetics.ts`; `src/ui/metaSave.ts`, the Vault, the death offer; `src/mobile/`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
   - **Needs first:** Apple's paid-app agreement signed, and the products created in App Store Connect.
   - **Done when:** a test purchase of each product works on a real iPhone, an interrupted one is paid on the next launch, old meta saves load with 0 Gems, and the PC build shows none of it.

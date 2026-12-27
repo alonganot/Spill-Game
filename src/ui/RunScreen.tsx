@@ -224,8 +224,8 @@ export function RunScreen({
           held={adOpen}
           reviveOffer={
             adRevive !== null && (
-              <AdButton placement="revive" className="btn btn-menu" onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}>
-                {t('battle.adRevive', { hp: adRevive })}
+              <AdButton placement="revive" className="btn btn-menu" label={t('battle.adRevive', { hp: adRevive })} onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}>
+                {t('battle.revive')}
               </AdButton>
             )
           }

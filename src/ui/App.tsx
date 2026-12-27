@@ -9,6 +9,8 @@ import { arenaFor } from '../data/floors';
 import { CharacterSelect, type NewRunStep } from './CharacterSelect';
 import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
+import { isMobileApp } from '../mobile/platform';
+import { useAdStatus } from './AdButton';
 import { DevAd } from './DevAd';
 import { MainMenu } from './MainMenu';
 import { NewRunDialog } from './NewRunDialog';
@@ -42,6 +44,7 @@ import { changeMeta, useMeta } from './useMeta';
 import { canRestart, dailySetup, seededSetup, type RunSetup } from './runSave';
 import { journalWithRun, useRun, viewSetup } from './useRun';
 import { useToday } from './useToday';
+import { StoreScreen } from './StoreScreen';
 import { VaultScreen } from './VaultScreen';
 import { JournalScreen } from './JournalScreen';
 import { AchievementToast } from './AchievementToast';
@@ -132,6 +135,16 @@ export function App() {
   // The run in progress's Arena: the menu, Vault, and Journal take Arena 2's warm look during one.
   const runArena = view !== null && !runOver ? arenaFor(view.floor) : 1;
 
+  // Opened from New run, the Vault (and the Store over it) follows the picked Floor, like the screen under it.
+  const vaultArena = flow.stack.includes('characters') ? arenaFor(meta.selectedFloor) : runArena;
+  // The mobile app has more ways to get Chroma than converting, so they have a page of their own (the stand-in ads show it too).
+  const adStatus = useAdStatus();
+  const hasStore = isMobileApp() || adStatus !== 'off';
+  const convert = (essence: number) => {
+    if (convertEssence(meta, essence)) playSfx('buy');
+    changeMeta((m) => convertEssence(m, essence) ?? m);
+  };
+
   return (
     <>
       {menuVisible && (
@@ -185,12 +198,10 @@ export function App() {
           onBack={flow.back}
         />
       )}
-      {flow.top === 'vault' && (
+      {(flow.top === 'vault' || flow.top === 'store') && (
         <VaultScreen
           meta={meta}
-          today={today}
-          // Opened from New run, it follows the picked Floor, like the screen under it.
-          arena={flow.below === 'characters' ? arenaFor(meta.selectedFloor) : runArena}
+          arena={vaultArena}
           onUnlockCharacter={(id) => {
             if (unlockCharacter(meta, id)) playSfx('unlock');
             changeMeta((m) => unlockCharacter(m, id) ?? m);
@@ -213,10 +224,18 @@ export function App() {
             changeMeta((m) => buyFinish(m, die, id) ?? m);
           }}
           onEquipFinish={(die, id) => changeMeta((m) => equipFinish(m, die, id))}
-          onConvert={(essence) => {
-            if (convertEssence(meta, essence)) playSfx('buy');
-            changeMeta((m) => convertEssence(m, essence) ?? m);
-          }}
+          onConvert={convert}
+          onStore={hasStore ? () => flow.push('store') : undefined}
+          onBack={flow.back}
+          hidden={flow.top !== 'vault'}
+        />
+      )}
+      {flow.top === 'store' && (
+        <StoreScreen
+          meta={meta}
+          today={today}
+          arena={vaultArena}
+          onConvert={convert}
           onAdEarned={() => changeMeta((m) => grantAdChroma(m, today))}
           onAdClosed={(earned) => {
             if (earned) playSfx('buy');

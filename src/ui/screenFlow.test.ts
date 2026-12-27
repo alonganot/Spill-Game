@@ -17,6 +17,11 @@ describe('flowReducer', () => {
     expect(flowReducer(stack, { type: 'back' })).toEqual(['menu', 'run', 'settings']);
   });
 
+  it('opens the Store over the Vault, and back returns there', () => {
+    const stack = flowReducer(['menu', 'characters', 'vault'], { type: 'push', screen: 'store' });
+    expect(flowReducer(stack, { type: 'back' })).toEqual(['menu', 'characters', 'vault']);
+  });
+
   it('ignores pushing the screen that is already on top', () => {
     const stack = ['menu', 'settings'] as const;
     expect(flowReducer(stack, { type: 'push', screen: 'settings' })).toBe(stack);

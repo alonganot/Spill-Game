@@ -25,6 +25,26 @@ export const CHROMA_ICON: SpriteSheet<'gem'> = {
   },
 };
 
+/** The mark on an offer to watch an ad (Milestone 31, DESIGN.md §7, Ad offers): a 13×11 screen in --frame-light with a --charged play arrow. */
+export const AD_ICON: SpriteSheet<'ad'> = {
+  palette: { f: '#e6f4ff', k: '#070a14', p: '#6be6ff' },
+  frames: {
+    ad: [
+      '.fffffffffff.',
+      'fkkkkkkkkkkkf',
+      'fkkkpkkkkkkkf',
+      'fkkkpppkkkkkf',
+      'fkkkpppppkkkf',
+      'fkkkpppkkkkkf',
+      'fkkkpkkkkkkkf',
+      'fkkkkkkkkkkkf',
+      '.fffffffffff.',
+      '.....fff.....',
+      '...fffffff...',
+    ],
+  },
+};
+
 /** The Milestone 27 statuses, whose badges and floats have a pixel icon in place of an emoji. */
 export type StatusIconId = 'bleed' | 'ignite' | 'armor';
 

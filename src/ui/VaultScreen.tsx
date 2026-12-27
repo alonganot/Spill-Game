@@ -1,29 +1,23 @@
 import { useState } from 'react';
 import type { CharacterId } from '../data/characters';
-import { CHROMA, STARTER_DIE_ORDER, type FinishDieId, type FinishId, type SkinId, type SkinOwner } from '../data/cosmetics';
+import { STARTER_DIE_ORDER, type FinishDieId, type FinishId, type SkinId, type SkinOwner } from '../data/cosmetics';
 import type { ArenaId } from '../data/floors';
 import { PET_ORDER, type PetId } from '../data/pets';
 import type { VaultDieId } from '../data/vault';
-import type { DayKey } from '../engine';
-import { formatNumber, t } from '../i18n';
-import { AdButton } from './AdButton';
-import { ChromaAmount, formatChroma } from './ChromaIcon';
+import { t } from '../i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ConvertDialog } from './ConvertDialog';
-import { formatEssence } from './format';
-import { chromaAdsLeft, type MetaSave } from './metaSave';
-import { tRich } from './rich';
+import type { MetaSave } from './metaSave';
 import { Tabs, type TabItem } from './Tabs';
 import { VaultCharactersTab } from './VaultCharactersTab';
 import { VaultDiceTab } from './VaultDiceTab';
+import { VaultHead } from './VaultHead';
 import type { VaultQuestion } from './VaultLayout';
 import { VaultPetsTab } from './VaultPetsTab';
 import './vault.css';
 
 interface VaultScreenProps {
   meta: MetaSave;
-  /** The player's local day: a few ads a day pay Chroma. */
-  today: DayKey;
   /** The Arena of the run in progress (1 when there is none): during an Arena 2 run the screen takes its warm look (DESIGN.md §2.6). */
   arena?: ArenaId;
   /** Spends the character's cost. */
@@ -42,23 +36,22 @@ interface VaultScreenProps {
   onEquipFinish: (die: FinishDieId, id: FinishId) => void;
   /** Turns this much Essence into Chroma. */
   onConvert: (essence: number) => void;
-  /** An ad was watched to its reward: pays its Chroma, right then. */
-  onAdEarned: () => void;
-  /** The ad closed; `earned` says whether it paid. */
-  onAdClosed: (earned: boolean) => void;
+  /** Opens the Store, where the mobile app has every way to get Chroma; left out on PC, where the + goes straight to Convert. */
+  onStore?: () => void;
   onBack: () => void;
+  /** Hidden, but kept mounted with its picks, while the Store shows. */
+  hidden: boolean;
 }
 
 export type VaultTab = 'characters' | 'pets' | 'dice';
 
 /**
  * The Vault (RULES.md §4, Characters, Pets, Vault, and Chroma & Cosmetics; DESIGN.md §7): every Essence unlock and
- * every Chroma cosmetic, in three tabs on one shared layout, under the two balances and ⇄ Convert. Unlocking and
+ * every Chroma cosmetic, in three tabs on one shared layout, under the two balances and a + to get more Chroma. Unlocking and
  * dressing only; the character and pet for a run are picked on the New run screen.
  */
 export function VaultScreen(props: VaultScreenProps) {
-  const { meta, today, arena = 1, onBack } = props;
-  const adsLeft = chromaAdsLeft(meta, today);
+  const { meta, arena = 1, onBack, hidden } = props;
   const [tab, setTab] = useState<VaultTab>('characters');
   // Picks survive a trip to another tab. They open on what the next run would use.
   const [character, setCharacter] = useState<CharacterId>(meta.selected);
@@ -75,40 +68,8 @@ export function VaultScreen(props: VaultScreenProps) {
   ];
 
   return (
-    <main className={`screen vault${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="vault-title">
-      <header className="vault-head">
-        <button type="button" className="icon-btn" aria-label={t('ui.back')} onClick={onBack}>
-          ←
-        </button>
-        <h2 id="vault-title">{t('vault.title')}</h2>
-        <div className="vault-balances">
-          <span className="vault-balance essence-balance" title={formatEssence(meta.essence)} aria-label={t('ui.essence', { amount: formatNumber(meta.essence) })}>
-            {formatEssence(meta.essence)}
-          </span>
-          <span className="vault-balance chroma-balance" title={formatChroma(meta.chroma)}>
-            <ChromaAmount amount={meta.chroma} />
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary vault-convert"
-            disabled={meta.essence < 1}
-            title={meta.essence < 1 ? t('convert.none') : undefined}
-            onClick={() => setConverting(true)}
-          >
-            <span aria-hidden="true">⇄</span> {t('vault.convert')}
-          </button>
-          <AdButton
-            placement="chroma"
-            className="btn btn-secondary vault-ad"
-            note={t('vault.adsLeft', { count: adsLeft })}
-            disabled={adsLeft === 0}
-            onEarned={props.onAdEarned}
-            onClosed={props.onAdClosed}
-          >
-            {tRich('vault.adChroma', { chroma: <ChromaAmount amount={CHROMA.perAd} /> })}
-          </AdButton>
-        </div>
-      </header>
+    <main className={`screen vault${arena === 2 ? ' arena-2' : ''}`} aria-labelledby="vault-title" hidden={hidden}>
+      <VaultHead title={t('vault.title')} titleId="vault-title" meta={meta} onBack={onBack} onMore={props.onStore ?? (() => setConverting(true))} />
 
       <div className="vault-tabs">
         <Tabs label={t('vault.tabsLabel')} tabs={tabs} selected={tab} onSelect={setTab}>
