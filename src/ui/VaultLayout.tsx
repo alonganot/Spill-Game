@@ -194,13 +194,16 @@ export function VaultInspector({ title, subtitle, stage, details, options, actio
 const FITTED_QUERY = '(max-width: 899px) and (min-height: 560px)';
 /** Sprites are 22 pixels a side, drawn whole. */
 const SPRITE_SIDE = 22;
-/** The stage's room over the item, and under it for the plinth; and at its sides. */
-const STAGE_ROOM = { height: 38, width: 20 };
+/** The stage's room over the item and under it for the plinth (less on a low stage), and at its sides. */
+const STAGE_ROOM = { height: 38, lowHeight: 22, width: 20 };
+/** A stage under this height is a low one. */
+const LOW_STAGE = 170;
 
-/** The biggest whole-pixel sprite a stage of this size holds, from 3px to 12px a pixel. */
+/** The biggest whole-pixel sprite a stage of this size holds, from 2px to 12px a pixel. */
 export function fittedSize(width: number, height: number): number {
-  const scale = Math.floor(Math.min(width - STAGE_ROOM.width, height - STAGE_ROOM.height) / SPRITE_SIDE);
-  return SPRITE_SIDE * Math.min(12, Math.max(3, scale));
+  const room = height < LOW_STAGE ? STAGE_ROOM.lowHeight : STAGE_ROOM.height;
+  const scale = Math.floor(Math.min(width - STAGE_ROOM.width, height - room) / SPRITE_SIDE);
+  return SPRITE_SIDE * Math.min(12, Math.max(2, scale));
 }
 
 /**
