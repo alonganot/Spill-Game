@@ -720,7 +720,6 @@ export const ru: Catalog = {
   'battle.adRevive': 'Посмотреть рекламу: возродиться, ОЗ: {hp}',
   'battle.gemRevive': 'Потратить {gems}: возродиться, ОЗ: {hp}',
   'battle.gemRevivePaid': 'Возродиться, ОЗ: {hp}. Уже оплачено',
-  'battle.reviveHp': 'ОЗ: {hp}',
   'battle.revivePaid': 'Уже оплачено',
   'battle.gemsHeld': 'У вас {gems}',
   'ad.loading': 'Реклама загружается…',

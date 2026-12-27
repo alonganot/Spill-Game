@@ -195,6 +195,16 @@
   color: var(--muted);
 }
 
+.ad-note .gem-amount {
+  vertical-align: bottom;
+}
+
+/* The HP a revive gives. */
+.revive-hp {
+  font-size: 15px;
+  color: var(--red);
+}
+
 /* The two ways to revive, side by side; one under the other when their text needs the room. */
 .revive-offers {
   display: flex;

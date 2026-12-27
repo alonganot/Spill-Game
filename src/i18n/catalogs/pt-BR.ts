@@ -686,7 +686,6 @@ export const ptBR: Catalog = {
   'battle.adRevive': 'Ver um anúncio: reviva com {hp} PV',
   'battle.gemRevive': 'Gastar {gems}: reviva com {hp} PV',
   'battle.gemRevivePaid': 'Reviva com {hp} PV: já pago',
-  'battle.reviveHp': 'Com {hp} PV',
   'battle.revivePaid': 'Já pago',
   'battle.gemsHeld': 'Você tem {gems}',
   'ad.loading': 'Carregando um anúncio…',

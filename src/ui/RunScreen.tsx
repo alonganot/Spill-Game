@@ -5,7 +5,7 @@ import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
 import { AdButton, useAdStatus } from './AdButton';
-import { GemReviveButton } from './GemReviveButton';
+import { GemReviveButton, ReviveHp } from './GemReviveButton';
 import { useShop } from './StoreOffers';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
@@ -163,7 +163,7 @@ export function RunScreen({
       className="btn btn-menu"
       label={t('battle.adRevive', { hp: adRevive })}
       // Beside the Gem one, each says what it gives; screen readers hear it in the label.
-      note={gemRevive !== null && <span aria-hidden="true">{t('battle.reviveHp', { hp: adRevive })}</span>}
+      note={gemRevive !== null && <ReviveHp hp={adRevive} />}
       away={paused}
       onEarned={() => dispatch({ type: 'revive', id: AD_REVIVE })}
     >

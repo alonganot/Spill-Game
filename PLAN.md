@@ -372,7 +372,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **How it was built:**
     - **Charged once:** the first press gives the run a name for its charge (`reviveCharge` in the run save, only there once a Gem revive is bought, so v17 stays). The run is saved with it, then the Gems are spent under that name (`gemRevives` in the meta save), then the revive plays (`chargeGemRevive` in `useRun.ts`). A run closed in between shows "Already paid" on the button.
     - **For 5d:** `gemsSpent` and `essenceFromGems` only grow, so each device's own amounts can be added up; `gemRevives` is a list of names to join, like `purchases`.
-    - The ad's button says "With 5 HP" beside the Gem one. With the shop off it looks as before.
+    - The ad's button says "❤ 5" beside the Gem one. With the shop off it looks as before.
     - With 5b done, the bundles' savings are true, so they can be released together.
     - **Changed after a look at it (2026-12-27):** the Store's two conversion cards became one (`ConvertCard.tsx`), with a button for each of the three conversions.
 - [ ] **Stage 5c — Apple's real shop, in code.**

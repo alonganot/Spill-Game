@@ -660,7 +660,6 @@ export const en = {
   'battle.adRevive': 'Watch an ad: revive with {hp} HP',
   'battle.gemRevive': 'Spend {gems}: revive with {hp} HP',
   'battle.gemRevivePaid': 'Revive with {hp} HP: already paid',
-  'battle.reviveHp': 'With {hp} HP',
   'battle.revivePaid': 'Already paid',
   'battle.gemsHeld': 'You have {gems}',
   'ad.loading': 'Loading an ad…',

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { GEMS } from '../data/gems';
 import { t } from '../i18n';
 import { formatGems, GemAmount } from './GemIcon';
+import { tRich } from './rich';
 
 /** How long after it appears a press counts: a tap meant to skip the enemies' turn never spends Gems. */
 const GUARD_MS = 500;
@@ -9,6 +10,15 @@ const GUARD_MS = 500;
 /** Whether a press at `now` is meant for a button shown at `shownAt` (both ms; null: not shown yet). */
 export function isDeliberate(shownAt: number | null, now: number): boolean {
   return shownAt !== null && now - shownAt >= GUARD_MS;
+}
+
+/** The HP a revive gives, as a heart and the number. Decorative: the button's label says it in words. */
+export function ReviveHp({ hp }: { hp: number }) {
+  return (
+    <span className="revive-hp" aria-hidden="true">
+      ❤ {hp}
+    </span>
+  );
 }
 
 interface GemReviveButtonProps {
@@ -34,11 +44,11 @@ export function GemReviveButton({ hp, gems, paid, onRevive }: GemReviveButtonPro
         <span>{t('battle.revive')}</span>
       </span>
       <span className="sr-only">{paid ? t('battle.gemRevivePaid', { hp }) : t('battle.gemRevive', { gems: formatGems(GEMS.perRevive), hp })}</span>
-      <span className="ad-note" aria-hidden="true">
-        {t('battle.reviveHp', { hp })}
+      <span className="ad-note">
+        <ReviveHp hp={hp} />
       </span>
       <span className="ad-note" aria-hidden={paid || undefined}>
-        {paid ? t('battle.revivePaid') : t('battle.gemsHeld', { gems: formatGems(gems) })}
+        {paid ? t('battle.revivePaid') : tRich('battle.gemsHeld', { gems: <GemAmount amount={gems} /> })}
       </span>
     </button>
   );

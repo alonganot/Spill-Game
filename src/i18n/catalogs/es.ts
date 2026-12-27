@@ -686,7 +686,6 @@ export const es: Catalog = {
   'battle.adRevive': 'Ver un anuncio: revive con {hp} PV',
   'battle.gemRevive': 'Gastar {gems}: revive con {hp} PV',
   'battle.gemRevivePaid': 'Revive con {hp} PV: ya pagado',
-  'battle.reviveHp': 'Con {hp} PV',
   'battle.revivePaid': 'Ya pagado',
   'battle.gemsHeld': 'Tienes {gems}',
   'ad.loading': 'Cargando un anuncio…',

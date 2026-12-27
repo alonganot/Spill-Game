@@ -638,7 +638,6 @@ export const zhHans: Catalog = {
   'battle.adRevive': '观看广告：以{hp}点生命复活',
   'battle.gemRevive': '花费{gems}：以{hp}点生命复活',
   'battle.gemRevivePaid': '以{hp}点生命复活：已支付',
-  'battle.reviveHp': '{hp}点生命',
   'battle.revivePaid': '已支付',
   'battle.gemsHeld': '你有{gems}',
   'ad.loading': '广告加载中…',
