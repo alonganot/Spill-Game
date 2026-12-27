@@ -297,7 +297,7 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
   - **Code review:** yes. **Balance check:** none. `SAVE_KEY` doesn't change.
   - **Progress:**
     - [x] The code and its tests, and an installer without the AdMob package (2026-12-27).
-    - [ ] The `ios.yml` run passes, and the app opens in both simulators.
+    - [x] The `ios.yml` run passes, and the app opens in both simulators (2026-12-27).
     - [x] Your AdMob account, its app and two ad units, and their IDs in `Info.plist` and `src/mobile/admob.ts` (2026-12-27).
     - [ ] Its two messages (`docs/mobile/ads.md`): IDFA is published (2026-12-27, in the game's 5 languages plus Latin American Spanish; its translations are drafts), and the European one waits until Stage 6 writes the privacy policy. Until each is published, its form doesn't show, and without IDFA there's no tracking prompt.
     - [ ] The iPhone checks above, once Stage 1b puts a build on it.
