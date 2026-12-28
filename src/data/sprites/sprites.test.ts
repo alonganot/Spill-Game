@@ -48,7 +48,7 @@ import {
   SPILLMASTER_SPRITE,
   skinVfx,
 } from '.';
-import { hasSkins, SKIN_TIERS } from '../cosmetics';
+import { SKIN_TIERS } from '../cosmetics';
 import { EVENT_FIGURE_ORDER } from '../eventFigures';
 
 const sheets: [string, SpriteSheet][] = [
@@ -236,10 +236,11 @@ describe('sprites', () => {
   });
 
   it('every skin has its base\'s size and frames (Scrape\'s armed and asleep, Hum\'s furious), and looks different', () => {
-    for (const id of CHARACTER_ORDER.filter(hasSkins)) {
+    for (const id of CHARACTER_ORDER) {
       for (const tier of SKIN_TIERS) {
         const skin = HERO_SKIN_SPRITES[id][tier];
-        expect(shape(skin), `${id}.${tier}`).toEqual(shape(HERO_SPRITES[id]));
+        // The fight's poses: the Spillmaster's own sheet also has his event's (blink, glad, sour).
+        expect(shape(skin), `${id}.${tier}`).toEqual({ ...shape(HERO_SPRITES[id]), frames: ['idle', 'cast', 'hit'] });
         // A Recolor may keep the rows: its palette is what changes.
         expect(JSON.stringify([skin.frames, skin.palette]), `${id}.${tier}`).not.toBe(JSON.stringify([HERO_SPRITES[id].frames, HERO_SPRITES[id].palette]));
       }

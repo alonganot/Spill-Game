@@ -45,7 +45,7 @@ Record each beat a few times. A good take is a cut, so the beats don't have to p
 | 0:30–0:35 | **Map** | `map` | Hover a few nodes ahead (the detail box fills), then choose the next one: the hero steps along the trail. | *Choose your path: fights, elites, mysteries, rests.* |
 | 0:35–0:40 | **Statuses** | `statuses` | Poison on all three enemies ticks at the end of the turn. | *Poison, Burn, Curse, Chill…* |
 | 0:40–0:45 | **Shop** | `shop` | Buy the Brush for sale: it joins the row in the top bar. Then a Draft Repaint on one face. | *Collect Brushes. Repaint your dice.* |
-| 0:45–0:49 | **Characters** | (main menu) | New run: swipe through the carousel, past Venom, Pyro, and Demon. | *9 characters. 10 Floors.* |
+| 0:45–0:49 | **Characters** | (main menu) | New run: swipe through the carousel, past Venom, Pyro, and Demon. | *10 characters. 10 Floors.* |
 | 0:49–0:55 | **Boss finish** | `boss` | Switch to the `boss` track. Finish the Varnish Colossus, then the victory screen. | — |
 | 0:55–0:59 | **End card** | — | The logo, then "Wishlist now on Steam" (later: "Available now"). Hold for 3–4 seconds. | **Wishlist on Steam** |
 
@@ -63,7 +63,7 @@ Steam shows one trailer to every language. Either burn in the English cards, or 
 | Choose your path: fights, elites, mysteries, rests. | Elige tu camino: combates, élites, misterios, descansos. | Escolha seu caminho: combates, elites, mistérios, descansos. | Выбирай путь: бои, элита, тайны, привалы. | 自选路线：战斗、精英、神秘、休息。 |
 | Poison, Burn, Curse, Chill… | Veneno, Quemadura, Maldición, Frío… | Veneno, Queimadura, Maldição, Frio… | Яд, Ожог, Проклятие, Озноб… | 中毒、灼烧、诅咒、寒冷…… |
 | Collect Brushes. Repaint your dice. | Reúne pinceles. Repinta tus dados. | Junte pincéis. Repinte seus dados. | Собирай кисти. Перекрашивай кубики. | 收集画笔。重涂你的骰子。 |
-| 9 characters. 10 Floors. | 9 personajes. 10 Pisos. | 9 personagens. 10 Andares. | 9 персонажей. 10 Этажей. | 9 名角色，10 层。 |
+| 10 characters. 10 Floors. | 10 personajes. 10 Pisos. | 10 personagens. 10 Andares. | 10 персонажей. 10 Этажей. | 10 名角色，10 层。 |
 | Wishlist on Steam | Añádelo a tu lista de deseados en Steam | Adicione à lista de desejos na Steam | Добавь в список желаемого в Steam | 在 Steam 上加入愿望单 |
 
 The status names, "Floor", and the map's node names (the game's own `map.kind.*` words) follow `docs/i18n-glossary.md` and the catalogs (Chill: *Frío*, *Frio*, *Озноб*, 寒冷; Floor: *Piso*, *Andar*, *Этаж*, 层).

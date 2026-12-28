@@ -5,7 +5,7 @@ import { CHARACTER_ORDER, CHARACTERS } from '../data/characters';
 import { VAULT_DICE, VAULT_DIE_ORDER } from '../data/vault';
 import { PET_ORDER } from '../data/pets';
 import { FLOOR_ORDER } from '../data/floors';
-import { CHROMA, FINISH_DIE_ORDER, FINISH_ORDER, FINISHES, hasSkins, isDieFinishKey, SKIN_ORDER, SKIN_PRICES, SKINS, STARTER_DIE_ORDER } from '../data/cosmetics';
+import { CHROMA, FINISH_DIE_ORDER, FINISH_ORDER, FINISHES, isDieFinishKey, SKIN_ORDER, SKIN_PRICES, SKINS, STARTER_DIE_ORDER } from '../data/cosmetics';
 import { DICE } from '../data/dice';
 import {
   buyFinish,
@@ -311,11 +311,16 @@ describe('the Spillmaster (Milestone 32)', () => {
     expect(earnedAchievements(grantProgressAchievements(unlockCharacter(without, 'spillmaster')!, 9))).toContain('full_roster');
   });
 
-  it('wears no skin, even one a save names', () => {
-    const text = JSON.stringify({ ...old, ownedSkins: ['spillmaster.1', 'tank.1'], equippedSkins: { spillmaster: 'spillmaster.1', tank: 'tank.1' } });
-    const meta = parseMeta(text);
-    expect(meta).toMatchObject({ ownedSkins: ['tank.1'], equippedSkins: { tank: 'tank.1' } });
-    expect(equippedSkin(meta, 'spillmaster')).toBeNull();
+  it('buys and wears his skins once he is unlocked, and a save keeps them', () => {
+    const rich = { ...old, chroma: 23000, lifetimeChroma: 23000 };
+    expect(buySkin(rich, 'spillmaster.1')).toBeNull();
+    let meta: MetaSave = unlockCharacter(rich, 'spillmaster')!;
+    for (const id of ['spillmaster.1', 'spillmaster.2', 'spillmaster.3'] as const) {
+      meta = equipSkin(buySkin(meta, id)!, 'spillmaster', id);
+      expect(equippedSkin(meta, 'spillmaster')).toBe(id);
+    }
+    expect(meta.chroma).toBe(0);
+    expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
   });
 });
 
@@ -757,10 +762,10 @@ describe('Chroma and cosmetics in the meta save (Milestone 24)', () => {
     for (const bad of [0, -1, 1.5, 51, Number.NaN, Infinity]) expect(convertEssence(start, bad), String(bad)).toBeNull();
   });
 
-  it('has 3 skins for each of the 10 pets and of the 9 characters but the Spillmaster, at the decided prices', () => {
-    expect(SKIN_ORDER).toHaveLength(57);
-    expect(Object.keys(SKINS)).toHaveLength(57);
-    for (const id of CHARACTER_ORDER.filter(hasSkins)) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([2000, 6000, 15000]);
+  it('has 3 skins for each of the 10 pets and the 10 characters, at the decided prices', () => {
+    expect(SKIN_ORDER).toHaveLength(60);
+    expect(Object.keys(SKINS)).toHaveLength(60);
+    for (const id of CHARACTER_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([2000, 6000, 15000]);
     for (const id of PET_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([1500, 4500, 10000]);
     expect(SKIN_PRICES.pet[3]).toBe(10000);
     // A Recolor adds no effect; the higher tiers do.

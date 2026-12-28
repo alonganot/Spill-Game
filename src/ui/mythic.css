@@ -160,6 +160,15 @@
   line-height: 0;
 }
 
+/* A skin's own effect over the aura: slower and fainter than on anyone else, so the two read as one glow. */
+.mythic-hero .skin-fx,
+.hero-stage.mythic-flow .skin-fx {
+  --move-time: 6s;
+  --swap-time: 3s;
+  --stagger: -1.7s;
+  opacity: 0.55;
+}
+
 /* While he is Hidden, Blocking, or Chilled, it steps back so the status reads first (gold would turn the frost green). */
 .fighter-hidden > .mythic-aura { opacity: 0.25; }
 .fighter-guarded > .mythic-aura { opacity: 0.5; }

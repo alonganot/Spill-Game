@@ -42,14 +42,15 @@ describe('VaultCharactersTab', () => {
     expect(render('spillmaster').split('<section')[2]).toContain('mythic-inspector');
   });
 
-  it('gates him behind Floor 10, then his price, and shows no Wardrobe or Equip for him', () => {
+  it('gates him behind Floor 10, then his price, then sells his skins in his Wardrobe', () => {
     expect(render('spillmaster')).toContain('Floor 10');
     const open = render('spillmaster', { highestFloorCleared: 10, essence: 20000 });
     expect(open).toMatch(/20[,.]?000/);
     expect(open).not.toContain('disabled');
     const owned = render('spillmaster', { highestFloorCleared: 10, unlocked: ['apprentice', 'spillmaster'] });
-    for (const html of [open, owned]) expect(html).not.toMatch(/Wardrobe|Equip/);
-    expect(owned).toContain('character-selected-tag');
-    expect(render('apprentice')).toContain('Wardrobe');
+    for (const html of [open, owned]) for (const text of ['Wardrobe', 'Neon Alchemist', 'Gilded Magus', 'Emerald Trickster']) expect(html).toContain(text);
+    expect(owned).toContain('Equipped');
+    const worn = render('spillmaster', { highestFloorCleared: 10, unlocked: ['apprentice', 'spillmaster'], ownedSkins: ['spillmaster.3'], equippedSkins: { spillmaster: 'spillmaster.3' } });
+    expect(worn).toContain('skin-fx-stars');
   });
 });

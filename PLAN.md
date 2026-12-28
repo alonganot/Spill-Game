@@ -6,10 +6,10 @@
 - [`PLAN-phase2.md`](docs/history/PLAN-phase2.md): Phase 2, Milestones 12–18.
 - [`PLAN-phase3.md`](docs/history/PLAN-phase3.md): Phase 3, Milestones 19–29.
 
-What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` (v18 once Milestone 32 merges) and the meta save is `spill.meta.v1`.
+What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 10 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 60 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v18` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is under way on its own branch while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is done, waiting for its PR to merge, while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -263,13 +263,18 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
     - **The replay test** in `runSave.test.ts` failed again: it only ran out of its 5 seconds on a busy machine, so it now has 30.
     - **The pet** was small and hidden behind him, so for every hero it's now bigger, further out, and drawn in front: in fights, on the New run pet step, and on the run card (`DESIGN.md` §5).
     - **Text:** the six `mythic.*` texts are drafts in every language.
-- [ ] **Stage 4 — Skins and wrap-up.**
+- [x] **Stage 4 — Skins and wrap-up.** Done 2026-12-28.
   - **Goal:** the milestone ships.
   - **Needs first, from the user:** a full Sprite Lab wardrobe export that includes `hero:spillmaster` (`npm run skins` rebuilds every character's skins from it), 3 skin names, and an effect for tiers 2 and 3.
   - **What:** the skins at the usual Chroma prices, final text, and the Steam facts and screenshots (10 characters, 60 skins). Then the PR.
   - **Files:** `src/data/sprites/skins/`, `cosmetics.ts`; `src/ui/`; `src/i18n/`; `docs/steam/`; `RULES.md`; tests.
   - **Done when:** the skins can be bought and worn, the Steam saves replay, and `npm run build` passes.
   - **Code review:** yes (whole branch). **Balance check:** none.
+  - **How it was built:**
+    - **Skins:** Neon Alchemist, Gilded Magus (`sparkle`), and Emerald Trickster (`stars`). The Sprite Lab's wardrobe held only his three, so they were added to the 2026-12-21 export, which has everyone else's; no other sheet changed. **Next time, do the same or export the full wardrobe:** `npm run skins` writes only what the export holds.
+    - **`hasSkins`** now asks `SKIN_VFX`, so it's true for everyone. The no-Wardrobe layout stays for a later character whose art isn't ready.
+    - **Effects over the aura** were too quick and bright for it, so on him they run slower and fainter (`mythic.css`, `DESIGN.md` §8).
+    - **Steam:** 10 characters, 60 skins, and 50 + 50 medals; all eight screenshots retaken. The translations are still drafts for a native speaker (below).
 
 **When Milestone 31 merges `main` back in,** watch for:
 - **`battle.ts`:** Milestone 31 empties Hum's meter when Thorns take you down mid-spell. That must happen only if Hum fired on that spell.
@@ -282,7 +287,7 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
 - [ ] **Steam achievements** (Milestone 16): create the 55 in Steamworks, then check a real unlock in the Steam build.
-- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, and 27–30, and issues 18, 36, and 47.
+- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, 27–30, and 32, and issues 18, 36, and 47.
 
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).
 

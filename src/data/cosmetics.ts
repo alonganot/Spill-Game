@@ -46,8 +46,8 @@ export interface SkinVfxSpec {
 /** A skin's effect, or null for none (a Recolor, or the default look). */
 export type SkinVfx = SkinVfxSpec | null;
 
-/** A character with skins: every one but the Spillmaster, whose skins aren't drawn yet (Milestone 32, Stage 4). */
-export type SkinnedCharacterId = Exclude<CharacterId, 'spillmaster'>;
+/** A character with skins: every one today. A new one without art yet is left out here (and so out of `SKIN_VFX`). */
+export type SkinnedCharacterId = CharacterId;
 
 /** What wears a skin: a character or a pet (their ids never overlap). */
 export type SkinOwner = SkinnedCharacterId | PetId;
@@ -82,6 +82,7 @@ export const SKIN_VFX: Readonly<Record<SkinOwner, readonly [VfxKind, VfxKind]>> 
   pyro: ['embers', 'embers'], // Ember Royal, Ashen Inferno
   support: ['sparkle', 'thunder'], // Golden Banner, Storm Oracle
   plaguemancer: ['toxic', 'coins'], // Rot Baron, Gilded Pestilence
+  spillmaster: ['sparkle', 'stars'], // Gilded Magus, Emerald Trickster: quiet ones, over his aura
   scrape: ['frost', 'embers'], // Frost Sentinel, Molten Scrape
   quill: ['feathers', 'embers'], // Royal Quill, Ember Quill
   hum: ['hearts', 'thunder'], // Honey Hum, Storm Hum
@@ -108,7 +109,7 @@ function skinsFor(kind: SkinDef['kind'], owners: readonly SkinOwner[]): SkinDef[
 
 /** Whether a character has skins to wear (and so a Wardrobe in the Vault). */
 export function hasSkins(id: CharacterId): id is SkinnedCharacterId {
-  return id !== 'spillmaster';
+  return Object.hasOwn(SKIN_VFX, id);
 }
 
 /** Every skin: 3 for each character that has them, then 3 for each pet, in the Vault's order. */
