@@ -1,5 +1,5 @@
 import type { CharacterId } from '../../characters';
-import { SKINS, isSkinId, type SkinDef, type SkinId } from '../../cosmetics';
+import { hasSkins, SKINS, isSkinId, type SkinDef, type SkinId } from '../../cosmetics';
 import type { PetId } from '../../pets';
 import { HERO_SPRITES } from '../heroes';
 import { petSprite, type PetFrame } from '../pets';
@@ -20,7 +20,7 @@ function skinOf(owner: string, skin: SkinId | null | undefined): SkinDef | null 
 /** A character's sheet in a skin (RULES.md §4, Chroma & Cosmetics); no skin, or another's, is the default look. */
 export function heroSkinSprite(id: CharacterId, skin: SkinId | null | undefined): SpriteSheet<HeroFrame> {
   const def = skinOf(id, skin);
-  return def ? HERO_SKIN_SPRITES[id][def.tier] : HERO_SPRITES[id];
+  return def && hasSkins(id) ? HERO_SKIN_SPRITES[id][def.tier] : HERO_SPRITES[id];
 }
 
 /** A pet's sheet in a skin, falling back to the default look; Hum's belly (`F`) takes its favorite color either way. */

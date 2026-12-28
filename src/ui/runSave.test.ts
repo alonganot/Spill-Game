@@ -17,6 +17,7 @@ import {
   type RunState,
 } from '../engine';
 import { botAction } from '../engine/testBot';
+import { CHARACTERS } from '../data/characters';
 import { BASE_PALETTE } from '../data/floors';
 import { rollSlots } from './rollSlots';
 // A real v13 run from before the map (Milestone 22): the Steam boss save until Milestone 22.4 Stage 3.
@@ -373,6 +374,15 @@ describe('seededSetup', () => {
     const a = createRun(setupConfig(seededSetup('apprentice', null)), createSeededRng(12)).state;
     const b = createRun(setupConfig(seededSetup('apprentice', null)), createSeededRng(12)).state;
     expect(a).toEqual(b);
+  });
+
+  it('allows the Spillmaster (Milestone 32): only his own die brings Rainbow and Gold', () => {
+    const setup = seededSetup('spillmaster', null);
+    expect(setup).toEqual({ ...seededSetup('tank', null), characterId: 'spillmaster' });
+    const config = setupConfig(setup);
+    expect(config).toMatchObject({ startingDice: CHARACTERS.spillmaster.dice, rainbowRepaintChance: 0, repaintColors: BASE_PALETTE });
+    const save: RunSave = { version: 18, ...setup, seed: 12, seeded: true, actions: [] };
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
 
   it('keeps the selected pet, so the seed, character, and pet together reproduce a run', () => {

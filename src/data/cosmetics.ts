@@ -46,8 +46,11 @@ export interface SkinVfxSpec {
 /** A skin's effect, or null for none (a Recolor, or the default look). */
 export type SkinVfx = SkinVfxSpec | null;
 
+/** A character with skins: every one but the Spillmaster, whose skins aren't drawn yet (Milestone 32, Stage 4). */
+export type SkinnedCharacterId = Exclude<CharacterId, 'spillmaster'>;
+
 /** What wears a skin: a character or a pet (their ids never overlap). */
-export type SkinOwner = CharacterId | PetId;
+export type SkinOwner = SkinnedCharacterId | PetId;
 
 /** A skin's id: its owner and tier, e.g. `warrior.2`. */
 export type SkinId = `${SkinOwner}.${SkinTier}`;
@@ -103,8 +106,13 @@ function skinsFor(kind: SkinDef['kind'], owners: readonly SkinOwner[]): SkinDef[
   );
 }
 
-/** Every skin: 3 for each character, then 3 for each pet, in the Vault's order. */
-export const SKIN_ORDER: readonly SkinDef[] = [...skinsFor('character', CHARACTER_ORDER), ...skinsFor('pet', PET_ORDER)];
+/** Whether a character has skins to wear (and so a Wardrobe in the Vault). */
+export function hasSkins(id: CharacterId): id is SkinnedCharacterId {
+  return id !== 'spillmaster';
+}
+
+/** Every skin: 3 for each character that has them, then 3 for each pet, in the Vault's order. */
+export const SKIN_ORDER: readonly SkinDef[] = [...skinsFor('character', CHARACTER_ORDER.filter(hasSkins)), ...skinsFor('pet', PET_ORDER)];
 
 export const SKINS: Readonly<Record<SkinId, SkinDef>> = Object.fromEntries(SKIN_ORDER.map((s) => [s.id, s])) as Record<SkinId, SkinDef>;
 
@@ -117,7 +125,7 @@ export function isSkinId(value: unknown): value is SkinId {
 }
 
 export function isSkinOwner(value: unknown): value is SkinOwner {
-  return isCharacterId(value) || isPetId(value);
+  return (isCharacterId(value) && hasSkins(value)) || isPetId(value);
 }
 
 /** A dice finish (RULES.md §4, Chroma & Cosmetics): each die is bought and worn on its own. */

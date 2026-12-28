@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_GOALS, ACHIEVEMENT_ORDER } from '../data/achievements';
 import { DAILY_MODIFIERS, dailyConfig, type DailyModifierId } from '../data/daily';
-import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
+import { CHARACTER_ORDER as EVERY_CHARACTER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
 import { arenaFor, FLOOR_ORDER, floorUnlocking, paintUnlockFloor, rainbowUnlockedFor, unlockedColorsFor, unlockedTertiariesFor, type FloorId } from '../data/floors';
 import { BRUSH_ORDER, type BrushId } from '../data/brushes';
 import { PET_ORDER, PETS, type PetId } from '../data/pets';
@@ -16,6 +16,9 @@ import { applyRunAction, createRun, runLength, runStep, runWon } from './run';
 import { toughened } from './toughened';
 import { botAction } from './testBot';
 import type { AchievementId, CleanColor, RunConfig, RunState } from './types';
+
+/** The characters the sim plays and averages: every one but the Spillmaster (Milestone 32), who is unbalanced by design. */
+const CHARACTER_ORDER = EVERY_CHARACTER.filter((id) => id !== 'spillmaster');
 
 /**
  * Seeded runs per check: 200 by default. `SPILL_BALANCE_SEEDS=50 npm run test:balance` gives a

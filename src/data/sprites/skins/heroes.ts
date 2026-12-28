@@ -1,8 +1,7 @@
 // Generated from the Sprite Lab wardrobe export (the user's own art): character skins, one sheet per tier
 // (1 Recolor, 2 Empowered, 3 Full Transformation), each its base's size and frames. Edit the art in the
 // Sprite Lab and regenerate (npm run skins) rather than by hand; the skin effects are not in the art (SkinFx).
-import type { CharacterId } from '../../characters';
-import type { SkinTier } from '../../cosmetics';
+import type { SkinnedCharacterId, SkinTier } from '../../cosmetics';
 import type { HeroFrame, SpriteSheet } from '../types';
 
 // apprentice-s1-recolor
@@ -2139,7 +2138,7 @@ const PLAGUEMANCER_3: SpriteSheet<HeroFrame> = {
 };
 
 /** Each character's three skin sheets, by tier. */
-export const HERO_SKIN_SPRITES: Readonly<Record<CharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {
+export const HERO_SKIN_SPRITES: Readonly<Record<SkinnedCharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {
   apprentice: { 1: APPRENTICE_1, 2: APPRENTICE_2, 3: APPRENTICE_3 },
   warrior: { 1: WARRIOR_1, 2: WARRIOR_2, 3: WARRIOR_3 },
   tank: { 1: TANK_1, 2: TANK_2, 3: TANK_3 },

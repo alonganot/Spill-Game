@@ -328,7 +328,7 @@ const SPILLMASTER_HERO = heroSheet(
 /**
  * The Spillmaster (Milestone 30), a rainbow magician: a floppy hat in Rainbow's bands with a gold tip, a white
  * beard, a starry indigo robe with a banded hem, and a wide rainbow brush. He's met at his Mystery Event
- * (`EVENT_FIGURE_SPRITES`), so he also blinks and reacts; as a hero (issue 20) he needs only the first three.
+ * (`EVENT_FIGURE_SPRITES`), so he also blinks and reacts; as a hero (Milestone 32) he uses only the first three.
  */
 export const SPILLMASTER_SPRITE: SpriteSheet<HeroFrame | 'blink' | 'glad' | 'sour'> = {
   palette: SPILLMASTER_HERO.palette,
@@ -352,4 +352,5 @@ export const HERO_SPRITES: Readonly<Record<CharacterId, SpriteSheet<HeroFrame>>>
   pyro: PYRO_SPRITE,
   support: SUPPORT_SPRITE,
   plaguemancer: PLAGUEMANCER_SPRITE,
+  spillmaster: SPILLMASTER_SPRITE,
 };

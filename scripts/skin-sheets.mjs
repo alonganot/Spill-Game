@@ -51,9 +51,9 @@ const HEADER = (what) =>
 
 // Heroes
 const heroIds = Object.keys(lib).filter((k) => k.startsWith('hero:')).map((k) => k.slice(5));
-let heroes = HEADER('character skins') + `import type { CharacterId } from '../../characters';\nimport type { SkinTier } from '../../cosmetics';\nimport type { HeroFrame, SpriteSheet } from '../types';\n\n`;
+let heroes = HEADER('character skins') + `import type { SkinnedCharacterId, SkinTier } from '../../cosmetics';\nimport type { HeroFrame, SpriteSheet } from '../types';\n\n`;
 for (const id of heroIds) for (const t of [1, 2, 3]) heroes += emit(`${upper(id)}_${t}`, 'HeroFrame', sheet(`hero:${id}`, t)) + '\n';
-heroes += `/** Each character's three skin sheets, by tier. */\nexport const HERO_SKIN_SPRITES: Readonly<Record<CharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {\n`;
+heroes += `/** Each character's three skin sheets, by tier. */\nexport const HERO_SKIN_SPRITES: Readonly<Record<SkinnedCharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {\n`;
 for (const id of heroIds) heroes += `  ${id}: { 1: ${upper(id)}_1, 2: ${upper(id)}_2, 3: ${upper(id)}_3 },\n`;
 heroes += `};\n`;
 writeFileSync(join(outDir, 'heroes.ts'), heroes);

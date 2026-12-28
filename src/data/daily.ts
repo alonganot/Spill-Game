@@ -170,8 +170,14 @@ export function dailyPets(modifier: DailyModifierId, floor: FloorId): readonly P
   });
 }
 
+/**
+ * The characters a day can bring: every one but the Spillmaster (Milestone 32), who is unbalanced by design and
+ * starts with Rainbow, which dailies never have. Adding one here changes every day still to come.
+ */
+export const DAILY_CHARACTERS: readonly CharacterId[] = CHARACTER_ORDER.filter((id) => id !== 'spillmaster');
+
 export const DAILY_CATALOG: DailyCatalog<CharacterId, DailyModifierId, FloorId, PetId> = {
-  characters: CHARACTER_ORDER,
+  characters: DAILY_CHARACTERS,
   modifiers: DAILY_MODIFIERS,
   weekdayFloors: WEEKDAY_FLOORS,
   petsFor: dailyPets,

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyRunAction, createRun, createSeededRng, dayKey, isDayKey, type EnemyDefinition, type RunConfig } from '../engine';
+import { drawDaily } from '../engine/daily';
 import { botAction } from '../engine/testBot';
-import { CHARACTER_ORDER, type CharacterId } from './characters';
-import { DAILY_MODIFIERS, dailyConfig, dailyFor, dailyPets, isDailyModifierId, type DailyModifierId } from './daily';
+import type { CharacterId } from './characters';
+import { DAILY_CATALOG, DAILY_CHARACTERS, DAILY_MODIFIERS, dailyConfig, dailyFor, dailyPets, isDailyModifierId, type DailyModifierId } from './daily';
 import { STANDARD_DIE } from './dice';
 import { unlockedColorsFor, unlockedTertiariesFor, type FloorId } from './floors';
 import { PET_ORDER, type PetId } from './pets';
@@ -46,14 +47,21 @@ describe('dailyFor', () => {
     `);
   });
 
+  // The nine characters dailies drew from before the Spillmaster, in their order: any other list redraws the days to come.
+  it('leaves the Spillmaster out, so every day keeps the character it had before him', () => {
+    const before = ['apprentice', 'warrior', 'tank', 'venom', 'pyro', 'demon', 'healer', 'support', 'plaguemancer'] as const;
+    expect(DAILY_CHARACTERS).toEqual(before);
+    for (const day of daysFrom(2027, 730)) expect(dailyFor(day)).toEqual(drawDaily(day, { ...DAILY_CATALOG, characters: before }));
+  });
+
   it('brings every character and modifier round, about evenly', () => {
     const days = daysFrom(2027, 2000);
     expect(days.every(isDayKey)).toBe(true);
     const draws = days.map(dailyFor);
-    for (const id of CHARACTER_ORDER) {
+    for (const id of DAILY_CHARACTERS) {
       const share = draws.filter((d) => d.characterId === id).length / days.length;
-      expect(share * CHARACTER_ORDER.length, id).toBeGreaterThan(0.7);
-      expect(share * CHARACTER_ORDER.length, id).toBeLessThan(1.3);
+      expect(share * DAILY_CHARACTERS.length, id).toBeGreaterThan(0.7);
+      expect(share * DAILY_CHARACTERS.length, id).toBeLessThan(1.3);
     }
     for (const modifier of DAILY_MODIFIERS) {
       const share = draws.filter((d) => d.modifier === modifier).length / days.length;
@@ -176,7 +184,7 @@ describe('modifiers', () => {
 
   // The week's easiest and hardest Floors, so each modifier meets both Arenas' enemies.
   it.each(DAILY_MODIFIERS)('the bot finishes runs with %s, with no refused action', (id) => {
-    for (const [i, characterId] of CHARACTER_ORDER.entries()) {
+    for (const [i, characterId] of DAILY_CHARACTERS.entries()) {
       for (const floor of [1, 7] as const) {
         // Each character with another of the pets the day could bring.
         const pets = dailyPets(id, floor);

@@ -237,12 +237,19 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
     - **Cards:** `cardBoost` and `boostNote` (`format.ts`) make the `×2` tag and the tooltip's last line. The tag sits in front of the effects: beside the name it broke long names on a phone. It follows the beat on screen, and shows on locked Spellbook cards too. The effects and the tooltip show the multiplied numbers, the changed ones in yellow (asked for after the first look). Echo Cast has no numbers of its own, so it shows only the tag and its own line (`spell.boostedCopy`).
     - **Save:** the Steam saves were only relabeled v18: they replay to exactly the same state as before the change. `run-v17.json` is the old Steam boss save.
   - **Balance (2026-12-28, 50 seeds):** Fresh Bristles +26.9 (cap 37), Hum −2.6 (held only to its cap). Both checks fail, but not because of this stage: Wide Flat 0.0, Gilt −3.4, and Prism Beetle −4.6 must be above 0, and the code from before it (`0c458e0`), run on the same seeds, gives the same three numbers. No other average moved by more than 0.6 points. Nothing was tuned. **Open question for later:** those three may be too weak, or 50 seeds may be too few to tell; a 200-seed run would show which.
-- [ ] **Stage 2 — The Spillmaster, playable.**
+- [x] **Stage 2 — The Spillmaster, playable.** Done 2026-12-28.
   - **Goal:** he can be unlocked and played with a plain card.
   - **What:** Tier 3, his two dice, price, gate, and HP; his sprite in the hero list; draft text in all five catalogs; a plain Tier 3 group in the Vault. `DAILY_CATALOG` leaves him out, so no day's draw changes. His skins stay out of `SKIN_ORDER` and his Wardrobe is hidden until Stage 4. `RULES.md` and the tests that say no character starts with Gold or Rainbow change with him.
   - **Files:** `RULES.md` §1, §2, and §4 first; `src/data/characters.ts`, `dice.ts`, `run.ts`, `daily.ts`, `cosmetics.ts`, `sprites/`; `src/engine/balance.sim.test.ts`; `src/ui/VaultCharactersTab.tsx`, `VaultSkins.tsx`, `CharacterSelect.tsx`, `names.ts`; `src/i18n/`; tests.
   - **Done when:** tests cover his 12 starting faces, his gate, Gold, Rainbow, and White and Black mixes from his dice, unchanged dailies, a typed seed, and old meta saves; and bot runs on Floors 1 and 10 finish with no refused action.
   - **Code review:** yes. **Balance check:** none (unbalanced by design).
+  - **How it was built:**
+    - **His second die** is `DICE.gildedPrism`, a starting die like Shade and Halo, so the shop never sells it. The Vault's Dice tab lists it (13 starter dice), and its finishes can be bought by anyone.
+    - **Dailies** draw from `DAILY_CHARACTERS`. A test compares two years of days with the nine-character list from before him.
+    - **No skins yet:** `hasSkins` and `SkinnedCharacterId` (`cosmetics.ts`) leave him out of `SKIN_ORDER`, the saved skins, and `HERO_SKIN_SPRITES`, and hide his Wardrobe; his action bar is only the Essence unlock. For Stage 4: put him back in both, then the compiler asks for his `SKIN_VFX` and sheets. `scripts/skin-sheets.mjs` writes `SkinnedCharacterId` into the generated file.
+    - **The sim** plays its own `CHARACTER_ORDER`, without him.
+    - **For Stage 3:** at 1280×768 the Vault's picker now scrolls inside its frame, with Tier 3 below the fold, and his inspector is empty where the Wardrobe would be.
+    - **Left for Stage 4:** the Steam page still says 9 characters and 57 skins for every character. The texts are drafts.
 - [ ] **Stage 3 — Mythic look.**
   - **Goal:** he looks like the game's top reward.
   - **What:** the Mythic row, card, badge, animated border, unlock moment, and aura, all still under reduced motion. **The user approves a preview first.**

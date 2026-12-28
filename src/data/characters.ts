@@ -14,10 +14,11 @@ export type CharacterId =
   | 'demon'
   | 'healer'
   | 'support'
-  | 'plaguemancer';
+  | 'plaguemancer'
+  | 'spillmaster';
 
-/** 0 is the free starter; tiers 1 and 2 are unlocked with Essence. */
-export type CharacterTier = 0 | 1 | 2;
+/** 0 is the free starter; tiers 1 to 3 are unlocked with Essence. Tier 3 (Mythic) is the Spillmaster's alone. */
+export type CharacterTier = 0 | 1 | 2 | 3;
 
 export interface CharacterDef {
   id: CharacterId;
@@ -28,7 +29,7 @@ export interface CharacterDef {
   maxHp: number;
   /** Can't be unlocked until this paint is (RULES.md §4, Floors): its Floor must be cleared first. */
   requiredColor?: LockedColor;
-  /** Can't be unlocked until this Floor is cleared (Pyro: Floor 1, like its Magma die). */
+  /** Can't be unlocked until this Floor is cleared (Pyro: Floor 1, like its Magma die; the Spillmaster: Floor 10, for Rainbow). */
   requiredFloor?: FloorId;
 }
 
@@ -101,6 +102,15 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     maxHp: 35,
     requiredColor: 'black',
   },
+  // Unbalanced by design (Milestone 32): the balance sim and the Daily Challenge leave him out.
+  spillmaster: {
+    id: 'spillmaster',
+    tier: 3,
+    unlockCost: 20000,
+    dice: [DICE.monochrome, DICE.gildedPrism],
+    maxHp: 50,
+    requiredFloor: 10,
+  },
 };
 
 /** Display order, starter first, then by tier. */
@@ -114,6 +124,7 @@ export const CHARACTER_ORDER: readonly CharacterId[] = [
   'healer',
   'support',
   'plaguemancer',
+  'spillmaster',
 ];
 
 /**

@@ -44,7 +44,7 @@ import {
   petSkinSprite,
   skinVfx,
 } from '.';
-import { SKIN_TIERS } from '../cosmetics';
+import { hasSkins, SKIN_TIERS } from '../cosmetics';
 import { EVENT_FIGURE_ORDER } from '../eventFigures';
 
 const sheets: [string, SpriteSheet][] = [
@@ -207,7 +207,7 @@ describe('sprites', () => {
   });
 
   it('every skin has its base\'s size and frames (Scrape\'s armed and asleep, Hum\'s furious), and looks different', () => {
-    for (const id of CHARACTER_ORDER) {
+    for (const id of CHARACTER_ORDER.filter(hasSkins)) {
       for (const tier of SKIN_TIERS) {
         const skin = HERO_SKIN_SPRITES[id][tier];
         expect(shape(skin), `${id}.${tier}`).toEqual(shape(HERO_SPRITES[id]));

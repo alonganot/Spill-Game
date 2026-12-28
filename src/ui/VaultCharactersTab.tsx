@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CHARACTER_ORDER, characterFloor, CHARACTERS, type CharacterId } from '../data/characters';
-import type { SkinId } from '../data/cosmetics';
+import { hasSkins, type SkinId, type SkinnedCharacterId } from '../data/cosmetics';
 import { heroSkinSprite, skinVfx } from '../data/sprites';
 import { t } from '../i18n';
 import { DieFaces } from './DieFaces';
@@ -20,11 +20,11 @@ interface VaultCharactersTabProps {
   onAsk: (question: VaultQuestion) => void;
   onUnlock: (id: CharacterId) => void;
   onBuySkin: (id: SkinId) => void;
-  onEquipSkin: (owner: CharacterId, id: SkinId | null) => void;
+  onEquipSkin: (owner: SkinnedCharacterId, id: SkinId | null) => void;
 }
 
-/** The picker's groups: Tier 1 (led by the free starter, tier 0) and Tier 2. */
-const PICKER_TIERS = [1, 2] as const;
+/** The picker's groups: Tier 1 (led by the free starter, tier 0), Tier 2, and Tier 3 (the Spillmaster). */
+const PICKER_TIERS = [1, 2, 3] as const;
 
 /** Why a locked character can't be bought yet (its Floor), or undefined. */
 function characterGate(meta: MetaSave, id: CharacterId): string | undefined {
@@ -95,6 +95,24 @@ function CharacterInspector({
   const name = characterName(id);
   const unlocked = isUnlocked(meta, id);
   const gate = characterGate(meta, id);
+  const unlock = (
+    <EssenceUnlock
+      unlocked={unlocked}
+      cost={character.unlockCost}
+      affordable={meta.essence >= character.unlockCost}
+      gate={gate}
+      onUnlock={() =>
+        onAsk({
+          title: t('vault.unlockCharacter', { name }),
+          body: t('vault.unlockBody', { essence: formatEssence(meta.essence - character.unlockCost) }),
+          confirmLabel: t('vault.unlockButton', { essence: formatEssence(character.unlockCost) }),
+          confirm: () => onUnlock(id),
+        })
+      }
+    />
+  );
+  // A character with no skins has no Wardrobe, and nothing to equip: just its unlock.
+  const skinned = hasSkins(id) ? id : null;
   return (
     <VaultInspector
       title={name}
@@ -121,40 +139,31 @@ function CharacterInspector({
         </>
       }
       options={
-        <SkinOptions
-          meta={meta}
-          owner={id}
-          preview={preview}
-          onPreview={setPreview}
-          art={(skin) => <SkinSprite sprite={heroSkinSprite(id, skin)} vfx={skinVfx(id, skin)} size={44} />}
-        />
+        skinned && (
+          <SkinOptions
+            meta={meta}
+            owner={skinned}
+            preview={preview}
+            onPreview={setPreview}
+            art={(skin) => <SkinSprite sprite={heroSkinSprite(id, skin)} vfx={skinVfx(id, skin)} size={44} />}
+          />
+        )
       }
       action={
-        <SkinAction
-          meta={meta}
-          owner={id}
-          ownerName={name}
-          ownerUnlocked={unlocked}
-          ownerUnlock={
-            <EssenceUnlock
-              unlocked={unlocked}
-              cost={character.unlockCost}
-              affordable={meta.essence >= character.unlockCost}
-              gate={gate}
-              onUnlock={() =>
-                onAsk({
-                  title: t('vault.unlockCharacter', { name }),
-                  body: t('vault.unlockBody', { essence: formatEssence(meta.essence - character.unlockCost) }),
-                  confirmLabel: t('vault.unlockButton', { essence: formatEssence(character.unlockCost) }),
-                  confirm: () => onUnlock(id),
-                })
-              }
-            />
-          }
-          preview={preview}
-          onBuy={(skin) => askSkin(meta, skin, onAsk, () => onBuySkin(skin))}
-          onEquip={(skin) => onEquipSkin(id, skin)}
-        />
+        skinned ? (
+          <SkinAction
+            meta={meta}
+            owner={skinned}
+            ownerName={name}
+            ownerUnlocked={unlocked}
+            ownerUnlock={unlock}
+            preview={preview}
+            onBuy={(skin) => askSkin(meta, skin, onAsk, () => onBuySkin(skin))}
+            onEquip={(skin) => onEquipSkin(skinned, skin)}
+          />
+        ) : (
+          unlock
+        )
       }
     />
   );
