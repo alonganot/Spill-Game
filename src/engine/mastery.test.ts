@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MASTERY_DROP_LIMIT, MASTERY_STATS, MASTERY_THRESHOLDS, runMasteryConfig } from '../data/mastery';
 import { runConfigFor } from '../data/run';
-import { tutorialRunConfig } from '../data/tutorial';
 import { applyAction, attackHitDamage, createBattle, enemyTickStatus } from './battle';
 import { addMasteryGain, countedDrops, drawMasteryColors, masteryAmounts, masteryDropLimit, masteryGain, masteryLevel, masteryStatusConfig } from './mastery';
 import { createSeededRng } from './rng';
@@ -130,7 +129,6 @@ describe('drawMasteryColors', () => {
     const without = createRun({ ...full, mastery: null }, bare, 12).state;
     expect({ ...createRun(full, rng, 12).state, masteryColors: [] }).toEqual(without);
     expect(rng()).toBe(bare());
-    expect(tutorialRunConfig().mastery).toBeNull();
     expect(without.masteryColors).toEqual([]);
   });
 
@@ -499,9 +497,8 @@ describe('a run without levels', () => {
     expect(play({})).toEqual(play(null));
   });
 
-  it('the tutorial has no Mastery: its win counts nothing', () => {
-    const config = tutorialRunConfig();
-    expect(config.mastery).toBeNull();
+  it('without Mastery, a win counts nothing', () => {
+    const config = { ...runConfigFor('apprentice'), map: null, mastery: null };
     const run = createRun(config, noopRng).state;
     expect(battleConfigFor(run, config).mastery).toBeNull();
     expect(battleConfigFor(run, config).status).toEqual(config.battle.status);

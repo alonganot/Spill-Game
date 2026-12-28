@@ -19,6 +19,7 @@ import { BattleScreen, type WorkbenchSnapshot } from './BattleScreen';
 import { PlainDiceLook } from './dieFinish';
 import { BrandLogo, KeyHint } from './components';
 import { interestTip } from './format';
+import { MasteryProgress, masteryView } from './MasteryPanel';
 import { RewardScreen } from './RewardScreen';
 import { errorMessage } from './RunScreen';
 import { findRoll, type RolledEvent } from './runSave';
@@ -29,6 +30,7 @@ import { Tip } from './Tooltip';
 import {
   finaleLine,
   guideVisible,
+  masteryShown,
   NEXT_SHORTCUTS,
   stepAfterAction,
   stepAfterBattle,
@@ -145,10 +147,14 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
   const live: Bench = battle ? bench : { ...bench, playing: false, bookOpen: false };
   const step = TUTORIAL_STEPS[stepIndex]!;
   const targets = useMemo(() => step.targets(live), [step, live]);
-  const line = stepLine(step, { bookOpen: live.bookOpen, shortcut });
+  // The practice run's Paint Mastery, once the scripted steps are over.
+  const mastery = useMemo(() => (masteryShown(stepIndex) ? masteryView(run, config) : null), [stepIndex, run, config]);
+  const line = stepLine(step, { bookOpen: live.bookOpen, shortcut, counted: (mastery?.gain?.counted.length ?? 0) > 0 });
   const showGuide = !lost && guideVisible(step, live);
   // Placed again for each new line, and once the bubble appears after an action's beats.
-  const dock = useDock(rootRef, targets.click ? [targets.click, ...targets.lit] : targets.lit, `${showGuide}:${run.phase}:${line}`);
+  // Over the Victory popup it also keeps off its button.
+  const spotlit = targets.click ? [targets.click, ...targets.lit] : targets.lit;
+  const dock = useDock(rootRef, battle?.phase === 'victory' ? [...spotlit, 'continue'] : spotlit, `${showGuide}:${run.phase}:${line}`);
 
   const poke = useCallback(() => {
     if (step.nudge) setNudge((n) => ({ n: (n?.n ?? 0) + 1, text: step.nudge }));
@@ -266,6 +272,11 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
 
   const hasNext = showGuide && !finished && stepHasNext(step, live);
   const goNext = () => setStepIndex(stepAfterNext(stepIndex));
+  /** Next by its button. Over the Victory popup, focus goes to the popup's own button, as that's what goes on from there. */
+  const pressNext = () => {
+    goNext();
+    if (battle) rootRef.current?.querySelector<HTMLElement>('[data-tutorial="continue"]')?.focus();
+  };
   /** A key in the fight: Enter and Space press Next, the step's own moves play, and anything else earns a retort. */
   const allowShortcut = (move: ShortcutMove): boolean => {
     if (hasNext && NEXT_SHORTCUTS.has(move.shortcut)) {
@@ -310,17 +321,24 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             {stageLabel(run)}
             {run.battle && run.phase === 'battle' && <span className="stage-turn">{t('battle.turn', { turn: run.battle.turn })}</span>}
           </span>
-          <span className="stats">
-            {outsideBattle && (
-              <span aria-label={t('ui.hp')}>
-                ❤ {run.hp}/{run.maxHp}
+          <span className="topbar-right">
+            {outsideBattle && mastery && (
+              <span className="run-kit">
+                <MasteryProgress rules={mastery.rules} drops={mastery.drops} held={step.id === 'mastery-progress'} />
               </span>
             )}
-            {outsideBattle && (
-              <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
-                <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
-              </Tip>
-            )}
+            <span className="stats">
+              {outsideBattle && (
+                <span aria-label={t('ui.hp')}>
+                  ❤ {run.hp}/{run.maxHp}
+                </span>
+              )}
+              {outsideBattle && (
+                <Tip text={interestTip(run.gold, config.economy.interest)} focusable>
+                  <span aria-label={t('battle.runGold', { gold: run.gold })}><CoinIcon /> {formatNumber(run.gold)}</span>
+                </Tip>
+              )}
+            </span>
           </span>
         </header>
 
@@ -341,11 +359,12 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
               paused={finished}
               allowShortcut={allowShortcut}
               reward={battle.phase === 'victory' ? victoryGold(run, config) : null}
+              mastery={mastery}
               heroSprite={HERO_SPRITE}
               continueLabel={lost ? t('tutorial.finish') : t('battle.continue')}
               onWorkbench={onBench}
               onAction={onBattleAction}
-              onContinue={() => (lost ? finish() : dispatch({ type: 'continue' }))}
+              onContinue={() => (lost ? finish() : step.continueIsNext ? goNext() : dispatch({ type: 'continue' }))}
             />
           </PlainDiceLook>
         )}
@@ -402,7 +421,7 @@ export function TutorialScreen({ firstTime, onComplete, onSkip, onStartRun, onDo
             </button>
             {/* With the Spellbook open, the guide explains it; Next waits until it's closed. */}
             {hasNext && (
-              <button type="button" className="btn btn-primary tutorial-next" onClick={goNext}>
+              <button type="button" className="btn btn-primary tutorial-next" onClick={pressNext}>
                 {t('tutorial.next')}
                 {keyHints && <KeyHint label={t('key.enter')} />}
               </button>

@@ -3,6 +3,7 @@ import { ATTACKS } from '../data/attacks';
 import { STATUS_CONFIG } from '../data/balance';
 import { t } from '../i18n';
 import { ECONOMY } from '../data/economy';
+import { MASTERY_DRAW, MASTERY_THRESHOLDS } from '../data/mastery';
 import {
   TUTORIAL_BLOB,
   TUTORIAL_BLOB_INDEX,
@@ -62,6 +63,11 @@ export const TUTORIAL_NUMBERS = {
   draftPrice: ECONOMY.shop.draftPrice,
   draftChoices: ECONOMY.shop.draftChoices,
   targetedPrice: ECONOMY.shop.targetedPrice,
+  // Paint Mastery: how many colors a run masters, and the drops a level takes by tier.
+  masteryColors: Object.values(MASTERY_DRAW).reduce((sum, n) => sum + n, 0),
+  masteryBase: MASTERY_THRESHOLDS.base,
+  masterySecondary: MASTERY_THRESHOLDS.secondary,
+  masteryTertiary: MASTERY_THRESHOLDS.tertiary,
 };
 
 const SLIME = TUTORIAL_SLIME_INDEX;
@@ -89,7 +95,7 @@ export const TUTORIAL_FACTS: TutorialFacts = {
 const REWARD_CARDS: readonly Anchor[] = ['reward:0', 'reward:1', 'reward:2'];
 
 /**
- * The tutorial's script (Issue #23): nineteen steps narrated by The Erasure over the
+ * The tutorial's script (Issue #23): twenty-one steps narrated by The Erasure over the
  * practice run in `src/data/tutorial.ts` (the practice fight, then a reward and a shop). Pure, so it's tested without a DOM.
  * Info steps explain something and wait for Next; action steps allow exactly one
  * kind of battle action and walk the player through it one click at a time.
@@ -100,7 +106,8 @@ const REWARD_CARDS: readonly Anchor[] = ['reward:0', 'reward:1', 'reward:2'];
  * `dice`, `pool`, `chip:<i>`, `bowl`, `bowl-slot:<i>`, `bowl-result`, `spell:<id>`,
  * `slot:<id>:<i>`, `cast:<id>`, `mix-tag:<id>`, `intent:<i>`, `spellbook`, `end-turn`,
  * `enemy:<i>` (an enemy's card), `target:<i>` (tap to aim at that enemy), `player` (the player's card);
- * after the fight `reward:<i>` (a reward card that can be picked), `shop`, `shop-dice`, `shop-services`, `shop-repaint`,
+ * after the fight `mastery-gain` (the Victory popup's Mastery block), `mastery-progress` (the top bar's Mastery chip) and
+ * `mastery-list` (the list it opens), `reward:<i>` (a reward card that can be picked), `shop`, `shop-dice`, `shop-services`, `shop-repaint`,
  * `shop-upgrades`, and `leave-shop`.
  */
 export type Anchor = string;
@@ -122,6 +129,9 @@ export const ANCHOR_KINDS = [
   'enemy',
   'target',
   'player',
+  'mastery-gain',
+  'mastery-progress',
+  'mastery-list',
   'reward',
   'shop',
   'shop-dice',
@@ -179,6 +189,8 @@ export interface TutorialStep {
     | 'cast-steam'
     | 'finish'
     | 'victory'
+    | 'mastery-gain'
+    | 'mastery-progress'
     | 'reward'
     | 'shop-dice'
     | 'shop-services'
@@ -190,6 +202,8 @@ export interface TutorialStep {
   line: string;
   /** What it says instead while the Spellbook is open on this step. */
   bookLine?: string;
+  /** What it says instead when no drop of the won fight counted for Mastery. */
+  uncountedLine?: string;
   /** What it says when the player does something else. */
   nudge: string;
   /** The battle actions allowed on an action step; finishing one moves on. */
@@ -202,6 +216,8 @@ export interface TutorialStep {
   advancesOn?: (action: RunAction) => boolean;
   /** An explain-only step with no Next: something on screen (a popup's button) moves it on. */
   noNext?: boolean;
+  /** The Victory popup's Continue only presses Next here: the guide has more to say about the popup. */
+  continueIsNext?: boolean;
   targets: (bench: Bench) => Targets;
 }
 
@@ -255,6 +271,7 @@ function mixTargets(bench: Bench, inputs: readonly [Color, Color]): Targets {
  * from `facts`: nothing the guide says is typed in by hand.
  */
 export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: TutorialFacts = TUTORIAL_FACTS): TutorialStep[] {
+  const masteryParams = { colors: N.masteryColors, base: N.masteryBase, secondary: N.masterySecondary, tertiary: N.masteryTertiary };
   // Lines are getters, so they're read in the language that's current when shown.
   return [
     {
@@ -366,7 +383,7 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
     {
       id: 'victory',
       kind: 'info',
-      noNext: true,
+      continueIsNext: true,
       get line() {
         return t('tutorial.victory.line', {
           winGold: N.winGold,
@@ -379,9 +396,25 @@ export function tutorialSteps(N: TutorialNumbers = TUTORIAL_NUMBERS, facts: Tuto
         });
       },
       get nudge() { return t('tutorial.victory.nudge'); },
+      targets: () => ({ click: null, lit: [] }),
+    },
+    {
+      id: 'mastery-gain',
+      kind: 'info',
+      noNext: true,
+      get line() { return t('tutorial.masteryGain.line', masteryParams); },
+      get uncountedLine() { return t('tutorial.masteryGain.lineNone', masteryParams); },
+      get nudge() { return t('tutorial.victory.nudge'); },
       allowsRun: (a) => a.type === 'continue',
       advancesOn: (a) => a.type === 'continue',
-      targets: () => ({ click: null, lit: [] }),
+      targets: () => ({ click: null, lit: ['mastery-gain'] }),
+    },
+    {
+      id: 'mastery-progress',
+      kind: 'info',
+      get line() { return t('tutorial.masteryProgress.line'); },
+      get nudge() { return t('tutorial.masteryProgress.nudge'); },
+      targets: () => ({ click: null, lit: ['mastery-progress', 'mastery-list'] }),
     },
     {
       id: 'reward',
@@ -447,6 +480,13 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = tutorialSteps();
 /** The step to show once the practice fight is won: the Victory popup's step. */
 export const VICTORY_STEP = TUTORIAL_STEPS.findIndex((s) => s.id === 'victory');
 
+const FREE_PLAY_STEP = TUTORIAL_STEPS.findIndex((s) => s.kind === 'free');
+
+/** Whether the fight shows Paint Mastery (the counter, the rings, the chip): from free play on, so the scripted steps aren't crowded by it. */
+export function masteryShown(index: number): boolean {
+  return index >= FREE_PLAY_STEP;
+}
+
 /** The step after a battle action left the fight in `phase`: a win goes to the Victory popup's step. */
 export function stepAfterBattle(index: number, phase: BattleState['phase']): number {
   return phase === 'victory' ? VICTORY_STEP : index;
@@ -464,10 +504,11 @@ export function stepAfterRunAction(index: number, action: RunAction): number {
   return Math.min(index + 1, TUTORIAL_STEPS.length - 1);
 }
 
-/** What The Erasure says on `step` right now: its Spellbook line while the book is open, or the ⚗-shortcut line on the mix. */
-export function stepLine(step: TutorialStep, state: { bookOpen: boolean; shortcut: boolean }): string {
+/** What The Erasure says on `step` right now: its Spellbook line while the book is open, the ⚗-shortcut line on the mix, or its line for a win that `counted` nothing for Mastery. */
+export function stepLine(step: TutorialStep, state: { bookOpen: boolean; shortcut: boolean; counted?: boolean }): string {
   if (state.bookOpen && step.bookLine) return step.bookLine;
   if (step.id === 'mix' && state.shortcut) return mixShortcutLine();
+  if (state.counted === false && step.uncountedLine) return step.uncountedLine;
   return step.line;
 }
 

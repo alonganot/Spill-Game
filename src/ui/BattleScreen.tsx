@@ -136,7 +136,7 @@ interface BattleScreenProps {
   onWorkbench?: (bench: WorkbenchSnapshot) => void;
   /** The run's Brushes, beside your gold; each pulses on the beat it acts (DESIGN.md §7, Battle). */
   brushes?: readonly BrushId[];
-  /** The run's Paint Mastery (RULES.md §4); null for a run without any (the tutorial). */
+  /** The run's Paint Mastery (RULES.md §4); null hides it (a run without any, and the tutorial's scripted steps). */
   mastery?: MasteryView | null;
   onAction: (action: BattleAction) => void;
   onContinue: () => void;
@@ -1170,7 +1170,7 @@ export function BattleScreen({
             {state.phase === 'victory' && reward && <GoldBreakdown reward={reward} mastery={mastery} />}
             {state.phase === 'victory' && mastery && <MasteryGainList mastery={mastery} pool={state.pool} />}
             {offerEndless && <p className="muted">{t('battle.winIsSafe')}</p>}
-            <button type="button" className="btn btn-primary" ref={resultButton} onClick={onContinue}>
+            <button type="button" className="btn btn-primary" ref={resultButton} data-tutorial="continue" onClick={onContinue}>
               {continueLabel ??
                 (state.phase === 'defeat'
                   ? t('battle.seeResults')

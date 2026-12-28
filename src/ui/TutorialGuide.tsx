@@ -26,10 +26,13 @@ const SCROLL_SETTLE_MS = 150;
 /** How far a spotlight hole (and its holo frame) reaches past the element. */
 const HOLE_PAD = 6;
 
-/** Layers the spotlight steps aside for: the Spellbook, a dialog, the result popup, or beats still playing. */
+/** The result popup. */
+const POPUP_SELECTOR = '.overlay';
+
+/** Layers the spotlight steps aside for: the Spellbook, a dialog, the result popup (unless what it frames is in it), or beats still playing. */
 const SUSPEND_SELECTOR = '.spellbook, .overlay, .skip-layer';
 
-function boxOf(root: HTMLElement, anchor: string): Box | null {
+function boxOf(root: Element, anchor: string): Box | null {
   const node = root.querySelector(`[data-tutorial="${CSS.escape(anchor)}"]`);
   if (!node) return null;
   const r = node.getBoundingClientRect();
@@ -45,13 +48,16 @@ interface Layout {
   lit: Box[];
   /** Another layer is on top (or beats are playing): no dim for now. */
   suspended: boolean;
+  /** What's spotlit is on the result popup: framed only, as the popup dims the screen itself and its button stays in use. */
+  onPopup: boolean;
 }
 
-const EMPTY_LAYOUT: Layout = { click: null, lit: [], suspended: false };
+const EMPTY_LAYOUT: Layout = { click: null, lit: [], suspended: false, onPopup: false };
 
 function sameLayout(a: Layout, b: Layout): boolean {
   return (
     a.suspended === b.suspended &&
+    a.onPopup === b.onPopup &&
     sameBox(a.click, b.click) &&
     a.lit.length === b.lit.length &&
     a.lit.every((box, i) => sameBox(box, b.lit[i]!))
@@ -72,10 +78,13 @@ function useTargetLayout(root: RefObject<HTMLElement | null>, targets: Targets):
     if (!el) return;
     let frame = 0;
     const read = () => {
+      const popup = el.querySelector(POPUP_SELECTOR);
+      const onPopup = popup !== null && targets.lit.some((a) => boxOf(popup, a) !== null);
       const next: Layout = {
         click: targets.click ? boxOf(el, targets.click) : null,
         lit: targets.lit.flatMap((a) => boxOf(el, a) ?? []),
-        suspended: el.querySelector(SUSPEND_SELECTOR) !== null,
+        suspended: !onPopup && el.querySelector(SUSPEND_SELECTOR) !== null,
+        onPopup,
       };
       setLayout((prev) => (sameLayout(prev, next) ? prev : next));
     };
@@ -88,12 +97,15 @@ function useTargetLayout(root: RefObject<HTMLElement | null>, targets: Targets):
     mutations.observe(el, { subtree: true, childList: true, attributes: true });
     const sizes = new ResizeObserver(measure);
     sizes.observe(el);
+    // The result popup animates in, which no observer sees end.
+    el.addEventListener('animationend', measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(frame);
       mutations.disconnect();
       sizes.disconnect();
+      el.removeEventListener('animationend', measure);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
@@ -141,14 +153,16 @@ export function TutorialSpotlight({ root, targets, soft, onBlocked }: TutorialSp
   const framed = layout.click ? [layout.click] : layout.lit;
   return (
     <>
-      <div
-        className="tutorial-dim"
-        style={{ clipPath: `path(evenodd, "${holesPath(holes)}")` }}
-        // A click, not a press: a swipe to scroll the page (phones) starts on the dim too, and
-        // shouldn't earn a retort. Taps still never reach anything under the dim.
-        onClick={onBlocked}
-        aria-hidden="true"
-      />
+      {!layout.onPopup && (
+        <div
+          className="tutorial-dim"
+          style={{ clipPath: `path(evenodd, "${holesPath(holes)}")` }}
+          // A click, not a press: a swipe to scroll the page (phones) starts on the dim too, and
+          // shouldn't earn a retort. Taps still never reach anything under the dim.
+          onClick={onBlocked}
+          aria-hidden="true"
+        />
+      )}
       {framed.map((box, i) => (
         <span
           key={i}

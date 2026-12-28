@@ -59,7 +59,7 @@ export function drawMasteryColors(config: RunConfig, seed: number): CleanColor[]
   return all.filter((c) => drawn.has(c));
 }
 
-/** The Mastery rules with the run's own colors; null for a run without Mastery (the tutorial). */
+/** The Mastery rules with the run's own colors; null for a run without Mastery. */
 export function masteryRules(run: Pick<RunState, 'masteryColors'>, config: Pick<RunConfig, 'mastery'>): MasteryRules | null {
   return config.mastery && { ...config.mastery, colors: run.masteryColors };
 }
@@ -101,7 +101,7 @@ function colorsIn(drops: MasteryDrops, { stats }: Pick<RunMasteryConfig, 'stats'
   return (Object.keys(stats) as CleanColor[]).filter((color) => (drops[color] ?? 0) > 0);
 }
 
-/** Each stat the run has levels in, in the config's order; none for a run without Mastery (the tutorial). */
+/** Each stat the run has levels in, in the config's order; none for a run without Mastery. */
 export function masteryLevels(run: Pick<RunState, 'paintMastery'>, config: Pick<RunConfig, 'mastery'>): MasteryLevel[] {
   const rules = config.mastery;
   if (!rules) return [];
@@ -111,7 +111,7 @@ export function masteryLevels(run: Pick<RunState, 'paintMastery'>, config: Pick<
   });
 }
 
-/** What each stat the run has levels in adds up to; null for a run without Mastery (the tutorial). */
+/** What each stat the run has levels in adds up to; null for a run without Mastery. */
 export function masteryAmounts(run: Pick<RunState, 'paintMastery'>, config: Pick<RunConfig, 'mastery'>): MasteryAmounts | null {
   if (!config.mastery) return null;
   const amounts: Partial<Record<MasteryStatId, number>> = {};

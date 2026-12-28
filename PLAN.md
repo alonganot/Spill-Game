@@ -9,7 +9,7 @@
 What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 10 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 60 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v18` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is done, waiting for its PR to merge, while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is done and merged too. **Milestone 33** (Paint Mastery in the tutorial, [issue 90](https://github.com/alonganot/Spill-Game/issues/90)) is built on `issue-90`, waiting for its PR, while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -283,11 +283,25 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
 - **Text:** the catalogs and this file will conflict, and `npm run font:subset` must run again.
 - **Store:** every Essence unlock goes from 23,150 to 43,150, so its "about $71" is out of date.
 
+### Milestone 33: Paint Mastery in the Tutorial
+Branch `issue-90` off `main`; one PR, a **minor** release, closing [issue 90](https://github.com/alonganot/Spill-Game/issues/90). Where this section and the issue differ, this section wins.
+
+**Decided (2026-12-28):**
+- **The practice run has real Mastery,** so the guide points at the real Victory block and list. Its counter and marks show only from free play on, so the scripted steps stay uncluttered.
+- **Levels stay at 5 / 4 / 3 drops** (the issue says 5 / 3 / 2); the guide reads them from `src/data/mastery.ts`.
+
+- [x] **Stage 1 — The Erasure explains Mastery.** Done 2026-12-28.
+  - **Goal:** a new player learns what leftover paint does and where to check it.
+  - **What:** two steps after the gold one (21 in all): the popup's Mastery block, then the top bar's list on the Reward screen.
+  - **Files:** `src/data/tutorial.ts`; `src/ui/tutorial.ts`, `TutorialScreen.tsx`, `TutorialGuide.tsx`, `MasteryPanel.tsx`; `src/i18n/`; `RULES.md`, `DESIGN.md`; tests.
+  - **Code review:** yes. **Balance check:** none (only the practice run changes). **Save format:** unchanged.
+  - **How it was built:** the practice run's Mastery colors come from `createRun`'s default seed (0): Red, Green, Purple, Cyan, and Orange, so of the drops usually left only Blue doesn't count. A win that counts nothing has its own line (`uncountedLine`). The translations are drafts.
+
 ## Still Open From Earlier Phases
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
 - [ ] **Steam achievements** (Milestone 16): create the 55 in Steamworks, then check a real unlock in the Steam build.
-- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, 27–30, and 32, and issues 18, 36, and 47.
+- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, 27–30, 32, and 33, and issues 18, 36, and 47.
 
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).
 

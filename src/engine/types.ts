@@ -844,7 +844,7 @@ export interface RunConfig {
   secondaryColors: readonly SecondaryColor[];
   /** The Brushes a run can get, with their numbers (RULES.md §4, Brushes); null for a run without any (the tutorial). */
   brushes: RunBrushConfig | null;
-  /** The rules leftover paint levels the run's stats up by (RULES.md §4, Paint Mastery); null for a run without any (the tutorial). */
+  /** The rules leftover paint levels the run's stats up by (RULES.md §4, Paint Mastery); null for a run without any. */
   mastery: RunMasteryConfig | null;
 }
 

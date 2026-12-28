@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createBattle, type BattleAction, type BattleState } from '../engine';
 import { tutorialBattleConfig, tutorialRng, tutorialRunConfig } from '../data/tutorial';
+import { MASTERY_THRESHOLDS } from '../data/mastery';
 import type { Shortcut, ShortcutMove } from './shortcuts';
 import { EMPTY_STAGING } from './staging';
 import {
@@ -9,6 +10,7 @@ import {
   guideVisible,
   TUTORIAL_NUMBERS,
   finaleLine,
+  masteryShown,
   mixShortcutLine,
   stepAfterBattle,
   stepAfterRunAction,
@@ -305,12 +307,51 @@ describe('after the fight: reward and shop', () => {
     expect(stepAfterBattle(free, 'player')).toBe(free);
   });
 
+  it('goes over the popup twice, gold then Mastery, before Continue leaves it, and shows the Mastery list before the reward', () => {
+    expect(ids.slice(VICTORY_STEP, VICTORY_STEP + 4)).toEqual(['victory', 'mastery-gain', 'mastery-progress', 'reward']);
+    expect(TUTORIAL_STEPS).toHaveLength(21);
+    // On the gold, the popup's Continue only presses Next.
+    expect(step('victory').continueIsNext).toBe(true);
+    expect(stepAllowsRun(step('victory'), { type: 'continue' })).toBe(false);
+    expect(stepAfterNext(at('victory'))).toBe(at('mastery-gain'));
+    expect(step('mastery-gain').continueIsNext).toBeUndefined();
+    expect(step('mastery-gain').targets(bench())).toEqual({ click: null, lit: ['mastery-gain'] });
+    const progress = step('mastery-progress');
+    expect(progress.targets(bench())).toEqual({ click: null, lit: ['mastery-progress', 'mastery-list'] });
+    expect(stepAllowsRun(progress, { type: 'chooseReward', index: 0 })).toBe(false);
+  });
+
+  it('shows Mastery in the fight only from free play on', () => {
+    expect(ids.filter((_, i) => !masteryShown(i)).at(-1)).toBe('cast-steam');
+    expect(masteryShown(at('finish'))).toBe(true);
+    expect(masteryShown(VICTORY_STEP)).toBe(true);
+  });
+
+  it('says what a level takes, and says so when the win counted nothing', () => {
+    const gain = step('mastery-gain');
+    const { masteryColors, masteryBase, masterySecondary, masteryTertiary } = TUTORIAL_NUMBERS;
+    expect([masteryBase, masterySecondary, masteryTertiary]).toEqual([MASTERY_THRESHOLDS.base, MASTERY_THRESHOLDS.secondary, MASTERY_THRESHOLDS.tertiary]);
+    const state = { bookOpen: false, shortcut: false };
+    for (const counted of [true, false]) {
+      const line = stepLine(gain, { ...state, counted });
+      expect(line).toContain(`${masteryColors} Mastery colors`);
+      expect(line).toContain(`${masteryBase} drops of a base color, ${masterySecondary} of a mixed one, or ${masteryTertiary} of a two-step mix`);
+    }
+    expect(stepLine(gain, { ...state, counted: true })).toBe(gain.line);
+    expect(stepLine(gain, { ...state, counted: false })).toBe(gain.uncountedLine);
+    expect(gain.uncountedLine).toMatch(/nothing that counts/);
+    // Only that step has such a line.
+    expect(stepLine(step('victory'), { ...state, counted: false })).toBe(step('victory').line);
+  });
+
   it('walks Continue, the reward pick, the shop tour, and Leave shop', () => {
-    let index = VICTORY_STEP;
-    // The Victory popup's step has no Next: its Continue moves on.
-    expect(step('victory').noNext).toBe(true);
+    let index = stepAfterNext(VICTORY_STEP);
+    // The Victory popup's last step has no Next: its Continue moves on.
+    expect(step('mastery-gain').noNext).toBe(true);
     expect(stepAllowsRun(TUTORIAL_STEPS[index]!, { type: 'chooseReward', index: 0 })).toBe(false);
     index = stepAfterRunAction(index, { type: 'continue' });
+    expect(ids[index]).toBe('mastery-progress');
+    index = stepAfterNext(index);
     expect(ids[index]).toBe('reward');
     expect(stepAllowsRun(TUTORIAL_STEPS[index]!, { type: 'leaveShop' })).toBe(false);
     index = stepAfterRunAction(index, { type: 'chooseReward', index: 2 });
@@ -345,7 +386,7 @@ describe('after the fight: reward and shop', () => {
 });
 
 describe('no hand-typed numbers in what the guide says', () => {
-  const linesOf = (steps: readonly TutorialStep[]) => steps.flatMap((s) => [s.line, s.bookLine ?? '', s.nudge]);
+  const linesOf = (steps: readonly TutorialStep[]) => steps.flatMap((s) => [s.line, s.bookLine ?? '', s.uncountedLine ?? '', s.nudge]);
 
   it('takes every number from the numbers it is given: rendered with sentinels, no other number appears', () => {
     // A distinct sentinel per field (none equal to a real value), so a literal typed into a line
@@ -452,11 +493,12 @@ describe('the keyboard', () => {
     expect(ok('mix', cast('ember'))).toBe(false);
   });
 
-  it('has a Next only on explain-only steps, and not over the open Spellbook or the Victory popup', () => {
+  it('has a Next only on explain-only steps, and not over the open Spellbook or on the Victory popup’s last step', () => {
     expect(stepHasNext(step('dice-pool'), { bookOpen: false })).toBe(true);
     expect(stepHasNext(step('shop-dice'), { bookOpen: false })).toBe(true);
     expect(stepHasNext(step('mix-hints'), { bookOpen: true })).toBe(false);
-    expect(stepHasNext(step('victory'), { bookOpen: false })).toBe(false);
+    expect(stepHasNext(step('victory'), { bookOpen: false })).toBe(true);
+    expect(stepHasNext(step('mastery-gain'), { bookOpen: false })).toBe(false);
     expect(stepHasNext(step('cast-ember'), { bookOpen: false })).toBe(false);
   });
 });
