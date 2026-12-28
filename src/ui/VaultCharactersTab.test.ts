@@ -12,13 +12,34 @@ const render = (selected: CharacterId, patch: Partial<MetaSave> = {}) =>
   );
 
 describe('VaultCharactersTab', () => {
-  it('shows every character in three tiers, the Spillmaster alone in Tier 3', () => {
-    const [, tier1, tier2, tier3] = render('apprentice').split('<section')[1]!.split('vault-tile-group"');
+  it('shows two tiers, then the Spillmaster alone in the Mythic row', () => {
+    const [, tier1, rest] = render('apprentice').split('<section')[1]!.split('vault-tile-group"');
+    const [tier2, tier3] = rest!.split('vault-mythic-row');
     const tiles = (html: string) => html.split('class="vault-tile ').length - 1 + (html.split('class="vault-tile"').length - 1);
-    expect(tier3).toContain('Tier 3');
+    expect(tier3).toContain('aria-label="Spillmaster, locked. Tier III • Mythic"');
     expect(tier3).toContain('Spillmaster');
     expect([tier1, tier2, tier3].map((html) => tiles(html!))).toEqual([5, 4, 1]);
     expect(CHARACTER_ORDER).toHaveLength(10);
+  });
+
+  it('his row and panel are dull until he can be bought, then lit', () => {
+    const states: [Partial<MetaSave>, string, boolean][] = [
+      [{ highestFloorCleared: 9, essence: 20000 }, 'Floor 10 · 20,000', false],
+      [{ highestFloorCleared: 10, essence: 19999 }, '🔒 20,000', false],
+      [{ highestFloorCleared: 10, essence: 20000 }, 'Ready to unlock · 20,000', true],
+      [{ highestFloorCleared: 10, unlocked: ['apprentice', 'spillmaster'] }, 'Unlocked', true],
+    ];
+    for (const [patch, status, lit] of states) {
+      const html = render('spillmaster', patch).split('vault-mythic-row')[1]!;
+      expect(html).toContain(status);
+      expect(html.split(lit ? 'mythic-flow' : 'mythic-dull').length - 1, status).toBe(2);
+      expect(html, status).not.toContain(lit ? 'mythic-dull' : 'mythic-flow');
+    }
+  });
+
+  it('only he gets the Mythic panel', () => {
+    expect(render('apprentice').split('<section')[2]).not.toContain('mythic');
+    expect(render('spillmaster').split('<section')[2]).toContain('mythic-inspector');
   });
 
   it('gates him behind Floor 10, then his price, and shows no Wardrobe or Equip for him', () => {

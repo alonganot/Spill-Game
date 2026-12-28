@@ -1256,6 +1256,13 @@ export const es: Catalog = {
   'vault.starterDie': 'Inicial',
   'vault.dieFirst': 'Desbloquea el dado {name} primero',
   'vault.startingDieOnly': 'Solo en dados iniciales',
+  // Mythic: Tier 3's look and unlock (Milestone 32)
+  'mythic.badge': 'Nivel III • Mítico',
+  'mythic.ready': 'Listo para desbloquear · {cost}',
+  'mythic.gate': '🔒 Piso {floor} · {cost}',
+  'mythic.joins': '¡{name} se une a ti!',
+  'mythic.line': '¿Ahorraste todo eso? ¿Por mí? ¡Pues agarra un pincel y vamos a derramar algo!',
+  'mythic.done': '¡A pintar!',
   'finish.arcane.name': 'Cristal arcano',
   'finish.wood.name': 'Madera',
   'finish.stone.name': 'Piedra tallada',

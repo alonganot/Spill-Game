@@ -50,6 +50,7 @@ Change a term here first, then in every message that uses it. English is the sou
 | Burn | Quemadura | Queimadura | Ожог | 灼烧 |
 | Rainbow (paint, Milestone 30: stands in for any base color) | Arcoíris | Arco-íris | Радужный | 彩虹 |
 | Mythic (Rainbow's repaint rarity; Milestone 30, draft) | Mítica | Mítica | Мифическая | 神话 |
+| Tier III • Mythic (the Spillmaster; Milestone 32, draft) | Nivel III • Mítico | Nível III • Mítico | Уровень III • Мифический | 第三阶 • 神话 |
 | Spillmaster (Milestone 30: a name, kept in English; draft) | Spillmaster | Spillmaster | Spillmaster | Spillmaster |
 | Dirty (paint, Issue #36; the color name, masculine like the other colors) | Sucio | Sujo | Грязный | 污 |
 | Stain (enemy intent: stains a die face Dirty) | Mancha | Mancha | Пятно | 污染 |

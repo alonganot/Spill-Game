@@ -1198,6 +1198,13 @@ export const zhHans: Catalog = {
   'vault.starterDie': '初始',
   'vault.dieFirst': '先解锁{name}骰',
   'vault.startingDieOnly': '仅在初始骰子中',
+  // Mythic: Tier 3's look and unlock (Milestone 32)
+  'mythic.badge': '第三阶 • 神话',
+  'mythic.ready': '可解锁 · {cost}',
+  'mythic.gate': '🔒 第{floor}层 · {cost}',
+  'mythic.joins': '{name}加入了你！',
+  'mythic.line': '攒了这么多？就为了我？那就拿起画笔，一起洒点什么吧！',
+  'mythic.done': '开始作画！',
   'finish.arcane.name': '奥术水晶',
   'finish.wood.name': '木纹',
   'finish.stone.name': '雕石',

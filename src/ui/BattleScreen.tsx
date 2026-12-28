@@ -120,6 +120,8 @@ interface BattleScreenProps {
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero (in its worn skin, from a run; the tutorial's is the default look). */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** A Mythic hero has an aura (DESIGN.md §7). */
+  heroAura?: boolean;
   /** The hero's skin effect (DESIGN.md §8–9); none by default. */
   heroVfx?: SkinVfx;
   /** The skin the run's pet wears; none (the default look) by default. */
@@ -179,6 +181,7 @@ export function BattleScreen({
   allowShortcut,
   reward,
   heroSprite,
+  heroAura = false,
   heroVfx = null,
   petSkin = null,
   arena = 1,
@@ -976,6 +979,7 @@ export function BattleScreen({
             ref={heroStageRef}
             sprite={heroSprite}
             vfx={heroVfx}
+            aura={heroAura}
             vitals={player}
             touched={touched('player')}
             fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}

@@ -1304,6 +1304,13 @@ export const ru: Catalog = {
   'vault.starterDie': 'Стартовый',
   'vault.dieFirst': 'Сначала откройте кубик «{name}»',
   'vault.startingDieOnly': 'Только в стартовых кубиках',
+  // Mythic: Tier 3's look and unlock (Milestone 32)
+  'mythic.badge': 'Уровень III • Мифический',
+  'mythic.ready': 'Можно открыть · {cost}',
+  'mythic.gate': '🔒 Этаж {floor} · {cost}',
+  'mythic.joins': '{name} теперь с тобой!',
+  'mythic.line': 'Столько накопить? Ради меня? Тогда хватай кисть, и давай что-нибудь разольём!',
+  'mythic.done': 'За краски!',
   'finish.arcane.name': 'Тайный кристалл',
   'finish.wood.name': 'Дерево',
   'finish.stone.name': 'Резной камень',

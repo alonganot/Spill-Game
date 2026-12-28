@@ -97,6 +97,10 @@
   --scapegoat: var(--red);
   /* Rainbow paint (Milestone 30) in one flat color, where its moving bands (`.rainbow-paint`) can't show. */
   --rainbow: #e8b8ff;
+  /* Mythic (Milestone 32, DESIGN.md §7): the indigo night behind the Spillmaster, dark to light. */
+  --mythic-night: #0c0a26;
+  --mythic-indigo: #1d1950;
+  --mythic-dusk: #2c2670;
   /* Dirty paint (Issue #36): murky tar olive, with a light mud rim so it reads on the dark UI, and tar specks. */
   --dirty: #5e573a;
   --dirty-rim: #a89c6a;

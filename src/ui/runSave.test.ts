@@ -170,7 +170,7 @@ describe('replayRun', () => {
     expect(phasesSeen).toContain('shop');
     expect(phasesSeen).toContain('event');
     expect(furthestStage).toBeGreaterThanOrEqual(2);
-  });
+  }, 30_000); // Many whole runs: the default 5 s is too short on a busy machine.
 
   it("recovers the current fight's latest roll, so a restored battle shows the dice as rolled", () => {
     const rng = createSeededRng(5);

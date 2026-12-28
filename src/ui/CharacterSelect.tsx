@@ -14,6 +14,7 @@ import { tRich } from './rich';
 import { isFloorUnlocked, isPetUnlocked, isUnlocked, type MetaSave } from './metaSave';
 import { PetText } from './PetText';
 import { PaintDrop } from './PaintDrop';
+import { isMythic, MythicBadge, MythicCorners } from './Mythic';
 import { FrameGems } from './components';
 import { useDesktop } from './useMediaQuery';
 
@@ -182,8 +183,19 @@ function HeroCarousel({
   const many = owned.length > 1;
   const hero = CHARACTERS[selected];
   return (
-    <section className="hero-carousel ornate-frame" aria-label={t('newRun.carousel')} aria-roledescription="carousel">
-      <FrameGems />
+    <section
+      className={`hero-carousel ornate-frame${isMythic(selected) ? ' mythic-frame mythic-flow' : ''}`}
+      aria-label={t('newRun.carousel')}
+      aria-roledescription="carousel"
+    >
+      {isMythic(selected) ? (
+        <>
+          <MythicCorners />
+          <MythicBadge />
+        </>
+      ) : (
+        <FrameGems />
+      )}
       <div className="carousel-stage">
         {many && (
           <button type="button" className="carousel-arrow" aria-label={t('newRun.prev', { name: characterName(prev) })} onClick={() => onSelect(prev)}>
@@ -193,7 +205,7 @@ function HeroCarousel({
         {many && <SideHero character={CHARACTERS[prev]} side="prev" onClick={() => onSelect(prev)} />}
         <div className="carousel-hero" aria-live="polite">
           <div className="carousel-sprite bob bob-slow" aria-hidden="true">
-            <SkinnedHero id={hero.id} size={big ? 176 : 132} />
+            <SkinnedHero id={hero.id} size={big ? 176 : 132} aura />
           </div>
           <div className="character-name-row carousel-name-row">
             <h3 className="carousel-name">{characterName(hero.id)}</h3>
@@ -266,8 +278,12 @@ function PetCarousel({
   const heroSize = big ? 176 : 132;
   const petSize = big ? 88 : 66;
   return (
-    <section className="hero-carousel pet-carousel ornate-frame" aria-label={t('newRun.pet')} aria-roledescription="carousel">
-      <FrameGems />
+    <section
+      className={`hero-carousel pet-carousel ornate-frame${isMythic(hero) ? ' mythic-frame mythic-flow' : ''}`}
+      aria-label={t('newRun.pet')}
+      aria-roledescription="carousel"
+    >
+      {isMythic(hero) ? <MythicCorners /> : <FrameGems />}
       <div className="carousel-stage">
         <button type="button" className="carousel-arrow" aria-label={t('newRun.prevPet', { name: name(prev) })} onClick={() => onSelectPet(prev)}>
           <span className="carousel-arrow-icon" aria-hidden="true" />
@@ -284,7 +300,7 @@ function PetCarousel({
               </span>
             )}
             <span className="carousel-sprite bob bob-slow">
-              <SkinnedHero id={hero} size={heroSize} />
+              <SkinnedHero id={hero} size={heroSize} aura />
             </span>
           </div>
           <div className="character-name-row carousel-name-row">

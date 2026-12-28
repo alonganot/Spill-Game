@@ -1256,6 +1256,13 @@ export const ptBR: Catalog = {
   'vault.starterDie': 'Inicial',
   'vault.dieFirst': 'Desbloqueie o dado {name} primeiro',
   'vault.startingDieOnly': 'Só nos dados iniciais',
+  // Mythic: Tier 3's look and unlock (Milestone 32)
+  'mythic.badge': 'Nível III • Mítico',
+  'mythic.ready': 'Pronto para desbloquear · {cost}',
+  'mythic.gate': '🔒 Andar {floor} · {cost}',
+  'mythic.joins': '{name} se junta a você!',
+  'mythic.line': 'Você juntou tudo isso? Por mim? Então pegue um pincel e vamos derramar alguma coisa!',
+  'mythic.done': 'Vamos pintar!',
   'finish.arcane.name': 'Cristal arcano',
   'finish.wood.name': 'Madeira',
   'finish.stone.name': 'Pedra entalhada',

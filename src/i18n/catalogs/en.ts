@@ -1223,6 +1223,13 @@ export const en = {
   'vault.starterDie': 'Starter',
   'vault.dieFirst': 'Unlock the {name} Die first',
   'vault.startingDieOnly': 'Only in starting dice',
+  // Mythic: Tier 3's look and unlock (Milestone 32)
+  'mythic.badge': 'Tier III • Mythic',
+  'mythic.ready': 'Ready to unlock · {cost}',
+  'mythic.gate': '🔒 Floor {floor} · {cost}',
+  'mythic.joins': '{name} joins you!',
+  'mythic.line': 'You saved up all that? For me? Then grab a brush, and let\'s spill something!',
+  'mythic.done': 'Let\'s paint!',
   'finish.arcane.name': 'Arcane Crystal',
   'finish.wood.name': 'Wood',
   'finish.stone.name': 'Carved Stone',

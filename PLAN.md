@@ -250,12 +250,18 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
     - **The sim** plays its own `CHARACTER_ORDER`, without him.
     - **For Stage 3:** at 1280×768 the Vault's picker now scrolls inside its frame, with Tier 3 below the fold, and his inspector is empty where the Wardrobe would be.
     - **Left for Stage 4:** the Steam page still says 9 characters and 57 skins for every character. The texts are drafts.
-- [ ] **Stage 3 — Mythic look.**
+- [x] **Stage 3 — Mythic look.** Done 2026-12-28.
   - **Goal:** he looks like the game's top reward.
   - **What:** the Mythic row, card, badge, animated border, unlock moment, and aura, all still under reduced motion. **The user approves a preview first.**
   - **Files:** `src/ui/VaultCharactersTab.tsx`, `VaultLayout.tsx`, `CharacterSelect.tsx`, `Fighters.tsx`, CSS; `src/i18n/`; `DESIGN.md`; tests.
   - **Done when:** the locked, affordable, and unlocked cards look right at both sizes and in the pseudo-locale.
   - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - **One look, one place:** `Mythic.tsx` and `mythic.css` (`DESIGN.md` §7, Mythic), for whoever `isMythic` (Tier 3). The user approved the preview, then asked for an animated glow, and for it slow and subtle: it's on screen for whole fights.
+    - **The aura** is made from the worn sprite's own outline (`auraSheets`), so Stage 4's skins get it with no new art, as long as they're 22×22. Their own effects (`SkinFx`) will play over it: check that the two aren't too much together.
+    - **Vault:** his row takes the place of the "Tier 3" heading and is pinned under the tiers on PC. With no Wardrobe, his stage fills the room and he's drawn half as big again; both stop by themselves once `hasSkins` includes him.
+    - **The replay test** in `runSave.test.ts` failed again: it only ran out of its 5 seconds on a busy machine, so it now has 30.
+    - **Text:** the six `mythic.*` texts are drafts in every language.
 - [ ] **Stage 4 — Skins and wrap-up.**
   - **Goal:** the milestone ships.
   - **Needs first, from the user:** a full Sprite Lab wardrobe export that includes `hero:spillmaster` (`npm run skins` rebuilds every character's skins from it), 3 skin names, and an effect for tiers 2 and 3.

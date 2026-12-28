@@ -8,9 +8,10 @@ import { CharacterFloorMedals } from './FloorMedals';
 import { formatEssence } from './format';
 import { canBuyCharacter, equippedSkin, isUnlocked, type MetaSave } from './metaSave';
 import { characterDescription, characterName, dieName } from './names';
+import { HeroAura, isMythic } from './Mythic';
 import { PixelSprite } from './PixelSprite';
 import { useDesktop, useWindowSize } from './useMediaQuery';
-import { EssenceUnlock, stageSize, VaultInspector, VaultLayout, VaultPicker, VaultStage, VaultTile, VaultTileGroup, type VaultQuestion } from './VaultLayout';
+import { EssenceUnlock, stageSize, VaultInspector, VaultLayout, VaultMythicTile, VaultPicker, VaultStage, VaultTile, VaultTileGroup, type VaultQuestion } from './VaultLayout';
 import { askSkin, SkinAction, SkinOptions, SkinSprite } from './VaultSkins';
 
 interface VaultCharactersTabProps {
@@ -23,8 +24,8 @@ interface VaultCharactersTabProps {
   onEquipSkin: (owner: SkinnedCharacterId, id: SkinId | null) => void;
 }
 
-/** The picker's groups: Tier 1 (led by the free starter, tier 0), Tier 2, and Tier 3 (the Spillmaster). */
-const PICKER_TIERS = [1, 2, 3] as const;
+/** The picker's groups: Tier 1 (led by the free starter, tier 0) and Tier 2. Tier 3 has a Mythic row each instead. */
+const PICKER_TIERS = [1, 2] as const;
 
 /** Why a locked character can't be bought yet (its Floor), or undefined. */
 function characterGate(meta: MetaSave, id: CharacterId): string | undefined {
@@ -63,6 +64,9 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
               );
             }),
           ])}
+          {CHARACTER_ORDER.filter(isMythic).map((id) => (
+            <MythicRow key={id} meta={meta} id={id} selected={id === selected} onSelect={() => onSelect(id)} />
+          ))}
         </VaultPicker>
       }
       // Keyed, so the previewed look starts as the worn one for each character.
@@ -81,6 +85,44 @@ export function VaultCharactersTab({ meta, selected, onSelect, onAsk, onUnlock, 
   );
 }
 
+/** Whether a locked character can be bought right now. */
+function isReady(meta: MetaSave, id: CharacterId): boolean {
+  return !isUnlocked(meta, id) && canBuyCharacter(meta, id) && meta.essence >= CHARACTERS[id].unlockCost;
+}
+
+function MythicRow({ meta, id, selected, onSelect }: { meta: MetaSave; id: CharacterId; selected: boolean; onSelect: () => void }) {
+  const unlocked = isUnlocked(meta, id);
+  const ready = isReady(meta, id);
+  const name = characterName(id);
+  const cost = formatEssence(CHARACTERS[id].unlockCost);
+  const sprite = heroSkinSprite(id, equippedSkin(meta, id));
+  return (
+    <VaultMythicTile
+      selected={selected}
+      locked={!unlocked}
+      ready={ready}
+      label={`${t(unlocked ? 'vault.cardUnlocked' : 'vault.cardLocked', { name })}. ${t('mythic.badge')}`}
+      art={
+        <span className="mythic-hero">
+          {(unlocked || ready) && <HeroAura sprite={sprite} frame="idle" size={66} />}
+          <PixelSprite sprite={sprite} frame="idle" size={66} label="" />
+        </span>
+      }
+      name={name}
+      status={
+        unlocked
+          ? t('vault.unlocked')
+          : ready
+            ? t('mythic.ready', { cost })
+            : characterGate(meta, id) !== undefined
+              ? t('mythic.gate', { floor: characterFloor(CHARACTERS[id]), cost })
+              : t('vault.tileCost', { cost })
+      }
+      onSelect={onSelect}
+    />
+  );
+}
+
 function CharacterInspector({
   meta,
   id,
@@ -90,7 +132,10 @@ function CharacterInspector({
   onEquipSkin,
 }: Omit<VaultCharactersTabProps, 'selected' | 'onSelect'> & { id: CharacterId }) {
   const [preview, setPreview] = useState<SkinId | null>(() => equippedSkin(meta, id));
-  const size = stageSize(useDesktop(), useWindowSize().height);
+  const desktop = useDesktop();
+  const base = stageSize(desktop, useWindowSize().height);
+  // With no Wardrobe under it, his stage has room for him half as big again.
+  const size = desktop && isMythic(id) && !hasSkins(id) ? base * 1.5 : base;
   const character = CHARACTERS[id];
   const name = characterName(id);
   const unlocked = isUnlocked(meta, id);
@@ -113,13 +158,23 @@ function CharacterInspector({
   );
   // A character with no skins has no Wardrobe, and nothing to equip: just its unlock.
   const skinned = hasSkins(id) ? id : null;
+  const mythic = isMythic(id);
+  const art = <SkinSprite sprite={heroSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={size} />;
   return (
     <VaultInspector
+      mythic={mythic ? (unlocked || isReady(meta, id) ? 'lit' : 'dull') : undefined}
       title={name}
       subtitle={<CharacterFloorMedals clearedFloors={meta.characterFloorClears[id] ?? []} characterName={name} />}
       stage={
         <VaultStage size={size}>
-          <SkinSprite sprite={heroSkinSprite(id, preview)} vfx={skinVfx(id, preview)} size={size} />
+          {mythic ? (
+            <span className="mythic-hero">
+              <HeroAura sprite={heroSkinSprite(id, preview)} frame="idle" size={size} />
+              {art}
+            </span>
+          ) : (
+            art
+          )}
         </VaultStage>
       }
       details={

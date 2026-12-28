@@ -3,6 +3,8 @@ import { t } from '../i18n';
 import { FrameGems } from './components';
 
 interface ConfirmDialogProps {
+  /** Extra classes on the panel. */
+  className?: string;
   title: string;
   /** The line under the title; left out when the content explains itself. */
   body?: string;
@@ -31,6 +33,7 @@ interface ConfirmDialogProps {
 
 /** A yes/no question over the screen. Cancel (or the first button) has focus first; Escape cancels. */
 export function ConfirmDialog({
+  className,
   title,
   body,
   confirmLabel,
@@ -96,7 +99,7 @@ export function ConfirmDialog({
   return (
     <div className="overlay confirm-overlay">
       <div
-        className="result confirm ornate-frame"
+        className={`result confirm ornate-frame${className ? ` ${className}` : ''}`}
         ref={boxRef}
         role="alertdialog"
         aria-modal="true"

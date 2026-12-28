@@ -9,6 +9,7 @@ import { COIN_FLIGHT_SIZE, CoinIcon, coinText } from './CoinIcon';
 import { PixelSprite } from './PixelSprite';
 import { StatusIcon } from './StatusIcon';
 import { StatusOverlay } from './StatusOverlay';
+import { HeroAura } from './Mythic';
 import { SkinFx } from './SkinFx';
 import type { SkinVfx } from '../data/cosmetics';
 import type { Vitals } from './timeline';
@@ -154,15 +155,16 @@ function heroFrame(fx: StageFx | null): HeroFrame {
 export const HeroStage = forwardRef<
   HTMLDivElement,
   // `armorBroke`: this beat's hit used up your Armor, which breaks into shards like Block.
-  StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx; armorBroke?: boolean }
+  StageProps & { sprite?: SpriteSheet<HeroFrame>; vfx?: SkinVfx; armorBroke?: boolean; aura?: boolean }
 >(function HeroStage(
-  { fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, armorBroke, sprite = HERO_SPRITE, vfx = null },
+  { fx, floats, beatKey, defeated, size, vitals, touched, blockBroke, armorBroke, sprite = HERO_SPRITE, vfx = null, aura = false },
   ref,
 ) {
   return (
-    <div className="hero-stage" ref={ref}>
+    <div className={`hero-stage${aura ? ' mythic-flow' : ''}`} ref={ref}>
       <div className={`ov-host ${defeated ? 'defeated' : 'bob bob-slow'}`} style={fighterPx(size)}>
         <div key={fx ? `fx-${beatKey}` : 'still'} className={fighterClass(fx, vitals, defeated)}>
+          {aura && !defeated && <HeroAura sprite={sprite} frame={heroFrame(fx)} size={size} />}
           <PixelSprite sprite={sprite} frame={heroFrame(fx)} size={size} label={t('ui.you')} />
         </div>
         {!defeated && <SkinFx vfx={vfx} size={size} />}
