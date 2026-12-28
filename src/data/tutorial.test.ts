@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createBattle } from '../engine/battle';
 import { createSeededRng } from '../engine/rng';
+import { masteryGain } from '../engine/mastery';
 import { applyRunAction, createRun, victoryGold } from '../engine/run';
 import type { BattleAction, BattleState, RunAction } from '../engine/types';
 import { ECONOMY } from './economy';
@@ -172,6 +173,15 @@ describe('tutorial practice run', () => {
     const paid = victoryGold(practice.state, practice.config);
     expect(paid.interest).toBe(Math.floor(TUTORIAL_GOLD / ECONOMY.interest.step));
     expect(paid.base).toBe(ECONOMY.goldPerWin.normal);
+  });
+
+  it('counts the leftover paint for Mastery, whose colors are always the same', () => {
+    const practice = wonPracticeRun();
+    // Red and Green, the drops the script usually leaves, both count.
+    expect([...practice.state.masteryColors].sort()).toEqual(['cyan', 'green', 'orange', 'purple', 'red']);
+    expect(masteryGain(practice.state, practice.config)?.drops).toEqual({ green: 1 });
+    practice.act({ type: 'continue' });
+    expect(practice.state.paintMastery).toEqual({ green: 1 });
   });
 
   it('then offers a reward (gold, heal, and always a Free Spell Upgrade) and a shop, the same every time', () => {

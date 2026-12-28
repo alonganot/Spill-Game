@@ -9,6 +9,13 @@
   outline: none;
 }
 
+/* Phones: what the guide points at scrolls clear of the sticky footer, not just into the window. */
+@media (max-width: 899px) {
+  .tutorial-screen [data-tutorial] {
+    scroll-margin-bottom: 110px;
+  }
+}
+
 /* Dims everything but the holes cut by its clip-path; it also takes every click outside them. */
 .tutorial-dim {
   position: fixed;

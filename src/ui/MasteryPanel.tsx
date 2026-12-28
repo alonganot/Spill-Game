@@ -45,7 +45,7 @@ export interface MasteryView {
   gain: MasteryGain | null;
 }
 
-/** The run's Mastery for its fight; null for a run without any (the tutorial). */
+/** The run's Mastery for its fight; null for a run without any. */
 export function masteryView(run: RunState, config: RunConfig): MasteryView | null {
   const rules = masteryRules(run, config);
   return rules && { rules, drops: run.paintMastery, levels: masteryLevels(run, config), gain: masteryGain(run, config) };
@@ -229,9 +229,9 @@ const LEAVE_MS = 200;
 /**
  * Outside a fight: the same chip, which opens the list: each color the run can master, its level, and its progress. It opens on mouse
  * hover, or stays open after a click, tap, or key press until the next one, Escape, or a press or focus elsewhere. Each paint's own
- * tooltip says what it does.
+ * tooltip says what it does. `held` keeps the list on show whatever the player does (the tutorial's guide explaining it).
  */
-export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'drops'>) {
+export function MasteryProgress({ rules, drops, held = false }: Pick<MasteryView, 'rules' | 'drops'> & { held?: boolean }) {
   const [open, setOpen] = useState<'hover' | 'pinned' | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -259,6 +259,7 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
     };
   }, [open]);
 
+  const shown = held || open !== null;
   const standings = masteryStandings({ rules, drops });
   const columns = { '--columns': standings.length } as CSSProperties;
   return (
@@ -270,7 +271,7 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(null);
       }}
       onPointerEnter={(e) => {
-        if (e.pointerType !== 'mouse') return;
+        if (held || e.pointerType !== 'mouse') return;
         clearTimeout(leaving.current);
         setOpen((now) => now ?? 'hover');
       }}
@@ -282,14 +283,15 @@ export function MasteryProgress({ rules, drops }: Pick<MasteryView, 'rules' | 'd
       <button
         type="button"
         className="mastery-chip"
-        aria-expanded={open !== null}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen((now) => (now === 'pinned' ? null : 'pinned'))}
+        data-tutorial="mastery-progress"
+        aria-expanded={shown}
+        aria-controls={shown ? id : undefined}
+        onClick={() => !held && setOpen((now) => (now === 'pinned' ? null : 'pinned'))}
       >
         <ChipFace standings={standings} />
       </button>
-      {open && (
-        <ul id={id} className="mastery-list" style={columns} aria-label={t('mastery.title')}>
+      {shown && (
+        <ul id={id} className="mastery-list" data-tutorial="mastery-list" style={columns} aria-label={t('mastery.title')}>
           {standings.map((standing) => {
             const { color, level, have, need } = standing;
             return (
@@ -395,7 +397,7 @@ export function MasteryGainList({ mastery, pool }: { mastery: MasteryView; pool:
   const counted = mastery.gain!.counted.length;
   const clean = pool.filter((c) => canMaster(c) && mastery.rules.colors.includes(c)).length;
   return (
-    <section className={`mastery-gain${rows.length > 4 ? ' mastery-gain-many' : ''}`} aria-label={t('mastery.title')}>
+    <section className={`mastery-gain${rows.length > 4 ? ' mastery-gain-many' : ''}`} aria-label={t('mastery.title')} data-tutorial="mastery-gain">
       <h3>{t('mastery.heading')}</h3>
       <ul>
         {rows.map(({ color, drops, level, gained, have, need }) => {

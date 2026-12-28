@@ -67,7 +67,8 @@ export const TUTORIAL_SHOP_SEED = 23;
  * The practice run (RULES.md §4, Tutorial): the practice fight, then a reward and a
  * shop, with no map. Its second fight is never played: leaving the shop ends the tutorial.
  * Base paints only (Red, Blue, Green), the four Standard dice with a slot for each,
- * and the reward's third offer is always a Free Spell Upgrade.
+ * and the reward's third offer is always a Free Spell Upgrade. Paint Mastery is a real run's
+ * (issue 90): the guide points at what the win counted. Its colors come from `createRun`'s default seed.
  */
 export function tutorialRunConfig(): RunConfig {
   const base = runConfigFor('apprentice', 1, BASE_PALETTE, [], null, []);
@@ -89,8 +90,6 @@ export function tutorialRunConfig(): RunConfig {
     brushes: null,
     // No Rainbow paint, and no draw for it: the practice shop stays as it was (Milestone 30).
     rainbowRepaintChance: 0,
-    // No Paint Mastery either (RULES.md §4, Paint Mastery).
-    mastery: null,
   };
 }
 
