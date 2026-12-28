@@ -2,7 +2,7 @@ import { aimsAtTarget, applyEffect, hitPlayer, isSelfEffect, isTouchable, mergeB
 import { createCombatant, gainBlock, isDefeated, loseHp, takeDamage } from './combat';
 import { rollFaces } from './dice';
 import { mixColors } from './mixing';
-import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, startingSelfPoison } from './pets';
+import { eatDrops, enemyStatusConfig, isGuardable, multiplySpellEffects, petNumbers, spellBoost, startingSelfPoison } from './pets';
 import { brushNumbers, brushSpellEffects, brushStatusConfig, siphonHeal } from './brushes';
 import { infernoStatusConfig, masteryAmount, masterySpellEffects, vampirismHeal } from './mastery';
 import { addToPool, countColor, payment, takeDrops } from './pool';
@@ -320,18 +320,11 @@ function triggerAttack(
   if (echo) events.push({ type: 'echoed', attackId: echo.id, upgraded: echo.upgraded === true, target });
   const spell = echo ?? attack;
   // A charged Hum (RULES.md §4, Pets) and Amped (RULES.md §2) each multiply this spell's numbers: both, ×4.
-  const hum = petNumbers(config.pet, 'hum');
-  const charged = hum !== null && state.petMeter >= hum.meterSize;
-  // Each multiplier is made whole on its own (as `multiplySpellEffects` would), then they multiply.
-  let multiplier = 1;
-  if (charged) {
-    events.push({ type: 'petActed', pet: 'hum' });
-    multiplier *= Math.max(1, Math.round(hum.spellMultiplier));
-  }
-  if (state.amped) {
-    events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
-    multiplier *= Math.max(1, Math.round(config.status.ampMultiplier));
-  }
+  // A spell with no number to multiply leaves both for a later one.
+  const boost = spellBoost(state, config, spell.effects);
+  const { multiplier } = boost;
+  if (boost.hum) events.push({ type: 'petActed', pet: 'hum' });
+  if (boost.amped) events.push({ type: 'statusEnded', target: 'player', status: 'amped' });
   // Palette Knife, Gesso, and Stippling add their bonus after the multipliers, so it's never doubled (RULES.md §4, Brushes);
   // so do Power and Venom (RULES.md §4, Paint Mastery).
   const brushed = brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(spell.effects, multiplier) : spell.effects, config.brushes);
@@ -339,8 +332,8 @@ function triggerAttack(
   // Adjacent Burns land together, one application of that many stacks (Pyroclasm, RULES.md §2).
   const effects = mergeBurns(masterySpellEffects(brushed.effects, config.mastery));
 
-  // Amped is used up before the effects, so Amp up never doubles itself.
-  let current: BattleState = { ...state, pool, amped: false, lastCast: echo ? state.lastCast : attackId };
+  // Amped is used up before the effects, so Amp up+ Amps you again after its doubled Block.
+  let current: BattleState = { ...state, pool, amped: state.amped && !boost.amped, lastCast: echo ? state.lastCast : attackId };
   for (const effect of effects) {
     // Thorns that took you down stop the spell there (RULES.md §2): the fight is lost.
     if (isDefeated(current.player)) break;
@@ -353,9 +346,10 @@ function triggerAttack(
     events.push(...result.events);
   }
   let { player, petMeter } = current;
+  const hum = petNumbers(config.pet, 'hum');
   if (isDefeated(player)) {
     // Down to Thorns: no sting, no feeding; the fight is lost.
-  } else if (charged) {
+  } else if (hum && boost.hum) {
     // The sting ignores Block and never takes you below 1 HP; the meter starts again.
     const { combatant, dealt } = loseHp(player, Math.min(hum.stingHp, player.hp - 1));
     player = combatant;

@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { FrameGems } from './components';
+import { MythicBadge, MythicCorners } from './Mythic';
 import { formatEssence } from './format';
 import { choiceKeyStep } from './shortcuts';
 
@@ -110,7 +111,35 @@ export function VaultTile({ selected, locked, label, art, name, status, onSelect
   );
 }
 
+/** A Mythic character's own row in the picker: a wide card in the Mythic frame, with its badge (DESIGN.md §7). `ready`: it can be bought now. */
+export function VaultMythicTile({ selected, locked, ready, label, art, name, status, onSelect }: VaultTileProps & { ready: boolean }) {
+  const dull = locked && !ready;
+  return (
+    <li className="vault-mythic-row">
+      <button
+        type="button"
+        className={`vault-tile vault-mythic mythic-frame ${dull ? 'mythic-dull' : 'mythic-flow'}${selected ? ' selected' : ''}${locked ? ' locked' : ''}${ready ? ' mythic-ready' : ''}`}
+        aria-pressed={selected}
+        aria-label={label}
+        onClick={onSelect}
+      >
+        <MythicCorners />
+        <span className="vault-tile-art" aria-hidden="true">
+          {art}
+        </span>
+        <span className="vault-mythic-text" aria-hidden="true">
+          <MythicBadge />
+          <span className="vault-tile-name">{name}</span>
+          <span className="vault-tile-status">{status}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 interface VaultInspectorProps {
+  /** Tier 3: the Mythic frame, stage, and badge; `dull` (still, no glow) while it can't be bought. */
+  mythic?: 'dull' | 'lit';
   title: string;
   /** A muted line under the title. */
   subtitle?: ReactNode;
@@ -125,15 +154,23 @@ interface VaultInspectorProps {
 }
 
 /** The right panel: the picked item's title, stage, details, options, and action. */
-export function VaultInspector({ title, subtitle, stage, details, options, action }: VaultInspectorProps) {
+export function VaultInspector({ mythic, title, subtitle, stage, details, options, action }: VaultInspectorProps) {
   return (
-    <section className="vault-panel vault-inspector ornate-frame" aria-label={title}>
-      <FrameGems />
+    <section
+      className={`vault-panel vault-inspector ornate-frame${mythic ? ` mythic-inspector mythic-frame ${mythic === 'dull' ? 'mythic-dull' : 'mythic-flow'}` : ''}`}
+      aria-label={title}
+    >
+      {mythic ? <MythicCorners /> : <FrameGems />}
       {/* Scrolls inside the frame (gems and all stay put) only if a window is too short for it. */}
       <div className="vault-panel-body">
         <header className="vault-panel-head">
           <h3 className="vault-inspector-title">{title}</h3>
-          {subtitle && <div className="muted small vault-inspector-sub">{subtitle}</div>}
+          {(subtitle || mythic) && (
+            <div className="muted small vault-inspector-sub">
+              {mythic && <MythicBadge />}
+              {subtitle}
+            </div>
+          )}
         </header>
         <div className="vault-showcase">
           {stage}

@@ -205,7 +205,7 @@ export function persist(view: RunView | null): void {
   if (view === null || isOver(view.run)) clearRun();
   else {
     const { seed, seeded, actions, endlessStart } = view;
-    saveRun({ version: 17, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
+    saveRun({ version: 18, seed, seeded, ...viewSetup(view), actions, ...(endlessStart && { endless: endlessStart }) });
   }
 }
 

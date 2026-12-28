@@ -42,6 +42,10 @@ import {
   PET_SKIN_SPRITES,
   heroSkinSprite,
   petSkinSprite,
+  AURA_PAD,
+  auraSheets,
+  MYTHIC_CORNER_SPRITE,
+  SPILLMASTER_SPRITE,
   skinVfx,
 } from '.';
 import { SKIN_TIERS } from '../cosmetics';
@@ -70,6 +74,10 @@ const sheets: [string, SpriteSheet][] = [
   ['mage hat', MAGE_HAT_ICON],
   ['book:corner', BOOK_CORNER_SPRITE],
   ['book:flourish', BOOK_FLOURISH_SPRITE],
+  ['mythic:corner', MYTHIC_CORNER_SPRITE],
+  ['mythic:halo', auraSheets(SPILLMASTER_SPRITE).halo],
+  ['mythic:rim', auraSheets(SPILLMASTER_SPRITE).rim],
+  ...auraSheets(SPILLMASTER_SPRITE).phases.map((sheet, i): [string, SpriteSheet] => [`mythic:phase ${i}`, sheet]),
   ['daily', DAILY_ICON],
   ['forbid', FORBID_SPRITE],
   ['stain', STAIN_SPRITE],
@@ -152,6 +160,27 @@ describe('sprites', () => {
     }
   });
 
+  it('the Mythic aura goes around the sprite: never over it, never under his feet, and it moves', () => {
+    const { halo, rim, phases } = auraSheets(SPILLMASTER_SPRITE);
+    for (const frame of ['idle', 'cast', 'hit'] as const) {
+      const hero = SPILLMASTER_SPRITE.frames[frame];
+      const layers = [halo, rim, ...phases].map((sheet) => sheet.frames[frame]);
+      for (const rows of layers) {
+        expect(rows).toHaveLength(22 + 2 * AURA_PAD);
+        expect(rows.join('')).toMatch(/[^.]/);
+        expect(rows.slice(22 + AURA_PAD).join('')).toMatch(/^\.+$/);
+        hero.forEach((row, y) =>
+          [...row].forEach((c, x) => {
+            if (c !== TRANSPARENT) expect(rows[y + AURA_PAD]![x + AURA_PAD]).toBe(TRANSPARENT);
+          }),
+        );
+      }
+      expect(new Set(layers.map((rows) => rows.join('\n'))).size).toBe(layers.length);
+    }
+    // Made once per sheet, so a beat doesn't work it out again.
+    expect(auraSheets(SPILLMASTER_SPRITE).rim).toBe(rim);
+  });
+
   it('enemy sprites are 22×22', () => {
     for (const sheet of Object.values(ENEMY_SPRITES)) {
       expect(sheet.frames.idle).toHaveLength(22);
@@ -210,7 +239,8 @@ describe('sprites', () => {
     for (const id of CHARACTER_ORDER) {
       for (const tier of SKIN_TIERS) {
         const skin = HERO_SKIN_SPRITES[id][tier];
-        expect(shape(skin), `${id}.${tier}`).toEqual(shape(HERO_SPRITES[id]));
+        // The fight's poses: the Spillmaster's own sheet also has his event's (blink, glad, sour).
+        expect(shape(skin), `${id}.${tier}`).toEqual({ ...shape(HERO_SPRITES[id]), frames: ['idle', 'cast', 'hit'] });
         // A Recolor may keep the rows: its palette is what changes.
         expect(JSON.stringify([skin.frames, skin.palette]), `${id}.${tier}`).not.toBe(JSON.stringify([HERO_SPRITES[id].frames, HERO_SPRITES[id].palette]));
       }

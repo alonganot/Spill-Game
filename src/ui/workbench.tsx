@@ -50,6 +50,8 @@ export interface Workbench {
    * 'resisted' when its other effects still work but its Silence or Slow is wasted, or null.
    */
   castCheck: (attack: AttackDefinition) => CastCheck;
+  /** The multiplier of the waiting Amped or charged Hum when a spell would use it up, or null. */
+  boost: (attack: AttackDefinition) => number | null;
   /** Puts the chips a craftable spell's next mix needs into the bowl, or mixes the bowl when it already holds them. */
   prepareMix: (plan: MixRecipe[], attackId: string) => void;
   /** Highlights the chips a craftable spell would mix (or clears with null). */

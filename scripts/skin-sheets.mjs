@@ -47,13 +47,13 @@ function emit(constName, type, { name, frames, palette }) {
 
 const upper = (id) => id.toUpperCase();
 const HEADER = (what) =>
-  `// Generated from the Sprite Lab wardrobe export (the user's own art): ${what}, one sheet per tier\n// (1 Recolor, 2 Empowered, 3 Full Transformation), each its base's size and frames. Edit the art in the\n// Sprite Lab and regenerate (npm run skins) rather than by hand; the shimmer and aura effects are not in the art (SkinFx).\n`;
+  `// Generated from the Sprite Lab wardrobe export (the user's own art): ${what}, one sheet per tier\n// (1 Recolor, 2 Empowered, 3 Full Transformation), each its base's size and frames. Edit the art in the\n// Sprite Lab and regenerate (npm run skins) rather than by hand; the skin effects are not in the art (SkinFx).\n`;
 
 // Heroes
 const heroIds = Object.keys(lib).filter((k) => k.startsWith('hero:')).map((k) => k.slice(5));
-let heroes = HEADER('character skins') + `import type { CharacterId } from '../../characters';\nimport type { SkinTier } from '../../cosmetics';\nimport type { HeroFrame, SpriteSheet } from '../types';\n\n`;
+let heroes = HEADER('character skins') + `import type { SkinnedCharacterId, SkinTier } from '../../cosmetics';\nimport type { HeroFrame, SpriteSheet } from '../types';\n\n`;
 for (const id of heroIds) for (const t of [1, 2, 3]) heroes += emit(`${upper(id)}_${t}`, 'HeroFrame', sheet(`hero:${id}`, t)) + '\n';
-heroes += `/** Each character's three skin sheets, by tier. */\nexport const HERO_SKIN_SPRITES: Readonly<Record<CharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {\n`;
+heroes += `/** Each character's three skin sheets, by tier. */\nexport const HERO_SKIN_SPRITES: Readonly<Record<SkinnedCharacterId, Readonly<Record<SkinTier, SpriteSheet<HeroFrame>>>>> = {\n`;
 for (const id of heroIds) heroes += `  ${id}: { 1: ${upper(id)}_1, 2: ${upper(id)}_2, 3: ${upper(id)}_3 },\n`;
 heroes += `};\n`;
 writeFileSync(join(outDir, 'heroes.ts'), heroes);

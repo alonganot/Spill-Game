@@ -9,6 +9,7 @@ export * from './enemyWounds';
 export * from './heroes';
 export * from './pets';
 export * from './medals';
+export * from './mythic';
 export * from './overlays';
 export * from './icons';
 export * from './ui';

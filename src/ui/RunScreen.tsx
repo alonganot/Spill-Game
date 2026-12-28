@@ -3,6 +3,7 @@ import { battleConfigFor, currentStage, mapNode, masteryLevels, masteryRules, on
 import { arenaFor, type FloorId } from '../data/floors';
 import { formatNumber, t, tId } from '../i18n';
 import { characterName, floorName, mapNodeName, modifierDescription, modifierName } from './names';
+import { isMythic } from './Mythic';
 import { BattleScreen } from './BattleScreen';
 import { RewardScreen } from './RewardScreen';
 import { RunEndScreen } from './RunEndScreen';
@@ -218,6 +219,7 @@ export function RunScreen({
           reward={run.battle.phase === 'victory' ? victoryGold(run, config) : null}
           heroSprite={hero.sprite}
           heroVfx={hero.vfx}
+          heroAura={isMythic(view.characterId)}
           petSkin={petSkin}
           arena={arenaFor(view.floor)}
           medal={medal && { floor: medal.floor, characterName: characterName(medal.characterId), isNew: medal.isNew }}

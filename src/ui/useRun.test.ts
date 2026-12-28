@@ -112,7 +112,7 @@ describe('Floor clears', () => {
     expect(recordFloorClear({ floor: 10, seeded: false, characterId: 'warrior' })).toEqual({ floor: 10, color: 'rainbow' });
     expect(getMeta()).toMatchObject({ highestFloorCleared: 10, selectedFloor: 10 });
     expect(getMeta().characterFloorClears).toEqual({ warrior: [6, 7, 8, 9, 10] });
-    expect(progressionSummary(getMeta()).breakdown.flameForged).toEqual({ done: 5, total: 45 });
+    expect(progressionSummary(getMeta()).breakdown.flameForged).toEqual({ done: 5, total: 50 });
     expect(progressionSummary(getMeta()).breakdown.medals.done).toBe(0);
   });
 

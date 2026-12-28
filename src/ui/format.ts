@@ -4,13 +4,16 @@ import {
   aimsAtTarget,
   calculateGoldInterest,
   dayNumber,
+  echoCopy,
   isAreaSpell,
   isUntouchable,
+  spellBoost,
   spellHitBonus,
   type ActionError,
   type AttackDefinition,
   type BattleConfig,
   type BattleEvent,
+  type BattleState,
   type Color,
   type DamagePreview,
   type PlayerDamagePreview,
@@ -697,6 +700,18 @@ export function castNote(check: NonNullable<CastCheck>): string {
   const stain = check.reason === 'stain';
   if (check.status === 'slow') return t(stain ? 'spell.slowWastedStain' : 'spell.slowWasted');
   return t(stain ? 'spell.silenceWastedStain' : 'spell.silenceWasted');
+}
+
+/**
+ * The multiplier a card shows for the Amped or charged Hum waiting for your next spell (RULES.md §2), or null when this
+ * spell wouldn't use it up: nothing is waiting, it has no number to double, or it's Echo Cast with nothing to copy yet.
+ */
+export function cardBoost(state: BattleState, config: BattleConfig, attack: AttackDefinition): number | null {
+  // Echo Cast follows the spell it copies.
+  const { effects } = echoCopy(state, config, attack) ?? attack;
+  if (effects.some((e) => e.type === 'echo')) return null;
+  const boost = spellBoost(state, config, effects);
+  return boost.hum || boost.amped ? boost.multiplier : null;
 }
 
 /**

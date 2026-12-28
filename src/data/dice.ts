@@ -22,6 +22,8 @@ export const DICE = {
   // Starting dice for the Demon and Healer (Milestone 10); not sold in the shop.
   shade: { id: 'shade', faces: ['black', 'black', 'black', 'black', 'red', 'green'] },
   halo: { id: 'halo', faces: ['white', 'white', 'white', 'white', 'red', 'blue'] },
+  // The Spillmaster's (Milestone 32), the only die made with Rainbow faces; not sold either.
+  gildedPrism: { id: 'gildedPrism', faces: ['gold', 'gold', 'gold', 'rainbow', 'rainbow', 'rainbow'] },
 } as const satisfies Record<string, DieDefinition>;
 
 export const STANDARD_DIE: DieDefinition = DICE.standard;

@@ -47,13 +47,13 @@ import { chipPopMs, dieLandMs, isQuickTick, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { touchedOverlays } from './overlayLayers';
-import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor, textHex } from './fx';
 import { defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
 import { INTENT_ICON } from './intentIcon';
-import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
+import { cardBoost, describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { BrushIcon, BrushRow } from './BrushRow';
 import { FortuneLabel, FreeRerollButton, lostPlaces, MasteryChip, MasteryCounter, MasteryGainList, MasteryRing, type MasteryView } from './MasteryPanel';
@@ -120,6 +120,8 @@ interface BattleScreenProps {
   reward: VictoryGold | null;
   /** The run's character, drawn as the hero (in its worn skin, from a run; the tutorial's is the default look). */
   heroSprite: SpriteSheet<HeroFrame>;
+  /** A Mythic hero has an aura (DESIGN.md §7). */
+  heroAura?: boolean;
   /** The hero's skin effect (DESIGN.md §8–9); none by default. */
   heroVfx?: SkinVfx;
   /** The skin the run's pet wears; none (the default look) by default. */
@@ -179,6 +181,7 @@ export function BattleScreen({
   allowShortcut,
   reward,
   heroSprite,
+  heroAura = false,
   heroVfx = null,
   petSkin = null,
   arena = 1,
@@ -222,8 +225,8 @@ export function BattleScreen({
   const crowd = enemyCount >= 3 ? CROWD_SCALE[3] : enemyCount === 2 ? CROWD_SCALE[2] : 1;
   const enemySize = desktop ? 22 * Math.max(3, Math.floor(pixel * crowd)) : enemyCount >= 3 ? 56 : enemyCount === 2 ? 68 : 88;
   const heroSize = desktop ? 22 * pixel : 66;
-  // The pet is a small creature: about half the hero's pixel scale, in whole pixels.
-  const petSize = desktop ? 22 * Math.max(2, Math.floor(pixel / 2)) : 44;
+  // The pet is a small creature: a little over half the hero's pixel scale, in whole pixels.
+  const petSize = desktop ? 22 * Math.ceil(pixel * 0.55) : 44;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
   const shownSlots = rollSlots(shownRoll, config.dice.length);
 
@@ -613,6 +616,8 @@ export function BattleScreen({
       if (cost && spellReady(staging, attackId, cost, pool)) castSpell(attackId);
     },
     castCheck,
+    // By the beat on screen, so a card never shows a boost before (or after) the badge and the pet do.
+    boost: (attack) => cardBoost({ ...state, amped: step.player.amped === true, petMeter: step.pet.meter }, config, attack),
     prepareMix,
     hint: setHintedAttack,
   };
@@ -917,7 +922,7 @@ export function BattleScreen({
       <BattleLog lines={logLines} />
 
       <section className="card player with-sprite" data-tutorial="player">
-        {/* The pet flies at the hero's back: drawn first and placed behind him (DESIGN.md §5). */}
+        {/* The pet flies at the hero's back, in front of him where they overlap (DESIGN.md §5). */}
         <div
           className={`hero-party${pet ? ' has-pet' : ''}`}
           style={pet ? ({ '--pet-size': `${petSize}px` } as CSSProperties) : undefined}
@@ -974,6 +979,7 @@ export function BattleScreen({
             ref={heroStageRef}
             sprite={heroSprite}
             vfx={heroVfx}
+            aura={heroAura}
             vitals={player}
             touched={touched('player')}
             fx={beatEvent ? stageFxFor(beatEvent, 'player') : null}
@@ -1231,10 +1237,10 @@ function LowHpEdge() {
 }
 
 /**
- * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at about half the
- * hero's scale (11 of his pixels wide) and flies with 45% of itself past his back.
+ * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at a little over
+ * half the hero's scale (up to 15 of his pixels wide) and flies with 60% of itself past his back.
  */
-const PET_WIDTH = 5;
+const PET_WIDTH = 9;
 
 /** How much smaller each enemy is drawn in a fight with two or three of them. */
 const CROWD_SCALE = { 2: 0.8, 3: 0.6 } as const;
@@ -1257,7 +1263,7 @@ export function fighterPixel(windowWidth: number, windowHeight: number, diceCoun
   // Half the window, less the page padding (24px each side), the 20px gap, and the arena's own padding.
   const arena = (windowWidth - 68) / 2 - 32;
   // Across: hero (22) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
-  // A pet flying at the hero's back sticks out a little behind him.
+  // A pet flying at the hero's back sticks out behind him.
   const byWidth = Math.floor((arena - 48) / (22 + (hasPet ? PET_WIDTH : 0) + 3 * 22 * CROWD_SCALE[3]));
   // Down: a lone enemy (22) has to fit what the rest of the arena leaves.
   const perRow = Math.max(1, Math.floor(arena / DICE_MIN_WIDTH));
@@ -1374,7 +1380,7 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
     { text: drawback, tone: 'bad', spoken: t('pet.drawback', { text: drawback }) },
   ];
   if (pet.id === 'hum' && config.petColor) {
-    const { meterSize, spellMultiplier, stingHp } = pet.numbers;
+    const { meterSize } = pet.numbers;
     const charged = shown.meter >= meterSize;
     const color = config.petColor;
     // The meter as drops of its favorite color, beside the line that says it in words.
@@ -1392,9 +1398,10 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
     );
     lines.push({
       text: charged
-        ? t('tip.petHumCharged', { multiplier: `×${formatNumber(spellMultiplier)}`, hp: stingHp })
+        ? t('tip.petHumCharged')
         : t('tip.petHum', { color: colorName(color), meter: shown.meter, size: meterSize }),
       icon,
+      color: charged ? textHex(color) : undefined,
     });
   }
   if (pet.id === 'scrape') {

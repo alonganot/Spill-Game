@@ -1,0 +1,412 @@
+/* Mythic (Milestone 32): the look of Tier 3, the Spillmaster (DESIGN.md §7). Rainbow and gold, for the top reward only. */
+
+/* Moves Rainbow's bands for everything inside: far slower than a drop, since it's on screen for whole fights. */
+.mythic-flow {
+  animation: rainbow-flow 18s steps(12) infinite;
+}
+
+/* ---------- Frame: a Rainbow band running round the edge, a gold line inside it that catches the light ---------- */
+
+.mythic-frame {
+  --mythic-band: 4px;
+  position: relative;
+  border-color: transparent;
+}
+
+.mythic-frame::before,
+.mythic-frame::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.mythic-frame::before {
+  inset: calc(var(--mythic-band) * -1);
+  padding: var(--mythic-band);
+  background: conic-gradient(from 45deg, var(--rainbow-1), var(--rainbow-2), var(--rainbow-3), var(--rainbow-4), var(--rainbow-5), var(--rainbow-6), var(--rainbow-1));
+}
+
+.mythic-frame::after {
+  inset: 0;
+  padding: 2px;
+  background: linear-gradient(110deg, var(--paint-gold) 42%, var(--paint-gold-shine) 50%, var(--paint-gold) 58%) 100% 0 / 300% 100%;
+}
+
+.mythic-frame.ornate-frame {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--frame-dark),
+    0 0 14px color-mix(in srgb, var(--paint-gold) 45%, transparent);
+}
+
+.mythic-flow.mythic-frame::after,
+.mythic-flow .mythic-frame::after {
+  animation: mythic-shine 12s linear infinite;
+}
+
+@keyframes mythic-shine {
+  0%, 70% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+/* Locked: the same frame, dull and still. Locked things don't glow. */
+.mythic-frame.mythic-dull::before,
+.mythic-frame.mythic-dull::after,
+.mythic-dull > .mythic-corner {
+  filter: brightness(0.62) saturate(0.6);
+}
+
+.mythic-frame.mythic-dull.ornate-frame {
+  box-shadow: 0 0 0 2px var(--frame-dark);
+}
+
+.mythic-corner {
+  position: absolute;
+  z-index: 2;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.mythic-corner-tl { top: -7px; left: -7px; }
+.mythic-corner-tr { top: -7px; right: -7px; transform: scaleX(-1); }
+.mythic-corner-bl { bottom: -7px; left: -7px; transform: scaleY(-1); }
+.mythic-corner-br { bottom: -7px; right: -7px; transform: scale(-1); }
+
+.mythic-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+    linear-gradient(90deg, var(--rainbow-1), var(--rainbow-2), var(--rainbow-3), var(--rainbow-4), var(--rainbow-5), var(--rainbow-6)) border-box;
+  color: var(--paint-gold-shine);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.mythic-dull .mythic-badge {
+  color: var(--text);
+}
+
+/* ---------- Aura ---------- */
+
+.mythic-aura {
+  position: absolute;
+  line-height: 0;
+  pointer-events: none;
+}
+
+/* A soft gold light that breathes. */
+.mythic-aura::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--paint-gold-shine) 42%, transparent), color-mix(in srgb, var(--rainbow) 18%, transparent) 60%, transparent);
+  animation: mythic-breathe 9s ease-in-out var(--aura-at, 0s) infinite;
+}
+
+.mythic-aura > .sprite {
+  position: absolute;
+  inset: 0;
+}
+
+/* Rainbow's hues, blurred into a glow that hugs his outline. */
+.mythic-aura > .aura-halo {
+  position: relative;
+  opacity: 0.75;
+  filter: blur(calc(var(--aura-px) * 1.4));
+}
+
+.mythic-aura > .aura-rim {
+  opacity: 0.3;
+}
+
+/* A few faint pixels in the glow: four sets, each fading slowly in and out after the one before. */
+.mythic-aura > .aura-phase {
+  opacity: 0;
+  animation: mythic-twinkle 12s ease-in-out var(--aura-at, 0s) infinite;
+}
+
+.mythic-aura > .aura-phase-1 { animation-delay: calc(var(--aura-at, 0s) - 9s); }
+.mythic-aura > .aura-phase-2 { animation-delay: calc(var(--aura-at, 0s) - 6s); }
+.mythic-aura > .aura-phase-3 { animation-delay: calc(var(--aura-at, 0s) - 3s); }
+
+@keyframes mythic-breathe {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+@keyframes mythic-twinkle {
+  0%, 60%, 100% { opacity: 0; }
+  30% { opacity: 0.4; }
+}
+
+.mythic-aura + .sprite,
+.mythic-hero > .sprite {
+  position: relative;
+}
+
+.mythic-hero {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+/* A skin's own effect over the aura: slower and fainter than on anyone else, so the two read as one glow. */
+.mythic-hero .skin-fx,
+.hero-stage.mythic-flow .skin-fx {
+  --move-time: 6s;
+  --swap-time: 3s;
+  --stagger: -1.7s;
+  opacity: 0.55;
+}
+
+/* While he is Hidden, Blocking, or Chilled, it steps back so the status reads first (gold would turn the frost green). */
+.fighter-hidden > .mythic-aura { opacity: 0.25; }
+.fighter-guarded > .mythic-aura { opacity: 0.5; }
+.fighter-chilled > .mythic-aura { opacity: 0.12; }
+
+/* ---------- The Vault: his row, pinned under the tiers on PC ---------- */
+
+.vault-mythic-row {
+  grid-column: 1 / -1;
+  padding: 10px 7px 7px;
+  background: var(--surface);
+}
+
+.vault-tile.vault-mythic {
+  height: auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border: 0;
+  background:
+    radial-gradient(ellipse 45% 90% at 26% 60%, color-mix(in srgb, var(--paint-gold) 26%, transparent), transparent),
+    linear-gradient(100deg, var(--mythic-indigo), var(--surface-2) 75%);
+  box-shadow: 0 0 0 6px var(--frame-dark), 0 0 14px color-mix(in srgb, var(--paint-gold) 40%, transparent);
+}
+
+.vault-tile.vault-mythic:hover {
+  filter: brightness(1.12);
+}
+
+.vault-tile.vault-mythic.mythic-dull {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--mythic-indigo) 60%, var(--mythic-night)), var(--surface-2) 75%);
+  box-shadow: 0 0 0 5px var(--frame-dark);
+}
+
+.vault-tile.vault-mythic.selected {
+  box-shadow: 0 0 0 6px var(--charged), 0 0 14px 4px color-mix(in srgb, var(--charged) 45%, transparent);
+}
+
+.vault-tile.vault-mythic:focus-visible {
+  outline-offset: 7px;
+}
+
+.vault-mythic-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.vault-mythic .vault-tile-name { font-size: 20px; text-align: left; }
+.vault-mythic .vault-tile-status { font-size: 13px; text-align: left; }
+.vault-mythic.mythic-ready .vault-tile-status { color: var(--paint-gold-shine); }
+
+.vault-tile.vault-mythic.locked .vault-tile-art { opacity: 1; filter: none; }
+.vault-tile.vault-mythic.mythic-dull .vault-tile-art { opacity: 0.75; filter: grayscale(0.45); }
+
+/* ---------- The Vault: his inspector ---------- */
+
+.mythic-inspector .vault-inspector-title { color: var(--paint-gold-shine); }
+.mythic-inspector .vault-inspector-sub { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* With no Wardrobe under it, the stage takes the room. */
+.mythic-inspector .vault-showcase:not(:has(+ .vault-options)) { flex: 1 1 auto; }
+
+.mythic-inspector .vault-stage {
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 78%, color-mix(in srgb, var(--paint-gold) 24%, transparent), transparent),
+    linear-gradient(var(--mythic-night), var(--mythic-indigo));
+}
+
+/* The beam in Rainbow's six bands. */
+.mythic-inspector .vault-stage::before {
+  opacity: 0.2;
+  background: linear-gradient(90deg, var(--rainbow-1) 18%, var(--rainbow-2) 34%, var(--rainbow-3) 45%, var(--rainbow-4) 55%, var(--rainbow-5) 68%, var(--rainbow-6) 82%);
+}
+
+.mythic-inspector .vault-stage-plinth { width: min(80%, 320px); box-shadow: inset 0 2px 0 var(--paint-gold-shine), inset 0 4px 0 var(--paint-gold), inset 0 -4px 0 var(--stone-dark); }
+.mythic-inspector .vault-stage-plinth::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--paint-gold) 45%, transparent), transparent); }
+
+/* ---------- New run ---------- */
+
+/* The badge sits on the frame's top edge, so switching to him never changes the panel's height. */
+.hero-carousel > .mythic-badge {
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  left: 20px;
+}
+
+.hero-carousel.mythic-frame .carousel-name { color: var(--paint-gold-shine); }
+
+/* ---------- The unlock ---------- */
+
+.result.mythic-reveal {
+  max-width: 440px;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* The drops fly in from outside the window. */
+.confirm-overlay:has(.mythic-reveal:not(.done)) { overflow: hidden; }
+
+.mythic-reveal .confirm-actions .btn.btn-primary {
+  border-color: var(--end-light);
+  background: linear-gradient(var(--end-light), var(--end-dark));
+  color: var(--ink);
+}
+
+.mythic-reveal .mythic-scene { order: -3; }
+.mythic-reveal .mythic-badge { order: -2; align-self: center; }
+.mythic-reveal h2 { order: -1; margin: 0; font-size: 1.6rem; color: var(--paint-gold-shine); }
+.mythic-reveal > p { margin: 0; color: var(--text); }
+
+.mythic-scene {
+  position: relative;
+  height: 270px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 26px;
+}
+
+/* Rays turning behind him, cut to the scene. */
+.mythic-rays {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: radial-gradient(circle at 50% 55%, var(--mythic-dusk), var(--mythic-night) 70%);
+}
+
+.mythic-rays::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 640px;
+  height: 640px;
+  margin: -320px;
+  opacity: 0.34;
+  background: repeating-conic-gradient(
+    var(--rainbow-1) 0 10deg, transparent 0 20deg, var(--rainbow-2) 0 30deg, transparent 0 40deg, var(--rainbow-3) 0 50deg, transparent 0 60deg,
+    var(--rainbow-4) 0 70deg, transparent 0 80deg, var(--rainbow-5) 0 90deg, transparent 0 100deg, var(--rainbow-6) 0 110deg, transparent 0 120deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 62%);
+  mask: radial-gradient(circle, #000 15%, transparent 62%);
+  animation: mythic-turn 40s linear infinite;
+}
+
+@keyframes mythic-turn { to { transform: rotate(360deg); } }
+
+.mythic-scene-plinth {
+  position: absolute;
+  bottom: 10px;
+  width: 220px;
+  height: 18px;
+  background: var(--stone);
+  box-shadow: inset 0 2px 0 var(--paint-gold-shine), inset 0 4px 0 var(--paint-gold), inset 0 -4px 0 var(--stone-dark);
+}
+
+.mythic-scene-hero { position: relative; line-height: 0; }
+.mythic-shade { position: absolute; inset: 0; filter: brightness(0) drop-shadow(0 0 1px var(--paint-gold)); opacity: 0; }
+.mythic-shown { position: relative; display: block; }
+
+.mythic-drop,
+.mythic-bit {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mythic-drop { margin: -18px; line-height: 0; z-index: 3; }
+.mythic-drop-0 { --from: -46vw, -34vh; --i: 0; }
+.mythic-drop-1 { --from: 46vw, -30vh; --i: 1; }
+.mythic-drop-2 { --from: -48vw, 6vh; --i: 2; }
+.mythic-drop-3 { --from: 48vw, 10vh; --i: 3; }
+.mythic-drop-4 { --from: -30vw, 44vh; --i: 4; }
+.mythic-drop-5 { --from: 30vw, 44vh; --i: 5; }
+
+.mythic-bit { width: 8px; height: 8px; margin: -4px; z-index: 3; }
+.mythic-bit-0 { background: var(--red); }
+.mythic-bit-1 { background: var(--paint-gold-shine); }
+.mythic-bit-2 { background: var(--green); }
+.mythic-bit-3 { background: var(--blue); }
+.mythic-bit-4 { background: var(--paint-gold); }
+.mythic-bit-5 { background: var(--purple); }
+
+.mythic-reveal:not(.done) .mythic-shade { animation: mythic-shade 1.6s steps(8) both; }
+.mythic-reveal:not(.done) .mythic-shown { animation: mythic-pop 0.45s 1.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.mythic-reveal:not(.done) .mythic-rays::before { animation: mythic-turn 40s linear infinite, mythic-rays-in 0.5s 1.5s both; }
+.mythic-reveal:not(.done) .mythic-drop { animation: mythic-drop 0.6s calc(0.3s + var(--i) * 0.13s) ease-in both; }
+.mythic-reveal:not(.done) .mythic-bit { animation: mythic-bit 0.8s 1.55s ease-out; }
+.mythic-reveal:not(.done) :is(.mythic-badge, h2) { animation: mythic-pop 0.35s 1.8s ease-out both; }
+.mythic-reveal:not(.done) > p { animation: fadein 0.3s 2.1s both; }
+
+@keyframes mythic-shade { 0% { opacity: 0; } 25%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mythic-pop { from { opacity: 0; transform: scale(0.8); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes mythic-rays-in { from { opacity: 0; } to { opacity: 0.34; } }
+@keyframes mythic-drop {
+  0% { opacity: 0; transform: translate(var(--from)) scale(1.6); }
+  15% { opacity: 1; }
+  95% { opacity: 1; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+}
+@keyframes mythic-bit {
+  0% { opacity: 1; transform: rotate(var(--turn)) translateX(20px); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--turn)) translateX(var(--far)); }
+}
+
+@media (min-width: 900px) {
+  /* A focused tile scrolls clear of his row. */
+  .vault-picker-scroll:has(.vault-mythic-row) {
+    scroll-padding-bottom: 124px;
+  }
+
+  /* Always in sight: the tiers scroll behind his row in a short window. */
+  .vault-mythic-row {
+    position: sticky;
+    bottom: -4px;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mythic-flow,
+  .mythic-flow.mythic-frame::after,
+  .mythic-flow .mythic-frame::after,
+  .mythic-rays::before,
+  .mythic-aura::before,
+  .mythic-aura > .aura-phase {
+    animation: none;
+  }
+
+  .mythic-aura > .aura-phase-0 {
+    opacity: 0.4;
+  }
+}

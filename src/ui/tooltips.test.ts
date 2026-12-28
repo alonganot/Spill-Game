@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBattleConfig } from '../data/battles';
 import { MIX_RECIPES } from '../data/colors';
-import { upgradeAttack, type AttackDefinition, type StatusConfig } from '../engine';
+import { STARTING_ATTACKS } from '../data/attacks';
+import { createBattle, upgradeAttack, type AttackDefinition, type BattleConfig, type BattleState, type StatusConfig } from '../engine';
 import { spellName } from './names';
 import {
   armorTip,
@@ -9,6 +10,7 @@ import {
   blockTip,
   bountyTip,
   burnTip,
+  cardBoost,
   chillTip,
   curseTip,
   describeIntent,
@@ -114,6 +116,34 @@ describe('spell tooltips', () => {
       // Repeated Burns (Pyroclasm) read as one sentence with their stacks.
       for (const g of groupEffects(attack.effects)) expect(text).toContain(effectSentence(g.effect, status, g.stacks));
     }
+  });
+});
+
+describe('the boost on a spell card (Amped, a charged Hum)', () => {
+  const config = { ...defaultBattleConfig(), pet: { id: 'hum' as const, kind: 'fed' as const, numbers: { meterSize: 1, spellMultiplier: 2, stingHp: 1 } } };
+  const fight = (patch: Partial<BattleState>): BattleState => ({ ...createBattle(config, () => 0).state, ...patch });
+  const boostOf = (id: string, patch: Partial<BattleState>, cfg: BattleConfig = config) =>
+    cardBoost(fight(patch), cfg, cfg.attacks.find((a) => a.id === id)!);
+  const attacks = [...config.attacks.filter((a) => a.id !== 'echoCast' && a.id !== 'hex'), ...STARTING_ATTACKS.filter((a) => a.id === 'echoCast' || a.id === 'hex')];
+  const all = { ...config, attacks };
+
+  it('shows the multiplier on a spell that would use it: ×2, ×4 with both, more with Amp Power', () => {
+    expect(boostOf('ember', { amped: true })).toBe(2);
+    expect(boostOf('ember', { petMeter: 1 })).toBe(2);
+    expect(boostOf('ember', { amped: true, petMeter: 1 })).toBe(4);
+    const power = { ...config, status: { ...config.status, ampMultiplier: 3 } };
+    expect(boostOf('ember', { amped: true }, power)).toBe(3);
+  });
+
+  it('shows nothing on a spell with no number, or with no boost waiting', () => {
+    expect(boostOf('hex', { amped: true, petMeter: 1 }, all)).toBeNull();
+    expect(boostOf('ember', {}, all)).toBeNull();
+  });
+
+  it('judges Echo Cast as the spell it copies', () => {
+    expect(boostOf('echoCast', { amped: true }, all)).toBeNull();
+    expect(boostOf('echoCast', { amped: true, lastCast: 'ember' }, all)).toBe(2);
+    expect(boostOf('echoCast', { amped: true, lastCast: 'hex' }, all)).toBeNull();
   });
 });
 

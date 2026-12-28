@@ -744,9 +744,9 @@ export function equipSkin(meta: MetaSave, owner: SkinOwner, id: SkinId | null): 
   return { ...meta, equippedSkins: { ...meta.equippedSkins, [owner]: id } };
 }
 
-/** The skin a character or pet wears, or null for its default look. */
-export function equippedSkin(meta: Pick<MetaSave, 'equippedSkins'>, owner: SkinOwner): SkinId | null {
-  return meta.equippedSkins[owner] ?? null;
+/** The skin a character or pet wears, or null for its default look (always, for a character with no skins). */
+export function equippedSkin(meta: Pick<MetaSave, 'equippedSkins'>, owner: CharacterId | PetId): SkinId | null {
+  return isSkinOwner(owner) ? (meta.equippedSkins[owner] ?? null) : null;
 }
 
 /** Whether a die can wear a finish now: Arcane Crystal always; a bought one once it's owned for that die. */

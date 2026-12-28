@@ -14,6 +14,7 @@ import { Tabs, type TabItem } from './Tabs';
 import { VaultCharactersTab } from './VaultCharactersTab';
 import { VaultDiceTab } from './VaultDiceTab';
 import type { VaultQuestion } from './VaultLayout';
+import { isMythic, MythicUnlock } from './Mythic';
 import { VaultPetsTab } from './VaultPetsTab';
 import './vault.css';
 
@@ -56,6 +57,7 @@ export function VaultScreen(props: VaultScreenProps) {
   // The Dice tab opens on the first starter die, the Standard Die every character can roll.
   const [die, setDie] = useState<FinishDieId>(STARTER_DIE_ORDER[0]!);
   const [question, setQuestion] = useState<VaultQuestion | null>(null);
+  const [revealed, setRevealed] = useState<CharacterId | null>(null);
   const [converting, setConverting] = useState(false);
 
   const tabs: TabItem<VaultTab>[] = [
@@ -98,7 +100,10 @@ export function VaultScreen(props: VaultScreenProps) {
               selected={character}
               onSelect={setCharacter}
               onAsk={setQuestion}
-              onUnlock={props.onUnlockCharacter}
+              onUnlock={(id) => {
+                props.onUnlockCharacter(id);
+                if (isMythic(id)) setRevealed(id);
+              }}
               onBuySkin={props.onBuySkin}
               onEquipSkin={props.onEquipSkin}
             />
@@ -140,6 +145,7 @@ export function VaultScreen(props: VaultScreenProps) {
           onCancel={() => setQuestion(null)}
         />
       )}
+      {revealed && <MythicUnlock id={revealed} onClose={() => setRevealed(null)} />}
       {converting && (
         <ConvertDialog
           essence={meta.essence}

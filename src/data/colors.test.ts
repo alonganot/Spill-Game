@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AttackDefinition, Color } from '../engine/types';
+import type { AttackDefinition, Color, DieDefinition } from '../engine/types';
 import { ATTACKS, GOLD_ATTACKS, PALETTE_ATTACKS, STARTING_ATTACKS, TERTIARY_ATTACKS, SCALING_ATTACKS } from './attacks';
 import { BASE_COLORS, MIX_RECIPES, paintTiersFor, PAINT_TIERS, SECONDARY_COLORS, TERTIARY_COLORS } from './colors';
-import { CHARACTERS } from './characters';
+import { CHARACTER_ORDER, CHARACTERS } from './characters';
 import { DICE, SHOP_DICE, STARTING_DICE } from './dice';
 
 const ALL_COLORS: readonly Color[] = [...BASE_COLORS, ...SECONDARY_COLORS, ...TERTIARY_COLORS];
@@ -116,10 +116,11 @@ describe('spells', () => {
 });
 
 describe('dice', () => {
-  it('have 6 base-color faces', () => {
+  it("have 6 base-color faces, but for the Gilded Prism's Rainbow ones", () => {
     for (const die of Object.values(DICE)) {
       expect(die.faces).toHaveLength(6);
-      for (const face of die.faces) expect(BASE_COLORS).toContain(face);
+      const allowed: readonly Color[] = die.id === 'gildedPrism' ? [...BASE_COLORS, 'rainbow'] : BASE_COLORS;
+      for (const face of die.faces) expect(allowed, die.id).toContain(face);
     }
   });
 
@@ -129,10 +130,11 @@ describe('dice', () => {
     }
   });
 
-  it('Gold comes only from Repaint: no starter, character, or shop die has a Gold face', () => {
-    const dice = [...STARTING_DICE, ...SHOP_DICE.map((d) => d.die), ...Object.values(CHARACTERS).flatMap((c) => c.dice)];
-    for (const die of dice) expect(die.faces, die.id).not.toContain('gold');
-    for (const die of Object.values(DICE)) expect(die.faces, die.id).not.toContain('gold');
+  it("only the Spillmaster's Gilded Prism has Gold or Rainbow faces: no other starter, character, or shop die does", () => {
+    const special = (die: DieDefinition) => die.faces.some((f) => f === 'gold' || f === 'rainbow');
+    expect(Object.values(DICE).filter(special).map((d) => d.id)).toEqual(['gildedPrism']);
+    expect([...STARTING_DICE, ...SHOP_DICE.map((d) => d.die)].filter(special)).toEqual([]);
+    expect(CHARACTER_ORDER.filter((id) => CHARACTERS[id].dice.some(special))).toEqual(['spillmaster']);
   });
 
   it('the shop sells White and Black dice', () => {

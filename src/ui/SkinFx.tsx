@@ -4,6 +4,7 @@ import { SKIN_FX_SPRITES } from '../data/sprites';
 import { spritePixel } from './overlayLayers';
 import { Particle } from './StatusOverlay';
 import { PixelSprite } from './PixelSprite';
+import { HeroAura, isMythic } from './Mythic';
 import { useHeroSkin, usePetSkin } from './useSkins';
 import type { CharacterId } from '../data/characters';
 import type { PetId } from '../data/pets';
@@ -85,8 +86,16 @@ interface SkinnedSpriteProps {
 }
 
 /** A character's idle sprite as it looks in a run: in its equipped skin, with that skin's effect. */
-export function SkinnedHero({ id, size, label = '', className }: SkinnedSpriteProps & { id: CharacterId }) {
+export function SkinnedHero({ id, size, label = '', className, aura = false }: SkinnedSpriteProps & { id: CharacterId; aura?: boolean }) {
   const { sprite, vfx } = useHeroSkin(id);
+  if (aura && isMythic(id))
+    return (
+      <span className={`mythic-hero mythic-flow${className ? ` ${className}` : ''}`}>
+        <HeroAura sprite={sprite} frame="idle" size={size} />
+        <PixelSprite sprite={sprite} frame="idle" size={size} label={label} />
+        <SkinFx vfx={vfx} size={size} />
+      </span>
+    );
   if (!vfx) return <PixelSprite sprite={sprite} frame="idle" size={size} label={label} className={className} />;
   return (
     <Skinned vfx={vfx} size={size} className={className}>

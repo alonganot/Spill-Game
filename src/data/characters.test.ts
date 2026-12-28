@@ -39,6 +39,7 @@ describe('characters', () => {
       ['healer', 2, 2000],
       ['support', 2, 2500],
       ['plaguemancer', 2, 2500],
+      ['spillmaster', 3, 20000],
     ]);
     expect(CHARACTERS.apprentice.dice).toEqual([DICE.standard, DICE.standard]);
     expect(CHARACTERS.warrior.dice).toEqual([DICE.ember, DICE.ember]);
@@ -57,6 +58,14 @@ describe('characters', () => {
     expect(CHARACTERS.plaguemancer).toMatchObject({ dice: [DICE.standard, VAULT_DICE.void.die], maxHp: 35 });
   });
 
+  it('the Spillmaster starts with a Monochrome and a Gilded Prism die: 12 faces of White, Black, Gold, and Rainbow', () => {
+    expect(CHARACTERS.spillmaster).toMatchObject({ dice: [DICE.monochrome, DICE.gildedPrism], maxHp: 50 });
+    expect(CHARACTERS.spillmaster.dice.flatMap((d) => d.faces)).toEqual([
+      ...['white', 'white', 'white', 'black', 'black', 'black'],
+      ...['gold', 'gold', 'gold', 'rainbow', 'rainbow', 'rainbow'],
+    ]);
+  });
+
   it('gates each character behind the Floor its paint (or its own gate) needs', () => {
     expect(Object.fromEntries(CHARACTER_ORDER.map((id) => [id, characterFloor(CHARACTERS[id])]))).toEqual({
       apprentice: 0,
@@ -68,6 +77,7 @@ describe('characters', () => {
       healer: 2,
       support: 2,
       plaguemancer: 3,
+      spillmaster: 10,
     });
   });
 
@@ -81,10 +91,11 @@ describe('characters', () => {
     for (const spell of spells) expect(ids).toContain(spell);
   });
 
-  it('keeps the Shade and Halo dice out of the shop', () => {
+  it('keeps the Shade, Halo, and Gilded Prism dice out of the shop', () => {
     const sold = SHOP_DICE.map((d) => d.die.id);
     expect(sold).not.toContain('shade');
     expect(sold).not.toContain('halo');
+    expect(sold).not.toContain('gildedPrism');
   });
 
   it('isCharacterId accepts only real ids', () => {

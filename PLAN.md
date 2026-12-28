@@ -6,10 +6,10 @@
 - [`PLAN-phase2.md`](docs/history/PLAN-phase2.md): Phase 2, Milestones 12–18.
 - [`PLAN-phase3.md`](docs/history/PLAN-phase3.md): Phase 3, Milestones 19–29.
 
-What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
+What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 10 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 60 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v18` and the meta save is `spill.meta.v1`.
 
 ## Current Focus
-**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. Next are **Milestone 31** (the iPhone app) and **Milestone 32** (the Spillmaster as a playable character). Both are outlines: settle each "To decide" list before the stage it names.
+**Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is done, waiting for its PR to merge, while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
 
 ## How to Read This Plan
 - Build the milestones in order. Each stage can be done alone in a fresh session: tick its box, commit on the milestone's branch, then stop and hand over a prompt for the next stage (`CLAUDE.md`, "Working with Claude").
@@ -201,43 +201,93 @@ Branch `milestone-31` off `main`. The game also ships on the **Apple App Store**
 
 **Needs you:** an Apple Developer account (yearly fee; approval can take days, so start it early), an account with an ad network, the identity, tax, and bank forms, an iPhone to test on, and testers.
 
-### Milestone 32: The Spillmaster (Playable Character)
-Branch `milestone-32` off `main` ([issue 20](https://github.com/alonganot/Spill-Game/issues/20)); one PR to `main` at the end. The **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**, for **20,000 Essence**. Where this section and the issue differ, this section wins.
+### Milestone 32: Amped Fix and the Spillmaster
+Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR to `main` at the end, a **major** release (`[major]`), closing [issue 88](https://github.com/alonganot/Spill-Game/issues/88) and [issue 20](https://github.com/alonganot/Spill-Game/issues/20). First, **Amped and a charged Hum are kept** when a spell has no number to double. Then the **Spillmaster** (`spillmaster`), met in Milestone 30's rare event, becomes the 10th character: the only one in **Tier 3 (Mythic)**. Where this section and the issues differ, this section wins.
 
-**From the issue:**
+**Decided (2026-12-28):**
+- **Price and gate:** 20,000 Essence, once Floor 10 is cleared (`requiredFloor: 10`), so his dice never show a paint the player hasn't opened.
+- **Unbalanced by design:** 50 HP, no balance sim, and left out of the sim's characters and bands.
+- **He counts everywhere:** Completion (178 to 189 items: himself, 5 medals, and 5 Flame-forged), Full Roster, and medals. Achievements already earned are kept.
+- **Skins:** the user draws his 3 in the Sprite Lab.
+- **Dailies leave him out:** adding him would change the character draw of every day to come, and dailies never have Rainbow.
+- **Typed seeds allow him,** as they do any selected character. They pay nothing.
+- **`SAVE_KEY` moves to `spill.run.v18` once, in Stage 1:** a v17 run replays its actions, and the Amped change could make them play out differently. v17 runs are dropped; the meta save isn't touched.
+
+**From issue 20:**
 - **Dice:** a Monochrome die (3 White, 3 Black) and a Gilded Prism die (3 Gold, 3 Rainbow).
-- **Look:** a "Tier III • Mythic" card in its own row of the character select, an animated Rainbow and gold border, a special unlock moment, and an optional soft aura in fights.
-
-**Changed since the issue was written:**
+- **Look:** a "Tier III • Mythic" card in its own row, an animated Rainbow and gold border, a special unlock moment, and a soft aura in fights.
 - His sprite exists: `SPILLMASTER_SPRITE` (`heroes.ts`) only has to be listed in `HERO_SPRITES`. It's Milestone 30's approved rainbow magician, not the issue's starry archmage.
-- The save key is `spill.run.v17`, not v2, and Floors replaced the issue's "Stage 4".
-
-**To decide before Stage 1:**
-- **Unlock gate:** the issue asks for Gold only, but Rainbow opens with the first clear of Floor 10. Suggested: `requiredFloor: 10`, so his dice never show a paint the player hasn't opened.
-- **Max HP:** standard, or 5 to 10 more.
-- **Dailies and typed seeds:** they never have Rainbow, but his dice start with it. Either he's left out of them, or his own faces are allowed.
-- **Skins:** every character has 3, so he needs 3 (designs and Chroma prices).
-- **Achievements and medals:** whether goals that count every character now include him.
 
 **Stages:**
-- [ ] **Stage 1 — Character and rules.**
+- [x] **Stage 1 — Keep Amped and Hum (issue 88).** Done 2026-12-28.
+  - **Goal:** a buff is never wasted on a spell it can't improve.
+  - **What:**
+    - **Rule:** a spell uses up Amped or a charged Hum only if `multiplySpellEffects` changes at least one of its effects. Otherwise both stay: Hum doesn't fire, doesn't sting, and keeps its full meter.
+    - **Kept by:** Hex, Hush, Slow, Scare, Confuse, Pandemic, Reroll, Spike Chestplate, Scapegoat, and Amp up; of the `+` forms, only Hex+, Hush+, Scare+, and Scapegoat+. Every other spell uses them up, Cleanse Die and Sanctuary included.
+    - **Echo Cast** follows the spell it copies. **Amp up+** still doubles its Block, then Amps you again.
+    - **One check:** the cast, the test bot (`castEffects`, `ampWorth`), and the spell cards ask the same engine function.
+    - **Screen:** while you're Amped or Hum is charged, a card that would use it shows `×2` (`×4` with both, or what Amp Power makes it); the others show nothing. The Amped and Hum texts say which spells use them up.
+    - **Save:** v18, with the Steam saves (`docs/steam/saves/`) relabeled if they still replay to the same moments, and every file that names the key updated.
+  - **Files:** `RULES.md` §2 and §4 (Hum, Fresh Bristles) first; `src/engine/pets.ts`, `battle.ts`, `testBot.ts`, `index.ts`; `src/ui/runSave.ts`, `useRun.ts`, `BattleScreen.tsx`, `workbench.tsx`, `Spellbook.tsx`, `format.ts`, CSS; `src/desktop/saves.ts`; `scripts/store-screenshots.mjs`; `docs/steam/`; `src/i18n/`; `DESIGN.md`; tests.
+  - **Done when:** tests cover each spell above in both forms, Echo Cast, Amp up, Hum (no sting, meter kept), Hum with Amped, and Fresh Bristles; a v17 save is dropped; the Steam saves replay; and the cards look right in a fight and in the Spellbook.
+  - **Code review:** yes. **Balance check:** quick (50 seeds, agreed): the Brushes and pets checks only. Fresh Bristles is the risk: it sits near +35 points, and its cap is 37. A band that breaks goes to the user before any tuning.
+  - **How it was built:**
+    - **The one check** is `spellBoost` (`pets.ts`): all of the waiting boost, or none of it when `multiplySpellEffects` would change nothing. It asks that function itself, so a new effect type needs no second list. `waitingBoost` is what's waiting, whatever the spell. For Echo Cast, pass the copied spell's effects.
+    - **Bot:** Amp up leaves Hum charged, so the next spell is scored with it, and Amp up is worth nothing for spells that would keep Amped.
+    - **Cards:** `cardBoost` (`format.ts`) gives the `×2` tag its multiplier. (The tooltip's extra line about the boost was removed on 2026-12-28: the card already shows it.) The tag sits in front of the effects: beside the name it broke long names on a phone. It follows the beat on screen, and shows on locked Spellbook cards too. The effects and the tooltip show the multiplied numbers, the changed ones in yellow (asked for after the first look). Echo Cast has no numbers of its own, so it shows only the tag.
+    - **Save:** the Steam saves were only relabeled v18: they replay to exactly the same state as before the change. `run-v17.json` is the old Steam boss save.
+  - **Balance (2026-12-28, 50 seeds):** Fresh Bristles +26.9 (cap 37), Hum −2.6 (held only to its cap). Both checks fail, but not because of this stage: Wide Flat 0.0, Gilt −3.4, and Prism Beetle −4.6 must be above 0, and the code from before it (`0c458e0`), run on the same seeds, gives the same three numbers. No other average moved by more than 0.6 points. Nothing was tuned. **Open question for later:** those three may be too weak, or 50 seeds may be too few to tell; a 200-seed run would show which.
+- [x] **Stage 2 — The Spillmaster, playable.** Done 2026-12-28.
   - **Goal:** he can be unlocked and played with a plain card.
-  - **What:** Tier 3, his two dice, cost, gate, and HP; his sprite in the hero list; draft text in all five catalogs; the test bot plays him.
-  - **Files:** `src/data/characters.ts`, `dice.ts`, `sprites/`, `daily.ts`; `src/engine/testBot.ts`; `src/ui/metaSave.ts`; `src/i18n/`; `RULES.md`; tests.
-  - **Done when:** tests cover his 12 starting faces, his gate, and gold, Rainbow, and White and Black mixes from his dice; old meta saves still load; and a run plays to the end.
-  - **Code review:** yes. **Balance check:** suggested one character (`-t`, the Spillmaster); ask first.
-- [ ] **Stage 2 — Mythic look and wrap-up.**
-  - **Goal:** he looks like the game's top reward, and the milestone ships.
-  - **What:** the Mythic row, card, badge, and unlock moment (still under reduced motion), the aura, his skins, final text, and the Steam facts and screenshots that count characters, skins, and medals. **You approve a preview of the card and skins first.** Then the PR, closing issue 20.
-  - **Files:** `src/ui/CharacterSelect.tsx`, `VaultCharactersTab.tsx`, `Fighters.tsx`; `src/data/sprites/`; `src/i18n/`; `DESIGN.md`; `docs/steam/`; tests.
-  - **Done when:** the locked, affordable, and unlocked cards look right at both sizes and in the pseudo-locale, and `npm run build` passes.
+  - **What:** Tier 3, his two dice, price, gate, and HP; his sprite in the hero list; draft text in all five catalogs; a plain Tier 3 group in the Vault. `DAILY_CATALOG` leaves him out, so no day's draw changes. His skins stay out of `SKIN_ORDER` and his Wardrobe is hidden until Stage 4. `RULES.md` and the tests that say no character starts with Gold or Rainbow change with him.
+  - **Files:** `RULES.md` §1, §2, and §4 first; `src/data/characters.ts`, `dice.ts`, `run.ts`, `daily.ts`, `cosmetics.ts`, `sprites/`; `src/engine/balance.sim.test.ts`; `src/ui/VaultCharactersTab.tsx`, `VaultSkins.tsx`, `CharacterSelect.tsx`, `names.ts`; `src/i18n/`; tests.
+  - **Done when:** tests cover his 12 starting faces, his gate, Gold, Rainbow, and White and Black mixes from his dice, unchanged dailies, a typed seed, and old meta saves; and bot runs on Floors 1 and 10 finish with no refused action.
+  - **Code review:** yes. **Balance check:** none (unbalanced by design).
+  - **How it was built:**
+    - **His second die** is `DICE.gildedPrism`, a starting die like Shade and Halo, so the shop never sells it. The Vault's Dice tab lists it (13 starter dice), and its finishes can be bought by anyone.
+    - **Dailies** draw from `DAILY_CHARACTERS`. A test compares two years of days with the nine-character list from before him.
+    - **No skins yet:** `hasSkins` and `SkinnedCharacterId` (`cosmetics.ts`) leave him out of `SKIN_ORDER`, the saved skins, and `HERO_SKIN_SPRITES`, and hide his Wardrobe; his action bar is only the Essence unlock. For Stage 4: put him back in both, then the compiler asks for his `SKIN_VFX` and sheets. `scripts/skin-sheets.mjs` writes `SkinnedCharacterId` into the generated file.
+    - **The sim** plays its own `CHARACTER_ORDER`, without him.
+    - **For Stage 3:** at 1280×768 the Vault's picker now scrolls inside its frame, with Tier 3 below the fold, and his inspector is empty where the Wardrobe would be.
+    - **Left for Stage 4:** the Steam page still says 9 characters and 57 skins for every character. The texts are drafts.
+- [x] **Stage 3 — Mythic look.** Done 2026-12-28.
+  - **Goal:** he looks like the game's top reward.
+  - **What:** the Mythic row, card, badge, animated border, unlock moment, and aura, all still under reduced motion. **The user approves a preview first.**
+  - **Files:** `src/ui/VaultCharactersTab.tsx`, `VaultLayout.tsx`, `CharacterSelect.tsx`, `Fighters.tsx`, CSS; `src/i18n/`; `DESIGN.md`; tests.
+  - **Done when:** the locked, affordable, and unlocked cards look right at both sizes and in the pseudo-locale.
+  - **Code review:** yes. **Balance check:** none.
+  - **How it was built:**
+    - **One look, one place:** `Mythic.tsx` and `mythic.css` (`DESIGN.md` §7, Mythic), for whoever `isMythic` (Tier 3). The user approved the preview, then asked for an animated glow, and for it slow and subtle: it's on screen for whole fights.
+    - **The aura** is made from the worn sprite's own outline (`auraSheets`), so Stage 4's skins get it with no new art, as long as they're 22×22. Their own effects (`SkinFx`) will play over it: check that the two aren't too much together.
+    - **Vault:** his row takes the place of the "Tier 3" heading and is pinned under the tiers on PC. With no Wardrobe, his stage fills the room and he's drawn half as big again; both stop by themselves once `hasSkins` includes him.
+    - **The replay test** in `runSave.test.ts` failed again: it only ran out of its 5 seconds on a busy machine, so it now has 30.
+    - **The pet** was small and hidden behind him, so for every hero it's now bigger, further out, and drawn in front: in fights, on the New run pet step, and on the run card (`DESIGN.md` §5).
+    - **Text:** the six `mythic.*` texts are drafts in every language.
+- [x] **Stage 4 — Skins and wrap-up.** Done 2026-12-28.
+  - **Goal:** the milestone ships.
+  - **Needs first, from the user:** a full Sprite Lab wardrobe export that includes `hero:spillmaster` (`npm run skins` rebuilds every character's skins from it), 3 skin names, and an effect for tiers 2 and 3.
+  - **What:** the skins at the usual Chroma prices, final text, and the Steam facts and screenshots (10 characters, 60 skins). Then the PR.
+  - **Files:** `src/data/sprites/skins/`, `cosmetics.ts`; `src/ui/`; `src/i18n/`; `docs/steam/`; `RULES.md`; tests.
+  - **Done when:** the skins can be bought and worn, the Steam saves replay, and `npm run build` passes.
   - **Code review:** yes (whole branch). **Balance check:** none.
+  - **How it was built:**
+    - **Skins:** Neon Alchemist, Gilded Magus (`sparkle`), and Leviathan Sage (`stars`). The Sprite Lab's wardrobe held only his three, so they were added to the 2026-12-21 export, which has everyone else's; no other sheet changed. **Next time, do the same or export the full wardrobe:** `npm run skins` writes only what the export holds.
+    - **`hasSkins`** now asks `SKIN_VFX`, so it's true for everyone. The no-Wardrobe layout stays for a later character whose art isn't ready.
+    - **Effects over the aura** were too quick and bright for it, so on him they run slower and fainter (`mythic.css`, `DESIGN.md` §8).
+    - **Steam:** 10 characters, 60 skins, and 50 + 50 medals; all eight screenshots retaken. The translations are still drafts for a native speaker (below).
+
+**When Milestone 31 merges `main` back in,** watch for:
+- **`battle.ts`:** Milestone 31 empties Hum's meter when Thorns take you down mid-spell. That must happen only if Hum fired on that spell.
+- **Save version:** its plan, code, and tests say v17.
+- **Vault:** it gave the tiles a look per tier, so Tier 3 needs its own there.
+- **Text:** the catalogs and this file will conflict, and `npm run font:subset` must run again.
+- **Store:** every Essence unlock goes from 23,150 to 43,150, so its "about $71" is out of date.
 
 ## Still Open From Earlier Phases
 Waiting on you. Details are in [`PLAN-phase2.md`](docs/history/PLAN-phase2.md).
 - [ ] **Steam setup** (Milestone 15): the App ID and depot, Steam Cloud Auto-Cloud, the store page for review, the CI upload secrets, and the first manual upload.
 - [ ] **Steam achievements** (Milestone 16): create the 55 in Steamworks, then check a real unlock in the Steam build.
-- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, and 27–30, and issues 18, 36, and 47.
+- [ ] **Translations:** review the es, pt-BR, ru, and zh-Hans drafts from Milestones 13–19, 25, 27–30, and 32, and issues 18, 36, and 47.
 
 **Waiting on player feedback after launch:** Scrape and Hum, which stayed near 0 in the balance sim after their buffs (Milestone 22).
 

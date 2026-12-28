@@ -11,9 +11,10 @@ const GAP_PX = 8;
 /**
  * One line of a list tip: plain text, or text with a tone (`good` green, `bad` red) and what screen
  * readers hear instead (`spoken`, e.g. with the label the color stands for), or with a picture at its
- * left (`icon`, decorative: the text says the same, e.g. Hum's meter as drops).
+ * left (`icon`, decorative: the text says the same, e.g. Hum's meter as drops) and maybe its text in
+ * a `color` of its own.
  */
-export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string; icon?: ReactNode };
+export type TipLine = string | { text: string; tone?: 'good' | 'bad'; spoken?: string; icon?: ReactNode; color?: string };
 
 const lineText = (line: TipLine) => (typeof line === 'string' ? line : line.text);
 const lineSpoken = (line: TipLine) => (typeof line === 'string' ? line : (line.spoken ?? line.text));
@@ -120,7 +121,7 @@ export function Tip({ text, children, className, picture, focusable = false }: T
                   const rich = typeof line === 'string' ? null : line;
                   const className = rich?.tone ? `tip-${rich.tone}` : rich?.icon ? 'tip-icon-line' : undefined;
                   return (
-                    <li key={i} className={className}>
+                    <li key={i} className={className} style={rich?.color ? { color: rich.color } : undefined}>
                       {rich?.icon && !rich.tone && <span className="tip-icon">{rich.icon}</span>}
                       {/* A toned or pictured line lays out its mark beside the text, so the text (and its coins) stays one block. */}
                       {className ? <span>{coinText(lineText(line))}</span> : coinText(lineText(line))}

@@ -19,6 +19,7 @@ import {
   equippedSkin,
   equipSkin,
   isSkinOwnerUnlocked,
+  isUnlocked,
   earnedAchievements,
   grantAchievements,
   grantProgressAchievements,
@@ -274,6 +275,55 @@ describe('new characters (Issue #17)', () => {
   });
 });
 
+describe('the Spillmaster (Milestone 32)', () => {
+  /** A save from before him: the whole tower cleared, everyone else unlocked, and Full Roster and Completionist earned. */
+  const old = {
+    ...DEFAULT_META,
+    essence: 25000,
+    lifetimeEssence: 60000,
+    highestFloorCleared: 10,
+    unlocked: CHARACTER_ORDER.filter((id) => id !== 'spillmaster'),
+    achievements: { full_roster: 5, workshop_completionist: 6 },
+  };
+
+  it('costs 20,000 Essence, once Floor 10 is cleared', () => {
+    expect(canBuyCharacter({ ...old, highestFloorCleared: 9 }, 'spillmaster')).toBe(false);
+    expect(unlockCharacter({ ...old, highestFloorCleared: 9 }, 'spillmaster')).toBeNull();
+    expect(unlockCharacter({ ...old, essence: 19999 }, 'spillmaster')).toBeNull();
+    const bought = unlockCharacter(old, 'spillmaster')!;
+    expect(bought).toMatchObject({ essence: 5000, unlocked: [...CHARACTER_ORDER] });
+    // Buying him opens no Floor, paint, or vault die, and he can be picked and read back.
+    expect(bought.unlockedDice).toEqual([]);
+    const picked = selectCharacter(bought, 'spillmaster');
+    expect(parseMeta(JSON.stringify(picked))).toEqual(picked);
+  });
+
+  it('an old save loads as it was: he is locked, and the achievements he counts toward are kept', () => {
+    const meta = parseMeta(JSON.stringify(old));
+    expect(meta).toEqual(old);
+    expect(isUnlocked(meta, 'spillmaster')).toBe(false);
+    expect(grantProgressAchievements(meta, 9).achievements).toMatchObject({ full_roster: 5, workshop_completionist: 6 });
+  });
+
+  it('counts toward Full Roster for a save without it', () => {
+    const without = { ...old, achievements: {} };
+    expect(earnedAchievements(grantProgressAchievements(without, 9))).not.toContain('full_roster');
+    expect(earnedAchievements(grantProgressAchievements(unlockCharacter(without, 'spillmaster')!, 9))).toContain('full_roster');
+  });
+
+  it('buys and wears his skins once he is unlocked, and a save keeps them', () => {
+    const rich = { ...old, chroma: 23000, lifetimeChroma: 23000 };
+    expect(buySkin(rich, 'spillmaster.1')).toBeNull();
+    let meta: MetaSave = unlockCharacter(rich, 'spillmaster')!;
+    for (const id of ['spillmaster.1', 'spillmaster.2', 'spillmaster.3'] as const) {
+      meta = equipSkin(buySkin(meta, id)!, 'spillmaster', id);
+      expect(equippedSkin(meta, 'spillmaster')).toBe(id);
+    }
+    expect(meta.chroma).toBe(0);
+    expect(parseMeta(JSON.stringify(meta))).toEqual(meta);
+  });
+});
+
 describe('unlocking and selecting', () => {
   it('spends the cost and unlocks, leaving the selected character alone', () => {
     expect(unlockCharacter(rich, 'warrior')).toEqual({ ...rich, essence: 2100, unlocked: ['apprentice', 'warrior'], selected: 'apprentice' });
@@ -452,9 +502,9 @@ describe('Floor medals and progression (Issue #26)', () => {
   });
 
   it("sums Floors, purchasable characters, vault dice, every character's medals and Flame-forged medals, achievements, and pets", () => {
-    // 10 Floors + 8 characters + 6 dice + 9 characters × 5 medals + 9 × 5 Flame-forged
-    // + 54 achievements (not Workshop Completionist) + 10 pets = 178.
-    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 178, percentage: 0 });
+    // 10 Floors + 9 characters + 6 dice + 10 characters × 5 medals + 10 × 5 Flame-forged
+    // + 54 achievements (not Workshop Completionist) + 10 pets = 189.
+    expect(progressionSummary(DEFAULT_META)).toMatchObject({ completedCount: 0, totalCount: 189, percentage: 0 });
     const some = progressionSummary({
       ...DEFAULT_META,
       highestFloorCleared: 2,
@@ -463,14 +513,14 @@ describe('Floor medals and progression (Issue #26)', () => {
       achievements: { tower_climber: 1, pure_light: 1, workshop_completionist: 1 },
       unlockedPets: ['quill'],
     });
-    // 10 of 178 is 5.6%; Workshop Completionist itself isn't counted.
+    // 10 of 189 is 5.3%; Workshop Completionist itself isn't counted.
     expect(some).toMatchObject({ completedCount: 10, percentage: 5 });
     expect(some.breakdown).toEqual({
       floors: { done: 2, total: 10 },
-      characters: { done: 1, total: 8 },
+      characters: { done: 1, total: 9 },
       dice: { done: 0, total: 6 },
-      medals: { done: 3, total: 45 },
-      flameForged: { done: 1, total: 45 },
+      medals: { done: 3, total: 50 },
+      flameForged: { done: 1, total: 50 },
       achievements: { done: 2, total: 54 },
       pets: { done: 1, total: 10 },
     });
@@ -712,9 +762,9 @@ describe('Chroma and cosmetics in the meta save (Milestone 24)', () => {
     for (const bad of [0, -1, 1.5, 51, Number.NaN, Infinity]) expect(convertEssence(start, bad), String(bad)).toBeNull();
   });
 
-  it('has 3 skins for each of the 9 characters and 10 pets, at the decided prices', () => {
-    expect(SKIN_ORDER).toHaveLength(57);
-    expect(Object.keys(SKINS)).toHaveLength(57);
+  it('has 3 skins for each of the 10 pets and the 10 characters, at the decided prices', () => {
+    expect(SKIN_ORDER).toHaveLength(60);
+    expect(Object.keys(SKINS)).toHaveLength(60);
     for (const id of CHARACTER_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([2000, 6000, 15000]);
     for (const id of PET_ORDER) expect([1, 2, 3].map((t) => SKINS[`${id}.${t}` as keyof typeof SKINS].price)).toEqual([1500, 4500, 10000]);
     expect(SKIN_PRICES.pet[3]).toBe(10000);

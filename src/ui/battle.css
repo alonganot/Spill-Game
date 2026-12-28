@@ -685,7 +685,7 @@
 
 
 /* The hero and the run's pet (DESIGN.md §5): the pet flies at his back, up and to the left (heroes face
-   right), drawn before him so he covers it. The party reserves the pet's overhang on its left. */
+   right), and over him where they overlap, so he never hides it. The party reserves the pet's overhang on its left. */
 .hero-party {
   position: relative;
   display: flex;
@@ -694,23 +694,14 @@
 }
 
 .hero-party.has-pet {
-  margin-left: calc(var(--pet-size) * 0.45);
-}
-
-/* The hero's box covers much of the pet: only his painted pixels catch the pointer, so Scrape can be
-   pressed (and the pet's tooltip found) anywhere it shows. */
-.hero-party.has-pet .hero-stage {
-  pointer-events: none;
-}
-
-.hero-party.has-pet .hero-stage .sprite rect {
-  pointer-events: visiblePainted;
+  margin-left: calc(var(--pet-size) * 0.6);
 }
 
 .pet-tip {
   position: absolute;
-  left: calc(var(--pet-size) * -0.45);
-  top: calc(var(--pet-size) * -0.1);
+  z-index: 1;
+  left: calc(var(--pet-size) * -0.6);
+  top: calc(var(--pet-size) * -0.3);
   display: block;
   line-height: 0;
 }
@@ -1692,6 +1683,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+/* This spell would use up your Amped or charged Hum: what its numbers count, in front of them.
+   Inline, so on a narrow card the effects wrap under it. */
+.attack-boost {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 4px;
+  border: 1px solid var(--amped);
+  background: color-mix(in srgb, var(--amped) 14%, var(--recess));
+  color: var(--amped);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* An effect whose numbers that boost has multiplied. */
+.stat-boosted {
+  color: var(--amped);
+  font-weight: 700;
 }
 
 /* A spell's Silence won't land on the current target (Silence Immunity). */
