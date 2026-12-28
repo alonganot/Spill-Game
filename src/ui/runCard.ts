@@ -171,8 +171,8 @@ const LEFT_WIDTH = 384;
 const PANEL_PAD = 24;
 const LOGO_SCALE = 8;
 const HERO_SCALE = 12;
-/** Half the hero's size, as everywhere a pet flies beside him. */
-const PET_SCALE = HERO_SCALE / 2;
+/** A little over half the hero's size, as in a fight. */
+const PET_SCALE = 7;
 const PLATE_HEIGHT = 104;
 const BADGE_HEIGHT = 72;
 const FACT_HEIGHT = 64;
@@ -218,11 +218,11 @@ export function runCardLayout(data: RunCardData): RunCardLayout {
   const hero = spriteBox(heroSkinSprite(data.characterId, data.skins?.hero), 'idle', 0, 0, HERO_SCALE);
   hero.x = leftMiddle - hero.width / 2;
   hero.y = plate.y - 32 - hero.height;
-  // Up and to the hero's left, behind him, like in a fight. The hero stays centered with or without one.
+  // Up and to the hero's left, over him where they overlap, like in a fight (a little nearer, clear of the frame). The hero stays centered with or without one.
   let pet: SpriteBox | null = null;
   if (data.pet) {
     pet = spriteBox(petSkinSprite(data.pet.id, data.skins?.pet), 'idle', 0, 0, PET_SCALE);
-    pet.x = hero.x - Math.round(pet.width * 0.45);
+    pet.x = hero.x - Math.round(pet.width * 0.5);
     pet.y = hero.y - Math.round(pet.height * 0.15);
   }
 

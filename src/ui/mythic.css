@@ -113,11 +113,6 @@
   animation: mythic-breathe 9s ease-in-out var(--aura-at, 0s) infinite;
 }
 
-/* Over battle.css's rule for the hero's own pixels: the aura never takes a press or a hover from the pet behind it. */
-.hero-party.has-pet .hero-stage .mythic-aura > .sprite rect {
-  pointer-events: none;
-}
-
 .mythic-aura > .sprite {
   position: absolute;
   inset: 0;

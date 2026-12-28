@@ -89,8 +89,8 @@ export async function renderRunCard(data: RunCardData): Promise<HTMLCanvasElemen
   pen.sky(sky);
   pen.sprite(TITLE_SPRITE, 'logo', layout.logo);
   pen.ground(layout.hero);
-  if (data.pet && layout.pet) pen.sprite(petSkinSprite(data.pet.id, data.skins?.pet, petFavoriteHex(data.pet)), 'idle', layout.pet);
   pen.sprite(heroSkinSprite(data.characterId, data.skins?.hero), 'idle', layout.hero);
+  if (data.pet && layout.pet) pen.sprite(petSkinSprite(data.pet.id, data.skins?.pet, petFavoriteHex(data.pet)), 'idle', layout.pet);
   layout.brushes.forEach((box, i) => pen.sprite(BRUSH_SPRITE, data.brushes[i]!, box));
   layout.mastery.forEach(({ drop, level }, i) => {
     pen.drop(data.mastery[i]!.color, drop);

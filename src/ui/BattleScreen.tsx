@@ -225,8 +225,8 @@ export function BattleScreen({
   const crowd = enemyCount >= 3 ? CROWD_SCALE[3] : enemyCount === 2 ? CROWD_SCALE[2] : 1;
   const enemySize = desktop ? 22 * Math.max(3, Math.floor(pixel * crowd)) : enemyCount >= 3 ? 56 : enemyCount === 2 ? 68 : 88;
   const heroSize = desktop ? 22 * pixel : 66;
-  // The pet is a small creature: about half the hero's pixel scale, in whole pixels.
-  const petSize = desktop ? 22 * Math.max(2, Math.floor(pixel / 2)) : 44;
+  // The pet is a small creature: a little over half the hero's pixel scale, in whole pixels.
+  const petSize = desktop ? 22 * Math.ceil(pixel * 0.55) : 44;
   const keptCount = shownRoll ? shownRoll.colors.length - shownRoll.discarded.length : 0;
   const shownSlots = rollSlots(shownRoll, config.dice.length);
 
@@ -922,7 +922,7 @@ export function BattleScreen({
       <BattleLog lines={logLines} />
 
       <section className="card player with-sprite" data-tutorial="player">
-        {/* The pet flies at the hero's back: drawn first and placed behind him (DESIGN.md §5). */}
+        {/* The pet flies at the hero's back, in front of him where they overlap (DESIGN.md §5). */}
         <div
           className={`hero-party${pet ? ' has-pet' : ''}`}
           style={pet ? ({ '--pet-size': `${petSize}px` } as CSSProperties) : undefined}
@@ -1237,10 +1237,10 @@ function LowHpEdge() {
 }
 
 /**
- * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at about half the
- * hero's scale (11 of his pixels wide) and flies with 45% of itself past his back.
+ * How far the pet sticks out behind the hero, in the hero's pixels: it's drawn at a little over
+ * half the hero's scale (up to 15 of his pixels wide) and flies with 60% of itself past his back.
  */
-const PET_WIDTH = 5;
+const PET_WIDTH = 9;
 
 /** How much smaller each enemy is drawn in a fight with two or three of them. */
 const CROWD_SCALE = { 2: 0.8, 3: 0.6 } as const;
@@ -1263,7 +1263,7 @@ export function fighterPixel(windowWidth: number, windowHeight: number, diceCoun
   // Half the window, less the page padding (24px each side), the 20px gap, and the arena's own padding.
   const arena = (windowWidth - 68) / 2 - 32;
   // Across: hero (22) + three enemies (22 × 0.6 each) in pixels, plus about 48px of gaps and card padding.
-  // A pet flying at the hero's back sticks out a little behind him.
+  // A pet flying at the hero's back sticks out behind him.
   const byWidth = Math.floor((arena - 48) / (22 + (hasPet ? PET_WIDTH : 0) + 3 * 22 * CROWD_SCALE[3]));
   // Down: a lone enemy (22) has to fit what the rest of the arena leaves.
   const perRow = Math.max(1, Math.floor(arena / DICE_MIN_WIDTH));

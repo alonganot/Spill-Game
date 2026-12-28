@@ -276,7 +276,7 @@ function PetCarousel({
   const next = at(1);
   const name = (id: PetId | null) => (id === null ? t('newRun.noPet') : petName(id));
   const heroSize = big ? 176 : 132;
-  const petSize = big ? 88 : 66;
+  const petSize = big ? 110 : 88;
   return (
     <section
       className={`hero-carousel pet-carousel ornate-frame${isMythic(hero) ? ' mythic-frame mythic-flow' : ''}`}

@@ -28,11 +28,6 @@ describe('Mythic', () => {
     expect(stage(true, true)).not.toContain('mythic-aura');
   });
 
-  it('never takes the pointer from the pet behind him', () => {
-    // One class more than battle.css's own rule, which loads after it.
-    expect(css).toMatch(/\.hero-party\.has-pet \.hero-stage \.mythic-aura > \.sprite rect \{\s*pointer-events: none;/);
-  });
-
   it('names him when he unlocks', () => {
     const html = renderToStaticMarkup(createElement(MythicUnlock, { id: 'spillmaster', onClose: () => {} }));
     expect(html).toContain('Spillmaster joins you!');

@@ -1004,20 +1004,21 @@
   flex: 1 0 auto;
 }
 
-/* New run, pet step: the chosen hero in the middle with the pet flying at his back (behind him, up
-   and to the left, since heroes face right). The party always reserves the pet's overhang, on both
+/* New run, pet step: the chosen hero in the middle with the pet flying at his back (up and to the
+   left, since heroes face right, and over him where they overlap). The party always reserves the pet's overhang, on both
    sides, so the hero stays centered and doesn't move when switching to or from No pet. */
 .picker-party {
   position: relative;
   display: flex;
   align-items: flex-end;
-  margin-inline: calc(var(--pet-size) * 0.45);
+  margin-inline: calc(var(--pet-size) * 0.6);
   line-height: 0;
 }
 
 .picker-pet {
   position: absolute;
-  left: calc(var(--pet-size) * -0.45);
+  z-index: 1;
+  left: calc(var(--pet-size) * -0.6);
   top: calc(var(--pet-size) * -0.15);
   line-height: 0;
 }

@@ -261,6 +261,7 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
     - **The aura** is made from the worn sprite's own outline (`auraSheets`), so Stage 4's skins get it with no new art, as long as they're 22×22. Their own effects (`SkinFx`) will play over it: check that the two aren't too much together.
     - **Vault:** his row takes the place of the "Tier 3" heading and is pinned under the tiers on PC. With no Wardrobe, his stage fills the room and he's drawn half as big again; both stop by themselves once `hasSkins` includes him.
     - **The replay test** in `runSave.test.ts` failed again: it only ran out of its 5 seconds on a busy machine, so it now has 30.
+    - **The pet** was small and hidden behind him, so for every hero it's now bigger, further out, and drawn in front: in fights, on the New run pet step, and on the run card (`DESIGN.md` §5).
     - **Text:** the six `mythic.*` texts are drafts in every language.
 - [ ] **Stage 4 — Skins and wrap-up.**
   - **Goal:** the milestone ships.
