@@ -1694,6 +1694,26 @@
   gap: 6px;
 }
 
+/* This spell would use up your Amped or charged Hum: what its numbers count, in front of them.
+   Inline, so on a narrow card the effects wrap under it. */
+.attack-boost {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 4px;
+  border: 1px solid var(--amped);
+  background: color-mix(in srgb, var(--amped) 14%, var(--recess));
+  color: var(--amped);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* An effect whose numbers that boost has multiplied. */
+.stat-boosted {
+  color: var(--amped);
+  font-weight: 700;
+}
+
 /* A spell's Silence won't land on the current target (Silence Immunity). */
 .attack-note {
   width: 100%;

@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { isBaseColor, type AttackDefinition, type Color, type MixRecipe } from '../engine';
+import { isBaseColor, multiplySpellEffects, type AttackDefinition, type Color, type MixRecipe } from '../engine';
 import { PaintDrop } from './PaintDrop';
-import { t } from '../i18n';
-import { castNote, groupRecipes, recipeText, spellTip } from './format';
+import { formatNumber, t } from '../i18n';
+import { boostNote, castNote, groupRecipes, recipeText, spellTip } from './format';
 import { colorName, spellName } from './names';
 import { tRich } from './rich';
 import { EffectLine, SpellName } from './SpellUpgrade';
@@ -65,10 +65,21 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
   // Only on castable cards: a locked spell in the Spellbook needs no warning yet.
   const check = locked ? null : wb.castCheck(attack);
 
+  // Amped or a charged Hum: a ×2 and the multiplied numbers on the cards that would use it up; the others say in the
+  // tooltip that they keep it. (Echo Cast shows only the ×2: it has no numbers of its own.)
+  const boost = wb.boost(attack);
+  const boosted = boost?.kind === 'used' ? multiplySpellEffects(attack.effects, boost.multiplier) : null;
+  const tip = spellTip(boosted ? { ...attack, effects: boosted } : attack, status, wb.status, plan, status === 'ready' ? rainbowCovers(wb.pool, attack.cost) : []);
+
   const nameTip = (
-    <Tip text={spellTip(attack, status, wb.status, plan, status === 'ready' ? rainbowCovers(wb.pool, attack.cost) : [])} className="attack-name-tip" focusable>
+    <Tip text={boost ? [tip, boostNote(boost, attack)] : tip} className="attack-name-tip" focusable>
       <SpellName attack={attack} />
     </Tip>
+  );
+  const boostTag = boost?.kind === 'used' && (
+    <span className="attack-boost" role="img" aria-label={boostNote(boost, attack)} title={boostNote(boost, attack)}>
+      ×{formatNumber(boost.multiplier)}
+    </span>
   );
   const mixTag = status === 'craftable' && plan && (
     <button
@@ -87,7 +98,12 @@ export function SpellCard({ spell, cursorAt = null, compact = false }: SpellCard
       ⚗ {mixes}
     </button>
   );
-  const effects = <EffectLine effects={attack.effects} base={attack.baseEffects} />;
+  const effects = (
+    <div className="attack-fx">
+      {boostTag}
+      <EffectLine effects={boosted ?? attack.effects} base={attack.baseEffects} plain={boosted ? attack.effects : undefined} className="" />
+    </div>
+  );
   const note = check && (
     <p className={`attack-note attack-note-${check.kind}`} role="note">
       {castNote(check)}

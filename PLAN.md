@@ -6,7 +6,7 @@
 - [`PLAN-phase2.md`](docs/history/PLAN-phase2.md): Phase 2, Milestones 12–18.
 - [`PLAN-phase3.md`](docs/history/PLAN-phase3.md): Phase 3, Milestones 19–29.
 
-What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` and the meta save is `spill.meta.v1`.
+What ships today: a 27-step run on a branching map (3 Acts of 9, with 14 Mystery Events and 12 Brushes) on one of 10 Floors in two Arenas, Endless Mode, a Daily Challenge, 9 characters, 10 pets, 44 spells with `+` forms, Paint Mastery, Rainbow paint, 55 achievements, the Journal, 57 skins and 4 dice finishes bought with Chroma, a damage preview on HP bars, sound and music, 5 languages, and Windows builds for GitHub and Steam. The run save is `spill.run.v17` (v18 once Milestone 32 merges) and the meta save is `spill.meta.v1`.
 
 ## Current Focus
 **Milestone 30** (Rainbow paint, [issue 19](https://github.com/alonganot/Spill-Game/issues/19)) is done and merged. **Milestone 32** (keeping Amped, and the Spillmaster as a playable character) is under way on its own branch while **Milestone 31** (the iPhone app, on `milestone-31`) is paused; Milestone 31 then merges `main` back in.
@@ -219,7 +219,7 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
 - His sprite exists: `SPILLMASTER_SPRITE` (`heroes.ts`) only has to be listed in `HERO_SPRITES`. It's Milestone 30's approved rainbow magician, not the issue's starry archmage.
 
 **Stages:**
-- [ ] **Stage 1 — Keep Amped and Hum (issue 88).**
+- [x] **Stage 1 — Keep Amped and Hum (issue 88).** Done 2026-12-28.
   - **Goal:** a buff is never wasted on a spell it can't improve.
   - **What:**
     - **Rule:** a spell uses up Amped or a charged Hum only if `multiplySpellEffects` changes at least one of its effects. Otherwise both stay: Hum doesn't fire, doesn't sting, and keeps its full meter.
@@ -231,6 +231,12 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
   - **Files:** `RULES.md` §2 and §4 (Hum, Fresh Bristles) first; `src/engine/pets.ts`, `battle.ts`, `testBot.ts`, `index.ts`; `src/ui/runSave.ts`, `useRun.ts`, `BattleScreen.tsx`, `workbench.tsx`, `Spellbook.tsx`, `format.ts`, CSS; `src/desktop/saves.ts`; `scripts/store-screenshots.mjs`; `docs/steam/`; `src/i18n/`; `DESIGN.md`; tests.
   - **Done when:** tests cover each spell above in both forms, Echo Cast, Amp up, Hum (no sting, meter kept), Hum with Amped, and Fresh Bristles; a v17 save is dropped; the Steam saves replay; and the cards look right in a fight and in the Spellbook.
   - **Code review:** yes. **Balance check:** quick (50 seeds, agreed): the Brushes and pets checks only. Fresh Bristles is the risk: it sits near +35 points, and its cap is 37. A band that breaks goes to the user before any tuning.
+  - **How it was built:**
+    - **The one check** is `spellBoost` (`pets.ts`): all of the waiting boost, or none of it when `multiplySpellEffects` would change nothing. It asks that function itself, so a new effect type needs no second list. `waitingBoost` is what's waiting, whatever the spell. For Echo Cast, pass the copied spell's effects.
+    - **Bot:** Amp up leaves Hum charged, so the next spell is scored with it, and Amp up is worth nothing for spells that would keep Amped.
+    - **Cards:** `cardBoost` and `boostNote` (`format.ts`) make the `×2` tag and the tooltip's last line. The tag sits in front of the effects: beside the name it broke long names on a phone. It follows the beat on screen, and shows on locked Spellbook cards too. The effects and the tooltip show the multiplied numbers, the changed ones in yellow (asked for after the first look). Echo Cast has no numbers of its own, so it shows only the tag and its own line (`spell.boostedCopy`).
+    - **Save:** the Steam saves were only relabeled v18: they replay to exactly the same state as before the change. `run-v17.json` is the old Steam boss save.
+  - **Balance (2026-12-28, 50 seeds):** Fresh Bristles +26.9 (cap 37), Hum −2.6 (held only to its cap). Both checks fail, but not because of this stage: Wide Flat 0.0, Gilt −3.4, and Prism Beetle −4.6 must be above 0, and the code from before it (`0c458e0`), run on the same seeds, gives the same three numbers. No other average moved by more than 0.6 points. Nothing was tuned. **Open question for later:** those three may be too weak, or 50 seeds may be too few to tell; a 200-seed run would show which.
 - [ ] **Stage 2 — The Spillmaster, playable.**
   - **Goal:** he can be unlocked and played with a plain card.
   - **What:** Tier 3, his two dice, price, gate, and HP; his sprite in the hero list; draft text in all five catalogs; a plain Tier 3 group in the Vault. `DAILY_CATALOG` leaves him out, so no day's draw changes. His skins stay out of `SKIN_ORDER` and his Wardrobe is hidden until Stage 4. `RULES.md` and the tests that say no character starts with Gold or Rainbow change with him.

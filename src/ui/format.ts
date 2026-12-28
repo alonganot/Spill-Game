@@ -4,13 +4,17 @@ import {
   aimsAtTarget,
   calculateGoldInterest,
   dayNumber,
+  echoCopy,
   isAreaSpell,
   isUntouchable,
+  spellBoost,
   spellHitBonus,
+  waitingBoost,
   type ActionError,
   type AttackDefinition,
   type BattleConfig,
   type BattleEvent,
+  type BattleState,
   type Color,
   type DamagePreview,
   type PlayerDamagePreview,
@@ -697,6 +701,33 @@ export function castNote(check: NonNullable<CastCheck>): string {
   const stain = check.reason === 'stain';
   if (check.status === 'slow') return t(stain ? 'spell.slowWastedStain' : 'spell.slowWasted');
   return t(stain ? 'spell.silenceWastedStain' : 'spell.silenceWasted');
+}
+
+/**
+ * What a card says about the Amped or charged Hum waiting for your next spell (RULES.md §2): `used` when this spell
+ * would use it up (the card shows its numbers ×`multiplier`), `kept` when it has no number to double, or null with nothing
+ * waiting, or for Echo Cast with nothing to copy yet.
+ */
+export type CardBoost = { kind: 'used'; multiplier: number } | { kind: 'kept'; hum: boolean; amped: boolean } | null;
+
+export function cardBoost(state: BattleState, config: BattleConfig, attack: AttackDefinition): CardBoost {
+  const { hum, amped } = waitingBoost(state, config);
+  if (!hum && !amped) return null;
+  // Echo Cast follows the spell it copies.
+  const { effects } = echoCopy(state, config, attack) ?? attack;
+  if (effects.some((e) => e.type === 'echo')) return null;
+  const boost = spellBoost(state, config, effects);
+  return boost.hum || boost.amped ? { kind: 'used', multiplier: boost.multiplier } : { kind: 'kept', hum, amped };
+}
+
+/** `attack`'s `CardBoost` in words, for the spell's tooltip and the `×2` tag's label. Echo Cast shows no numbers of its own. */
+export function boostNote(boost: NonNullable<CardBoost>, attack: AttackDefinition): string {
+  if (boost.kind === 'used') {
+    const copies = attack.effects.some((e) => e.type === 'echo');
+    return t(copies ? 'spell.boostedCopy' : 'spell.boosted', { factor: formatNumber(boost.multiplier) });
+  }
+  if (!boost.hum) return t('spell.keepsAmped');
+  return t(boost.amped ? 'spell.keepsAmpedAndHum' : 'spell.keepsHum', { pet: petName('hum') });
 }
 
 /**

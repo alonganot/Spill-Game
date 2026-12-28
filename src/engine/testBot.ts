@@ -6,7 +6,7 @@ import { eventChoiceBlock, eventDefinition } from './events';
 import { findMixPlan } from './mixing';
 import { brushSpellEffects } from './brushes';
 import { canMaster, countedDrops, masteryRules, masterySpellEffects } from './mastery';
-import { multiplySpellEffects, petNumbers } from './pets';
+import { multiplySpellEffects, petNumbers, spellBoost } from './pets';
 import { canAfford, countColor, isBaseColor, spendColors } from './pool';
 import { battleConfigFor, capUpgradePrice, draftRepaintPrice, nextNodes, onFinalFight, repaintDice, runShopPrice } from './run';
 import type {
@@ -146,9 +146,7 @@ const GOLD_WORTH = 0.5;
  * then Palette Knife, Gesso, and Stippling (RULES.md §4, Brushes) and Power and Venom (Paint Mastery) add to them.
  */
 function castEffects(attack: AttackDefinition, state: BattleState, config: BattleConfig): readonly Effect[] {
-  const hum = petNumbers(config.pet, 'hum');
-  const whole = (n: number) => Math.max(1, Math.round(n));
-  const multiplier = (hum && state.petMeter >= hum.meterSize ? whole(hum.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1);
+  const { multiplier } = spellBoost(state, config, attack.effects);
   const brushed = brushSpellEffects(multiplier !== 1 ? multiplySpellEffects(attack.effects, multiplier) : attack.effects, config.brushes).effects;
   return masterySpellEffects(brushed, config.mastery);
 }
@@ -174,13 +172,14 @@ function ampWorth(attack: AttackDefinition, state: BattleState, config: BattleCo
   if (state.amped) return 0;
   const pool = spendColors(state.pool, attack.cost);
   if (!pool) return 0;
-  // A charged Hum fires on Amp up itself, so the next spell gets only Amped.
-  const hum = petNumbers(config.pet, 'hum');
-  const petMeter = hum && state.petMeter >= hum.meterSize ? 0 : state.petMeter;
+  // A charged Hum fires on Amp up+ (its Block), so the next spell gets only Amped; Amp up leaves it charged.
+  const petMeter = spellBoost(state, config, attack.effects).hum ? 0 : state.petMeter;
   const after: BattleState = { ...state, pool, petMeter };
   let best = 0;
   for (const other of config.attacks) {
     if (other.effects.some((e) => e.type === 'amp' || e.type === 'echo') || !canAfford(pool, other.cost)) continue;
+    // Amped waits past a spell with no number to double.
+    if (!spellBoost({ ...after, amped: true }, config, other.effects).amped) continue;
     best = Math.max(best, bestTarget(other, after, config).value);
   }
   return best * (config.status.ampMultiplier - 1) * AMP_WORTH;

@@ -21,23 +21,27 @@ export function SpellName({ attack, className = 'attack-name' }: { attack: Attac
   );
 }
 
-/** A spell's effects in short form. Effects that differ from `base` are marked in gold. */
+/** A spell's effects in short form. Effects that differ from `base` are marked in gold, and those a boost changed from `plain` in yellow. */
 export function EffectLine({
   effects,
   base,
+  plain,
   className = 'attack-fx',
 }: {
   effects: readonly Effect[];
   base?: readonly Effect[];
+  /** The effects before Amped or a charged Hum multiplied them, when `effects` are the multiplied ones. */
+  plain?: readonly Effect[];
   className?: string;
 }) {
   const shown = shownEffects(effects, base);
+  const before = plain && shownEffects(plain);
   return (
     <span className={className}>
       {shown.map(({ text, changed }, i) => (
         <span key={i}>
           {i > 0 && ' · '}
-          <span className={changed ? 'stat-up' : undefined}>{coinText(text)}</span>
+          <span className={before && before[i]?.text !== text ? 'stat-boosted' : changed ? 'stat-up' : undefined}>{coinText(text)}</span>
         </span>
       ))}
     </span>

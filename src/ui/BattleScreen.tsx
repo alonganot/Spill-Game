@@ -53,7 +53,7 @@ import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
 import { useLocale } from './useLocale';
 import { INTENT_ICON } from './intentIcon';
-import { describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
+import { cardBoost, describeIntent, enemyLabels, formatEvent, intentTip, interestTip, thornsCheck, type IntentMark } from './format';
 import { Tip, type TipLine } from './Tooltip';
 import { BrushIcon, BrushRow } from './BrushRow';
 import { FortuneLabel, FreeRerollButton, lostPlaces, MasteryChip, MasteryCounter, MasteryGainList, MasteryRing, type MasteryView } from './MasteryPanel';
@@ -613,6 +613,8 @@ export function BattleScreen({
       if (cost && spellReady(staging, attackId, cost, pool)) castSpell(attackId);
     },
     castCheck,
+    // By the beat on screen, so a card never shows a boost before (or after) the badge and the pet do.
+    boost: (attack) => cardBoost({ ...state, amped: step.player.amped === true, petMeter: step.pet.meter }, config, attack),
     prepareMix,
     hint: setHintedAttack,
   };

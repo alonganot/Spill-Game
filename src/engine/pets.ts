@@ -1,4 +1,4 @@
-import type { Color, Effect, EnemyIntent, PetId, PetNumbers, Rng, RunPetConfig, StatusConfig } from './types';
+import type { BattleConfig, BattleState, Color, Effect, EnemyIntent, PetId, PetNumbers, Rng, RunPetConfig, StatusConfig } from './types';
 
 // Pet rules shared by the fight and the run (RULES.md §4, Pets). Every number comes from the
 // run config's pet (`PET_NUMBERS` in `src/data/pets.ts`).
@@ -81,6 +81,47 @@ export function multiplySpellEffects(effects: readonly Effect[], by: number): Ef
         return [effect];
     }
   });
+}
+
+/**
+ * Whether a multiplier changes any of these effects: only then does a spell use up Amped or a charged Hum
+ * (RULES.md §2). Asked of `multiplySpellEffects` itself, which hands back untouched effects as they are.
+ */
+function hasNumberToMultiply(effects: readonly Effect[]): boolean {
+  const doubled = multiplySpellEffects(effects, 2);
+  return doubled.length !== effects.length || doubled.some((effect, i) => effect !== effects[i]);
+}
+
+/** What multiplies a spell's numbers: a charged Hum, Amped, or both, and by how much together (1 for neither). */
+export interface SpellBoost {
+  hum: boolean;
+  amped: boolean;
+  multiplier: number;
+}
+
+/** The boost waiting for your next spell with a number to multiply (RULES.md §2 Amped, §4 Hum). */
+export function waitingBoost(state: Pick<BattleState, 'amped' | 'petMeter'>, config: Pick<BattleConfig, 'pet' | 'status'>): SpellBoost {
+  const numbers = petNumbers(config.pet, 'hum');
+  const hum = numbers !== null && state.petMeter >= numbers.meterSize;
+  // Each multiplier is made whole on its own (as `multiplySpellEffects` would), then they multiply.
+  const whole = (n: number) => Math.max(1, Math.round(n));
+  return {
+    hum,
+    amped: state.amped,
+    multiplier: (hum ? whole(numbers.spellMultiplier) : 1) * (state.amped ? whole(config.status.ampMultiplier) : 1),
+  };
+}
+
+/**
+ * The boost a spell with these effects uses up if cast now: all of what's waiting, or none of it when the spell has
+ * no number to multiply. For Echo Cast, pass the effects of the spell it copies. The cast, the bot, and the cards share it.
+ */
+export function spellBoost(
+  state: Pick<BattleState, 'amped' | 'petMeter'>,
+  config: Pick<BattleConfig, 'pet' | 'status'>,
+  effects: readonly Effect[],
+): SpellBoost {
+  return hasNumberToMultiply(effects) ? waitingBoost(state, config) : { hum: false, amped: false, multiplier: 1 };
 }
 
 /**

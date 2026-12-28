@@ -101,7 +101,7 @@ export function setupConfig(setup: RunSetup): RunConfig {
  * the run exactly, its drawn fights and random rolls included.
  */
 export interface RunSave extends RunSetup {
-  version: 17;
+  version: 18;
   seed: number;
   seeded: boolean;
   actions: RunAction[];
@@ -152,7 +152,9 @@ export function saveSetup({ characterId, floor, unlockedColors, unlockedDice, pe
 // can't replay. Paint Mastery (the same milestone) stays on v16: nothing ships between 27's stages.
 // v17 (Milestone 30): once it's unlocked, every repaint draw rolls for Rainbow first, and every Event node for the Spillmaster, so a v16 run
 // can't replay; `rainbowUnlocked` says whether it does (Floor 10 cleared). A mix may name its `output`, checked on load. Nothing ships between 30's stages, so the key moves once, here.
-export const SAVE_KEY = 'spill.run.v17';
+// v18 (Milestone 32): a spell with no number to double keeps Amped and a charged Hum, so a v17 run could play out
+// differently. Nothing ships between 32's stages, so the key moves once, here.
+export const SAVE_KEY = 'spill.run.v18';
 /** Saves from earlier versions, which can't be replayed by this engine. */
 export const OLD_SAVE_KEYS = [
   'spill.run.v1',
@@ -171,6 +173,7 @@ export const OLD_SAVE_KEYS = [
   'spill.run.v14',
   'spill.run.v15',
   'spill.run.v16',
+  'spill.run.v17',
 ] as const;
 
 /** A saved list of unlocked paints: known base colors, no repeats, Red/Blue/Green always included. */
@@ -265,7 +268,7 @@ export function parseSave(text: string | null): RunSave | null {
   // Saves from before the Vault have no vault dice: their shops replay unchanged.
   const unlockedDice = (data as Record<string, unknown>).unlockedDice ?? [];
   const unlockedTertiaries = (data as Record<string, unknown>).unlockedTertiaries ?? [];
-  if (version !== 17) return null;
+  if (version !== 18) return null;
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0) return null;
   if (typeof seeded !== 'boolean') return null;
   // A setup this version doesn't know would start with the wrong dice, fights, or paints, so it can't replay.
