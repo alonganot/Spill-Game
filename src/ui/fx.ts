@@ -1,5 +1,5 @@
 import type { StatusIconId } from '../data/sprites';
-import type { BattleEvent, Color } from '../engine';
+import type { BaseColor, BattleEvent, Color, SecondaryColor } from '../engine';
 import { t } from '../i18n';
 import { isHeavyHit } from './hitStop';
 
@@ -70,6 +70,14 @@ export function glowHex(color: Color): string {
   if (color === 'navy') return NAVY_RIM;
   if (color === 'dirty') return DIRTY_RIM;
   return COLOR_HEX[color];
+}
+
+/** Crimson lightened for text: the paint itself is only 2.5:1 on a tooltip. */
+export const CRIMSON_TEXT = '#ec5a7c';
+
+/** A Base or Secondary color as text on a tooltip (Hum's "Charged!"), at least 4.5:1 in both Arenas. */
+export function textHex(color: BaseColor | SecondaryColor): string {
+  return color === 'crimson' ? CRIMSON_TEXT : glowHex(color);
 }
 
 export type FloatKind =

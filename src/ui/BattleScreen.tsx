@@ -47,7 +47,7 @@ import { chipPopMs, dieLandMs, isQuickTick, useReducedMotion } from './anim';
 import { RollStage, TrayDie } from './PixelDie';
 import { EnemyStage, FlyingCoins, HeroStage, PetStage, Projectile, type PetPose } from './Fighters';
 import { touchedOverlays } from './overlayLayers';
-import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { breaksArmor, breaksBlock, COLOR_HEX, floatsFor, glowHex, goldFrom, isLowHp, spellSplashes, stageFxFor, textHex } from './fx';
 import { defeats, hitStopMs, shakesArena } from './hitStop';
 import { formatNumber, joinList, t, type MessageKey } from '../i18n';
 import { brushName, colorName, petCost, petDescription, petKindName, petName, spellName } from './names';
@@ -1380,7 +1380,7 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
     { text: drawback, tone: 'bad', spoken: t('pet.drawback', { text: drawback }) },
   ];
   if (pet.id === 'hum' && config.petColor) {
-    const { meterSize, spellMultiplier, stingHp } = pet.numbers;
+    const { meterSize } = pet.numbers;
     const charged = shown.meter >= meterSize;
     const color = config.petColor;
     // The meter as drops of its favorite color, beside the line that says it in words.
@@ -1398,9 +1398,10 @@ function petTip(pet: RunPetConfig, config: BattleConfig, shown: PetVitals, label
     );
     lines.push({
       text: charged
-        ? t('tip.petHumCharged', { multiplier: `×${formatNumber(spellMultiplier)}`, hp: stingHp })
+        ? t('tip.petHumCharged')
         : t('tip.petHum', { color: colorName(color), meter: shown.meter, size: meterSize }),
       icon,
+      color: charged ? textHex(color) : undefined,
     });
   }
   if (pet.id === 'scrape') {

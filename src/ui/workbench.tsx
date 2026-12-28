@@ -1,6 +1,6 @@
 import { createContext, useContext, type PointerEvent as ReactPointerEvent } from 'react';
 import type { AttackDefinition, Color, MixRecipe, StatusConfig } from '../engine';
-import type { CardBoost, CastCheck } from './format';
+import type { CastCheck } from './format';
 import { bandRow, CAULDRON_SPRITE, FLASK_SPRITE, type CauldronFrame, type FlaskFrame, type SpriteSheet } from '../data/sprites';
 import { FrameGems } from './components';
 import { dropPalette, livePalette, PaintDrop, paintClass } from './PaintDrop';
@@ -50,8 +50,8 @@ export interface Workbench {
    * 'resisted' when its other effects still work but its Silence or Slow is wasted, or null.
    */
   castCheck: (attack: AttackDefinition) => CastCheck;
-  /** Whether a spell would use up the Amped or charged Hum waiting for you, or keep it; null with none waiting. */
-  boost: (attack: AttackDefinition) => CardBoost;
+  /** The multiplier of the waiting Amped or charged Hum when a spell would use it up, or null. */
+  boost: (attack: AttackDefinition) => number | null;
   /** Puts the chips a craftable spell's next mix needs into the bowl, or mixes the bowl when it already holds them. */
   prepareMix: (plan: MixRecipe[], attackId: string) => void;
   /** Highlights the chips a craftable spell would mix (or clears with null). */

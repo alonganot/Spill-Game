@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../engine';
-import { BLACK_RIM, breaksArmor, breaksBlock, coinCount, COLOR_HEX, floatsFor, glowHex, goldFrom, isHurt, isLowHp, spellSplashes, stageFxFor } from './fx';
+import { SECONDARY_COLORS } from '../data/colors';
+import { BLACK_RIM, breaksArmor, breaksBlock, coinCount, COLOR_HEX, floatsFor, glowHex, goldFrom, isHurt, isLowHp, spellSplashes, stageFxFor, textHex } from './fx';
 
 const hit = (amount: number, blocked: number, source: 'attack' | 'poison' | 'burn' | 'pet' = 'attack', enemy = 0): BattleEvent => ({
   type: 'damaged',
@@ -231,6 +232,23 @@ describe('glowHex', () => {
   it('shows Black paint as its light rim, so a Black bolt stays visible', () => {
     expect(glowHex('black')).toBe(BLACK_RIM);
     expect(glowHex('red')).toBe(COLOR_HEX.red);
+  });
+});
+
+describe('textHex', () => {
+  const luminance = (hex: string) =>
+    [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return sum + weight * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+
+  it('keeps every favorite color readable (4.5:1) on a tooltip, in both Arenas', () => {
+    // --surface-2 of Arena 1 (global.css) and Arena 2 (theme.css).
+    for (const surface of ['#141c34', '#301419']) {
+      for (const color of ['red', 'blue', 'green', 'white', 'black', 'gold', ...SECONDARY_COLORS] as const) {
+        expect((luminance(textHex(color)) + 0.05) / (luminance(surface) + 0.05), color).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
 
