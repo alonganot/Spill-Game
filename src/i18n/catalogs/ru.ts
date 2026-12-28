@@ -1774,7 +1774,7 @@ export const ru: Catalog = {
   'skin.plaguemancer.3.name': 'Золочёный мор',
   'skin.spillmaster.1.name': 'Неоновый алхимик',
   'skin.spillmaster.2.name': 'Золочёный маг',
-  'skin.spillmaster.3.name': 'Изумрудный плут',
+  'skin.spillmaster.3.name': 'Мудрец Левиафана',
   'skin.scrape.1.name': 'Медный Скребок',
   'skin.scrape.2.name': 'Морозный страж',
   'skin.scrape.3.name': 'Раскалённый Скребок',

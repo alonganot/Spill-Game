@@ -1671,7 +1671,7 @@ export const en = {
   'skin.plaguemancer.3.name': 'Gilded Pestilence',
   'skin.spillmaster.1.name': 'Neon Alchemist',
   'skin.spillmaster.2.name': 'Gilded Magus',
-  'skin.spillmaster.3.name': 'Emerald Trickster',
+  'skin.spillmaster.3.name': 'Leviathan Sage',
   'skin.scrape.1.name': 'Copper Scrape',
   'skin.scrape.2.name': 'Frost Sentinel',
   'skin.scrape.3.name': 'Molten Scrape',

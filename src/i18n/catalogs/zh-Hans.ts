@@ -1635,7 +1635,7 @@ export const zhHans: Catalog = {
   'skin.plaguemancer.3.name': '镀金瘟疫',
   'skin.spillmaster.1.name': '霓虹炼金师',
   'skin.spillmaster.2.name': '鎏金法师',
-  'skin.spillmaster.3.name': '翡翠诡术师',
+  'skin.spillmaster.3.name': '利维坦贤者',
   'skin.scrape.1.name': '红铜刮刮',
   'skin.scrape.2.name': '霜冻哨兵',
   'skin.scrape.3.name': '熔岩刮刮',

@@ -48,7 +48,7 @@ describe('VaultCharactersTab', () => {
     expect(open).toMatch(/20[,.]?000/);
     expect(open).not.toContain('disabled');
     const owned = render('spillmaster', { highestFloorCleared: 10, unlocked: ['apprentice', 'spillmaster'] });
-    for (const html of [open, owned]) for (const text of ['Wardrobe', 'Neon Alchemist', 'Gilded Magus', 'Emerald Trickster']) expect(html).toContain(text);
+    for (const html of [open, owned]) for (const text of ['Wardrobe', 'Neon Alchemist', 'Gilded Magus', 'Leviathan Sage']) expect(html).toContain(text);
     expect(owned).toContain('Equipped');
     const worn = render('spillmaster', { highestFloorCleared: 10, unlocked: ['apprentice', 'spillmaster'], ownedSkins: ['spillmaster.3'], equippedSkins: { spillmaster: 'spillmaster.3' } });
     expect(worn).toContain('skin-fx-stars');

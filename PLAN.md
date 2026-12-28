@@ -271,7 +271,7 @@ Branch `milestone-32` off `main`, started while Milestone 31 is paused; one PR t
   - **Done when:** the skins can be bought and worn, the Steam saves replay, and `npm run build` passes.
   - **Code review:** yes (whole branch). **Balance check:** none.
   - **How it was built:**
-    - **Skins:** Neon Alchemist, Gilded Magus (`sparkle`), and Emerald Trickster (`stars`). The Sprite Lab's wardrobe held only his three, so they were added to the 2026-12-21 export, which has everyone else's; no other sheet changed. **Next time, do the same or export the full wardrobe:** `npm run skins` writes only what the export holds.
+    - **Skins:** Neon Alchemist, Gilded Magus (`sparkle`), and Leviathan Sage (`stars`). The Sprite Lab's wardrobe held only his three, so they were added to the 2026-12-21 export, which has everyone else's; no other sheet changed. **Next time, do the same or export the full wardrobe:** `npm run skins` writes only what the export holds.
     - **`hasSkins`** now asks `SKIN_VFX`, so it's true for everyone. The no-Wardrobe layout stays for a later character whose art isn't ready.
     - **Effects over the aura** were too quick and bright for it, so on him they run slower and fainter (`mythic.css`, `DESIGN.md` §8).
     - **Steam:** 10 characters, 60 skins, and 50 + 50 medals; all eight screenshots retaken. The translations are still drafts for a native speaker (below).

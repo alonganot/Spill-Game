@@ -1715,7 +1715,7 @@ export const es: Catalog = {
   'skin.plaguemancer.3.name': 'Pestilencia dorada',
   'skin.spillmaster.1.name': 'Alquimista neón',
   'skin.spillmaster.2.name': 'Mago dorado',
-  'skin.spillmaster.3.name': 'Embaucador esmeralda',
+  'skin.spillmaster.3.name': 'Sabio leviatán',
   'skin.scrape.1.name': 'Raspón de cobre',
   'skin.scrape.2.name': 'Centinela de escarcha',
   'skin.scrape.3.name': 'Raspón fundido',

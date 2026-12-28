@@ -221,7 +221,7 @@ Some names were changed so they don't clash with a term or another name in the s
 - **Hex:** pt *Mau-olhado*, not *Maldição* (Curse).
 - **Cleanse Die** (Milestone 23): es *Limpiar dado*, pt *Limpar dado*, ru *Очищение кубика* (the die is *кубик*, as everywhere), zh *洗骰* (not 净, the Cleanse status and Purify's 净化术).
 - **Dice finishes** (Milestone 24): **Arcane Crystal** es *Cristal arcano*, pt *Cristal arcano*, ru *Тайный кристалл*, zh *奥术水晶*; **Wood** *Madera*, *Madeira*, *Дерево*, *木纹*; **Carved Stone** *Piedra tallada*, *Pedra entalhada*, *Резной камень*, *雕石*; **Gilded Gold** *Oro bruñido*, *Ouro polido*, *Сусальное золото*, *鎏金* (not ru *Позолота* or zh *镀金*, the pet Gilt).
-- **Spillmaster skins** (Milestone 32): **Gilded Magus** es *Mago dorado*, pt *Mago dourado*, ru *Золочёный маг*, zh *鎏金法师*, the same word as his Gilded Prism.
+- **Spillmaster skins** (Milestone 32): **Gilded Magus** es *Mago dorado*, pt *Mago dourado*, ru *Золочёный маг*, zh *鎏金法师*, the same word as his Gilded Prism. **Leviathan Sage** is named after the Floor 10 boss, the Chroma Leviathan, so it keeps the boss's word for Leviathan: es *Sabio leviatán*, pt *Sábio leviatã*, ru *Мудрец Левиафана*, zh *利维坦贤者*.
 - **Gilded Prism** (the Spillmaster's die, Milestone 32): es *Prisma dorado*, pt *Prisma dourado*, ru *Золочёная призма*, zh *鎏金棱镜* (not 镀金, the pet Gilt).
 
 ## Mystery Event figures (Milestone 25)

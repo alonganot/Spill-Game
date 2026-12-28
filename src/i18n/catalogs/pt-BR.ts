@@ -1715,7 +1715,7 @@ export const ptBR: Catalog = {
   'skin.plaguemancer.3.name': 'Pestilência dourada',
   'skin.spillmaster.1.name': 'Alquimista neon',
   'skin.spillmaster.2.name': 'Mago dourado',
-  'skin.spillmaster.3.name': 'Trapaceiro esmeralda',
+  'skin.spillmaster.3.name': 'Sábio leviatã',
   'skin.scrape.1.name': 'Raspa de cobre',
   'skin.scrape.2.name': 'Sentinela gélida',
   'skin.scrape.3.name': 'Raspa derretida',

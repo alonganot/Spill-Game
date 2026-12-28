@@ -82,7 +82,7 @@ export const SKIN_VFX: Readonly<Record<SkinOwner, readonly [VfxKind, VfxKind]>> 
   pyro: ['embers', 'embers'], // Ember Royal, Ashen Inferno
   support: ['sparkle', 'thunder'], // Golden Banner, Storm Oracle
   plaguemancer: ['toxic', 'coins'], // Rot Baron, Gilded Pestilence
-  spillmaster: ['sparkle', 'stars'], // Gilded Magus, Emerald Trickster: quiet ones, over his aura
+  spillmaster: ['sparkle', 'stars'], // Gilded Magus, Leviathan Sage: quiet ones, over his aura
   scrape: ['frost', 'embers'], // Frost Sentinel, Molten Scrape
   quill: ['feathers', 'embers'], // Royal Quill, Ember Quill
   hum: ['hearts', 'thunder'], // Honey Hum, Storm Hum
